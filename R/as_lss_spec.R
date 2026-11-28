@@ -1153,8 +1153,8 @@ conv_warn_lossy <- function(res) {
 #' Each of the following is one row of the unconvertible report (question
 #' code, item, reason), and all of them are listed at once:
 #'
-#' * a question whose type is not authorable -- the eight deferred LimeSurvey
-#'   types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`) and any unknown one;
+#' * a question whose type is not authorable -- the nine deferred LimeSurvey
+#'   types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown one;
 #' * a question code that is not a spec code, or a duplicate of an earlier one;
 #' * a question or option with no wording in the base language, or a shape the
 #'   [lss_spec()] validator refuses (too few options, an array without rows or

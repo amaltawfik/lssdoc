@@ -1297,6 +1297,12 @@ lss_value_implicit_row <- function(q, langs, theme) {
     "R" = chrome$value_ranking,
     # File upload.
     "|" = chrome$value_file_upload,
+    # Map: a position the respondent chose on a map. The column begins with
+    # latitude;longitude, which is all it holds with OpenStreetMap, the
+    # default service; with Google Maps four parts follow
+    # (;city;state;country;postal), each empty unless its location_*
+    # attribute is set.
+    "J" = chrome$value_map,
     # Anything else (including X = boilerplate / display-only) gets no
     # Value section, since the variable carries no response in the data.
     NULL

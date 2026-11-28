@@ -78,8 +78,8 @@ question (\code{M} / \code{F}) converts like a quota on a declared option code.
 Each of the following is one row of the unconvertible report (question
 code, item, reason), and all of them are listed at once:
 \itemize{
-\item a question whose type is not authorable -- the eight deferred LimeSurvey
-types (\code{P}, \code{H}, \code{1}, \verb{;}, \code{:}, \code{*}, \code{|}, \code{I}) and any unknown one;
+\item a question whose type is not authorable -- the nine deferred LimeSurvey
+types (\code{P}, \code{H}, \code{1}, \verb{;}, \code{:}, \code{*}, \code{|}, \code{I}, \code{J}) and any unknown one;
 \item a question code that is not a spec code, or a duplicate of an earlier one;
 \item a question or option with no wording in the base language, or a shape the
 \code{\link[=lss_spec]{lss_spec()}} validator refuses (too few options, an array without rows or

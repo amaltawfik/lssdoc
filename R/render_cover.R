@@ -23,8 +23,10 @@ lss_render_cover <- function(doc, lss, model, theme,
                              titles = NULL,
                              authors = NULL,
                              description = NULL) {
-  # The items of a ranking count as subquestions, in every form of the file.
-  lss <- lss_ranking_as_subquestions(lss)
+  # The survey in the form of LimeSurvey 7.12.1: the items of a ranking
+  # count as subquestions and a short text with the map option as a map
+  # question, in every form of the file.
+  lss <- lss_current_form(lss)
   if (is.null(subtitle)) subtitle <- theme$chrome$cover_subtitle_review
   ls_settings <- lss$survey_language_settings
   langs <- model$languages

@@ -1058,7 +1058,8 @@ lss_table_filter_paragraph <- function(relevance, theme,
 #' * Implicit codings (multiple choice, 5-point and 10-point scales) ->
 #'   short fixed token in mono primary ("Y/blank", "1-5", "1-10").
 #' * Open-ended types -> descriptor in italic muted ("[num]",
-#'   "[text]", "[date]", "[file]", "[calc]", "[rank]").
+#'   "[text]", "[date]", "[file]", "[calc]", "[rank]", `[lat;lng]` for a
+#'   map question, whose column begins with latitude;longitude).
 #' * The "Other" field -> the descriptor of a short free text ("[text]"),
 #'   whatever the type of its question.
 #'
@@ -1116,6 +1117,7 @@ lss_table_value_paragraph <- function(row, theme, code_props, descriptor_props) 
     "U" = "[text]",
     ";" = "[text]",
     "Q" = "[text]",
+    "J" = "[lat;lng]",
     "D" = "[date]",
     "*" = "[calc]",
     "R" = "[rank]",

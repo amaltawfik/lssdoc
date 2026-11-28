@@ -78,7 +78,7 @@ the scale is implicit). Item batteries: \code{"multitext"},
 \code{"text"}, \code{"shorttext"}, \code{"hugetext"}, \code{"numeric"}, \code{"date"},
 \code{"yesno"} (implicit Y/N), \code{"gender"} (implicit M/F), \code{"fivepoint"}
 (implicit 1-5). Plus \code{"display"} (text shown without input). Every
-kind maps to a LimeSurvey type attested by real exports; eight
+kind maps to a LimeSurvey type attested by real exports; nine
 further LimeSurvey types are deferred, each with its own reason, in
 \code{lss_kinds_deferred} in the sources.
 \item \code{text} -- the question wording. \code{mandatory} -- logical, default

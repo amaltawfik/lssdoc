@@ -186,6 +186,16 @@
   uploaded to a file upload question. Both layouts and the variable
   index show them.
 
+* `render_documentation()` and `render_questionnaire()` now render the map
+  question, where the respondent chooses a position on a map. Its type
+  reads "Map". Its value is a position stored as `latitude;longitude`:
+  the cards say so in words and the table with the token `[lat;lng]`.
+  The map is a question type of its own since LimeSurvey 7.12.0 (type
+  `J`), and was printed as "Unknown type (J / map)". In a file written
+  before that version it is a short text with the map option, and was
+  printed as a short text. Both forms are now read as a map question, as
+  the import of LimeSurvey 7.12.1 does.
+
 # lssdoc 0.3.0
 
 ## New features

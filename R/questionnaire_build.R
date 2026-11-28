@@ -962,6 +962,7 @@ lss_q_open_key <- function(type) {
     "T" = "q_open_long_text", "U" = "q_open_long_text",
     "D" = "q_open_date",
     "|" = "q_open_file", "I" = "q_open_language",
+    "J" = "q_open_map",
     "q_open_free"
   )
 }

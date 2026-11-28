@@ -47,8 +47,9 @@
 #' @export
 audit_lss <- function(input) {
   # The checks that read the tables (codes with a space, orphans) see the
-  # items of a ranking where the model does: as subquestions.
-  lss <- lss_ranking_as_subquestions(lss_resolve_input(input))
+  # survey in the form the model does: the items of a ranking as
+  # subquestions, a short text with the map option as a map question.
+  lss <- lss_current_form(lss_resolve_input(input))
 
   langs <- lss$languages
   model <- lss_model(lss, languages = langs)

@@ -55,7 +55,7 @@
 #'   `"text"`, `"shorttext"`, `"hugetext"`, `"numeric"`, `"date"`,
 #'   `"yesno"` (implicit Y/N), `"gender"` (implicit M/F), `"fivepoint"`
 #'   (implicit 1-5). Plus `"display"` (text shown without input). Every
-#'   kind maps to a LimeSurvey type attested by real exports; eight
+#'   kind maps to a LimeSurvey type attested by real exports; nine
 #'   further LimeSurvey types are deferred, each with its own reason, in
 #'   `lss_kinds_deferred` in the sources.
 #' * `text` -- the question wording. `mandatory` -- logical, default
@@ -368,10 +368,10 @@ lss_spec_defaults <- list(
 # mechanism the emitter does not have (a second answer scale, upload
 # attributes), hence one more column plus one more emitter reader.
 lss_kinds_deferred <- data.frame(
-  type = c("P", "H", "1", ";", ":", "*", "|", "I"),
+  type = c("P", "H", "1", ";", ":", "*", "|", "I", "J"),
   label = c("Multiple choice with comments", "Array by column",
             "Array (dual scale)", "Array (texts)", "Array (numbers)",
-            "Equation", "File upload", "Language switch"),
+            "Equation", "File upload", "Language switch", "Map"),
   reason = c(
     "Subquestion mechanism identical to `multiple`, but its LS6 theme name is not attested.",
     "Rows-and-columns shape identical to `array` (F), but its LS6 theme name is not attested.",
@@ -380,7 +380,8 @@ lss_kinds_deferred <- data.frame(
     "Same unproven dual-scale subquestion mechanism as `;`.",
     "Collects no response and carries its formula in an attribute whose LS6 theme name is not attested.",
     "Needs the file-upload attribute family (max size, allowed types), none of it attested.",
-    "Not a question: a language selector, with no attested LS6 theme name."
+    "Not a question: a language selector, with no attested LS6 theme name.",
+    "A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export."
   ),
   stringsAsFactors = FALSE
 )

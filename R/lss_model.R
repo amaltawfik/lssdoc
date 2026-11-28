@@ -32,9 +32,11 @@ lss_model <- function(lss, languages = NULL) {
       class = "lssdoc_bad_lss"
     )
   }
-  # The items of a ranking stored as answer options become subquestions
-  # before anything reads the tables, the indexes of the texts included.
-  lss <- lss_ranking_as_subquestions(lss)
+  # The survey in the form of LimeSurvey 7.12.1 before anything reads the
+  # tables, the indexes of the texts included: the items of a ranking
+  # stored as answer options become subquestions, and a short text with the
+  # map option becomes a map question.
+  lss <- lss_current_form(lss)
   langs <- lss_resolve_languages(lss, languages)
 
   groups <- lss$groups
@@ -191,6 +193,90 @@ lss_ranking_as_subquestions <- function(lss) {
     lss$question_attributes <- qa
   }
   lss
+}
+
+#' A short text with the map option, as a map question
+#'
+#' In a file written before LimeSurvey 7.12.0 a map question is a short
+#' text (type `S`) with the attribute `location_mapservice`. LimeSurvey
+#' 7.12.1 turns it into a question of type `J` on the theme `map` at the
+#' import of any file (`convertLegacyMapQuestions()`,
+#' `application/helpers/admin/import_helper.php` l. 5604-5642) and at the
+#' database upgrade (`Update_720.php`); the column of the answers holds the
+#' same value in both forms. This function does the same, on the rows of
+#' `lss$questions` that meet the four conditions of the import:
+#'
+#' 1. the type is `S`;
+#' 2. the `question_theme_name` is missing (`NA`, or the table has no such
+#'    column), empty, `core`, `shortfreetext` or `browserdetect`: a
+#'    question on another theme keeps its type;
+#' 3. `question_attributes` holds a row for the question with the attribute
+#'    `location_mapservice` and the value `1` or `100` (`0` means no map);
+#' 4. `question_attributes` holds no row for the question with the
+#'    attribute `display_rows` and a value that is not empty once trimmed:
+#'    with `display_rows` set, the short text showed a text area and no
+#'    map. The short text trims the value (`RenderShortFreeText.php`
+#'    l. 126). The import compares it with `''`, which differs only for
+#'    a value made of spaces.
+#'
+#' Only `type` and `question_theme_name` change, the second only when the
+#' table has the column; the attributes stay. A subquestion row is never
+#' concerned. An object without such a question, or without the tables and
+#' columns this reads, comes back identical, so a second call changes
+#' nothing.
+#'
+#' @param lss An `lss` object from [read_lss()].
+#' @return The `lss` object, its map questions of type `J`.
+#' @keywords internal
+#' @noRd
+lss_map_as_question_type <- function(lss) {
+  qs <- lss$questions
+  qa <- lss$question_attributes
+  if (
+    is.null(qs) || is.null(qa) ||
+      !all(c("qid", "type") %in% names(qs)) ||
+      !all(c("qid", "attribute", "value") %in% names(qa))
+  ) {
+    return(lss)
+  }
+  theme <- if ("question_theme_name" %in% names(qs)) {
+    qs$question_theme_name
+  } else {
+    rep(NA_character_, nrow(qs))
+  }
+  plain_theme <- is.na(theme) |
+    theme %in% c("", "core", "shortfreetext", "browserdetect")
+  map_on <- qa$qid[qa$attribute %in% "location_mapservice" &
+                     qa$value %in% c("1", "100")]
+  rows_set <- qa$qid[qa$attribute %in% "display_rows" &
+                       !is.na(qa$value) & nzchar(trimws(qa$value))]
+  hit <- qs$type %in% "S" & plain_theme &
+    qs$qid %in% map_on & !(qs$qid %in% rows_set)
+  if (!any(hit)) {
+    return(lss)
+  }
+  qs$type[hit] <- "J"
+  if ("question_theme_name" %in% names(qs)) {
+    qs$question_theme_name[hit] <- "map"
+  }
+  lss$questions <- qs
+  lss
+}
+
+#' The survey in the form of LimeSurvey 7.12.1
+#'
+#' The one entry point of the readers of an `lss` object (the model, the
+#' audit, the cover): the items of a ranking stored as answer options
+#' become subquestions (`lss_ranking_as_subquestions()`), then a short text
+#' with the map option becomes a map question
+#' (`lss_map_as_question_type()`). `read_lss()` keeps the file as written.
+#'
+#' @param lss An `lss` object from [read_lss()].
+#' @return The `lss` object in the form of LimeSurvey 7.12.1.
+#' @keywords internal
+#' @noRd
+lss_current_form <- function(lss) {
+  lss_map_as_question_type(lss_ranking_as_subquestions(lss))
 }
 
 #' Append the rows of `new` to the table `old`, on the columns of both

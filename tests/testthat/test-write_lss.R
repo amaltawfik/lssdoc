@@ -871,7 +871,7 @@ test_that("lss_kinds_reference() flattens the table for documentation", {
 test_that("lss_kinds_deferred gives a reason for every excluded type", {
   expect_s3_class(lss_kinds_deferred, "data.frame")
   expect_identical(lss_kinds_deferred$type,
-                   c("P", "H", "1", ";", ":", "*", "|", "I"))
+                   c("P", "H", "1", ";", ":", "*", "|", "I", "J"))
   expect_true(all(nzchar(lss_kinds_deferred$reason)))
 
   # deferred means: a real LimeSurvey type that is not authorable
