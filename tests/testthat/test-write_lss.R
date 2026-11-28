@@ -296,8 +296,8 @@ test_that("an item code is as wide as the table LimeSurvey stores it in", {
   expect_error(arrayed("R1", "STRESS"), class = "lssdoc_bad_spec")
   expect_error(arrayed("R1", "STRESS"), regexp = "stores this list as answers")
 
-  # the same split on option lists: a multiple stores them as subquestions,
-  # a single as answers
+  # the same split on option lists: a multiple and a ranking store them as
+  # subquestions, a single as answers
   optioned <- function(kind, code) {
     lss_spec(title = "T", groups = list(list(title = "G", questions = list(
       list(code = "q", kind = kind, text = "Q?",
@@ -307,7 +307,7 @@ test_that("an item code is as wide as the table LimeSurvey stores it in", {
   expect_s3_class(optioned("multiple", "STRESS"), "lss_spec")
   expect_s3_class(optioned("multitext", "STRESS"), "lss_spec")
   expect_error(optioned("single", "STRESS"), class = "lssdoc_bad_spec")
-  expect_error(optioned("ranking", "STRESS"), class = "lssdoc_bad_spec")
+  expect_s3_class(optioned("ranking", "STRESS"), "lss_spec")
   # a purely numeric code is what real exports use for array rows, so the
   # rule is letters and digits, never "a letter first"
   expect_s3_class(optioned("multiple", "12"), "lss_spec")
@@ -540,7 +540,7 @@ test_that("write_lss() emits the DBVersion the package targets", {
   write_lss(minimal(code = "q1", kind = "text", text = "Votre avis ?"), out)
 
   xml <- rawToChar(readBin(out, "raw", file.size(out)))
-  expect_true(grepl("<DBVersion>700</DBVersion>", xml, fixed = TRUE,
+  expect_true(grepl("<DBVersion>722</DBVersion>", xml, fixed = TRUE,
                     useBytes = TRUE))
   expect_true(grepl(paste0("<DBVersion>", LSS_DBVERSION, "</DBVersion>"),
                     xml, fixed = TRUE, useBytes = TRUE))
@@ -793,10 +793,10 @@ test_that("the accessors reproduce the former per-kind vectors", {
 
   # emission routing (formerly the switch() in lss_emitter)
   expect_identical(kinds_where("answers_from", "options"),
-                   c("single", "dropdown", "singlecomment", "ranking"))
+                   c("single", "dropdown", "singlecomment"))
   expect_identical(kinds_where("answers_from", "columns"), "array")
   expect_identical(kinds_where("subquestions_from", "options"),
-                   c("multiple", "multitext", "multinumeric"))
+                   c("multiple", "ranking", "multitext", "multinumeric"))
   expect_identical(kinds_where("subquestions_from", "rows"),
                    c("array", "array5", "array10", "arrayyesno", "arraytrend"))
 })
@@ -835,12 +835,8 @@ test_that("the write-side table joins the read-side type taxonomy", {
   rt <- lss_question_types()
   expect_true(all(lss_kinds$type %in% rt$code))
   m <- match(lss_kinds$type, rt$code)
-  # The writer still stores the items of a ranking as answer options, while
-  # the reader models them as subquestions.
-  k <- lss_kinds$kind != "ranking"
-  expect_identical(rt$has_answers[m][k], !is.na(lss_kinds$answers_from)[k])
-  expect_identical(rt$has_subquestions[m][k],
-                   !is.na(lss_kinds$subquestions_from)[k])
+  expect_identical(rt$has_answers[m], !is.na(lss_kinds$answers_from))
+  expect_identical(rt$has_subquestions[m], !is.na(lss_kinds$subquestions_from))
   expect_identical(rt$display_only[m], !lss_kinds$collects_response)
 })
 

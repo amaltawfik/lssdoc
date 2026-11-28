@@ -1,5 +1,7 @@
 # Kitchen-sink survey exercising every `lss_kinds` entry, for a manual import
-# test in a real LimeSurvey 6 before releasing lssdoc 0.2.0.
+# test in a real LimeSurvey 7.12.1 (DBVersion 722) before releasing lssdoc
+# 0.4.0. The files of earlier releases (0.2.0, 0.3.0) stay in dev/validation/:
+# tests/testthat/test-as_lss_spec.R reads the 0.2.0 one.
 # Run from the package root: Rscript dev/make_validation_lss.R
 # Output under dev/validation/ is git-ignored regenerable output: commit only this script.
 
@@ -7,13 +9,13 @@ pkgload::load_all(".", quiet = TRUE)
 
 out_dir <- file.path("dev", "validation")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-out <- file.path(out_dir, "lssdoc_0.2.0_validation.lss")
+out <- file.path(out_dir, "lssdoc_0.4.0_validation.lss")
 
 # Question codes are LimeSurvey variable names: letters and digits only (no
 # underscore), so each code carries its number and its kind in camelCase.
 # The wording is deliberately accented: the import must round-trip UTF-8.
 spec <- lss_spec(
-  title = "lssdoc 0.2.0 - validation d'import (toutes les familles de questions)",
+  title = "lssdoc 0.4.0 - validation d'import (toutes les familles de questions)",
   languages = "fr",
   welcome = c(
     "Questionnaire de validation technique généré par lssdoc.",
@@ -168,6 +170,21 @@ if (length(warned)) {
   stop("read_lss() warned on the generated file: ", paste(warned, collapse = ", "))
 }
 
+# The items of a ranking are subquestions of type R, as LimeSurvey 7.12.1
+# stores and exports them, and no answer row belongs to a ranking.
+check_rankings <- function(lss, what) {
+  rk <- lss$questions$qid[lss$questions$type == "R"]
+  if (any(lss$answers$qid %in% rk)) {
+    stop(what, ": a ranking stores answer rows")
+  }
+  sq <- lss$subquestions[lss$subquestions$parent_qid %in% rk, , drop = FALSE]
+  if (!nrow(sq) || any(sq$type != "R") || any(sq$relevance != "1")) {
+    stop(what, ": the items of a ranking are not subquestions of type R")
+  }
+  nrow(sq)
+}
+n_items <- check_rankings(lss, "validation file")
+
 kinds <- unlist(lapply(spec$groups, function(g) {
   vapply(g$questions, function(q) q$kind, character(1))
 }))
@@ -177,18 +194,19 @@ if (length(missing)) {
 }
 
 cat(sprintf(
-  "OK  %s\n    %d bytes | %d questions | %d groups | %d kinds | %d quota | DBVersion %s\n",
+  "OK  %s\n    %d bytes | %d questions | %d groups | %d kinds | %d quota | %d ranking items as subquestions | DBVersion %s\n",
   normalizePath(out, winslash = "/"), file.size(out), length(kinds),
-  length(spec$groups), length(unique(kinds)), length(spec$quotas), lss$db_version
+  length(spec$groups), length(unique(kinds)), length(spec$quotas), n_items,
+  lss$db_version
 ))
 
-# Eyeball fixture for the 0.3.0 Word authoring form: the same validation spec
+# Eyeball fixture for the Word authoring form: the same validation spec
 # rendered as a form document. Written only when the rendering Suggests are
 # installed, so the .lss part of this script never depends on them. The file
 # is git-ignored by the repository-wide `*.docx` pattern.
 if (requireNamespace("officer", quietly = TRUE) &&
     requireNamespace("flextable", quietly = TRUE)) {
-  form_out <- file.path(out_dir, "lssdoc_0.3.0_form.docx")
+  form_out <- file.path(out_dir, "lssdoc_0.4.0_form.docx")
   write_form_docx(spec, form_out, lang = "fr")
   cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
               normalizePath(form_out, winslash = "/"), file.size(form_out),
@@ -197,12 +215,12 @@ if (requireNamespace("officer", quietly = TRUE) &&
   cat("SKIP form document: officer / flextable not installed\n")
 }
 
-# ---- 0.3.0 : emission multilingue -------------------------------------------
+# ---- emission multilingue ---------------------------------------------------
 # Le pendant bilingue du fichier ci-dessus : les memes 21 types, declares en
 # francais ET en anglais, pour le test d'import manuel de l'emission
 # multilingue. Construit a partir de la spec-exemple du paquet, donc avec les
 # formulations qu'affiche le gabarit Word vierge.
-bi_out <- file.path(out_dir, "lssdoc_0.3.0_bilingual.lss")
+bi_out <- file.path(out_dir, "lssdoc_0.4.0_bilingual.lss")
 bi_langs <- c("fr", "en")
 bi_spec <- lss_example_spec(languages = bi_langs)
 
@@ -248,6 +266,7 @@ for (sect in c("survey_language_settings", "group_l10ns", "question_l10ns",
     stop(sect, " covers ", paste(seen, collapse = ", "), " only")
   }
 }
+check_rankings(bi, "bilingual file")
 bi_audit <- audit_lss(bi)
 bi_missing <- sum(bi_audit$findings$check == "missing_translation")
 if (bi_missing) {
@@ -262,7 +281,7 @@ cat(sprintf(
 
 if (requireNamespace("officer", quietly = TRUE) &&
     requireNamespace("flextable", quietly = TRUE)) {
-  bi_form_out <- file.path(out_dir, "lssdoc_0.3.0_bilingual_form.docx")
+  bi_form_out <- file.path(out_dir, "lssdoc_0.4.0_bilingual_form.docx")
   write_form_docx(bi_spec, bi_form_out, lang = "fr")
   cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
               normalizePath(bi_form_out, winslash = "/"),

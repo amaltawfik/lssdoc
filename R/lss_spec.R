@@ -70,11 +70,12 @@
 #'   `other` option, which LimeSurvey codes natively. An explicit code is
 #'   letters and digits, and its length follows the table LimeSurvey stores
 #'   the list in: **5 characters** for a list emitted as answers (`single`,
-#'   `dropdown`, `singlecomment`, `ranking` options, and `array` columns --
+#'   `dropdown`, `singlecomment` options, and `array` columns --
 #'   `answers.code` is a `varchar(5)`), **20 characters** for a list emitted
-#'   as subquestions (`multiple`, `multitext`, `multinumeric` options, and
-#'   `array` and implicit-scale array rows -- `questions.title` is a
-#'   `varchar(20)`, the same column as a question code).
+#'   as subquestions (`multiple`, `ranking`, `multitext`, `multinumeric`
+#'   options, and `array` and implicit-scale array rows --
+#'   `questions.title` is a `varchar(20)`, the same column as a question
+#'   code).
 #' * `rows` / `columns` -- for `array`: the subquestions and the answer
 #'   scale, same shape as `options`.
 #' * `relevance` -- display condition in a minimal syntax:
@@ -212,7 +213,7 @@ print.lss_spec <- function(x, ...) {
 #' @param kind Authoring name accepted in the `kind` field of a question.
 #' @param type LimeSurvey type letter written to `questions$type` (and copied
 #'   onto every subquestion row).
-#' @param theme LimeSurvey 6 `question_theme_name`.
+#' @param theme LimeSurvey `question_theme_name`.
 #' @param label Human-readable name, for documentation only.
 #' @param family One of `"choice"`, `"array"`, `"battery"`, `"scalar"`,
 #'   `"display"`; grouping for documentation only.
@@ -266,12 +267,14 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
   mget(names(formals(sys.function())), environment())
 }
 
-# One row per kind lssdoc can author. Every type letter and LimeSurvey 6
-# theme name below is attested by the reference corpus of real exports
-# (where each type's options live -- answers, subquestions, or neither).
-# Types needing an unproven mechanism (dual-scale subquestions for array
-# texts/numbers, unattested LS6 theme names) are deliberately absent:
-# P, H, 1, ;, :, *, |, I -- one row each, with its own reason, in
+# One row per kind lssdoc can author. Every type letter and theme name
+# below is attested by the reference corpus of real exports (where each
+# type's options live -- answers, subquestions, or neither). The items of a
+# ranking are subquestions of type R, as LimeSurvey 7.12.1 stores and
+# exports them. Types needing an unproven mechanism (dual-scale
+# subquestions for array texts/numbers, theme names no real export
+# attests) are deliberately absent:
+# P, H, 1, ;, :, *, |, I, J -- one row each, with its own reason, in
 # `lss_kinds_deferred` below. Adding a kind = adding ONE kind_def() line.
 # Row order is user-visible (it is pasted into the unknown-kind error):
 # append, never reorder.
@@ -285,7 +288,7 @@ lss_kind_defs <- list(
   kind_def("array10",       "B", "arrays/10point",    "Array, 10-point scale",      "array",   options = "ignored",  rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = as.character(1:10)),
   kind_def("arrayyesno",    "C", "arrays/yesnouncertain", "Array, yes/no/uncertain", "array",  options = "ignored",  rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("Y", "N", "U")),
   kind_def("arraytrend",    "E", "arrays/increasesamedecrease", "Array, increase/same/decrease", "array", options = "ignored", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("I", "S", "D")),
-  kind_def("ranking",       "R", "ranking",           "Ranking",                    "choice",  options = "required", rows = "ignored", min_options = 2L, answers_from = "options",      max_answers_rule = "at_most_n", implicit_min_answers = TRUE),
+  kind_def("ranking",       "R", "ranking",           "Ranking",                    "choice",  options = "required", rows = "ignored", min_options = 2L, subquestions_from = "options", max_answers_rule = "at_most_n", implicit_min_answers = TRUE),
   kind_def("multitext",     "Q", "multipleshorttext", "Multiple short texts",       "battery", options = "required", rows = "ignored", min_options = 1L, subquestions_from = "options"),
   kind_def("multinumeric",  "K", "multiplenumeric",   "Multiple numeric inputs",    "battery", options = "required", rows = "ignored", min_options = 1L, subquestions_from = "options"),
   kind_def("text",          "T", "longfreetext",      "Long free text"),
@@ -363,8 +366,8 @@ lss_spec_defaults <- list(
 
 # One row per type left out of `lss_kind_defs`, with the reason it is out, so
 # that adding one later is a deliberate, informed change and not a guess.
-# P, H, * and I would each be one more kind_def() line once their LimeSurvey 6
-# theme name is attested by a real export; 1, ;, : and | additionally need a
+# P, H, * and I would each be one more kind_def() line once their theme
+# name is attested by a real export; 1, ;, : and | additionally need a
 # mechanism the emitter does not have (a second answer scale, upload
 # attributes), hence one more column plus one more emitter reader.
 lss_kinds_deferred <- data.frame(
@@ -373,14 +376,14 @@ lss_kinds_deferred <- data.frame(
             "Array (dual scale)", "Array (texts)", "Array (numbers)",
             "Equation", "File upload", "Language switch", "Map"),
   reason = c(
-    "Subquestion mechanism identical to `multiple`, but its LS6 theme name is not attested.",
-    "Rows-and-columns shape identical to `array` (F), but its LS6 theme name is not attested.",
+    "Subquestion mechanism identical to `multiple`, but its theme name is not attested by a real export.",
+    "Rows-and-columns shape identical to `array` (F), but its theme name is not attested by a real export.",
     "Needs two answer scales (scale_id 0 and 1), which the emitter does not write.",
     "Needs dual-scale subquestions (the text columns live on scale_id 1): unproven mechanism.",
     "Same unproven dual-scale subquestion mechanism as `;`.",
-    "Collects no response and carries its formula in an attribute whose LS6 theme name is not attested.",
+    "Collects no response and carries its formula in an attribute whose theme name is not attested by a real export.",
     "Needs the file-upload attribute family (max size, allowed types), none of it attested.",
-    "Not a question: a language selector, with no attested LS6 theme name.",
+    "Not a question: a language selector, with no theme name attested by a real export.",
     "A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export."
   ),
   stringsAsFactors = FALSE

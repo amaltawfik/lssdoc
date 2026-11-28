@@ -449,6 +449,13 @@ lss_convert_spec <- function(lss) {
       class = "lssdoc_bad_lss"
     )
   }
+  # The items of a ranking stored as answer options become subquestions,
+  # where LimeSurvey 7.12.1 stores them and the kind table reads them, and
+  # the answer_order of such a ranking becomes its subquestion_order. A
+  # short text with the map option is not turned into a map question: the
+  # spec carries it as a short text, its attributes pass through, and
+  # LimeSurvey turns it into a map question at import.
+  lss <- lss_ranking_as_subquestions(lss)
   st <- conv_state()
 
   # ---- languages: the base language first, as the spec requires ----
@@ -910,6 +917,27 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     })
   }
 
+  # ---- the order of a ranking ----
+  # LimeSurvey 7.12.1 orders the items of a ranking at random when
+  # random_order is 1, whatever subquestion_order says, else by
+  # subquestion_order (SortingStrategy::shouldOrderRandomly(),
+  # application/models/services/QuestionOrderingService/). Its import
+  # turns the random_order of a ranking into an answer_order, which it
+  # never reads on a ranking. So the order is handed as subquestion_order,
+  # and neither random_order nor answer_order is passed on.
+  rank_order <- NULL
+  if (identical(map$kind, "ranking")) {
+    used <- c(used, "subquestion_order", "answer_order", "random_order")
+    rank_order <- if (identical(global("random_order"), "1")) {
+      "random"
+    } else {
+      global("subquestion_order")
+    }
+    if (!is.null(rank_order) && !nzchar(trimws(rank_order))) {
+      rank_order <- NULL
+    }
+  }
+
   # ---- the answer cap ----
   cap <- global("max_answers")
   if (!is.null(cap) && nzchar(cap) && !identical(map$max_answers_rule, "none")) {
@@ -954,6 +982,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
       if (is.null(value)) next # nocov
       keep[[nm]] <- value
     }
+    if (!is.null(rank_order)) keep[["subquestion_order"]] <- rank_order
     if (length(keep)) q$attributes <- keep
   }
   q
@@ -1139,7 +1168,15 @@ conv_warn_lossy <- function(res) {
 #'   `other_replace_text`; exclusive options from `exclude_all_others`; the cap
 #'   from `max_answers`; the "other" position from `other_position` and
 #'   `other_position_code`. Every other question attribute passes through
-#'   unchanged into the question's `attributes`.
+#'   unchanged into the question's `attributes`, except the order of a
+#'   ranking, described next.
+#' * **Rankings**: the items of a ranking are read from the subquestions,
+#'   where LimeSurvey has stored them since 7.0.0, and from the answer
+#'   options in a file of an earlier version. The order of the items is
+#'   handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
+#'   `random` when `random_order` is 1, else the value of
+#'   `subquestion_order`, or of `answer_order` in a file of an earlier
+#'   version. `random_order` and `answer_order` are not passed on.
 #' * **Filters**: the three equations [write_lss()] emits -- `Q.NAOK == "1"`,
 #'   `(Q.NAOK == "1" or Q.NAOK == "-oth-")` and
 #'   `count(Q_1.NAOK, ...) >= n` -- are translated back into `Q = 1`,

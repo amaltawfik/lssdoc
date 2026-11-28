@@ -61,9 +61,36 @@ q_fixture_lss <- function() {
     lss$answer_l10ns <- rbind(l, lab[, names(l)])
     lss
   }
+  # The items of a ranking are subquestions: write_lss() stores them so,
+  # as LimeSurvey 7.12.1 does.
+  items_of <- function(lss, code, n) {
+    id <- qid(code)
+    s <- lss$subquestions
+    l <- lss$question_l10ns
+    tmpl <- s[s$parent_qid == id, , drop = FALSE][1, ]
+    old <- s$qid[s$parent_qid == id]
+    s <- s[s$parent_qid != id, , drop = FALSE]
+    l <- l[!l$qid %in% old, , drop = FALSE]
+    start <- max(as.integer(c(lss$questions$qid, lss$subquestions$qid))) + 1L
+    new <- tmpl[rep(1L, n), , drop = FALSE]
+    new$qid <- as.character(start + seq_len(n) - 1L)
+    new$title <- as.character(seq_len(n))
+    new$question_order <- as.character(seq_len(n))
+    lab <- do.call(rbind, lapply(c("en", "fr"), function(lg) {
+      data.frame(
+        id = paste0(lg, new$qid), qid = new$qid,
+        question = paste(if (lg == "en") "Option" else "Modalite",
+                         letters[seq_len(n)]),
+        help = "", script = "", language = lg, stringsAsFactors = FALSE
+      )
+    }))
+    lss$subquestions <- rbind(s, new)
+    lss$question_l10ns <- rbind(l, lab[, names(l)])
+    lss
+  }
   lss <- options_of(lss, "Q01Single", 13L)
   lss <- options_of(lss, "Q02Dropdown", 14L)
-  lss <- options_of(lss, "Q10Ranking", 12L)
+  lss <- items_of(lss, "Q10Ranking", 12L)
 
   # A French option label and a French question text left empty.
   al <- lss$answer_l10ns

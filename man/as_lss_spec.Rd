@@ -61,7 +61,15 @@ thrown away.
 \code{other_replace_text}; exclusive options from \code{exclude_all_others}; the cap
 from \code{max_answers}; the "other" position from \code{other_position} and
 \code{other_position_code}. Every other question attribute passes through
-unchanged into the question's \code{attributes}.
+unchanged into the question's \code{attributes}, except the order of a
+ranking, described next.
+\item \strong{Rankings}: the items of a ranking are read from the subquestions,
+where LimeSurvey has stored them since 7.0.0, and from the answer
+options in a file of an earlier version. The order of the items is
+handed as \code{subquestion_order}, the attribute LimeSurvey 7.12.1 reads:
+\code{random} when \code{random_order} is 1, else the value of
+\code{subquestion_order}, or of \code{answer_order} in a file of an earlier
+version. \code{random_order} and \code{answer_order} are not passed on.
 \item \strong{Filters}: the three equations \code{\link[=write_lss]{write_lss()}} emits -- \code{Q.NAOK == "1"},
 \verb{(Q.NAOK == "1" or Q.NAOK == "-oth-")} and
 \code{count(Q_1.NAOK, ...) >= n} -- are translated back into \code{Q = 1},

@@ -34,6 +34,19 @@
   has as many rank columns as items, or fewer when `max_subquestions`
   sets a lower number.
 
+* `write_lss()` now writes the structure of LimeSurvey 7.12.1 (DBVersion
+  722), where it wrote that of the first beta of 7.0.0 (DBVersion 700).
+  The items of a ranking are written as subquestions, where LimeSurvey
+  has stored them since 7.0.0. LimeSurvey 6 looks for them among the
+  answer options, so a file that holds a ranking is no longer for that
+  version. The code of an item of a ranking can have 20 characters,
+  where it was limited to 5. The `surveys` section loses two fields
+  LimeSurvey 7.12.1 does not have, `nokeyboard` and `othersettings`,
+  which `settings` now refuses. It gains four: `showregisterpolicy`,
+  `showtokenpolicy`, `preselectnoanswer` and `savequotaexit`. These
+  changes follow the source code of 7.12.1. They have not been checked
+  by an import into that version.
+
 ## New features
 
 * `render_questionnaire()` now renders the questionnaire as it reads, in
@@ -195,6 +208,16 @@
   before that version it is a short text with the map option, and was
   printed as a short text. Both forms are now read as a map question, as
   the import of LimeSurvey 7.12.1 does.
+
+* `read_lss()` now reads a file of LimeSurvey 7.12.1 (DBVersion 722)
+  without a warning. It warned on any file above DBVersion 700. The
+  warning on a newer file names LimeSurvey 7.12.1, and the error on a file
+  below DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+
+* `as_lss_spec()` now converts a ranking exported by LimeSurvey 7, whose
+  items are subquestions. It refused such a ranking. The order of the
+  items is handed as `subquestion_order`, the attribute LimeSurvey 7.12.1
+  reads, whatever the attribute that held it in the file.
 
 # lssdoc 0.3.0
 
