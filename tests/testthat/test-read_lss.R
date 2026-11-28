@@ -103,8 +103,8 @@ test_that("the bundled surveys keep their structure counts", {
 
   expect_identical(
     counts(demo),
-    c(languages = 4L, groups = 6L, questions = 47L,
-      subquestions = 55L, answers = 64L)
+    c(languages = 4L, groups = 6L, questions = 48L,
+      subquestions = 63L, answers = 60L)
   )
   expect_identical(
     counts(audit),
@@ -133,9 +133,9 @@ test_that("read_lss reads the bundled demo survey", {
   expect_identical(lss$doc_type, "Survey")
 
   expect_identical(nrow(lss$groups), 6L)
-  expect_identical(nrow(lss$questions), 47L)
-  expect_identical(nrow(lss$subquestions), 55L)
-  expect_identical(nrow(lss$answers), 64L)
+  expect_identical(nrow(lss$questions), 48L)
+  expect_identical(nrow(lss$subquestions), 63L)
+  expect_identical(nrow(lss$answers), 60L)
 })
 
 test_that("read_lss keeps localized text and distinguishes empty from absent", {

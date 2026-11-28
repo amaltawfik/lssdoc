@@ -224,8 +224,8 @@ test_that("lss_question_hidden reads the hidden attribute only", {
 
 test_that("the demo survey's last number is its count of questions asked", {
   nums <- lss_item_numbers(lss_model(demo_lss()))
-  expect_identical(sum(nums$status == "asked"), 44L)
-  expect_identical(max(nums$no, na.rm = TRUE), 44L)
+  expect_identical(sum(nums$status == "asked"), 45L)
+  expect_identical(max(nums$no, na.rm = TRUE), 45L)
   expect_identical(sum(nums$status == "display"), 2L)
   # `imc` is a hidden equation: counted once, as an equation.
   expect_identical(nums$status[nums$code == "imc"], "equation")

@@ -146,9 +146,10 @@ test_that("bench: demo_survey.lss refuses its deferred types and its quotas", {
   expect_identical(b$strict, "refused")
   expect_gt(nrow(b$items), 0L)
   expect_named(b$items, c("code", "item", "reason"))
-  # the four LimeSurvey types lssdoc does not author yet
+  # the five LimeSurvey types lssdoc does not author yet
   expect_setequal(b$items$code[b$items$item == "type"],
-                  c("imc", "adaptability", "trustinstitutions", "mediaquality"))
+                  c("imc", "adaptability", "trustinstitutions", "mediaquality",
+                    "eservices"))
   # the gender quota now converts (a fixed scale has codes like any other);
   # only the quota built on two questions is left
   expect_identical(sum(b$items$item == "quota"), 1L)

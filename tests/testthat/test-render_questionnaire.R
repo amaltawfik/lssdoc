@@ -1253,7 +1253,7 @@ test_that("the demo survey numbers its questions as the full document", {
   asked <- numbers[numbers$status == "asked", ]
   expect_identical(q_numbered(doc),
                    stats::setNames(asked$code, as.character(asked$no)))
-  expect_identical(nrow(asked), 44L)
+  expect_identical(nrow(asked), 45L)
   text <- q_paras(doc)
   # Dual scale (one block per scale), array of texts and of numbers.
   expect_gte(sum(grepl("^F\u00FCr jede Zeile:", text)), 8L)

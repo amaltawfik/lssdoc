@@ -212,10 +212,11 @@ translate_relevance <- function(expr, defined) {
 
 # How a real LimeSurvey export stores several languages
 # -----------------------------------------------------
-# Established table by table on `inst/extdata/demo_survey.lss`, a genuine
-# LimeSurvey 7.0.0-beta1 (DBVersion 700) export of a four-language survey
-# (base `fr`, additional `en`, `de`, `es`). The emitter below mirrors these
-# facts; where it deliberately departs, the reason is given.
+# Established table by table on a genuine LimeSurvey 7.0.0-beta1
+# (DBVersion 700) export of a four-language survey (base `fr`, additional
+# `en`, `de`, `es`), from which `inst/extdata/demo_survey.lss` derives. The
+# emitter below mirrors these facts; where it deliberately departs, the
+# reason is given.
 #
 # * `<languages>`: one `<language>` child per language, NO CDATA. The real
 #   export lists the ADDITIONAL languages first and the base language LAST

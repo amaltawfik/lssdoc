@@ -463,13 +463,14 @@ parity_lss <- function() {
     "<ul><li>vos chaussures</li><li>votre chapeau</li></ul></li>",
     "<li>Lisez la toise</li></ol>"
   ))
-  # A formatted item of the ranking.
-  da <- lss$answers$aid[lss$answers$qid == qid("devicerank")][1]
-  dl <- lss$answer_l10ns$aid == da
-  lss$answer_l10ns$answer[dl & lss$answer_l10ns$language == "en"] <-
-    "<strong>Smart</strong>phone <em>of any brand</em>"
-  lss$answer_l10ns$answer[dl & lss$answer_l10ns$language == "fr"] <-
-    "<strong>Smart</strong>phone <em>de toute marque</em>"
+  # A formatted item of the ranking: its first subquestion.
+  ds <- lss$subquestions[lss$subquestions$parent_qid == qid("devicerank"), ,
+                         drop = FALSE]
+  di <- ds$qid[order(as.integer(ds$question_order))][1]
+  set_text(di, "en", "question",
+           "<strong>Smart</strong>phone <em>of any brand</em>")
+  set_text(di, "fr", "question",
+           "<strong>Smart</strong>phone <em>de toute marque</em>")
   # A file upload question.
   lss <- parity_add_file_upload(lss, "idscan", "langhome", c(
     en = "Upload a scan of your <strong>identity card</strong>.",

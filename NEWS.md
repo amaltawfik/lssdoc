@@ -219,6 +219,14 @@
   items is handed as `subquestion_order`, the attribute LimeSurvey 7.12.1
   reads, whatever the attribute that held it in the file.
 
+* The demo survey `demo_survey.lss` now follows the structure of
+  LimeSurvey 7.12.1 (DBVersion 722): the items of its ranking are
+  subquestions. It gains a multiple choice with comments, `eservices`,
+  and a help on two questions, one with words in bold, the other in
+  italic. A render of it shows the comment variables and the formatting
+  of a help. The survey has 45 questions, where it had 44.
+  `audit_demo.lss` carries the same DBVersion.
+
 # lssdoc 0.3.0
 
 ## New features

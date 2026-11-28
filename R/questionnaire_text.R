@@ -197,7 +197,7 @@ lss_q_abridge <- function(n, max_options) {
 
 #' The legend under the title
 #'
-#' `"44 questions in 6 groups, 2 text displays and 1 computed value."`:
+#' `"45 questions in 6 groups, 2 text displays and 1 computed value."`:
 #' each count singular when it is 1, the counts above zero after the main
 #' clause, the last two joined by `q_and`. Then the sentence on the codes
 #' (with `show_codes`), the meaning of each mandatory mark the document

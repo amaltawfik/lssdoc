@@ -143,14 +143,16 @@ test_that("an object without a ranking in the old form comes back identical", {
   expect_identical(lss_ranking_as_subquestions(once), once)
 })
 
-test_that("the demo survey keeps its other answer options", {
+test_that("the demo survey comes back identical from lss_current_form()", {
   lss <- demo_lss()
-  out <- lss_ranking_as_subquestions(lss)
+  # The demo holds its ranking in the form of LimeSurvey 7.12.1, and no
+  # short text with the map option: nothing to convert.
+  expect_identical(lss_current_form(lss), lss)
   rk <- lss$questions$qid[lss$questions$title == "devicerank"]
-  expect_identical(out$answers, lss$answers[lss$answers$qid != rk, , drop = FALSE])
-  expect_identical(nrow(out$subquestions), nrow(lss$subquestions) + 4L)
-  expect_identical(out$subquestions$title[out$subquestions$parent_qid == rk],
-                   c("SP", "PC", "TB", "TV"))
+  expect_false(any(lss$answers$qid == rk))
+  sq <- lss$subquestions[lss$subquestions$parent_qid == rk, , drop = FALSE]
+  expect_identical(sq$title, c("SP", "PC", "TB", "TV"))
+  expect_identical(unique(sq$type), "R")
 })
 
 # ---- The three forms of a file ---------------------------------------------
