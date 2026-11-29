@@ -78,6 +78,22 @@ lss_render_group <- function(doc, group, langs, theme,
       doc <- lss_render_group_filter(doc, group$relevance, theme,
                                      show_raw = isTRUE(state$show_raw_filter))
     }
+    # The randomization group of the group, when it is shared, on the line
+    # after its condition: muted italic, at the body size of the cards.
+    shuffled <- lss_group_random_note(group, theme, state$random_groups$groups)
+    if (!is.null(shuffled)) {
+      doc <- officer::body_add_fpar(
+        doc,
+        officer::fpar(
+          officer::ftext(shuffled, prop = officer::fp_text(
+            font.family = theme$font_body, font.size = theme$size_question,
+            color = theme$color_muted, italic = TRUE
+          )),
+          fp_p = officer::fp_par(padding.top = 0, padding.bottom = 4,
+                                 keep_with_next = TRUE)
+        )
+      )
+    }
   }
   any_desc <- any(vapply(
     group$descriptions, function(v) !is.null(v) && !is.na(v) && nzchar(trimws(v)),
@@ -361,6 +377,10 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
     )
   }
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
+  # The randomization group of the question, when it is shared: one
+  # "Order" row before the rows of the answers.
+  grow <- lss_random_group_row(q, langs, theme, state)
+  if (!is.null(grow)) rows[[length(rows) + 1L]] <- grow
   # Positions section: one row per rank column. The rank is the suffix
   # that fills the `[*]` family in the meta band, and the chrome
   # annotation across the language columns.
@@ -391,11 +411,8 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
       size = theme$size_answer, value_row = TRUE
     )
   }
-  vrows <- lss_apply_order_note(
-    vrows,
-    lss_answer_order_note(q, theme, attr = "subquestion_order"),
-    langs, theme
-  )
+  vrows <- lss_apply_order_note(vrows, lss_order_note(q, theme), langs,
+                                theme)
   rows <- c(rows, vrows)
   # Items offered only under a condition of their own: one note row after
   # the items, one line per conditional item, as for the options of a
@@ -507,10 +524,14 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
   }
   # Parent-level attributes (prefix, suffix, validation, ...).
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
+  # The randomization group of the question, when it is shared: one
+  # "Order" row before the rows of the answers.
+  grow <- lss_random_group_row(q, langs, theme, state)
+  if (!is.null(grow)) rows[[length(rows) + 1L]] <- grow
   # Options section header, with the option count. A non-default
-  # presentation order of the options (subquestion_order = random /
-  # alphabetical) is noted in the language-column area of this header.
-  opt_note <- lss_answer_order_note(q, theme, attr = "subquestion_order")
+  # presentation order of the options (lss_order_note()) is noted in the
+  # language-column area of this header.
+  opt_note <- lss_order_note(q, theme)
   rows[[length(rows) + 1L]] <- list(
     label = sprintf("%s (%d)", theme$chrome$item_options,
                     length(q$subquestions)),
@@ -852,23 +873,33 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
   exclusive <- lss_exclusive_row(q, sq, langs, theme)
   if (!is.null(exclusive)) rows[[length(rows) + 1L]] <- exclusive
+  # The randomization group of the question, when it is shared: one
+  # "Order" row before the rows of the answers.
+  grow <- lss_random_group_row(q, langs, theme, state)
+  if (!is.null(grow)) rows[[length(rows) + 1L]] <- grow
   # Value section. For a dual-scale block this is THIS scale's answers
   # only (the block is a single-choice variable). Otherwise: enumerated
   # codes (F, 1) or a single implicit-format row describing the response
   # shape (M/P "Y selected", K "Numeric", ...).
+  vrows <- list()
   if (!is.null(scale)) {
-    rows <- c(rows, lss_value_section_rows(scale$answers, langs, theme))
+    vrows <- lss_value_section_rows(scale$answers, langs, theme)
   } else if (length(q$answers) > 0L) {
-    rows <- c(rows, lss_answer_rows(q, langs, theme))
+    vrows <- lss_answer_rows(q, langs, theme)
   } else {
     pre <- lss_predefined_value_rows(q, langs, theme)
     if (!is.null(pre)) {
-      rows <- c(rows, pre)
+      vrows <- pre
     } else {
       vrow <- lss_value_implicit_row(q, langs, theme)
-      if (!is.null(vrow)) rows[[length(rows) + 1L]] <- vrow
+      if (!is.null(vrow)) vrows <- list(vrow)
     }
   }
+  # The order of the subquestions of the question, on the Value header of
+  # each of its cards, as on the card of a leaf question.
+  vrows <- lss_apply_order_note(vrows, lss_order_note(q, theme), langs,
+                                theme)
+  rows <- c(rows, vrows)
   doc <- lss_render_item_table(doc, theme, langs, rows)
   doc
 }
@@ -938,6 +969,10 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
   # Question attributes (prefix, suffix, validation, ...) as italic rows
   # inside the item table itself, between Help and the Value section.
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
+  # The randomization group of the question, when it is shared: one
+  # "Order" row before the rows of the answers.
+  grow <- lss_random_group_row(q, langs, theme, state)
+  if (!is.null(grow)) rows[[length(rows) + 1L]] <- grow
   # Value section: enumerated codes (L, !, F, 1) when q$answers is
   # populated; otherwise a single implicit-format row describing the
   # response shape (Y "Y = Yes, N = No", N "Numeric input", T "Free
@@ -953,11 +988,10 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
       vrows <- if (!is.null(vrow)) list(vrow) else list()
     }
   }
-  # Note a non-default answer order ("Labels shown in random / alphabetical
-  # order") on the Value header. Leaf single-choice only -- arrays are
-  # handled through the subquestion branch and intentionally left aside.
-  vrows <- lss_apply_order_note(vrows, lss_answer_order_note(q, theme),
-                                langs, theme)
+  # Note a non-default answer order (lss_order_note()) on the Value
+  # header.
+  vrows <- lss_apply_order_note(vrows, lss_order_note(q, theme), langs,
+                                theme)
   rows <- c(rows, vrows)
   doc <- lss_render_item_table(doc, theme, langs, rows)
   doc
@@ -1473,28 +1507,207 @@ lss_question_attr_value <- function(q, attr_name) {
   v[1]
 }
 
-#' Localized "Labels shown in random / alphabetical order" note for a
-#' randomized or alphabetized answer / option order
+#' The order in which the items of a question are presented
 #'
-#' Reads the `answer_order` (leaf single choice) or `subquestion_order`
-#' (multiple choice) attribute and maps it to a chrome note. Only
-#' non-default orders produce a note: `normal` (and any unknown value)
-#' returns `NULL`, so the document stays quiet about the default. The
-#' combined `random_alphabetical` mode (randomize, then keep alphabetical
-#' as fallback) is reported as random -- the randomization is what a
-#' reviewer needs to know about.
+#' The one reader of the order attributes, as LimeSurvey 7.12.1 applies
+#' them. Each type has one order attribute (its `config.xml` under
+#' `application/views/survey/questions/answer/`), and LimeSurvey still
+#' honours the older ones a file of an earlier version holds. Another
+#' order attribute on a type is not read: LimeSurvey deletes the
+#' attributes a type does not have when the question is saved
+#' (`AttributesService::sanitizeAttributesByType()`,
+#' `application/models/services/QuestionAggregateService/`).
+#'
+#' * Lists (`!`, `L`, `O`), whose answer options are ordered:
+#'   `answer_order` when it is set; else, the attributes of older files,
+#'   which the import merges into `answer_order`
+#'   (`application/helpers/admin/import_helper.php`): `random_order`
+#'   neither empty nor `0` gives random, else `alphasort` neither empty
+#'   nor `0` gives alphabetical.
+#' * Multiple choice (`M`, `P`) and ranking (`R`), whose subquestions are
+#'   ordered: random when `random_order` is 1 or `subquestion_order` is
+#'   `random`, else the other values of `subquestion_order`
+#'   (`application/models/services/QuestionOrderingService/SortingStrategy.php`).
+#'   The `random_order` of a ranking is read as the file holds it, as
+#'   `as_lss_spec()` reads it: the import of LimeSurvey turns it into an
+#'   `answer_order`, which it never reads on a ranking.
+#' * Arrays (`A`, `B`, `C`, `E`, `F`, `H`, `1`, `:`, `;`), multiple
+#'   numeric (`K`) and multiple short text (`Q`): random when
+#'   `random_order` is 1.
+#'
+#' Returns `"random"`, `"alphabetical"` or `"random_alphabetical"`
+#' (alphabetical, A to Z or Z to A drawn at random), or `NULL` for the
+#' order of the survey.
 #'
 #' @keywords internal
 #' @noRd
-lss_answer_order_note <- function(q, theme, attr = "answer_order") {
-  val <- lss_question_attr_value(q, attr)
-  if (is.null(val)) return(NULL)
-  switch(
-    tolower(trimws(val)),
-    "random"              = theme$chrome$value_order_random,
-    "random_alphabetical" = theme$chrome$value_order_random,
-    "alphabetical"        = theme$chrome$value_order_alphabetical,
-    NULL
+lss_item_order <- function(q) {
+  type <- q$type
+  value <- function(name) {
+    v <- lss_question_attr_value(q, name)
+    if (is.null(v)) NULL else tolower(trimws(v))
+  }
+  is_one <- function(v) {
+    !is.null(v) && isTRUE(suppressWarnings(as.numeric(v)) == 1)
+  }
+  known <- c("random", "alphabetical", "random_alphabetical")
+  pick <- function(v) if (!is.null(v) && v %in% known) v else NULL
+  if (is.null(type) || length(type) != 1L || is.na(type)) return(NULL)
+  if (type %in% c("!", "L", "O")) {
+    ao <- value("answer_order")
+    if (!is.null(ao)) return(pick(ao))
+    ro <- value("random_order")
+    if (!is.null(ro) && !identical(ro, "0")) return("random")
+    al <- value("alphasort")
+    if (!is.null(al) && !identical(al, "0")) return("alphabetical")
+    return(NULL)
+  }
+  if (type %in% c("M", "P", "R")) {
+    if (is_one(value("random_order"))) return("random")
+    return(pick(value("subquestion_order")))
+  }
+  if (type %in% c("A", "B", "C", "E", "F", "H", "1", ":", ";", "K", "Q")) {
+    if (is_one(value("random_order"))) return("random")
+  }
+  NULL
+}
+
+#' The codes of the items that keep their place
+#'
+#' `keep_codes_order`, split at `;`, each code trimmed, the empty ones
+#' dropped (`RandomizerHelper::splitCodes()`,
+#' `application/models/services/QuestionOrderingService/RandomizerHelper.php`).
+#' The items with these codes keep their position in a random or an
+#' alphabetical order.
+#'
+#' @keywords internal
+#' @noRd
+lss_keep_codes <- function(q) {
+  v <- lss_question_attr_value(q, "keep_codes_order")
+  if (is.null(v)) return(character(0))
+  codes <- trimws(strsplit(v, ";", fixed = TRUE)[[1]])
+  codes[nzchar(codes)]
+}
+
+#' The note on the order of the items of a question
+#'
+#' The sentence of `lss_item_order()`: on the labels for a list, a
+#' multiple choice and a ranking, on the subquestions for an array, a
+#' multiple numeric and a multiple short text. When codes keep their place
+#' (`lss_keep_codes()`), a second sentence follows after a full stop. `NULL`
+#' for the order of the survey: the codes kept at their place print
+#' nothing then. Printed on the header of the Value or Options rows of the
+#' cards (`lss_apply_order_note()`) and in the "Order" row of the table.
+#'
+#' @keywords internal
+#' @noRd
+lss_order_note <- function(q, theme) {
+  chrome <- theme$chrome
+  order <- lss_item_order(q)
+  if (is.null(order)) return(NULL)
+  note <- if (!q$type %in% c("!", "L", "O", "M", "P", "R")) {
+    chrome$value_order_subquestions_random
+  } else {
+    switch(order,
+           random = chrome$value_order_random,
+           alphabetical = chrome$value_order_alphabetical,
+           random_alphabetical = chrome$value_order_random_alphabetical)
+  }
+  keep <- lss_keep_codes(q)
+  if (length(keep)) {
+    note <- paste0(note, ". ",
+                   sprintf(chrome$value_order_keep_fmt,
+                           paste(keep, collapse = ", ")))
+  }
+  note
+}
+
+#' The randomization groups that move something
+#'
+#' LimeSurvey shuffles the places of the questions whose `random_group` is
+#' the same non-empty name, compared as stored (`randomizationQuestion()`,
+#' `application/helpers/frontend_helper.php`), and those of the groups
+#' whose `randomization_group` is the same (`randomizationGroup()`). A name
+#' held by one question or one group alone moves nothing. Returns
+#' `list(questions, groups)`, the names held by two questions or more and
+#' by two groups or more. An equation is left out: its type is the only
+#' one without `random_group`, an attribute LimeSurvey deletes from it at
+#' the next save (`AttributesService::sanitizeAttributesByType()`).
+#'
+#' @keywords internal
+#' @noRd
+lss_random_group_names <- function(model) {
+  shared <- function(x) {
+    x <- x[!is.na(x) & nzchar(trimws(x))]
+    unique(x[duplicated(x)])
+  }
+  qs <- unlist(lapply(model$groups, function(g) {
+    lapply(g$questions, function(q) {
+      if (identical(q$type, "*")) return(NULL)
+      lss_question_attr_value(q, "random_group")
+    })
+  }))
+  gs <- unlist(lapply(model$groups, function(g) g$randomization_group))
+  list(questions = as.character(shared(qs)), groups = as.character(shared(gs)))
+}
+
+#' The sentence of the randomization group of a question
+#'
+#' `value_order_random_group_fmt` with the name of the `random_group` of
+#' `q`, when that name is one of `shared` (`lss_random_group_names()`);
+#' `NULL` otherwise, and always for an equation.
+#'
+#' @keywords internal
+#' @noRd
+lss_random_group_note <- function(q, theme, shared) {
+  if (identical(q$type, "*")) return(NULL)
+  name <- lss_question_attr_value(q, "random_group")
+  if (is.null(name) || !name %in% shared) return(NULL)
+  sprintf(theme$chrome$value_order_random_group_fmt, name)
+}
+
+#' The sentence of the randomization group of a group of questions
+#'
+#' `group_random_fmt` with the `randomization_group` of `group`, when that
+#' name is one of `shared` (`lss_random_group_names()`); `NULL` otherwise.
+#'
+#' @keywords internal
+#' @noRd
+lss_group_random_note <- function(group, theme, shared) {
+  name <- group$randomization_group
+  if (is.null(name) || length(name) != 1L || is.na(name) ||
+      !nzchar(trimws(name)) || !name %in% shared) {
+    return(NULL)
+  }
+  sprintf(theme$chrome$group_random_fmt, name)
+}
+
+#' The "Order" row of a card for the randomization group of a question
+#'
+#' One row labelled `item_order`, in the look of the note rows (muted,
+#' italic, spanning the language columns), holding the sentence of
+#' `lss_random_group_note()`, printed as written (never read as HTML).
+#' `NULL` when the question takes part in no shared randomization group.
+#'
+#' @keywords internal
+#' @noRd
+lss_random_group_row <- function(q, langs, theme, state) {
+  note <- lss_random_group_note(q, theme, state$random_groups$questions)
+  if (is.null(note)) return(NULL)
+  list(
+    label = theme$chrome$item_order,
+    texts = stats::setNames(rep(list(note), length(langs)), langs),
+    size = theme$size_meta,
+    color = theme$color_muted,
+    italic = TRUE,
+    span_note = TRUE,
+    paragraph = flextable::as_paragraph(flextable::as_chunk(
+      note,
+      props = officer::fp_text(
+        font.family = theme$font_body, font.size = theme$size_question,
+        color = theme$color_muted, italic = TRUE
+      )
+    ))
   )
 }
 
@@ -1519,10 +1732,11 @@ lss_apply_order_note <- function(value_rows, note, langs, theme) {
   if (is.null(idx)) return(value_rows)
   row <- value_rows[[idx]]
   if (isTRUE(row$section_with_text)) {
-    # Append to the existing descriptor, keeping its styling.
+    # Append to the existing descriptor, keeping its styling: a sentence
+    # of its own, after a full stop.
     row$texts <- stats::setNames(lapply(langs, function(lg) {
       base <- row$texts[[lg]]
-      if (is.null(base) || !nzchar(trimws(base))) note else paste0(base, " ", note)
+      if (is.null(base) || !nzchar(trimws(base))) note else paste0(base, ". ", note)
     }), langs)
   } else {
     row$texts <- stats::setNames(rep(list(note), length(langs)), langs)

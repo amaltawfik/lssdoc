@@ -222,6 +222,18 @@ lss_chrome_strings <- function(lang = "en") {
     value_other_checked               = "Other (selected)",
     value_order_random                = "Labels shown in random order",
     value_order_alphabetical          = "Labels shown in alphabetical order",
+    value_order_random_alphabetical   = "Labels shown in alphabetical order, from A to Z or from Z to A at random",
+    value_order_subquestions_random   = "Subquestions shown in random order",
+    # Follows an order note: the codes of keep_codes_order, joined by ", ".
+    # After LimeSurvey's caption of the attribute, "Keep codes at original
+    # positions".
+    value_order_keep_fmt              = "Codes kept at their original position: %s",
+    # The "Order" row of a question whose random_group is shared, and the
+    # line of a group whose randomization_group is shared, filled with the
+    # name. The line of a group says "question groups", LimeSurvey's own
+    # word, so that the two kinds of group cannot be mistaken.
+    value_order_random_group_fmt      = "Shuffled with the other questions of the randomization group \"%s\"",
+    group_random_fmt                  = "Shuffled with the other question groups of the randomization group \"%s\"",
     value_npoint_fmt                  = "%d-point scale (1 to %d)",
     value_free_text_short             = "Free text (single line)",
     value_free_text                   = "Free text (multi-line)",
@@ -506,6 +518,15 @@ lss_chrome_strings <- function(lang = "en") {
     value_other_checked               = "Autre (s\u00E9lectionn\u00E9)",
     value_order_random                = "Libell\u00e9s pr\u00e9sent\u00e9s dans un ordre al\u00e9atoire",
     value_order_alphabetical          = "Libell\u00e9s pr\u00e9sent\u00e9s par ordre alphab\u00e9tique",
+    value_order_random_alphabetical   = "Libell\u00e9s pr\u00e9sent\u00e9s par ordre alphab\u00e9tique, de A \u00e0 Z ou de Z \u00e0 A au hasard",
+    # "Sous-question": LimeSurvey's French word for a subquestion.
+    value_order_subquestions_random   = "Sous-questions pr\u00e9sent\u00e9es dans un ordre al\u00e9atoire",
+    value_order_keep_fmt              = "Codes conserv\u00e9s \u00e0 leur position d'origine\u00A0: %s",
+    # "groupe al\u00e9atoire": LimeSurvey's French caption of the attribute
+    # random_group and of the setting of a group is "Nom de groupe
+    # al\u00e9atoire"; "groupes de questions" is its "Groupe de questions".
+    value_order_random_group_fmt      = "M\u00e9lang\u00e9e avec les autres questions du groupe al\u00e9atoire \u00AB %s \u00BB",
+    group_random_fmt                  = "M\u00e9lang\u00e9 avec les autres groupes de questions du groupe al\u00e9atoire \u00AB %s \u00BB",
     value_npoint_fmt                  = "\u00C9chelle \u00E0 %d points (1 \u00E0 %d)",
     value_free_text_short             = "Texte libre (une ligne)",
     value_free_text                   = "Texte libre (multi-ligne)",
@@ -778,6 +799,15 @@ lss_chrome_strings <- function(lang = "en") {
     value_other_checked               = "Sonstiges (gew\u00E4hlt)",
     value_order_random                = "Beschriftungen in zuf\u00e4lliger Reihenfolge",
     value_order_alphabetical          = "Beschriftungen in alphabetischer Reihenfolge",
+    value_order_random_alphabetical   = "Beschriftungen in alphabetischer Reihenfolge, zuf\u00e4llig von A bis Z oder von Z bis A",
+    # "Teilfrage": LimeSurvey's German word for a subquestion.
+    value_order_subquestions_random   = "Teilfragen in zuf\u00e4lliger Reihenfolge",
+    value_order_keep_fmt              = "Codes, die ihre urspr\u00fcngliche Position behalten: %s",
+    # "Randomisierungsgruppe": LimeSurvey's German captions
+    # "Randomisierungsgruppenname" (random_group) and
+    # "Randomisierungsgruppe:" (a group); "Fragengruppe" is its own word.
+    value_order_random_group_fmt      = "Wird mit den anderen Fragen der Randomisierungsgruppe \u201E%s\u201C gemischt",
+    group_random_fmt                  = "Wird mit den anderen Fragengruppen der Randomisierungsgruppe \u201E%s\u201C gemischt",
     value_npoint_fmt                  = "%d-Punkt-Skala (1 bis %d)",
     value_free_text_short             = "Freitext (einzeilig)",
     value_free_text                   = "Freitext (mehrzeilig)",
@@ -1050,6 +1080,16 @@ lss_chrome_strings <- function(lang = "en") {
     value_other_checked               = "Otro (seleccionado)",
     value_order_random                = "Etiquetas en orden aleatorio",
     value_order_alphabetical          = "Etiquetas en orden alfab\u00e9tico",
+    value_order_random_alphabetical   = "Etiquetas en orden alfab\u00e9tico, de la A a la Z o de la Z a la A al azar",
+    # "Subpregunta": LimeSurvey's Spanish word for a subquestion.
+    value_order_subquestions_random   = "Subpreguntas en orden aleatorio",
+    value_order_keep_fmt              = "C\u00f3digos que mantienen su posici\u00f3n original: %s",
+    # LimeSurvey has two Spanish captions, one for the question ("Nombre de
+    # la secci\u00f3n de presentaci\u00f3n aleatoria") and one for the group
+    # ("Aleatorizaci\u00f3n del grupo:"): one term of our own serves both
+    # places. "Grupo de preguntas" is LimeSurvey's own word.
+    value_order_random_group_fmt      = "Se mezcla con las dem\u00e1s preguntas del grupo de aleatorizaci\u00f3n \u00AB%s\u00BB",
+    group_random_fmt                  = "Se mezcla con los dem\u00e1s grupos de preguntas del grupo de aleatorizaci\u00f3n \u00AB%s\u00BB",
     value_npoint_fmt                  = "Escala de %d puntos (1 a %d)",
     value_free_text_short             = "Texto libre (una l\u00EDnea)",
     value_free_text                   = "Texto libre (varias l\u00EDneas)",
@@ -1320,6 +1360,16 @@ lss_chrome_strings <- function(lang = "en") {
     value_other_checked               = "Altro (selezionato)",
     value_order_random                = "Etichette in ordine casuale",
     value_order_alphabetical          = "Etichette in ordine alfabetico",
+    value_order_random_alphabetical   = "Etichette in ordine alfabetico, dalla A alla Z o dalla Z alla A a caso",
+    # "Sotto-domanda": LimeSurvey's Italian word for a subquestion.
+    value_order_subquestions_random   = "Sotto-domande in ordine casuale",
+    value_order_keep_fmt              = "Codici mantenuti nella posizione originale: %s",
+    # LimeSurvey has two Italian captions, one for the question ("Nome del
+    # gruppo random") and one for the group ("Randomizzazione gruppo:"):
+    # one term of our own serves both places. "Gruppo di domande" is
+    # LimeSurvey's own word.
+    value_order_random_group_fmt      = "Mescolata con le altre domande del gruppo di randomizzazione \u00AB%s\u00BB",
+    group_random_fmt                  = "Mescolato con gli altri gruppi di domande del gruppo di randomizzazione \u00AB%s\u00BB",
     value_npoint_fmt                  = "Scala a %d punti (1 a %d)",
     value_free_text_short             = "Testo libero (una riga)",
     value_free_text                   = "Testo libero (multi-riga)",

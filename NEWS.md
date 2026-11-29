@@ -92,6 +92,28 @@
   numerical and multiple short text questions, the ranking and the radio
   list.
 
+* `render_documentation()` now prints the order of presentation for
+  every question type. It printed the random or alphabetical order of
+  the answer options of a list, of the options of a multiple choice and
+  of the items of a ranking. The random order of the subquestions of an
+  array, of a multiple numerical and of a multiple short text question
+  (`random_order`) is now printed too: "Subquestions shown in random
+  order". The codes kept at their original position (`keep_codes_order`)
+  follow the sentence on the order. A question that shares its
+  randomization group (`random_group`) with another question has an
+  "Order" row that names the group, and a group of questions that shares
+  one with another group has a line under its heading. A name held by one
+  question or by one group alone moves nothing and is not printed. Both
+  layouts print these sentences.
+
+  The alphabetical order whose direction is drawn at random
+  (`random_alphabetical`) was printed as a random order and now has its
+  own sentence. A list in a file of an earlier version of LimeSurvey,
+  which holds `random_order` and `alphasort` where LimeSurvey 7.12.1
+  holds `answer_order`, printed no order. It now prints the one these
+  attributes give. On a multiple choice and a ranking, `random_order`
+  set to 1 now gives a random order whatever `subquestion_order` says.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()` gains `show_group_description`. `FALSE` leaves

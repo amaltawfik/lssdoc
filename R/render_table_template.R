@@ -51,9 +51,11 @@ lss_render_table_template <- function(doc, rows, langs, theme,
     } else if (identical(r$kind, "group_description")) {
       # Field stays blank: the row reads as the group banner's intro
       # text. The localized description is composed below.
-    } else if (identical(r$kind, "group_filter")) {
-      # Field stays blank: the group's condition is composed below,
-      # across the language columns.
+    } else if (identical(r$kind, "group_filter") ||
+               identical(r$kind, "group_random")) {
+      # Field stays blank: the group's condition, or the sentence of its
+      # randomization group, is composed below, across the language
+      # columns.
     } else if (identical(r$kind, "scale_header")) {
       # Dual-scale separator: announce "Value (scale N)" on the
       # Value column. Lang cells stay empty.
@@ -218,6 +220,23 @@ lss_render_table_template <- function(doc, rows, langs, theme,
           ft, i = i, j = paste0("Q_", lg),
           value = lss_compose(r$text_by_lang[[lg]], theme,
                               size = body_size)
+        )
+      }
+      next
+    }
+
+    if (identical(kind, "group_random")) {
+      # The sentence of the randomization group of the group, muted
+      # italic at the body size, as written; polish merges the columns.
+      for (lg in langs) {
+        ft <- flextable::compose(
+          ft, i = i, j = paste0("Q_", lg),
+          value = flextable::as_paragraph(flextable::as_chunk(
+            r$text, props = officer::fp_text(
+              font.family = theme$font_body, font.size = body_size,
+              color = theme$color_muted, italic = TRUE
+            )
+          ))
         )
       }
       next
@@ -539,6 +558,12 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
         relevance = g$relevance
       )
     }
+    # Its randomization group, when it is shared: a row after the
+    # condition, drawn like it.
+    shuffled <- lss_group_random_note(g, theme, state$random_groups$groups)
+    if (!is.null(shuffled)) {
+      rows[[length(rows) + 1L]] <- list(kind = "group_random", text = shuffled)
+    }
     # Group description (when the author wrote one): a row right under
     # the banner carrying the localized intro text, mirroring what the
     # cards template renders below the group title. Skipped when every
@@ -691,14 +716,16 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     list(list(kind = "mc_exclusive", text = text))
   }
 
-  # An answer / option order annotation row, or NULL when the order is
-  # the (silent) default. `attr` is answer_order (leaf single choice) or
-  # subquestion_order (multiple choice); `field_label` is the row label
-  # shown in the Field column ("Value" / "Options").
-  order_note_row <- function(q, attr, field_label) {
-    note <- lss_answer_order_note(q, theme, attr = attr)
-    if (is.null(note)) return(NULL)
-    list(kind = "order_note", text = note, field_label = field_label)
+  # The "Order" row of question `q` (label item_order), or NULL: the order
+  # of its items (lss_order_note()), then the randomization group of the
+  # question when it is shared (lss_random_group_note()), each closed by a
+  # full stop when another follows.
+  order_note_row <- function(q) {
+    notes <- c(lss_order_note(q, theme),
+               lss_random_group_note(q, theme, state$random_groups$questions))
+    if (length(notes) == 0L) return(NULL)
+    list(kind = "order_note", text = paste(notes, collapse = ". "),
+         field_label = chrome$item_order)
   }
 
   # The row of a comment variable, registered in the variable index under
@@ -805,7 +832,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     if (!is.null(excl)) {
       out[[length(out) + 1L]] <- list(kind = "mc_exclusive", text = excl)
     }
-    onr <- order_note_row(q, "subquestion_order", chrome$item_order)
+    onr <- order_note_row(q)
     if (!is.null(onr)) out[[length(out) + 1L]] <- onr
     if (identical(q$other, "Y")) {
       item_code <- lss_other_variable(q, theme$variable_names)
@@ -860,7 +887,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
       items[[k]]$relevance <- q$subquestions[[k]]$relevance
     }
     out <- c(out, items)
-    onr <- order_note_row(q, "subquestion_order", chrome$item_order)
+    onr <- order_note_row(q)
     if (!is.null(onr)) out[[length(out) + 1L]] <- onr
     out
   }
@@ -970,6 +997,10 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
           }
         }
         }
+        # The order of the subquestions and the randomization group: one
+        # row after the rows of the last subquestion.
+        onr <- order_note_row(q)
+        if (!is.null(onr)) rows[[length(rows) + 1L]] <- onr
         if (identical(q$other, "Y")) {
           item_code <- lss_other_variable(q, theme$variable_names)
           state$index_entries[[length(state$index_entries) + 1L]] <- list(
@@ -988,7 +1019,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
         )
         rows <- c(rows, attr_rows(q))
         rows <- c(rows, emit_value_rows_for(q))
-        onr <- order_note_row(q, "answer_order", chrome$item_order)
+        onr <- order_note_row(q)
         if (!is.null(onr)) rows[[length(rows) + 1L]] <- onr
         # Single-choice "Other" free-text column.
         if (identical(q$other, "Y")) {
@@ -1561,7 +1592,7 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   # welcome / endtext sit outside the data flow with accent borders.
   group_idx        <- which(kinds == "group")
   group_desc_idx   <- which(kinds == "group_description")
-  group_filter_idx <- which(kinds == "group_filter")
+  group_filter_idx <- which(kinds %in% c("group_filter", "group_random"))
   question_idx     <- which(kinds %in% c("leaf", "subq", "other"))
   scale_header_idx <- which(kinds == "scale_header")
   welcome_idx      <- which(kinds %in% c("welcome", "endtext", "description"))

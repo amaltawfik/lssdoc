@@ -14,9 +14,10 @@
 #'
 #' @return An object of class `lss_model`: a list with `file`, `languages`,
 #'   `base_language`, and `groups`. Each group has `gid`, `order`, localized
-#'   `names`/`descriptions` (named by language), `questions`, and
-#'   `relevance` (the group's condition, `grelevance` in the `.lss`;
-#'   `NA_character_` when the `groups` table has no such column). Each
+#'   `names`/`descriptions` (named by language), `questions`, `relevance`
+#'   (the group's condition, `grelevance` in the `.lss`; `NA_character_`
+#'   when the `groups` table has no such column), and `randomization_group`
+#'   (the name as stored; `NA_character_` without the column). Each
 #'   question has `qid`, `code`, `type`, `type_label`, `mandatory`,
 #'   `relevance`, `preg`, localized `texts` (each language a list of
 #'   `question` and `help`), `answers`, `subquestions` (each with its own
@@ -68,6 +69,11 @@ lss_model <- function(lss, languages = NULL) {
     } else {
       NA_character_
     }
+    grand <- if ("randomization_group" %in% names(groups)) {
+      as.character(groups$randomization_group[i])
+    } else {
+      NA_character_
+    }
     list(
       gid = gid,
       order = groups$group_order[i],
@@ -82,7 +88,8 @@ lss_model <- function(lss, languages = NULL) {
           qm
         }
       ),
-      relevance = grel
+      relevance = grel,
+      randomization_group = grand
     )
   })
 

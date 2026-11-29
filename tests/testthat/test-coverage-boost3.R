@@ -58,16 +58,17 @@ test_that("lss_question_attr_value finds the first non-blank value or NULL", {
   expect_null(lss_question_attr_value(list(attributes = NULL), "answer_order"))
 })
 
-test_that("lss_answer_order_note maps random/alphabetical and stays quiet otherwise", {
+test_that("lss_order_note maps random/alphabetical and stays quiet otherwise", {
   th <- mk_theme()
-  mk <- function(v) list(attributes = data.frame(
+  mk <- function(v) list(type = "L", attributes = data.frame(
     attribute = "answer_order", value = v, language = "",
     stringsAsFactors = FALSE))
-  expect_identical(lss_answer_order_note(mk("random"), th), th$chrome$value_order_random)
-  expect_identical(lss_answer_order_note(mk("random_alphabetical"), th), th$chrome$value_order_random)
-  expect_identical(lss_answer_order_note(mk("alphabetical"), th), th$chrome$value_order_alphabetical)
-  expect_null(lss_answer_order_note(mk("normal"), th))
-  expect_null(lss_answer_order_note(list(attributes = NULL), th))
+  expect_identical(lss_order_note(mk("random"), th), th$chrome$value_order_random)
+  expect_identical(lss_order_note(mk("random_alphabetical"), th),
+                   th$chrome$value_order_random_alphabetical)
+  expect_identical(lss_order_note(mk("alphabetical"), th), th$chrome$value_order_alphabetical)
+  expect_null(lss_order_note(mk("normal"), th))
+  expect_null(lss_order_note(list(type = "L", attributes = NULL), th))
 })
 
 # ---- lss_apply_order_note: both attach paths + the no-ops --------------
@@ -86,7 +87,8 @@ test_that("lss_apply_order_note appends to a descriptor header and styles a plai
                         texts = stats::setNames(rep(list("Numeric input"), length(LANGS)), LANGS),
                         section_header = TRUE, section_with_text = TRUE))
   out2 <- lss_apply_order_note(withtext, "shown at random", LANGS, th)
-  expect_match(out2[[1]]$texts[["en"]], "Numeric input shown at random")
+  expect_match(out2[[1]]$texts[["en"]], "Numeric input. shown at random",
+               fixed = TRUE)
   # No-ops: null note, empty rows, no section header present.
   expect_identical(lss_apply_order_note(plain, NULL, LANGS, th), plain)
   expect_identical(lss_apply_order_note(list(), "x", LANGS, th), list())

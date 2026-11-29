@@ -332,6 +332,44 @@
 #' text questions, to the ranking and to the radio list. On another type
 #' the attribute has no effect, and nothing is printed.
 #'
+#' @section Order of presentation:
+#' The document lists the answer options, the subquestions, the questions
+#' and the groups in the order of the survey. It says where LimeSurvey
+#' shows the respondent another order.
+#'
+#' A list (radio, dropdown, with comment), a multiple choice and a ranking
+#' can show their labels in a random order, in alphabetical order, or in
+#' alphabetical order with the direction, A to Z or Z to A, drawn at
+#' random. An array, a multiple numerical and a multiple short text
+#' question can show their subquestions in a random order. The codes the
+#' author kept at their place (attribute `keep_codes_order`) follow in a
+#' second sentence: `Codes kept at their original position: 1, 3`. The
+#' `"cards"` template prints these sentences on the header of the Value
+#' or Options rows, the `"table"` template in an `Order` row after the
+#' rows of the question.
+#'
+#' LimeSurvey also shuffles the places of the questions that hold the same
+#' randomization group (attribute `random_group`), and the places of the
+#' groups of questions that hold the same one. Such a question says so in
+#' an `Order` row:
+#' `Shuffled with the other questions of the randomization group "A"`.
+#' The `"cards"` template puts that row before the Value rows, and the
+#' `"table"` template adds the sentence to its `Order` row. Such a group
+#' has a line under its heading, or a row under the group row in the
+#' `"table"` template. A name held by one question or by one group alone
+#' moves nothing and is not printed.
+#'
+#' The order is read from the attribute LimeSurvey 7.12.1 gives each type:
+#' `answer_order` for the lists, `subquestion_order` for the multiple
+#' choice and the ranking, `random_order` for the arrays and the multiple
+#' numerical and multiple short text questions. The older attributes of a
+#' file of an earlier version are read too. On a list without
+#' `answer_order`, `random_order` set to 1 gives a random order, else
+#' `alphasort` set to 1 an alphabetical one. On a multiple choice and a
+#' ranking, `random_order` set to 1 gives a random order whatever
+#' `subquestion_order` says. An order attribute on a type that does not
+#' have it prints nothing.
+#'
 #' @section Mandatory questions and the "No answer" option:
 #' The Mandatory cell reads `Yes`, `No` or `Soft`, in the language of the
 #' document. LimeSurvey asks for an answer to a soft mandatory question

@@ -10,7 +10,8 @@
 #' Holds the question numbers, computed once from the model by
 #' `lss_item_numbers()` (no renderer counts items itself), the running
 #' group index that names the group bookmarks (`lss_group_bookmark()`),
-#' and the variable-index entries collected while rendering.
+#' the shared randomization groups (`lss_random_group_names()`), and the
+#' variable-index entries collected while rendering.
 #'
 #' @keywords internal
 #' @noRd
@@ -19,6 +20,9 @@ lss_render_state <- function(model) {
   state$group_index <- 0L
   state$model <- model
   state$numbers <- lss_item_numbers(model)
+  # The randomization groups of questions and of groups that two or more
+  # share, the only ones that move something (lss_random_group_names()).
+  state$random_groups <- lss_random_group_names(model)
   state$index_entries <- list()
   state
 }

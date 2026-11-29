@@ -58,7 +58,7 @@ test_that("lss_apply_order_note appends to an existing descriptor header", {
                   texts = stats::setNames(rep(list("Numeric input"), 2L), L2),
                   section_header = TRUE, section_with_text = TRUE))
   out <- lss_apply_order_note(vr, "shown at random", L2, th)
-  expect_match(out[[1]]$texts[["en"]], "Numeric input shown at random", fixed = TRUE)
+  expect_match(out[[1]]$texts[["en"]], "Numeric input. shown at random", fixed = TRUE)
 })
 
 test_that("lss_render_lang_block renders with a visible header row", {
