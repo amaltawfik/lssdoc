@@ -114,6 +114,14 @@
   attributes give. On a multiple choice and a ranking, `random_order`
   set to 1 now gives a random order whatever `subquestion_order` says.
 
+* `render_documentation()` now prints the default values of the
+  questions, in a "Default value" row of both layouts. The value is
+  printed as the file stores it, on the question, on the "Other" field of
+  a list or on the subquestion it fills. A multiple choice has one row
+  that names the options checked by default. A default stored where
+  LimeSurvey 7.12.1 applies none prints nothing. `read_lss()` reads the
+  default values into a new element of the `lss` object, `defaultvalues`.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()` gains `show_group_description`. `FALSE` leaves

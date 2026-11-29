@@ -184,13 +184,16 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
   expect_identical(ta_span(rows[[k]]$tcs[[8]]), 2L)
 
   # A question shown as one row per subquestion: the attributes of the
-  # parent under each subquestion row.
+  # parent under each subquestion row (the first one has a default value of
+  # its own, under them).
   sq_vars <- grep("^sleephours\\[", grid[, "Variable"], value = TRUE)
   expect_length(sq_vars, 2L)
   for (v in sq_vars) {
     b <- parity_grid_block(grid, v)
     expect_identical(unname(b[, "Field"]),
-                     c("Question", "Prefix", "Suffix", "Validation"), info = v)
+                     c("Question", "Prefix", "Suffix", "Validation",
+                       if (identical(v, "sleephours[WEEK]")) "Default value"),
+                     info = v)
     expect_identical(unname(b[2:3, "en"]), c("approximately", "hours a night"),
                      info = v)
     expect_identical(unname(b[2:3, "fr"]),
@@ -438,7 +441,11 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
   k <- which(grid[, "Variable"] == sprintf("dailyresources[%s]", d1))
   expect_identical(strsplit(grid[k, "fr"], "\n")[[1]][1:2],
                    c(lss_html_to_text(qs$dailyresources$texts$fr$question), mk))
-  k <- min(grep("^nationality\\[", grid[, "Variable"])) - 1L
+  # The parent row of nationality: the last Question row before its
+  # options (the row of its default value comes between them).
+  first <- min(grep("^nationality\\[", grid[, "Variable"]))
+  k <- max(which(grid[, "Field"] == "Question" & seq_len(nrow(grid)) < first))
+  expect_identical(unname(grid[first - 1L, "Field"]), "Default value")
   expect_identical(unname(grid[k, "Field"]), "Question")
   fr_lines <- strsplit(grid[k, "fr"], "\n")[[1]]
   expect_identical(fr_lines, c(flat(qs$nationality$texts$fr$question), mk))

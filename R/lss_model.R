@@ -19,9 +19,11 @@
 #'   when the `groups` table has no such column), and `randomization_group`
 #'   (the name as stored; `NA_character_` without the column). Each
 #'   question has `qid`, `code`, `type`, `type_label`, `mandatory`,
-#'   `relevance`, `preg`, localized `texts` (each language a list of
-#'   `question` and `help`), `answers`, `subquestions` (each with its own
-#'   `relevance`), `scales`, `attributes`, and `group_relevance` (the
+#'   `relevance`, `preg`, `same_default`, localized `texts` (each language a
+#'   list of `question` and `help`), `answers`, `subquestions` (each with its
+#'   own `relevance`), `scales`, `attributes`, `defaults` (the rows of
+#'   `lss$defaultvalues` of the question and of its subquestions; `NULL`
+#'   when the object has no such table), and `group_relevance` (the
 #'   `relevance` of its group, so that a renderer finds the group's
 #'   condition on the question).
 #'
@@ -398,6 +400,13 @@ lss_question_model <- function(lss, qrow, langs,
     attrs <- lss$question_attributes[lss$question_attributes$qid == qid, , drop = FALSE]
   }
 
+  # The default values of the question and of its subquestions, the rows of
+  # `lss$defaultvalues` keyed by the qid of the question.
+  defaults <- NULL
+  if (!is.null(lss$defaultvalues)) {
+    defaults <- lss$defaultvalues[lss$defaultvalues$qid %in% qid, , drop = FALSE]
+  }
+
   texts <- lss_localized(
     lss$question_l10ns, "qid", qid, langs, c("question", "help"),
     index = q_idx
@@ -415,11 +424,15 @@ lss_question_model <- function(lss, qrow, langs,
     # The regular expression an answer must match, a field of the question
     # (NULL when the file has no such column).
     preg = qrow$preg,
+    # "1" when the value of the base language serves every language (NULL
+    # when the file has no such column).
+    same_default = qrow$same_default,
     texts = texts,
     answers = answers,
     scales = scales,
     subquestions = subquestions,
-    attributes = attrs
+    attributes = attrs,
+    defaults = defaults
   )
 }
 

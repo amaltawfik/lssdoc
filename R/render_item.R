@@ -524,6 +524,9 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
   }
   # Parent-level attributes (prefix, suffix, validation, ...).
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
+  # The options checked by default: one row for all of them.
+  drow <- lss_default_row(q, langs, theme, state$model$base_language)
+  if (!is.null(drow)) rows[[length(rows) + 1L]] <- drow
   # The randomization group of the question, when it is shared: one
   # "Order" row before the rows of the answers.
   grow <- lss_random_group_row(q, langs, theme, state)
@@ -672,6 +675,10 @@ lss_render_other_item <- function(doc, q, langs, theme, state) {
     texts = texts_by_lang,
     size = theme$size_question
   ))
+  # The default text of the "Other:" field of a list.
+  drow <- lss_default_row(q, langs, theme, state$model$base_language,
+                          other = TRUE)
+  if (!is.null(drow)) rows[[length(rows) + 1L]] <- drow
   # The "Other:" field is a single-line free-text input, so document its
   # response shape in the Value section like any other free-text item.
   rows[[length(rows) + 1L]] <- list(
@@ -873,6 +880,9 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
   exclusive <- lss_exclusive_row(q, sq, langs, theme)
   if (!is.null(exclusive)) rows[[length(rows) + 1L]] <- exclusive
+  # The default value of the subquestion.
+  drow <- lss_default_row(q, langs, theme, state$model$base_language, sq = sq)
+  if (!is.null(drow)) rows[[length(rows) + 1L]] <- drow
   # The randomization group of the question, when it is shared: one
   # "Order" row before the rows of the answers.
   grow <- lss_random_group_row(q, langs, theme, state)
@@ -969,6 +979,9 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
   # Question attributes (prefix, suffix, validation, ...) as italic rows
   # inside the item table itself, between Help and the Value section.
   rows <- c(rows, lss_attr_rows(q, langs, theme, show_attrs))
+  # The default value of the question.
+  drow <- lss_default_row(q, langs, theme, state$model$base_language)
+  if (!is.null(drow)) rows[[length(rows) + 1L]] <- drow
   # The randomization group of the question, when it is shared: one
   # "Order" row before the rows of the answers.
   grow <- lss_random_group_row(q, langs, theme, state)
@@ -1146,7 +1159,9 @@ lss_answer_rows <- function(q, langs, theme) {
 #'   prints each text as written, upright, in the monospace face and the
 #'   text colour, without reading it as HTML. A row with `lines` (the rules
 #'   of a family, `lss_attr_rows()`) prints them one under the other,
-#'   through `lss_attr_rule_chunks()`.
+#'   through `lss_attr_rule_chunks()`. A row with `plain = TRUE` (a default
+#'   value, `lss_default_row()`) prints each text as stored, upright, in the
+#'   body face and the text colour, without reading it as HTML.
 #' @keywords internal
 #' @noRd
 lss_render_item_table <- function(doc, theme, langs, rows) {
@@ -1205,6 +1220,22 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
             plain_props = officer::fp_text(
               font.family = theme$font_body, font.size = sz,
               color = theme$color_text
+            )
+          ))
+        )
+      } else if (isTRUE(rows[[i]]$plain)) {
+        # A text as stored (a default value): the body face, upright, in
+        # the text colour, never read as HTML; the muted empty marker for a
+        # language that has none.
+        text <- rows[[i]]$texts[[lg]]
+        absent <- is.null(text) || is.na(text) || !nzchar(trimws(text))
+        ft <- flextable::compose(
+          ft, i = i, j = lg,
+          value = flextable::as_paragraph(flextable::as_chunk(
+            if (absent) theme$empty_marker else text,
+            props = officer::fp_text(
+              font.family = theme$font_body, font.size = sz,
+              color = if (absent) theme$color_muted else theme$color_text
             )
           ))
         )
@@ -2305,6 +2336,139 @@ lss_exclusive_row <- function(q, sq, langs, theme) {
     color = theme$color_muted,
     italic = TRUE,
     span_note = TRUE
+  )
+}
+
+#' The default value of an item, per language
+#'
+#' LimeSurvey 7.12.1 gives a field its default in three places only
+#' (`createFieldMap()`, `application/helpers/common_helper.php`): a question
+#' without subquestions, the ranking and the file upload apart, takes the
+#' row of `q$defaults` with `sqid` 0 and no special type; the "Other" text
+#' of a list (`L`, `!`) with "Other" (`other = TRUE`) the row with the
+#' special type `other`; each subquestion `sq` of the types with one answer
+#' per subquestion (`M`, `P`, `A`, `B`, `C`, `E`, `F`, `H`, `K`, `Q`) the
+#' row whose `sqid` is the id of the subquestion. An array of numbers or of
+#' texts, a dual scale, a ranking, a file upload and the "Other" text of a
+#' multiple choice take none, so a row of the file for them gives nothing.
+#'
+#' A text display, an equation and a language switch (`X`, `*`, `I`) are
+#' questions without subquestions for `createFieldMap()`, but the
+#' respondent finds no field a default would fill: the first two have no
+#' input, and the language switch shows the language of the session
+#' (`RenderLanguageSelector::render()`,
+#' `application/core/QuestionTypes/Language/`). The editor of LimeSurvey
+#' offers these three types no default value (`hasdefaultvalues` 0 in
+#' their `config.xml`). A row of the file for them gives nothing either.
+#'
+#' Each language has the value stored for it. With `same_default = "1"` the
+#' value of `base`, the base language of the survey, serves every language,
+#' those that store a value of their own included. The value is as stored;
+#' an empty one is none.
+#'
+#' @return A list named by `langs`, a value or `NA` in each, or `NULL` when
+#'   no language has one.
+#' @keywords internal
+#' @noRd
+lss_item_default <- function(q, langs, base, sq = NULL, other = FALSE) {
+  dv <- q$defaults
+  if (is.null(dv) || nrow(dv) == 0L) return(NULL)
+  type <- if (length(q$type)) as.character(q$type[1]) else NA_character_
+  if (is.na(type)) return(NULL)
+  per_sq <- c("M", "P", "A", "B", "C", "E", "F", "H", "K", "Q")
+  special <- dv$specialtype
+  special[is.na(special)] <- ""
+  if (isTRUE(other)) {
+    if (!type %in% c("L", "!") || !identical(q$other, "Y")) return(NULL)
+    hit <- special == "other"
+  } else if (!is.null(sq)) {
+    if (!type %in% per_sq) return(NULL)
+    hit <- special == "" & dv$sqid %in% sq$qid
+  } else {
+    if (type %in% c(per_sq, ":", ";", "1", "R", "|", "X", "*", "I")) {
+      return(NULL)
+    }
+    hit <- special == "" & dv$sqid %in% "0"
+  }
+  rows <- dv[hit, , drop = FALSE]
+  same <- identical(q$same_default, "1")
+  out <- lapply(langs, function(lg) {
+    v <- rows$value[rows$language %in% (if (same) base else lg)]
+    v <- v[length(v)]
+    if (length(v) == 1L && !is.na(v) && nzchar(trimws(v))) v else NA_character_
+  })
+  names(out) <- langs
+  if (!lss_any_present(out)) return(NULL)
+  out
+}
+
+#' The default values of the options of a multiple choice, per language
+#'
+#' The editor of LimeSurvey offers, for each option of a multiple choice,
+#' no value or `Y`, checked (`getDefaultValues()`,
+#' `application/controllers/QuestionAdministrationController.php`). In
+#' each language: `sprintf(chrome$default_checked_fmt, <codes>)`, the codes
+#' of the options whose default is `Y` (`lss_item_default()`) joined by
+#' ", ", then one line per option with another value,
+#' `sprintf(chrome$filter_level_fmt, <code>, <value as stored>)`, the lines
+#' joined by a line break.
+#'
+#' @return A list named by `langs`, a text or `NA` in each, or `NULL` when
+#'   no option has a default.
+#' @keywords internal
+#' @noRd
+lss_default_options_text <- function(q, langs, base, chrome) {
+  vals <- lapply(q$subquestions, function(s) {
+    lss_item_default(q, langs, base, sq = s)
+  })
+  codes <- vapply(q$subquestions, function(s) as.character(s$code), "")
+  out <- lapply(langs, function(lg) {
+    v <- vapply(vals, function(x) if (is.null(x)) NA_character_ else x[[lg]], "")
+    yes <- !is.na(v) & v == "Y"
+    set <- !is.na(v) & !yes
+    lines <- c(
+      if (any(yes)) {
+        sprintf(chrome$default_checked_fmt, paste(codes[yes], collapse = ", "))
+      },
+      sprintf(chrome$filter_level_fmt, codes[set], v[set])
+    )
+    if (length(lines)) paste(lines, collapse = "\n") else NA_character_
+  })
+  names(out) <- langs
+  if (!lss_any_present(out)) return(NULL)
+  out
+}
+
+#' The "Default value" row of an item, for the cards and the table
+#'
+#' Labelled `item_default`, `kind = "default"`, its `texts` the values of
+#' `lss_item_default()` for the item (`sq`, `other` as there), or, for a
+#' multiple choice itself (`M`, `P`, no `sq`), the text of
+#' `lss_default_options_text()`. `plain = TRUE`: each layout prints a text
+#' as stored, in the body face, upright, in the text colour, never read as
+#' HTML, and the empty marker for a language without one. `span_note` is
+#' `TRUE` when every language has the same text: the language columns are
+#' merged. `NULL` when the item has no default.
+#'
+#' @keywords internal
+#' @noRd
+lss_default_row <- function(q, langs, theme, base, sq = NULL, other = FALSE) {
+  options <- is.null(sq) && !isTRUE(other) && length(q$type) == 1L &&
+    q$type %in% c("M", "P")
+  texts <- if (options) {
+    lss_default_options_text(q, langs, base, theme$chrome)
+  } else {
+    lss_item_default(q, langs, base, sq = sq, other = other)
+  }
+  if (is.null(texts)) return(NULL)
+  vals <- unlist(texts)
+  list(
+    label = theme$chrome$item_default,
+    texts = texts,
+    kind = "default",
+    size = theme$size_meta,
+    plain = TRUE,
+    span_note = !anyNA(vals) && length(unique(vals)) == 1L
   )
 }
 

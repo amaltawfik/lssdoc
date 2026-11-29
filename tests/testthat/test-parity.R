@@ -29,10 +29,11 @@ test_that("parity_expected() reads the texts of the model", {
   # squished.
   expect_true(parity_found("a b\nc", c("x a\u00A0 b y", "c")))
   expect_false(parity_found("a b\nc", c("x a b y")))
-  # The value of an attribute fills its cell: it is marked `whole`, and a
-  # whole text is found only as one entry, whitespace squished, never
-  # inside another text. A rule is a line of the cell of its family.
-  attr_names <- c("equation", names(lss_attr_known()))
+  # The value of an attribute, and a default value, fill their cell: they
+  # are marked `whole`, and a whole text is found only as one entry,
+  # whitespace squished, never inside another text. A rule is a line of the
+  # cell of its family.
+  attr_names <- c("equation", names(lss_attr_known()), "default")
   is_attr <- sub("^.* ", "", ex$id) %in% attr_names
   expect_true(any(is_attr))
   expect_identical(ex$whole, is_attr)
@@ -66,6 +67,21 @@ test_that("parity_expected() reads the texts of the model", {
   expect_identical(get("age min_num_value_n rule", "en"), "Minimum value: 18")
   expect_identical(get("age em_validation_q rule", "en"),
                    "Condition: age > 17 && age < 120")
+  # The default values, as stored, where LimeSurvey applies them.
+  expect_identical(get("age default", "fr"), "30")
+  expect_identical(get("occupation default", "en"), "Teacher")
+  expect_length(get("occupation default", "fr"), 0L)
+  expect_identical(get("respondentrole default", "fr"), "3")
+  expect_identical(get("respondentrole other default", "fr"),
+                   "B\u00E9n\u00E9vole")
+  expect_identical(get("nationality default", "en"),
+                   "CH, DE: checked by default\nIT: {age}")
+  expect_identical(get("nationality default", "fr"),
+                   "CH, DE: checked by default")
+  expect_identical(get("sleephours/WEEK default", "fr"), "8")
+  expect_length(get("sleephours/WEEK default", "en"), 0L)
+  expect_identical(get("loneliness/COMP default", "en"), "3")
+  expect_false(any(grepl("^devicerank.* default$", ex$id)))
   # A validation message without its condition: not expected.
   lss2 <- lss
   qa2 <- lss2$question_attributes

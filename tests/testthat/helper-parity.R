@@ -252,6 +252,53 @@ parity_expected <- function(lss, languages = c("en", "fr"),
       add(paste(id, a), lg, v, whole = TRUE, raw = formula)
     }
   }
+  # The default values, read from lss$defaultvalues, where LimeSurvey
+  # applies them: a question without subquestions (not an array of numbers
+  # or of texts, a dual scale, a ranking, a file upload, nor a text display,
+  # an equation or a language switch, which have no field to fill), the
+  # "Other" text of a list, each subquestion of the types with one answer
+  # per subquestion. A multiple choice has one text: the sentence of the
+  # options checked by default, then a line "code: value" per option with
+  # another value. With same_default = 1 the value of the base language
+  # serves every language. A value is printed as stored, and fills its cell.
+  dv <- lss$defaultvalues
+  dv_value <- function(q, lg, sqid = "0", special = "") {
+    if (is.null(dv) || !nrow(dv)) return(NULL)
+    if (identical(q$same_default, "1")) lg <- lss$base_language
+    v <- dv$value[dv$qid == q$qid & dv$sqid == sqid &
+                    dv$specialtype == special & dv$language == lg]
+    if (length(v)) v[length(v)]
+  }
+  defaults_of <- function(q, lg) {
+    per_sq <- c("M", "P", "A", "B", "C", "E", "F", "H", "K", "Q")
+    if (q$type %in% c("M", "P")) {
+      codes <- vapply(q$subquestions, function(s) s$code, "")
+      vals <- lapply(q$subquestions, function(s) dv_value(q, lg, s$qid))
+      set <- vapply(vals, function(v) !is.null(v) && nzchar(trimws(v)), NA)
+      yes <- vapply(vals, identical, NA, "Y")
+      text <- c(
+        if (any(yes)) {
+          sprintf(chrome$default_checked_fmt, paste(codes[yes], collapse = ", "))
+        },
+        sprintf(chrome$filter_level_fmt, codes[set & !yes],
+                unlist(vals[set & !yes]))
+      )
+      add(paste(q$code, "default"), lg, paste(text, collapse = "\n"),
+          whole = TRUE, raw = TRUE)
+    } else if (q$type %in% per_sq) {
+      for (s in q$subquestions) {
+        add(paste0(q$code, "/", s$code, " default"), lg,
+            dv_value(q, lg, s$qid), whole = TRUE, raw = TRUE)
+      }
+    } else if (!q$type %in% c(":", ";", "1", "R", "|", "X", "*", "I")) {
+      add(paste(q$code, "default"), lg, dv_value(q, lg), whole = TRUE,
+          raw = TRUE)
+    }
+    if (q$type %in% c("L", "!") && identical(q$other, "Y")) {
+      add(paste(q$code, "other default"), lg,
+          dv_value(q, lg, special = "other"), whole = TRUE, raw = TRUE)
+    }
+  }
   # The message shown when the consent box is not ticked, in the consent
   # block, when the block is printed.
   if (lss_consent_present(lss, languages)) {
@@ -273,6 +320,7 @@ parity_expected <- function(lss, languages = c("en", "fr"),
         add(paste(q$code, "stem"), lg, q$texts[[lg]]$question)
         add(paste(q$code, "help"), lg, q$texts[[lg]]$help)
         attrs_of(q$code, q, lg)
+        defaults_of(q, lg)
         if (identical(q$other, "Y")) {
           add(paste(q$code, "other prompt"), lg,
               lss_other_prompt(q, lg, chrome))
@@ -380,7 +428,13 @@ parity_add_file_upload <- function(lss, code, after, texts) {
 #   and in French, with its condition, and a time limit on respondentrole
 #   with its message in English only;
 # - a bold and an italic word in the message shown when the consent box is
-#   not ticked, in English (the French message of the demo is kept).
+#   not ticked, in English (the French message of the demo is kept);
+# - default values: on a number (age), a short text in English only
+#   (occupation), a list and its "Other" text (respondentrole), two options
+#   checked and one option with an expression on a multiple choice
+#   (nationality), a subquestion of a multiple numeric in French only
+#   (sleephours) and of an array (loneliness), and an item of the ranking
+#   (devicerank), which takes none.
 # The questions that carry none of these cases are dropped, one or more
 # questions stay in every group, so that a render takes seconds.
 parity_lss <- function() {
@@ -559,6 +613,31 @@ parity_lss <- function() {
   ls$surveyls_policy_error[ls$surveyls_language == "en"] <-
     "<strong>Tick</strong> the box to <em>go on</em>."
   lss$survey_language_settings <- ls
+  # Default values.
+  add_default <- function(code, value, lang, sq = NULL, specialtype = "") {
+    sqid <- if (is.null(sq)) "0" else {
+      s <- lss$subquestions
+      s$qid[s$parent_qid == qid(code) & s$title == sq]
+    }
+    lss$defaultvalues <<- rbind(lss$defaultvalues, data.frame(
+      qid = qid(code), sqid = sqid, scale_id = "0", specialtype = specialtype,
+      language = lang, value = value, stringsAsFactors = FALSE
+    ))
+  }
+  for (lg in c("en", "fr")) add_default("age", "30", lg)
+  add_default("occupation", "Teacher", "en")
+  add_default("respondentrole", "2", "en")
+  add_default("respondentrole", "3", "fr")
+  add_default("respondentrole", "Volunteer", "en", specialtype = "other")
+  add_default("respondentrole", "B\u00E9n\u00E9vole", "fr", specialtype = "other")
+  for (lg in c("en", "fr")) {
+    add_default("nationality", "Y", lg, sq = "CH")
+    add_default("nationality", "Y", lg, sq = "DE")
+  }
+  add_default("nationality", "{age}", "en", sq = "IT")
+  add_default("sleephours", "8", "fr", sq = "WEEK")
+  add_default("loneliness", "3", "en", sq = "COMP")
+  add_default("devicerank", "PC", "en", sq = "PC")
   keep <- c("respondentrole", "age", "height", "weight", "imc",
             "nationality", "langhome", "idscan", "healthself",
             "physicalactivitydays",

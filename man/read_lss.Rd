@@ -19,7 +19,11 @@ metadata, and one data frame per \code{.lss} section. Structural sections
 localized text sections (\code{survey_language_settings}, \code{group_l10ns},
 \code{question_l10ns}, \code{answer_l10ns}), which carry the per-language
 titles, labels, and help texts. All values are read verbatim as
-character.
+character. The element \code{defaultvalues} holds the default values of
+the questions, one row per value and language, with the columns
+\code{qid}, \code{sqid}, \code{scale_id}, \code{specialtype}, \code{language} and \code{value}. It
+joins the sections \code{defaultvalues} and \code{defaultvalue_l10ns} of the
+file, and has no row when the file holds no default value.
 }
 \description{
 Read a LimeSurvey survey structure export (\code{.lss}, an XML file) and turn

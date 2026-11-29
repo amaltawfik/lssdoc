@@ -467,6 +467,35 @@ ranking, \code{random_order} set to 1 gives a random order whatever
 have it prints nothing.
 }
 
+\section{Default values}{
+
+An answer field that LimeSurvey fills in advance has a \verb{Default value}
+row, after the attribute rows of its question and before the Value
+rows. The value is printed as the file stores it: the code of an answer
+option, a number, a text or an expression. When every language of the
+document has the same value, the row spans the language columns. A
+language without a value shows the empty marker.
+
+The row is printed where LimeSurvey 7.12.1 applies a default: on a
+question without subquestions, on the "Other" field of a list, and on
+each subquestion of a multiple numerical question, of a multiple short
+text question and of an array with one answer per subquestion. A
+multiple choice has one row for all its options, which names those
+checked by default: \verb{CH, DE: checked by default}. An option whose
+default is another value has a line of its own in that row, with its
+code: \code{IT: {age}}.
+
+A default the file stores elsewhere is not printed, since LimeSurvey
+does not apply it: on an array of numbers or of texts, a dual scale, a
+ranking, a file upload and the "Other" field of a multiple choice. A
+text display, an equation and a language switch print none either: the
+respondent finds no field there that a default would fill.
+
+A question can use the default of the base language of the survey for
+every language (field \code{same_default} set to 1). The document then
+prints that value in every language column.
+}
+
 \section{Mandatory questions and the "No answer" option}{
 
 The Mandatory cell reads \code{Yes}, \code{No} or \code{Soft}, in the language of the

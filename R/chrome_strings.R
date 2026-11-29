@@ -106,6 +106,10 @@ lss_chrome_strings <- function(lang = "en") {
     item_comment          = "Comment",
     item_file_count       = "File count",
     item_exclusive        = "Exclusive",
+    # The row of the default value of an item, after the caption
+    # "Default value:" of the editor of default values
+    # (application/views/questionAdministration/editdefaultvalues.php).
+    item_default          = "Default value",
     attr_equation         = "Equation",
     attr_family_validation = "Validation",
     attr_family_time_limit = "Time limit",
@@ -246,6 +250,10 @@ lss_chrome_strings <- function(lang = "en") {
     # ---- Exclusive row template ----
     exclusive_text_fmt    = "When answered, clears all other answers of %s",
     exclusive_options_fmt = "%s: when checked, clears all other selections",
+    # The row of the default value of a multiple choice, filled with the
+    # codes of the options whose default is Y ("Checked" in the editor
+    # of default values), joined by ", ".
+    default_checked_fmt   = "%s: checked by default",
     # ---- Audit section ----
     audit_findings_title  = "Audit findings",
     audit_no_anomalies    = "No anomalies detected.",
@@ -423,6 +431,8 @@ lss_chrome_strings <- function(lang = "en") {
     item_comment          = "Commentaire",
     item_file_count       = "Nombre de fichiers",
     item_exclusive        = "Exclusif",
+    # LimeSurvey's caption: "Valeur par d\u00e9faut :".
+    item_default          = "Valeur par d\u00E9faut",
     attr_equation         = "\u00C9quation",
     attr_family_validation = "Validation",
     attr_family_time_limit = "Limite de temps",
@@ -538,6 +548,10 @@ lss_chrome_strings <- function(lang = "en") {
     value_map                         = "Position choisie sur une carte (latitude;longitude)",
     exclusive_text_fmt    = "Si une r\u00E9ponse y est donn\u00E9e, efface toutes les autres r\u00E9ponses de %s",
     exclusive_options_fmt = "%s\u00A0: si coch\u00E9, efface toutes les autres s\u00E9lections",
+    # LimeSurvey's French caption of the choice "Checked",
+    # "V\u00e9rifi\u00e9", is a mistranslation: the pack keeps "coch\u00e9",
+    # the word of its other strings.
+    default_checked_fmt   = "%s\u00A0: coch\u00E9 par d\u00E9faut",
     audit_findings_title  = "Constats d'audit",
     audit_no_anomalies    = "Aucune anomalie d\u00E9tect\u00E9e.",
     audit_summary_fmt     = "%d constat(s) : %d erreur(s), %d avertissement(s), %d note(s).",
@@ -709,6 +723,8 @@ lss_chrome_strings <- function(lang = "en") {
     item_comment          = "Kommentar",
     item_file_count       = "Dateianzahl",
     item_exclusive        = "Exklusiv",
+    # LimeSurvey's caption: "Vorgabewert:".
+    item_default          = "Vorgabewert",
     attr_equation         = "Gleichung",
     attr_family_validation = "Validierung",
     attr_family_time_limit = "Zeitlimit",
@@ -819,6 +835,9 @@ lss_chrome_strings <- function(lang = "en") {
     value_map                         = "Auf einer Karte gew\u00E4hlte Position (Breitengrad;L\u00E4ngengrad)",
     exclusive_text_fmt    = "Wenn beantwortet, werden alle anderen Antworten von %s gel\u00F6scht",
     exclusive_options_fmt = "%s: wenn aktiviert, werden alle anderen Auswahlen gel\u00F6scht",
+    # "markiert": LimeSurvey's German caption of the choice "Checked"
+    # ("Markiert").
+    default_checked_fmt   = "%s: als Vorgabe markiert",
     audit_findings_title  = "Audit-Befunde",
     audit_no_anomalies    = "Keine Anomalien festgestellt.",
     audit_summary_fmt     = "%d Befund(e): %d Fehler, %d Warnung(en), %d Hinweis(e).",
@@ -990,6 +1009,11 @@ lss_chrome_strings <- function(lang = "en") {
     item_comment          = "Comentario",
     item_file_count       = "N\u00FAmero de archivos",
     item_exclusive        = "Exclusivo",
+    # LimeSurvey's Spanish has two forms, "Valor predeterminado:" for
+    # the caption and "(Sin valor por defecto)" for the empty choice:
+    # the pack takes the shorter one, whose words fit the label column
+    # of the cards.
+    item_default          = "Valor por defecto",
     attr_equation         = "Ecuaci\u00F3n",
     attr_family_validation = "Validaci\u00F3n",
     attr_family_time_limit = "L\u00EDmite de tiempo",
@@ -1101,6 +1125,9 @@ lss_chrome_strings <- function(lang = "en") {
     value_map                         = "Posici\u00F3n elegida en un mapa (latitud;longitud)",
     exclusive_text_fmt    = "Si se responde, borra todas las dem\u00E1s respuestas de %s",
     exclusive_options_fmt = "%s: si se marca, borra todas las dem\u00E1s selecciones",
+    # "marcado": LimeSurvey's Spanish caption of the choice "Checked"
+    # ("Marcado").
+    default_checked_fmt   = "%s: marcado por defecto",
     audit_findings_title  = "Hallazgos de auditor\u00EDa",
     audit_no_anomalies    = "No se detectaron anomal\u00EDas.",
     audit_summary_fmt     = "%d hallazgo(s): %d error(es), %d advertencia(s), %d nota(s).",
@@ -1270,6 +1297,8 @@ lss_chrome_strings <- function(lang = "en") {
     item_comment          = "Commento",
     item_file_count       = "Numero di file",
     item_exclusive        = "Esclusiva",
+    # LimeSurvey's caption: "Valore di default:".
+    item_default          = "Valore di default",
     attr_equation         = "Equazione",
     attr_family_validation = "Validazione",
     attr_family_time_limit = "Limite di tempo",
@@ -1381,6 +1410,10 @@ lss_chrome_strings <- function(lang = "en") {
     value_map                         = "Posizione scelta su una mappa (latitudine;longitudine)",
     exclusive_text_fmt    = "Se si risponde, cancella tutte le altre risposte di %s",
     exclusive_options_fmt = "%s: se selezionata, cancella tutte le altre selezioni",
+    # "selezionata": LimeSurvey's Italian caption of the choice
+    # "Checked" is "Selezionato"; the feminine agrees with "opzione", as
+    # in exclusive_options_fmt.
+    default_checked_fmt   = "%s: selezionata di default",
     audit_findings_title  = "Risultati dell'audit",
     audit_no_anomalies    = "Nessuna anomalia rilevata.",
     audit_summary_fmt     = "%d risultato(i): %d errore(i), %d avvertimento(i), %d nota(e).",

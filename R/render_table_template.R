@@ -81,11 +81,11 @@ lss_render_table_template <- function(doc, rows, langs, theme,
       # language columns (composed below), under a "Value" / "Options"
       # Field label carried on the row.
       df$Field[i] <- r$field_label
-    } else if (identical(r$kind, "attr")) {
+    } else if (identical(r$kind, "attr") || identical(r$kind, "default")) {
       # An attribute of `show_attrs` (prefix, suffix, the formula of a
-      # computed question, ...): its label in the Field column, its text
-      # composed below in the language columns; the meta, Filter and Value
-      # cells stay empty.
+      # computed question, ...), or the default value of an item: its label
+      # in the Field column, its text composed below in the language
+      # columns; the meta, Filter and Value cells stay empty.
       df$Field[i] <- r$label
     } else {
       # Question row (leaf / subq / other); the comment field of a list
@@ -364,6 +364,25 @@ lss_render_table_template <- function(doc, rows, langs, theme,
         ft <- flextable::compose(
           ft, i = i, j = paste0("Q_", lg),
           value = do.call(flextable::as_paragraph, chunks)
+        )
+      }
+      next
+    }
+
+    if (identical(kind, "default")) {
+      # A default value: as stored, in the body face, upright, in the text
+      # colour, never read as HTML; the empty marker where a language has
+      # none. Polish merges the language columns when they agree.
+      for (lg in langs) {
+        text <- r$texts[[lg]]
+        chunk <- if (is.null(text) || is.na(text) || !nzchar(trimws(text))) {
+          flextable::as_chunk(theme$empty_marker, props = empty_marker_props)
+        } else {
+          flextable::as_chunk(text, props = value_label_props)
+        }
+        ft <- flextable::compose(
+          ft, i = i, j = paste0("Q_", lg),
+          value = flextable::as_paragraph(chunk)
         )
       }
       next
@@ -716,6 +735,17 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     list(list(kind = "mc_exclusive", text = text))
   }
 
+  # The "Default value" row of the item (lss_default_row(): the question,
+  # its subquestion `sq`, or its "Other" text), with `merge` TRUE when every
+  # language has the same text; an empty list when it has none.
+  default_rows <- function(q, sq = NULL, other = FALSE) {
+    dr <- lss_default_row(q, langs, theme, state$model$base_language,
+                          sq = sq, other = other)
+    if (is.null(dr)) return(list())
+    list(list(kind = "default", label = dr$label, texts = dr$texts,
+              merge = isTRUE(dr$span_note)))
+  }
+
   # The "Order" row of question `q` (label item_order), or NULL: the order
   # of its items (lss_order_note()), then the randomization group of the
   # question when it is shared (lss_random_group_note()), each closed by a
@@ -785,6 +815,8 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     prow$mc_parent <- TRUE
     out[[length(out) + 1L]] <- prow
     out <- c(out, attr_rows(q))
+    # The options checked by default: one row for all of them.
+    out <- c(out, default_rows(q))
     # Each option's binary coding token (Y = selected, blank = not).
     # Documented per option, in the Value column, so every variable row
     # is a self-contained dictionary entry (name | value domain | label).
@@ -949,7 +981,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
             # The attributes of the row subquestion, then the question's,
             # then the Exclusive row, as on the card of the cell.
             rows <- c(rows, attr_rows(rsq), attr_rows(q),
-                      exclusive_rows(q, rsq))
+                      exclusive_rows(q, rsq), default_rows(q, rsq))
             rows <- c(rows, emit_value_rows_for(q))
           }
         } else {
@@ -975,7 +1007,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
               }
               rows[[length(rows) + 1L]] <- qr
               rows <- c(rows, attr_rows(sq), attr_rows(q),
-                        exclusive_rows(q, sq))
+                        exclusive_rows(q, sq), default_rows(q, sq))
               rows <- c(rows, emit_values(q$scales[[si]]))
             }
           } else {
@@ -990,9 +1022,10 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
               "subq", sub_no, item_code, q = q, sq = sq
             )
             # The attributes of the subquestion, then the question's, then
-            # the Exclusive row, as on the card of the subquestion.
+            # the Exclusive row and the default value, as on the card of the
+            # subquestion.
             rows <- c(rows, attr_rows(sq), attr_rows(q),
-                      exclusive_rows(q, sq))
+                      exclusive_rows(q, sq), default_rows(q, sq))
             rows <- c(rows, emit_value_rows_for(q))
           }
         }
@@ -1017,11 +1050,11 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
         rows[[length(rows) + 1L]] <- emit_question_row(
           "leaf", q_no, q$code, q = q
         )
-        rows <- c(rows, attr_rows(q))
+        rows <- c(rows, attr_rows(q), default_rows(q))
         rows <- c(rows, emit_value_rows_for(q))
         onr <- order_note_row(q)
         if (!is.null(onr)) rows[[length(rows) + 1L]] <- onr
-        # Single-choice "Other" free-text column.
+        # Single-choice "Other" free-text column, then its default text.
         if (identical(q$other, "Y")) {
           item_code <- lss_other_variable(q, theme$variable_names)
           state$index_entries[[length(state$index_entries) + 1L]] <- list(
@@ -1030,6 +1063,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
           rows[[length(rows) + 1L]] <- emit_question_row(
             "other", q_no, item_code, q = q, other_q = q
           )
+          rows <- c(rows, default_rows(q, other = TRUE))
         }
         # List-with-comment (type O) free-text comment column, with the
         # stem in the language cells.
@@ -1598,7 +1632,7 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   welcome_idx      <- which(kinds %in% c("welcome", "endtext", "description"))
   exclusive_idx    <- which(kinds == "mc_exclusive")
   order_note_idx   <- which(kinds == "order_note")
-  attr_merge_idx   <- which(kinds == "attr" &
+  attr_merge_idx   <- which(kinds %in% c("attr", "default") &
                               vapply(rows, function(r) isTRUE(r$merge), logical(1L)))
 
   # Annotation rows (exclusive-option note, answer / option order note)

@@ -17,7 +17,11 @@
 #'   localized text sections (`survey_language_settings`, `group_l10ns`,
 #'   `question_l10ns`, `answer_l10ns`), which carry the per-language
 #'   titles, labels, and help texts. All values are read verbatim as
-#'   character.
+#'   character. The element `defaultvalues` holds the default values of
+#'   the questions, one row per value and language, with the columns
+#'   `qid`, `sqid`, `scale_id`, `specialtype`, `language` and `value`. It
+#'   joins the sections `defaultvalues` and `defaultvalue_l10ns` of the
+#'   file, and has no row when the file holds no default value.
 #'
 #' @details
 #' The `.lss` format is a LimeSurvey XML export. Since LimeSurvey 4.0
@@ -250,7 +254,8 @@ read_lss <- function(file) {
       conditions = lss_section(doc, "conditions"),
       quotas = lss_section(doc, "quota"),
       quota_members = lss_section(doc, "quota_members"),
-      quota_languagesettings = lss_section(doc, "quota_languagesettings")
+      quota_languagesettings = lss_section(doc, "quota_languagesettings"),
+      defaultvalues = lss_default_values(doc)
     ),
     class = "lss"
   )
@@ -444,6 +449,61 @@ lss_section <- function(doc, name) {
 
   names(cols) <- fields
   as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+#' The default values of a `.lss` file, in one data frame
+#'
+#' A file holds them in one of two forms. LimeSurvey 4 and later write
+#' `defaultvalues` (`dvid`, `qid`, `scale_id`, `sqid`, `specialtype`) and
+#' `defaultvalue_l10ns` (`id`, `dvid`, `language`, `defaultvalue`)
+#' (`application/helpers/export_helper.php`). LimeSurvey 3 wrote one table
+#' `defaultvalues` with `language` and `defaultvalue` in each row, a form
+#' the importer of LimeSurvey 7.12.1 still reads (`importDefaultValues()`,
+#' `application/helpers/admin/import_helper.php`). `read_lss()` refuses a
+#' file of LimeSurvey 3, so the one-table form is read only in a file of a
+#' later version that holds it, where the importer reads it too.
+#'
+#' Whatever the form, the result has the columns `qid`, `sqid`, `scale_id`,
+#' `specialtype`, `language` and `value`, all character, one row per value
+#' and language. In the two-table form the translations are joined to their
+#' row on `dvid`, in the order of the rows of `defaultvalues`; a translation
+#' whose `dvid` is not there, and a row without a translation, give no row
+#' (so do the rows of `defaultvalues` when the file has no
+#' `defaultvalue_l10ns` and no `defaultvalue` column). A column the file
+#' lacks is `NA`. A file without default values gives that data frame with
+#' no row.
+#'
+#' @keywords internal
+#' @noRd
+lss_default_values <- function(doc) {
+  dv <- lss_section(doc, "defaultvalues")
+  cols <- c("qid", "sqid", "scale_id", "specialtype")
+  col <- function(df, name, rows = seq_len(nrow(df))) {
+    if (name %in% names(df)) as.character(df[[name]][rows]) else rep(NA_character_, length(rows))
+  }
+  if (is.null(dv)) dv <- data.frame()
+  l10n <- if (nrow(dv) > 0L) lss_section(doc, "defaultvalue_l10ns")
+  if (!is.null(l10n) && "dvid" %in% names(dv)) {
+    at <- match(col(l10n, "dvid"), col(dv, "dvid"))
+    k <- which(!is.na(at))
+    k <- k[order(at[k], k)]
+    rows <- at[k]
+    language <- col(l10n, "language", k)
+    value <- col(l10n, "defaultvalue", k)
+  } else if ("defaultvalue" %in% names(dv)) {
+    rows <- seq_len(nrow(dv))
+    language <- col(dv, "language")
+    value <- col(dv, "defaultvalue")
+  } else {
+    # Rows of the two-table form without their translations.
+    rows <- integer(0)
+    language <- value <- character(0)
+  }
+  out <- lapply(cols, function(cc) col(dv, cc, rows))
+  names(out) <- cols
+  out$language <- language
+  out$value <- value
+  as.data.frame(out, stringsAsFactors = FALSE)
 }
 
 #' @export
