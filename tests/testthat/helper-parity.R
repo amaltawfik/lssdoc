@@ -181,10 +181,18 @@ parity_attr_value <- function(attrs, name, lg) {
 # own HTML flattener, and `whole` TRUE for the value of an attribute, which
 # fills its cell in both layouts (see parity_found()). The formula of a
 # computed question is not HTML: it is read as written. Empty texts are left
-# out: they have nothing to find.
+# out: they have nothing to find. The names of `show_attrs` are attributes
+# or families ("validation", "time_limit"), read by lss_attr_names(). A text
+# of the author (a prefix, a validation message) is expected whole, read as
+# HTML. A rule (an expression, a value, a switch, a keyword) is expected as
+# a line of a cell, "<label>: <value>" in the chrome of the render, its
+# label alone for a switch, the sentence of the chrome for a known keyword
+# value; its id ends with " rule". Nothing is expected for an "off" value,
+# for the time limit family when `time_limit` is not a number above 0, nor
+# for a validation message without its condition.
 parity_expected <- function(lss, languages = c("en", "fr"),
                             show_attrs = c("prefix", "suffix", "validation",
-                                           "equation")) {
+                                           "equation", "time_limit")) {
   m <- lss_model(lss, languages)
   chrome <- lss_chrome_strings("en")
   out <- list()
@@ -197,11 +205,40 @@ parity_expected <- function(lss, languages = c("en", "fr"),
       stringsAsFactors = FALSE
     )
   }
+  known <- lss_attr_known()
   attrs_of <- function(id, x, lg) {
-    for (a in show_attrs) {
-      v <- parity_attr_value(x$attributes, a, lg)
+    value <- function(a) {
+      if (identical(a, "preg")) {
+        return(if (is.null(x$preg) || is.na(x$preg)) "" else x$preg)
+      }
+      parity_attr_value(x$attributes, a, lg)
+    }
+    limit <- suppressWarnings(as.numeric(value("time_limit")))
+    for (a in setdiff(lss_attr_names(show_attrs), "other_replace_text")) {
+      k <- known[[a]]
+      if (!is.null(k) && identical(k$family, "time_limit") &&
+          !isTRUE(limit > 0)) next
+      if (!is.null(k) && !is.na(k$needs) &&
+          !nzchar(trimws(value(k$needs)))) next
+      v <- value(a)
+      if (!nzchar(trimws(v))) next
+      if (!is.null(k) && trimws(v) %in% k$off) next
+      if (!is.null(k) && k$kind %in% c("expression", "value", "switch",
+                                       "keyword")) {
+        label <- chrome[[paste0("attr_", a)]]
+        sentence <- chrome[[paste0("attr_", a, "_", trimws(v))]]
+        line <- switch(
+          k$kind,
+          switch = if (trimws(v) %in% c("1", "Y")) label,
+          keyword = sprintf(chrome$filter_level_fmt, label,
+                            if (is.null(sentence)) v else sentence),
+          sprintf(chrome$filter_level_fmt, label, v)
+        )
+        add(paste(id, a, "rule"), lg, line, raw = TRUE)
+        next
+      }
       formula <- identical(a, "equation")
-      if (formula && nzchar(v)) v <- lss_equation_formula(x)
+      if (formula) v <- lss_equation_formula(x)
       add(paste(id, a), lg, v, whole = TRUE, raw = formula)
     }
   }
@@ -311,7 +348,10 @@ parity_add_file_upload <- function(lss, code, after, texts) {
 #   list, in the help of height;
 # - a bold and an italic word in the first item of the ranking devicerank;
 # - a file upload question (idscan) after langhome, with a bold word in its
-#   stem.
+#   stem;
+# - a validation message with a bold and an italic word on age, in English
+#   and in French, with its condition, and a time limit on respondentrole
+#   with its message in English only.
 # The questions that carry none of these cases are dropped, one or more
 # questions stay in every group, so that a render takes seconds.
 parity_lss <- function() {
@@ -476,6 +516,16 @@ parity_lss <- function() {
     en = "Upload a scan of your <strong>identity card</strong>.",
     fr = "D\u00E9posez un scan de votre <strong>carte d'identit\u00E9</strong>."
   ))
+  # A validation message with its condition, and a time limit message
+  # missing in French.
+  add_attr(qid("age"), "em_validation_q_tip",
+           "<strong>Whole</strong> years, <em>no</em> months", "en")
+  add_attr(qid("age"), "em_validation_q_tip",
+           "<strong>Ann\u00E9es</strong> enti\u00E8res, <em>sans</em> les mois", "fr")
+  add_attr(qid("age"), "em_validation_q", "age > 17 && age < 120", "")
+  add_attr(qid("respondentrole"), "time_limit", "45", "")
+  add_attr(qid("respondentrole"), "time_limit_message",
+           "<strong>Time</strong> is up", "en")
   keep <- c("respondentrole", "age", "height", "weight", "imc",
             "nationality", "langhome", "idscan", "healthself",
             "physicalactivitydays",

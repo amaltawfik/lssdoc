@@ -650,7 +650,13 @@ lss_q_question <- function(ctx, q, num) {
     }
     if (ctx$show_help) {
       help <- lss_q_pick(ctx, lapply(q$texts, function(t) t$help), q$code)
-      tip <- lss_q_attr(ctx, q$attributes, "em_validation_q_tip", q$code)
+      # The validation message, only with its condition: LimeSurvey never
+      # shows it without one (lss_attr_needs_met()).
+      tip <- if (lss_attr_needs_met(q$attributes, "em_validation_q_tip")) {
+        lss_q_attr(ctx, q$attributes, "em_validation_q_tip", q$code)
+      } else {
+        list(text = "", missing = FALSE)
+      }
       for (h in list(help, tip)) {
         if (!nzchar(h$text)) next
         runs <- c(list(lss_q_run(ctx, h$text, P$help)),

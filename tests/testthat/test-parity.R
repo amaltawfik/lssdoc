@@ -31,10 +31,33 @@ test_that("parity_expected() reads the texts of the model", {
   expect_false(parity_found("a b\nc", c("x a b y")))
   # The value of an attribute fills its cell: it is marked `whole`, and a
   # whole text is found only as one entry, whitespace squished, never
-  # inside another text.
-  is_attr <- grepl(" (prefix|suffix|validation|equation)$", ex$id)
+  # inside another text. A rule is a line of the cell of its family.
+  attr_names <- c("equation", names(lss_attr_known()))
+  is_attr <- sub("^.* ", "", ex$id) %in% attr_names
   expect_true(any(is_attr))
   expect_identical(ex$whole, is_attr)
+  expect_true(any(grepl(" rule$", ex$id)))
+  # The texts of the attributes: a validation message in two languages, a
+  # time limit message in English only; the rules as lines "label: value".
+  expect_identical(get("age em_validation_q_tip", "en"), "Whole years, no months")
+  expect_identical(get("age em_validation_q_tip", "fr"),
+                   "Ann\u00E9es enti\u00E8res, sans les mois")
+  expect_identical(get("respondentrole time_limit_message", "en"), "Time is up")
+  expect_length(get("respondentrole time_limit_message", "fr"), 0L)
+  expect_identical(get("respondentrole time_limit rule", "fr"), "Seconds: 45")
+  expect_identical(get("age min_num_value_n rule", "en"), "Minimum value: 18")
+  expect_identical(get("age em_validation_q rule", "en"),
+                   "Condition: age > 17 && age < 120")
+  # A validation message without its condition: not expected.
+  lss2 <- lss
+  qa2 <- lss2$question_attributes
+  lss2$question_attributes <- qa2[qa2$attribute != "em_validation_q", ,
+                                  drop = FALSE]
+  expect_false(any(grepl("^age em_validation_q_tip$",
+                         parity_expected(lss2)$id)))
+  # The time limit family of a question without a time limit: none.
+  demo_ids <- parity_expected(demo_lss())$id
+  expect_false(any(grepl("^workstatus .*time_limit", demo_ids)))
   expect_true(parity_found("h", c("12 h a day", " h\u00A0"), whole = TRUE))
   expect_false(parity_found("h", c("12 h a day", "hours"), whole = TRUE))
   expect_true(parity_found("h", c("12 h a day", "hours")))

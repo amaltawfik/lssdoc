@@ -12,7 +12,8 @@ render_documentation(
   layout = c("auto", "side-by-side", "stacked"),
   show_audit = TRUE,
   show_help = TRUE,
-  show_attrs = c("prefix", "suffix", "other_replace_text", "validation", "equation"),
+  show_attrs = c("prefix", "suffix", "other_replace_text", "validation", "equation",
+    "time_limit"),
   show_technical_attrs = FALSE,
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,
@@ -93,13 +94,31 @@ the audit.}
 \item{show_help}{Logical. If \code{TRUE} (default), include question
 help texts under the question text.}
 
-\item{show_attrs}{Character vector of question attributes to surface
-under the question text when present. Default keeps the attributes
-that change how respondents see the item (\code{"prefix"}, \code{"suffix"},
-\code{"other_replace_text"}, \code{"validation"}) and \code{"equation"}, the
-formula of a computed question. Add \code{"exclude_all_others"}
-or \code{"exclude_all_others_auto"} to also surface the row-level
-exclusivity flags (debug-style). Pass \code{character(0)} to hide all.}
+\item{show_attrs}{Character vector: the question attributes to print
+under the question text, for the questions that have them. A name is
+an attribute as LimeSurvey stores it, or one of two families.
+\itemize{
+\item \code{"prefix"}, \code{"suffix"}: the text shown before and after an input
+field, in each language.
+\item \code{"equation"}: the formula of a computed question.
+\item \code{"validation"}: the rules LimeSurvey checks on an answer. They are
+the validation equations (\code{em_validation_q}, \code{em_validation_sq}),
+the regular expression (\code{preg}), the bounds of a number, of a sum,
+of the number of answers, of a date and of the files of an upload,
+the maximum length, and switches such as \code{num_value_int_only}. They
+share one row, with a line per rule. The message of a validation
+equation (\code{em_validation_q_tip}, \code{em_validation_sq_tip}) has its
+own row. It is printed only when the equation is set, because
+LimeSurvey does not show it otherwise.
+\item \code{"time_limit"}: the time limit of a question, what happens when
+time is up, and the messages the respondent reads.
+}
+
+A rule can also be named by itself (\code{"max_answers"}). Any other name
+is read as an attribute, and its value is printed under that name.
+\code{"other_replace_text"} has no effect: the label of an "Other" option
+is always printed with that option. Pass \code{character(0)} to print no
+attribute.}
 
 \item{show_technical_attrs}{Logical. If \code{TRUE}, include technical
 attributes such as \code{answer_order} and \verb{location_*}. \code{FALSE} (the

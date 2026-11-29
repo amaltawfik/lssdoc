@@ -170,19 +170,19 @@ test_that("lss_answer_rows covers single-scale, dual-scale with/without headers,
 
 # ---- attribute rows + formatting + exclusivity -------------------------
 
-test_that("lss_format_attr hides exclusion attrs and titlecases the rest", {
+test_that("lss_format_attr hides exclusion attrs and labels the rest with the name", {
   expect_null(lss_format_attr("exclude_all_others", c(en = "x"), "en"))
   expect_null(lss_format_attr("exclude_all_others_auto", c(en = "x"), "en"))
   fmt <- lss_format_attr("validation", c(en = "len > 0"), "en")
-  expect_identical(fmt$label, "Validation")
+  expect_identical(fmt$label, "validation")
   expect_identical(fmt$texts[["en"]], "len > 0")
 })
 
 test_that("lss_attr_rows renders present attrs, uses the empty-language fallback, skips noise", {
   th <- mk_theme()
-  # validation present per-language.
+  # The validation family: em_validation_q present per-language.
   q1 <- list(attributes = data.frame(
-    attribute = "validation", value = "len>0", language = "en",
+    attribute = "em_validation_q", value = "len>0", language = "en",
     stringsAsFactors = FALSE))
   r1 <- lss_attr_rows(q1, c("en"), th, c("validation"))
   expect_length(r1, 1L)

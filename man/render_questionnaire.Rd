@@ -62,8 +62,10 @@ LimeSurvey hides from respondents (attribute \code{hidden}). Each takes
 one line, without a number. Defaults to \code{show_codes}, so that
 \code{show_codes = FALSE} alone gives the copy a respondent reads.}
 
-\item{show_help}{Logical. If \code{TRUE} (default), print the help text and
-the validation tip of a question under its text.}
+\item{show_help}{Logical. If \code{TRUE} (default), print the help text of a
+question under its text, followed by the message of its validation
+equation when the question has one. LimeSurvey shows that message
+only with the equation.}
 
 \item{show_group_description}{Logical. If \code{TRUE} (default), print the
 description of a group under its heading.}

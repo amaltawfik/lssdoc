@@ -166,6 +166,14 @@ lss_render_table_template <- function(doc, rows, langs, theme,
     font.family = theme$font_code, font.size = body_size,
     color = theme$color_text
   )
+  # An expression among the rules of a family follows its label on the same
+  # line: the code font at the size of the raw expressions of the Filter
+  # column (see filter_raw_props), so that it reads level with the label,
+  # upright, in the text colour.
+  rule_code_props <- officer::fp_text(
+    font.family = theme$font_code, font.size = theme$size_meta - 1L,
+    color = theme$color_text
+  )
   empty_marker_props <- officer::fp_text(
     font.family = theme$font_body, font.size = body_size,
     color = theme$color_muted
@@ -308,14 +316,22 @@ lss_render_table_template <- function(doc, rows, langs, theme,
       # An attribute row: the text of each language at the body size,
       # muted italic like the other annotation rows, its formatting kept
       # (lss_compose_chunks(): an italic of the author set upright), the
-      # empty marker where a language has none. A raw text (the formula of
-      # a computed question) is printed as written, in the code font, never
-      # read as HTML. Polish merges the language columns when the text is
-      # the same in all of them.
+      # empty marker where a language has none. The rules of a family are
+      # drawn line by line by lss_attr_rule_chunks(), as in the cards. A raw
+      # text (the formula of a computed question) is printed as written, in
+      # the code font, never read as HTML. Polish merges the language
+      # columns when the text is the same in all of them.
       is_formula <- isTRUE(r$raw)
       for (lg in langs) {
         text <- r$texts[[lg]]
-        chunks <- if (!is_formula) {
+        chunks <- if (!is.null(r$lines)) {
+          # The rules of a family: one line per rule, as the cards draw
+          # them.
+          lss_attr_rule_chunks(r$lines, theme,
+                               label_props = value_descriptor_props,
+                               code_props = rule_code_props,
+                               plain_props = value_label_props)
+        } else if (!is_formula) {
           lss_compose_chunks(text, value_descriptor_props)
         } else if (nzchar(text)) {
           list(flextable::as_chunk(text, props = equation_props))
@@ -643,22 +659,20 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
 
   # The attribute rows of `x` (a question or a subquestion): the rows
   # lss_attr_rows() gives the cards for the attributes of `show_attrs`, in
-  # the same order, each with the name of its attribute, `raw` (TRUE for an
-  # expression, the formula of a computed question, drawn as written in the
-  # code font) and `merge`, TRUE when its text is the same in every
-  # language.
+  # the same order, each with the name of its attribute (NULL for the rules
+  # of a family), its kind (`attr_kind`), the `lines` of the rules of a
+  # family, `raw` (TRUE for the formula of a computed question, drawn as
+  # written in the code font) and `merge`, TRUE when its text is the same in
+  # every language.
   attr_rows <- function(x) {
-    out <- list()
-    for (a in unique(state$show_attrs)) {
-      for (ar in lss_attr_rows(x, langs, theme, a)) {
-        out[[length(out) + 1L]] <- list(
-          kind = "attr", attribute = a, label = ar$label, texts = ar$texts,
-          raw = isTRUE(ar$raw),
-          merge = length(unique(unlist(ar$texts))) == 1L
-        )
-      }
-    }
-    out
+    lapply(lss_attr_rows(x, langs, theme, state$show_attrs), function(ar) {
+      list(
+        kind = "attr", attribute = ar$attribute, attr_kind = ar$kind,
+        label = ar$label, texts = ar$texts, lines = ar$lines,
+        raw = isTRUE(ar$raw),
+        merge = length(unique(unlist(ar$texts))) == 1L
+      )
+    })
   }
 
   # The "Exclusive" row of a row that stands for subquestion `sq`, where

@@ -49,13 +49,29 @@
 #'   the audit.
 #' @param show_help Logical. If `TRUE` (default), include question
 #'   help texts under the question text.
-#' @param show_attrs Character vector of question attributes to surface
-#'   under the question text when present. Default keeps the attributes
-#'   that change how respondents see the item (`"prefix"`, `"suffix"`,
-#'   `"other_replace_text"`, `"validation"`) and `"equation"`, the
-#'   formula of a computed question. Add `"exclude_all_others"`
-#'   or `"exclude_all_others_auto"` to also surface the row-level
-#'   exclusivity flags (debug-style). Pass `character(0)` to hide all.
+#' @param show_attrs Character vector: the question attributes to print
+#'   under the question text, for the questions that have them. A name is
+#'   an attribute as LimeSurvey stores it, or one of two families.
+#'   * `"prefix"`, `"suffix"`: the text shown before and after an input
+#'     field, in each language.
+#'   * `"equation"`: the formula of a computed question.
+#'   * `"validation"`: the rules LimeSurvey checks on an answer. They are
+#'     the validation equations (`em_validation_q`, `em_validation_sq`),
+#'     the regular expression (`preg`), the bounds of a number, of a sum,
+#'     of the number of answers, of a date and of the files of an upload,
+#'     the maximum length, and switches such as `num_value_int_only`. They
+#'     share one row, with a line per rule. The message of a validation
+#'     equation (`em_validation_q_tip`, `em_validation_sq_tip`) has its
+#'     own row. It is printed only when the equation is set, because
+#'     LimeSurvey does not show it otherwise.
+#'   * `"time_limit"`: the time limit of a question, what happens when
+#'     time is up, and the messages the respondent reads.
+#'
+#'   A rule can also be named by itself (`"max_answers"`). Any other name
+#'   is read as an attribute, and its value is printed under that name.
+#'   `"other_replace_text"` has no effect: the label of an "Other" option
+#'   is always printed with that option. Pass `character(0)` to print no
+#'   attribute.
 #' @param show_technical_attrs Logical. If `TRUE`, include technical
 #'   attributes such as `answer_order` and `location_*`. `FALSE` (the
 #'   default) hides them.
@@ -394,7 +410,7 @@ render_documentation <- function(
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "other_replace_text", "validation",
-                 "equation"),
+                 "equation", "time_limit"),
   show_technical_attrs = FALSE,
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,

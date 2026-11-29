@@ -1,7 +1,7 @@
 # The attributes of `show_attrs` (prefix, suffix, validation, the formula of
 # a computed question, ...) in the table layout: the rows the cards print
 # with lss_attr_rows(), at the same places, one annotation row each. Then
-# the other rows the table prints as the cards do (8.3): the Other row, the
+# the other rows the table prints as the cards do: the Other row, the
 # comment row of a list with comment, the empty marker per part of a cell,
 # the exclusive option.
 
@@ -154,9 +154,11 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
   muted <- sub("^#", "", ta_theme()$color_muted)
 
   # A leaf question with a prefix and a suffix that differ by language:
-  # one row each under the Question row, a cell per language.
+  # one row each under the Question row, a cell per language. Then the row
+  # of its rules (bounds, maximum length), the validation family.
   b <- parity_grid_block(grid, "physicalactivitydays")
-  expect_identical(unname(b[, "Field"]), c("Question", "Prefix", "Suffix"))
+  expect_identical(unname(b[, "Field"]),
+                   c("Question", "Prefix", "Suffix", "Validation"))
   expect_identical(unname(b[2:3, "en"]), c("approx.", "day(s)"))
   expect_identical(unname(b[2:3, "fr"]), c("env.", "jour(s)"))
   expect_true(all(b[2:3, c("No", "Variable", "Type", "Mandatory", "Filter",
@@ -173,7 +175,8 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
 
   # The same text in every language: the language columns merged.
   b <- parity_grid_block(grid, "height")
-  expect_identical(unname(b[, "Field"]), c("Question", "Suffix"))
+  expect_identical(unname(b[, "Field"]),
+                   c("Question", "Suffix", "Validation"))
   k <- which(vapply(rows, function(r) identical(r$cells[1], "Suffix") &&
                       "cm" %in% r$cells, logical(1)))
   expect_length(k, 1L)
@@ -186,8 +189,8 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
   expect_length(sq_vars, 2L)
   for (v in sq_vars) {
     b <- parity_grid_block(grid, v)
-    expect_identical(unname(b[, "Field"]), c("Question", "Prefix", "Suffix"),
-                     info = v)
+    expect_identical(unname(b[, "Field"]),
+                     c("Question", "Prefix", "Suffix", "Validation"), info = v)
     expect_identical(unname(b[2:3, "en"]), c("approximately", "hours a night"),
                      info = v)
     expect_identical(unname(b[2:3, "fr"]),
@@ -217,12 +220,13 @@ test_that("both layouts print a formula with a comparison as written", {
     }))
   }
 
-  # Cards: the Equation row reads the formula whole in each language
-  # column, upright, in the code font and the text colour.
+  # Cards: the Equation row reads the formula whole, once across the
+  # language columns, upright, in the code font and the text colour.
   hit <- rows_with(parity_render(lss, "cards"), "Equation")
   expect_length(hit, 1L)
-  expect_identical(hit[[1]]$cells[2:3], c(formula, formula))
-  for (tc in hit[[1]]$tcs[2:3]) {
+  expect_identical(hit[[1]]$cells[-1L], formula)
+  expect_identical(ta_span(hit[[1]]$tcs[[2]]), 2L)
+  for (tc in hit[[1]]$tcs[2]) {
     run <- ta_run(tc)
     expect_identical(run$font, th$font_code)
     expect_false(run$italic)
@@ -253,7 +257,7 @@ test_that("table: a language without the attribute shows the empty marker", {
                    c("Prefix", "approx.", ta_theme()$empty_marker))
 })
 
-# ---- 8.3: the Other row, the comment row, the empty marker per part, the
+# ---- the Other row, the comment row, the empty marker per part, the
 # exclusive option -------------------------------------------------------------
 
 EXCL <- function(value) list("exclude_all_others", value, "")
@@ -398,7 +402,7 @@ test_that("table cell: a part one language lacks shows the empty marker", {
   expect_identical(fr$txt, c("Tige", "\n", "Confiance"))
 })
 
-test_that("table: the rows of the parity survey changed in 8.3, cell by cell", {
+test_that("table: the Other, comment and exclusive rows of the parity survey, cell by cell", {
   skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
@@ -411,12 +415,12 @@ test_that("table: the rows of the parity survey changed in 8.3, cell by cell", {
   grid <- parity_table_grid(parity_render(lss, "table", key = "parity"))
   sq <- function(g) parity_squish(g)
 
-  # A4: the Other rows carry the token of a short free text.
+  # The Other rows carry the token of a short free text.
   other <- which(grid[, "Type"] == "Text (other)")
   expect_length(other, 2L)
   expect_identical(unname(grid[other, "Value"]), c("[text]", "[text]"))
 
-  # A5 with B2: the comment row of langhome, "Comment" in Field, the stem
+  # The comment row of langhome, "Comment" in Field, the stem
   # without the help in the language cells.
   k <- which(grid[, "Variable"] == "langhome[comment]")
   expect_length(k, 1L)
@@ -427,7 +431,7 @@ test_that("table: the rows of the parity survey changed in 8.3, cell by cell", {
   }
   expect_true(nzchar(flat(qs$langhome$texts$en$help)))
 
-  # A6: a stem, a subquestion and a help missing in French only.
+  # A stem, a subquestion and a help missing in French only.
   b <- parity_grid_block(grid, "occupation")
   expect_identical(strsplit(b[1, "fr"], "\n")[[1]][1], mk)
   d1 <- qs$dailyresources$subquestions[[1]]$code
@@ -440,7 +444,7 @@ test_that("table: the rows of the parity survey changed in 8.3, cell by cell", {
   expect_identical(fr_lines, c(flat(qs$nationality$texts$fr$question), mk))
   expect_match(grid[k, "en"], "\u00BB$")
 
-  # A7: the Exclusive row of the exclusive subquestion of dailyresources,
+  # The Exclusive row of the exclusive subquestion of dailyresources,
   # after its Question row and before its Value rows; none on the others.
   d2 <- qs$dailyresources$subquestions[[2]]$code
   for (s in qs$dailyresources$subquestions) {

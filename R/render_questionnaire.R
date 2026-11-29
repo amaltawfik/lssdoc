@@ -35,8 +35,10 @@
 #'   LimeSurvey hides from respondents (attribute `hidden`). Each takes
 #'   one line, without a number. Defaults to `show_codes`, so that
 #'   `show_codes = FALSE` alone gives the copy a respondent reads.
-#' @param show_help Logical. If `TRUE` (default), print the help text and
-#'   the validation tip of a question under its text.
+#' @param show_help Logical. If `TRUE` (default), print the help text of a
+#'   question under its text, followed by the message of its validation
+#'   equation when the question has one. LimeSurvey shows that message
+#'   only with the equation.
 #' @param show_group_description Logical. If `TRUE` (default), print the
 #'   description of a group under its heading.
 #' @param show_toc Logical. If `TRUE` (default), print a table of contents

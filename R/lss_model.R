@@ -18,10 +18,11 @@
 #'   `relevance` (the group's condition, `grelevance` in the `.lss`;
 #'   `NA_character_` when the `groups` table has no such column). Each
 #'   question has `qid`, `code`, `type`, `type_label`, `mandatory`,
-#'   `relevance`, localized `texts` (each language a list of `question` and
-#'   `help`), `answers`, `subquestions` (each with its own `relevance`),
-#'   `scales`, `attributes`, and `group_relevance` (the `relevance` of its
-#'   group, so that a renderer finds the group's condition on the question).
+#'   `relevance`, `preg`, localized `texts` (each language a list of
+#'   `question` and `help`), `answers`, `subquestions` (each with its own
+#'   `relevance`), `scales`, `attributes`, and `group_relevance` (the
+#'   `relevance` of its group, so that a renderer finds the group's
+#'   condition on the question).
 #'
 #' @keywords internal
 #' @noRd
@@ -404,6 +405,9 @@ lss_question_model <- function(lss, qrow, langs,
     mandatory = qrow$mandatory,
     relevance = qrow$relevance,
     other = qrow$other,
+    # The regular expression an answer must match, a field of the question
+    # (NULL when the file has no such column).
+    preg = qrow$preg,
     texts = texts,
     answers = answers,
     scales = scales,

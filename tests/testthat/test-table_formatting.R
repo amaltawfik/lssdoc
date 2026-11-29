@@ -197,6 +197,27 @@ test_that("an attribute keeps its formatting in both layouts", {
   }
 })
 
+test_that("a validation message and a time limit message keep their formatting in both layouts", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  # Texts of the author in the italic of the attribute rows: the italic of
+  # the author is set upright.
+  for (tpl in c("cards", "table")) {
+    doc <- parity_render(parity_lss(), tpl, key = "parity")
+    tcs <- tf_cells(doc, "Whole years, no months", field = "Validation message")
+    expect_length(tcs, 1L)
+    tf_expect(tcs, list(Whole = "b,i", no = "", " months" = "i"),
+              "Whole years, no months", info = tpl)
+    tcs <- tf_cells(doc, "sans les mois", field = "Validation message")
+    expect_length(tcs, 1L)
+    tf_expect(tcs, list(sans = "", " les mois" = "i"), info = tpl)
+    tcs <- tf_cells(doc, "Time is up", field = "Message when time is up")
+    expect_length(tcs, 1L)
+    tf_expect(tcs, list(Time = "b,i", " is up" = "i"), "Time is up", info = tpl)
+  }
+})
+
 test_that("the description of a group keeps its formatting in both layouts", {
   skip_on_cran()
   skip_if_not_installed("officer")

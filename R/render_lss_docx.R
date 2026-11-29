@@ -15,7 +15,7 @@
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "other_replace_text", "validation",
-                 "equation"),
+                 "equation", "time_limit"),
   show_technical_attrs = FALSE,
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,

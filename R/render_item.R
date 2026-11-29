@@ -1096,7 +1096,9 @@ lss_answer_rows <- function(q, langs, theme) {
 #'   (a flextable paragraph), printed in every language column instead of
 #'   `texts`. A row with `raw = TRUE` (the formula of a computed question)
 #'   prints each text as written, upright, in the monospace face and the
-#'   text colour, without reading it as HTML.
+#'   text colour, without reading it as HTML. A row with `lines` (the rules
+#'   of a family, `lss_attr_rows()`) prints them one under the other,
+#'   through `lss_attr_rule_chunks()`.
 #' @keywords internal
 #' @noRd
 lss_render_item_table <- function(doc, theme, langs, rows) {
@@ -1135,10 +1137,33 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
         # of a multiple choice: several lines, the raw forms in the
         # monospace face).
         ft <- flextable::compose(ft, i = i, j = lg, value = rows[[i]]$paragraph)
+      } else if (!is.null(rows[[i]]$lines)) {
+        # The rules of a family (lss_attr_rows()): one line per rule, the
+        # label muted italic, an expression in the monospace face, a value
+        # upright in the body face, never read as HTML.
+        ft <- flextable::compose(
+          ft, i = i, j = lg,
+          value = do.call(flextable::as_paragraph, lss_attr_rule_chunks(
+            rows[[i]]$lines, theme,
+            label_props = officer::fp_text(
+              font.family = theme$font_body, font.size = sz,
+              color = color, italic = TRUE
+            ),
+            code_props = officer::fp_text(
+              font.family = theme$font_code,
+              font.size = theme$size_question - 2L,
+              color = theme$color_text
+            ),
+            plain_props = officer::fp_text(
+              font.family = theme$font_body, font.size = sz,
+              color = theme$color_text
+            )
+          ))
+        )
       } else if (isTRUE(rows[[i]]$raw)) {
-        # An expression (the formula of a computed question): as written,
-        # in the monospace face at the size of the raw expressions of the
-        # cards, never read as HTML.
+        # The formula of a computed question: as written, in the monospace
+        # face at the size of the raw expressions of the cards, never read
+        # as HTML.
         ft <- flextable::compose(
           ft, i = i, j = lg,
           value = flextable::as_paragraph(flextable::as_chunk(
@@ -1619,71 +1644,339 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
-#' Build item-table rows for the requested question attributes
+#' The attributes lssdoc knows, with their kind and their "off" values
 #'
-#' Each rendered attribute becomes one labelled row inside the item
-#' table (Prefix, Suffix, Validation, ...), in italic muted gray so it
-#' stays visually distinct from the question text and the answer
-#' values. Attributes that are empty in every language are skipped.
-#' `other_replace_text` is omitted because it is documented on its own
-#' card via `lss_render_other_item()`.
+#' One entry per attribute name as stored in the `.lss` (and `preg`, a field
+#' of the question that is printed like an attribute), in the order in which
+#' a family prints its members. Each entry is
+#' `list(kind, family, off, needs)`:
 #'
-#' The formula of a computed question (`equation`) is its text without the
-#' outer braces, and no row when that leaves nothing (`{}`). Its row carries
-#' `raw = TRUE`: the text is an expression, not a text of the author, and
-#' each layout prints it as written in its monospace face and never reads it
-#' as HTML. The other rows have no `raw` field.
+#' - `kind`: `"text"` (a text of the author, one per language),
+#'   `"expression"` (printed as written), `"value"` (a bound, a sum, a count,
+#'   a date, a file size or types, seconds: printed as written, since it can
+#'   hold an expression), `"switch"` (printed only when on, `1` or `Y`),
+#'   `"keyword"` (the chrome sentence `attr_<name>_<value>`, an unknown value
+#'   as written), or `"formula"` (the formula of a computed question);
+#' - `family`: `"validation"`, `"time_limit"` or `NA`, the name of
+#'   `show_attrs` that stands for the attribute with the others of its
+#'   family;
+#' - `off`: the values, besides an empty one, that print nothing;
+#' - `needs`: `NA`, or the attribute without which this one is never shown
+#'   to the respondent, so is not printed: a validation message needs its
+#'   condition.
+#'
+#' The kinds, the "off" values and the dependencies follow LimeSurvey
+#' 7.12.1, `application/helpers/expressions/em_manager_helper.php`: `0` and
+#' `N` for a switch, `0` for `min_answers` and `min_num_of_files`,
+#' `allways` for `commented_checkbox`; `max_answers` is a limit whenever it
+#' is not empty; the message of a validation is set only when its
+#' condition is not empty. The label of an attribute is the chrome string
+#' `attr_<name>`.
 #'
 #' @keywords internal
 #' @noRd
-lss_attr_rows <- function(q, langs, theme, show_attrs) {
-  if (length(show_attrs) == 0L || is.null(q$attributes)) {
+lss_attr_known <- function() {
+  k <- function(kind, family = NA_character_, off = character(0),
+                needs = NA_character_) {
+    list(kind = kind, family = family, off = off, needs = needs)
+  }
+  sw <- c("0", "N")
+  v <- "validation"
+  tl <- "time_limit"
+  list(
+    prefix = k("text"),
+    suffix = k("text"),
+    equation = k("formula"),
+    em_validation_q = k("expression", v),
+    em_validation_q_tip = k("text", v, needs = "em_validation_q"),
+    em_validation_sq = k("expression", v),
+    em_validation_sq_tip = k("text", v, needs = "em_validation_sq"),
+    preg = k("expression", v),
+    min_num_value_n = k("value", v),
+    max_num_value_n = k("value", v),
+    num_value_int_only = k("switch", v, sw),
+    min_num_value = k("value", v),
+    max_num_value = k("value", v),
+    equals_num_value = k("value", v),
+    maximum_chars = k("value", v),
+    numbers_only = k("switch", v, sw),
+    min_answers = k("value", v, "0"),
+    max_answers = k("value", v),
+    other_numbers_only = k("switch", v, sw),
+    other_comment_mandatory = k("switch", v, sw),
+    commented_checkbox = k("keyword", v, "allways"),
+    date_min = k("value", v),
+    date_max = k("value", v),
+    min_num_of_files = k("value", v, "0"),
+    max_num_of_files = k("value", v),
+    max_filesize = k("value", v),
+    allowed_filetypes = k("value", v),
+    time_limit = k("value", tl),
+    time_limit_action = k("keyword", tl),
+    time_limit_countdown_message = k("text", tl),
+    time_limit_message = k("text", tl),
+    time_limit_warning_message = k("text", tl),
+    time_limit_warning_2_message = k("text", tl)
+  )
+}
+
+#' Is the attribute an attribute depends on set?
+#'
+#' `TRUE` when `attr_name` needs no other attribute (`needs` of
+#' `lss_attr_known()`), or when the attribute it needs has a non-empty value
+#' in one of the rows of `attrs` (a validation message and its condition).
+#' Read by the documentation and by the readable questionnaire.
+#'
+#' @keywords internal
+#' @noRd
+lss_attr_needs_met <- function(attrs, attr_name) {
+  needs <- lss_attr_known()[[attr_name]]$needs
+  if (is.null(needs) || is.na(needs)) return(TRUE)
+  if (is.null(attrs) || nrow(attrs) == 0L) return(FALSE)
+  v <- attrs$value[attrs$attribute == needs]
+  any(!is.na(v) & nzchar(trimws(v)))
+}
+
+#' The attribute names that a `show_attrs` vector stands for
+#'
+#' Each family name (`"validation"`, `"time_limit"`) is replaced by the
+#' members of its family, in the order of `lss_attr_known()`; any other
+#' name is kept. A missing or an empty name is dropped. A name met a second
+#' time, by itself or through a family, is dropped: the first place wins.
+#'
+#' @keywords internal
+#' @noRd
+lss_attr_names <- function(show_attrs) {
+  known <- lss_attr_known()
+  family <- vapply(known, function(k) k$family, "")
+  wanted <- as.character(show_attrs)
+  wanted <- wanted[!is.na(wanted) & nzchar(wanted)]
+  out <- unlist(lapply(wanted, function(a) {
+    if (a %in% family) names(known)[family %in% a] else a
+  }))
+  unique(as.character(out))
+}
+
+#' The attributes of a question to print, one item each
+#'
+#' The names of `show_attrs` are read by `lss_attr_names()` (families, a
+#' name printed once); the items come in that order. An attribute is
+#' skipped when it is empty in every language, when it holds an "off" value
+#' of `lss_attr_known()`, when the attribute it needs is not set, and, for
+#' the time limit family, when `time_limit` does not hold a number above 0.
+#' `other_replace_text` is omitted because it is documented on its own card
+#' via `lss_render_other_item()`. `preg` is read from the field of the
+#' question.
+#'
+#' Each item is a list with `attribute` (the name), `kind` and `label` (the
+#' chrome string `attr_<name>`, else the name as stored), then:
+#'
+#' - a text of the author (a name lssdoc does not know included) and the
+#'   formula: `texts`, one per language (the row of the language, else the
+#'   row without a language); the formula is its text without the outer
+#'   braces, and no item when that leaves nothing (`{}`);
+#' - an expression, a value, a switch, a keyword: `family`, `text` and
+#'   `face`. `text` is the first non-empty value in the order of `langs`
+#'   (LimeSurvey stores these without a language), as stored, in the face
+#'   `"code"` for an expression and `"plain"` for a value; for a keyword the
+#'   chrome sentence of its value in the face `"chrome"`, else the value as
+#'   stored in the face `"plain"`; a switch that is on has no text and no
+#'   face, its label says it.
+#'
+#' No flextable, no officer: the layouts draw the rows of
+#' `lss_attr_rows()`.
+#'
+#' @keywords internal
+#' @noRd
+lss_attr_items <- function(q, langs, theme, show_attrs) {
+  wanted <- setdiff(lss_attr_names(show_attrs), "other_replace_text")
+  if (length(wanted) == 0L) {
     return(list())
   }
   attrs <- q$attributes
-  rows <- list()
-  for (attr_name in setdiff(show_attrs, "other_replace_text")) {
-    hit <- attrs$attribute == attr_name
-    if (!any(hit)) next
-    matches <- attrs[hit, , drop = FALSE]
-    per_lang <- vapply(langs, function(lg) {
+  known <- lss_attr_known()
+  # The value of an attribute in each language: the row of the language,
+  # else the row without a language, else "". `preg` is a field of the
+  # question, the same in every language.
+  value_of <- function(attr_name) {
+    if (identical(attr_name, "preg")) {
+      v <- q$preg
+      v <- if (length(v) == 0L || is.na(v[1])) "" else as.character(v[1])
+      return(stats::setNames(rep(v, length(langs)), langs))
+    }
+    if (is.null(attrs)) {
+      return(stats::setNames(rep("", length(langs)), langs))
+    }
+    matches <- attrs[attrs$attribute == attr_name, , drop = FALSE]
+    vapply(langs, function(lg) {
       lang_hit <- matches$value[matches$language == lg]
       if (length(lang_hit) > 0L && nzchar(trimws(lang_hit[1]))) return(lang_hit[1])
       empty_lang <- matches$value[!nzchar(matches$language)]
       if (length(empty_lang) > 0L && nzchar(trimws(empty_lang[1]))) return(empty_lang[1])
       ""
     }, character(1))
+  }
+  # The time limit family prints only when time_limit holds a number above
+  # 0.
+  limit <- suppressWarnings(as.numeric(trimws(value_of("time_limit")[1])))
+  timed <- isTRUE(limit > 0)
+  items <- list()
+  for (attr_name in wanted) {
+    per_lang <- value_of(attr_name)
     if (!lss_any_present(as.list(per_lang))) next
-    # The formula of a computed question, its outer braces removed; no
-    # row when nothing is left.
-    if (identical(attr_name, "equation")) {
+    info <- known[[attr_name]]
+    kind <- if (is.null(info)) "text" else info$kind
+    if (identical(info$family, "time_limit") && !timed) next
+    if (!lss_attr_needs_met(attrs, attr_name)) next
+    stored <- unname(per_lang[nzchar(trimws(per_lang))][1])
+    value <- trimws(stored)
+    if (value %in% info$off) next
+    if (identical(kind, "switch") && !value %in% c("1", "Y")) next
+    if (identical(kind, "formula")) {
+      # The formula of a computed question, its outer braces removed; no
+      # item when nothing is left.
       per_lang[] <- lss_equation_formula(q)
       if (!nzchar(trimws(per_lang[1]))) next
     }
 
     # Skip technical attributes when they hold their default/inactive
     # value (so a reviewer never sees a noisy row like
-    # `Exclude_all_others_auto = 0` that documents the absence of a
-    # behavior). For attributes that ARE active, rewrite the value
-    # into a sentence a methodologist can act on.
+    # `exclude_all_others_auto = 0` that documents the absence of a
+    # behavior).
     fmt <- lss_format_attr(attr_name, per_lang, langs)
     if (is.null(fmt)) next
-    # The label in the chrome when it has one (attr_equation), else the
-    # attribute name in title case.
+    # The label in the chrome when it has one, else the name as stored.
     label <- theme$chrome[[paste0("attr_", attr_name)]]
     if (!is.null(label) && nzchar(label)) fmt$label <- label
 
-    row <- list(
-      label = fmt$label,
-      texts = fmt$texts,
-      size = theme$size_meta,
-      color = theme$color_muted,
-      italic = TRUE
-    )
-    if (identical(attr_name, "equation")) row$raw <- TRUE
-    rows[[length(rows) + 1L]] <- row
+    item <- list(attribute = attr_name, kind = kind, label = fmt$label)
+    if (kind %in% c("text", "formula")) {
+      item$texts <- fmt$texts
+    } else {
+      item$family <- info$family
+      if (identical(kind, "keyword")) {
+        sentence <- theme$chrome[[paste0("attr_", attr_name, "_", value)]]
+        item$text <- if (is.null(sentence)) stored else sentence
+        item$face <- if (is.null(sentence)) "plain" else "chrome"
+      } else if (!identical(kind, "switch")) {
+        item$text <- stored
+        item$face <- if (identical(kind, "expression")) "code" else "plain"
+      }
+    }
+    items[[length(items) + 1L]] <- item
+  }
+  items
+}
+
+#' Build item-table rows for the requested question attributes
+#'
+#' The rows both layouts draw, from the items of `lss_attr_items()`, in
+#' italic muted gray so they stay visually distinct from the question text
+#' and the answer values:
+#'
+#' - a text of the author: its own row, `texts` one per language, `kind`
+#'   `"text"` and `attribute`;
+#' - the formula of a computed question: its own row, `kind` `"formula"`,
+#'   `raw = TRUE` (each layout prints it as written in its monospace face
+#'   and never reads it as HTML) and `span_note = TRUE` (its text is the
+#'   same in every language: the language columns are merged);
+#' - the rules of a family (its expressions, values, switches, keywords):
+#'   one row, where the first of them stood, labelled with the chrome string
+#'   `attr_family_<family>`, with `kind = "rules"`, `family`, `lines` (the
+#'   items, one line each, drawn by `lss_attr_rule_chunks()`) and
+#'   `span_note = TRUE`. Its `texts` give, in every language, the lines
+#'   joined by a line break, a line being
+#'   `sprintf(chrome$filter_level_fmt, label, text)`, or the label alone for
+#'   a switch.
+#'
+#' No flextable, no officer.
+#'
+#' @keywords internal
+#' @noRd
+lss_attr_rows <- function(q, langs, theme, show_attrs) {
+  rows <- list()
+  at <- list()
+  for (it in lss_attr_items(q, langs, theme, show_attrs)) {
+    if (it$kind %in% c("text", "formula")) {
+      row <- list(
+        label = it$label,
+        texts = it$texts,
+        size = theme$size_meta,
+        color = theme$color_muted,
+        italic = TRUE,
+        attribute = it$attribute,
+        kind = it$kind
+      )
+      if (identical(it$kind, "formula")) {
+        row$raw <- TRUE
+        row$span_note <- TRUE
+      }
+      rows[[length(rows) + 1L]] <- row
+      next
+    }
+    line <- list(attribute = it$attribute, kind = it$kind, label = it$label,
+                 text = it$text, face = it$face)
+    k <- at[[it$family]]
+    if (is.null(k)) {
+      rows[[length(rows) + 1L]] <- list(
+        label = theme$chrome[[paste0("attr_family_", it$family)]],
+        size = theme$size_meta,
+        color = theme$color_muted,
+        italic = TRUE,
+        kind = "rules",
+        family = it$family,
+        lines = list(line),
+        span_note = TRUE
+      )
+      at[[it$family]] <- length(rows)
+    } else {
+      rows[[k]]$lines[[length(rows[[k]]$lines) + 1L]] <- line
+    }
+  }
+  fmt <- theme$chrome$filter_level_fmt
+  for (k in unlist(at)) {
+    text <- paste(vapply(rows[[k]]$lines, function(ln) {
+      if (is.null(ln$text)) ln$label else sprintf(fmt, ln$label, ln$text)
+    }, ""), collapse = "\n")
+    rows[[k]]$texts <- stats::setNames(rep(list(text), length(langs)), langs)
   }
   rows
+}
+
+#' The flextable chunks of the lines of a rules row
+#'
+#' One line per rule, a line break between two lines, as the Filter cell
+#' does (`lss_filter_chunks()`). The label and its separator,
+#' `sprintf(chrome$filter_level_fmt, label, "")` (the "label: text" format
+#' of the conditions, reused here; French gets its no-break space before
+#' the colon), are in `label_props`; then the text as written, never read as
+#' HTML: an expression in `code_props`, a value in `plain_props`, the
+#' sentence of a keyword in `label_props`. A switch is its label alone,
+#' without the separator. Each layout hands its own props.
+#'
+#' @keywords internal
+#' @noRd
+lss_attr_rule_chunks <- function(lines, theme, label_props, code_props,
+                                 plain_props) {
+  fmt <- theme$chrome$filter_level_fmt
+  chunks <- list()
+  for (k in seq_along(lines)) {
+    ln <- lines[[k]]
+    if (k > 1L) {
+      chunks[[length(chunks) + 1L]] <- flextable::as_chunk("\n", props = label_props)
+    }
+    if (is.null(ln$text)) {
+      chunks[[length(chunks) + 1L]] <- flextable::as_chunk(ln$label, props = label_props)
+      next
+    }
+    chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
+      sprintf(fmt, ln$label, ""), props = label_props
+    )
+    props <- switch(ln$face, code = code_props, chrome = label_props,
+                    plain_props)
+    chunks[[length(chunks) + 1L]] <- flextable::as_chunk(ln$text, props = props)
+  }
+  chunks
 }
 
 #' Format a question/subquestion attribute for display in the item table
@@ -1699,8 +1992,8 @@ lss_attr_rows <- function(q, langs, theme, show_attrs) {
 #' where the renderer knows the current subquestion code and can
 #' target the message at the right row only.
 #'
-#' All other attributes pass through with a Title-Case label and the
-#' raw per-language value.
+#' All other attributes pass through with the name as stored as label and
+#' the per-language value.
 #'
 #' @keywords internal
 #' @noRd
@@ -1709,7 +2002,7 @@ lss_format_attr <- function(attr_name, per_lang, langs) {
     return(NULL)
   }
   list(
-    label = tools::toTitleCase(attr_name),
+    label = attr_name,
     texts = stats::setNames(as.list(per_lang), langs)
   )
 }

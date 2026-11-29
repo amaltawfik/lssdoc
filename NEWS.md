@@ -59,6 +59,22 @@
   the questionnaire. The quotas of the survey come at the end
   (`show_quotas`).
 
+* `render_documentation()` now prints the rules that restrict an answer
+  and the time limit of a question (#14). The default of `show_attrs`
+  named `"validation"`, which is not the name of an attribute of
+  LimeSurvey, so it printed nothing. `"validation"` now stands for the
+  rules LimeSurvey checks: the validation equations, the regular
+  expression, the bounds of a number, of a sum, of the number of answers,
+  of a date and of the files of an upload, and the maximum length. A
+  question has one "Validation" row for them, with a line per rule
+  (`Minimum value: 18`). An expression is printed as written. The message
+  of a validation equation has its own row, with its text in each
+  language. It is printed only when the equation is set, because
+  LimeSurvey does not show it otherwise. `"time_limit"`, new in the
+  default, prints the time limit of a question, what happens when time is
+  up and the messages the respondent reads. Both layouts print these
+  rows.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()` gains `show_group_description`. `FALSE` leaves
@@ -83,13 +99,19 @@
   it shows the three levels.
 
 * `render_documentation()` now prints the formula of a computed question
-  by default: `"equation"` joins the default of `show_attrs`.
+  by default: `"equation"` joins the default of `show_attrs`. In the cards
+  layout the formula is printed once, across the language columns.
   `render_questionnaire()` prints it after the code of the question.
 
 * The table layout of `render_documentation()` now prints the attributes
   named in `show_attrs`, such as a prefix or a suffix, as the cards layout
-  does. Each one has its own row under the row of the question or of the
+  does. Their rows come under the row of the question or of the
   subquestion. The table printed the formula of a computed question only.
+
+* The rows of `show_attrs` are now labelled in the language of the
+  document: a French document reads "Suffixe", where it read "Suffix". An
+  attribute lssdoc has no label for is printed under its name as stored
+  (`cssclass`), where the name was capitalized (`Cssclass`).
 
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.

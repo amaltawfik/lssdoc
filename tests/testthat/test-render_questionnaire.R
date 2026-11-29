@@ -104,12 +104,13 @@ q_fixture_lss <- function() {
 
   qa <- lss$question_attributes
   add <- data.frame(
-    qid = c(qid("Q14Shorttext"), qid("Q17Date"), rep(qid("Q16Numeric"), 6)),
+    qid = c(qid("Q14Shorttext"), qid("Q17Date"), rep(qid("Q16Numeric"), 7)),
     attribute = c("hidden", "hidden", "prefix", "prefix", "suffix", "suffix",
-                  "em_validation_q_tip", "em_validation_q_tip"),
+                  "em_validation_q_tip", "em_validation_q_tip",
+                  "em_validation_q"),
     value = c("1", "1", "CHF", "CHF", "per month", "par mois",
-              "A whole number.", "Un nombre entier."),
-    language = c("", "", "en", "fr", "en", "fr", "en", "fr"),
+              "A whole number.", "Un nombre entier.", "is_int(this)"),
+    language = c("", "", "en", "fr", "en", "fr", "en", "fr", ""),
     stringsAsFactors = FALSE
   )
   lss$question_attributes <- rbind(qa, add[, names(qa)])

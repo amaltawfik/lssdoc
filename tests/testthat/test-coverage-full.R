@@ -74,10 +74,13 @@ test_that("lss_render_lang_block renders with a visible header row", {
 test_that("lss_attr_rows uses the empty-language fallback value", {
   th <- mk_theme()
   q <- list(attributes = data.frame(
-    attribute = "validation", value = "len > 0", language = "",
+    attribute = "em_validation_q", value = "len > 0", language = "",
     stringsAsFactors = FALSE))
   rows <- lss_attr_rows(q, L2, th, c("validation"))
-  expect_identical(rows[[1]]$texts[["fr"]], "len > 0")
+  # The rules row of the family: one line "label: value".
+  expect_identical(rows[[1]]$texts[["fr"]],
+                   sprintf(th$chrome$filter_level_fmt,
+                           th$chrome$attr_em_validation_q, "len > 0"))
 })
 
 # ---- render_meta_table ---------------------------------------------------
