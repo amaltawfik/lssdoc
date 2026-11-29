@@ -84,6 +84,12 @@ lss_chrome_strings <- function(lang = "en") {
     meta_mandatory_short  = "Mand.",
     meta_filter           = "Filter",
     filter_level_fmt      = "%s: %s",
+    # The label of an array filter line (array_filter,
+    # array_filter_exclude). A pack takes the caption LimeSurvey gives the
+    # attribute array_filter in its language (msgid "Array filter",
+    # application/views/survey/questions/answer/*/config.xml), so that a
+    # designer finds the word of the editor. de adds a hyphen, see there.
+    filter_level_array    = "Array filter",
     # ---- Item table row labels ----
     item_language         = "Language",
     item_question         = "Question",
@@ -169,6 +175,12 @@ lss_chrome_strings <- function(lang = "en") {
     filter_all            = "All",
     filter_and            = "AND",
     filter_or             = "OR",
+    # The sentence of an array filter line, filled with the codes of the
+    # source questions: joined by filter_and for array_filter (the row
+    # must be chosen in every source), by filter_or for
+    # array_filter_exclude (one source is enough to hide it).
+    filter_array_shown_fmt = "shown if chosen in %s",
+    filter_array_hidden_fmt = "hidden if chosen in %s",
     filter_answered       = "is answered",
     filter_empty          = "is empty",
     filter_in             = "in",
@@ -314,6 +326,11 @@ lss_chrome_strings <- function(lang = "en") {
     q_filtered            = "filtered",
     q_group_filter_fmt    = "Group shown if %s",
     q_group_filtered      = "Group with a filter",
+    # The array filters of a question, in a line above its rows or its
+    # options: the sentences of filter_array_shown_fmt and
+    # filter_array_hidden_fmt, standing alone.
+    q_array_filter_fmt    = "Shown only if chosen in %s",
+    q_array_filter_exclude_fmt = "Hidden if chosen in %s",
     q_not_translated      = "(not translated)",
     q_open_number         = "number",
     q_open_short_text     = "short text",
@@ -378,6 +395,7 @@ lss_chrome_strings <- function(lang = "en") {
     meta_mandatory_short  = "Oblig.",
     meta_filter           = "Filtre",
     filter_level_fmt      = "%s\u00A0: %s",
+    filter_level_array    = "Filtre de tableau",
     item_language         = "Langue",
     item_question         = "Question",
     item_subquestion      = "Sous-question",
@@ -449,6 +467,8 @@ lss_chrome_strings <- function(lang = "en") {
     filter_all            = "Toutes",
     filter_and            = "ET",
     filter_or             = "OU",
+    filter_array_shown_fmt = "affich\u00E9 si choisi dans %s",
+    filter_array_hidden_fmt = "masqu\u00E9 si choisi dans %s",
     filter_answered       = "est renseign\u00E9",
     filter_empty          = "est vide",
     filter_in             = "dans",
@@ -584,6 +604,8 @@ lss_chrome_strings <- function(lang = "en") {
     q_filtered            = "avec filtre",
     q_group_filter_fmt    = "Groupe affich\u00E9 si %s",
     q_group_filtered      = "Groupe avec filtre",
+    q_array_filter_fmt    = "Affich\u00E9 seulement si choisi dans %s",
+    q_array_filter_exclude_fmt = "Masqu\u00E9 si choisi dans %s",
     q_not_translated      = "(non traduit)",
     q_open_number         = "nombre",
     q_open_short_text     = "texte court",
@@ -648,6 +670,9 @@ lss_chrome_strings <- function(lang = "en") {
     meta_mandatory_short  = "Pflicht",
     meta_filter           = "Filter",
     filter_level_fmt      = "%s: %s",
+    # LimeSurvey's German caption is "Matrix Filter". The hyphen is the
+    # spelling German asks for in such a compound.
+    filter_level_array    = "Matrix-Filter",
     item_language         = "Sprache",
     item_question         = "Frage",
     item_subquestion      = "Teilfrage",
@@ -714,6 +739,8 @@ lss_chrome_strings <- function(lang = "en") {
     filter_all            = "Alle",
     filter_and            = "UND",
     filter_or             = "ODER",
+    filter_array_shown_fmt = "angezeigt, wenn in %s gew\u00E4hlt",
+    filter_array_hidden_fmt = "ausgeblendet, wenn in %s gew\u00E4hlt",
     filter_answered       = "ist beantwortet",
     filter_empty          = "ist leer",
     filter_in             = "in",
@@ -849,6 +876,8 @@ lss_chrome_strings <- function(lang = "en") {
     q_filtered            = "mit Filter",
     q_group_filter_fmt    = "Gruppe angezeigt, wenn %s",
     q_group_filtered      = "Gruppe mit Filter",
+    q_array_filter_fmt    = "Nur angezeigt, wenn in %s gew\u00E4hlt",
+    q_array_filter_exclude_fmt = "Ausgeblendet, wenn in %s gew\u00E4hlt",
     q_not_translated      = "(nicht \u00FCbersetzt)",
     q_open_number         = "Zahl",
     q_open_short_text     = "Kurztext",
@@ -915,6 +944,7 @@ lss_chrome_strings <- function(lang = "en") {
     meta_mandatory_short  = "Oblig.",
     meta_filter           = "Filtro",
     filter_level_fmt      = "%s: %s",
+    filter_level_array    = "Filtro de matriz",
     item_language         = "Idioma",
     item_question         = "Pregunta",
     item_subquestion      = "Subpregunta",
@@ -981,6 +1011,8 @@ lss_chrome_strings <- function(lang = "en") {
     filter_all            = "Todas",
     filter_and            = "Y",
     filter_or             = "O",
+    filter_array_shown_fmt = "se muestra si se eligi\u00F3 en %s",
+    filter_array_hidden_fmt = "se oculta si se eligi\u00F3 en %s",
     filter_answered       = "est\u00E1 respondido",
     filter_empty          = "est\u00E1 vac\u00EDo",
     filter_in             = "en",
@@ -1116,6 +1148,8 @@ lss_chrome_strings <- function(lang = "en") {
     q_filtered            = "con filtro",
     q_group_filter_fmt    = "Grupo mostrado si %s",
     q_group_filtered      = "Grupo con filtro",
+    q_array_filter_fmt    = "Solo se muestra si se eligi\u00F3 en %s",
+    q_array_filter_exclude_fmt = "Se oculta si se eligi\u00F3 en %s",
     q_not_translated      = "(sin traducir)",
     q_open_number         = "n\u00FAmero",
     q_open_short_text     = "texto corto",
@@ -1180,6 +1214,7 @@ lss_chrome_strings <- function(lang = "en") {
     meta_mandatory_short  = "Obblig.",
     meta_filter           = "Filtro",
     filter_level_fmt      = "%s: %s",
+    filter_level_array    = "Filtro array",
     item_language         = "Lingua",
     item_question         = "Domanda",
     item_subquestion      = "Sotto-domanda",
@@ -1246,6 +1281,8 @@ lss_chrome_strings <- function(lang = "en") {
     filter_all            = "Tutte",
     filter_and            = "E",
     filter_or             = "O",
+    filter_array_shown_fmt = "mostrato se scelto in %s",
+    filter_array_hidden_fmt = "nascosto se scelto in %s",
     filter_answered       = "\u00E8 compilato",
     filter_empty          = "\u00E8 vuoto",
     filter_in             = "in",
@@ -1381,6 +1418,8 @@ lss_chrome_strings <- function(lang = "en") {
     q_filtered            = "con filtro",
     q_group_filter_fmt    = "Gruppo mostrato se %s",
     q_group_filtered      = "Gruppo con filtro",
+    q_array_filter_fmt    = "Mostrato solo se scelto in %s",
+    q_array_filter_exclude_fmt = "Nascosto se scelto in %s",
     q_not_translated      = "(non tradotto)",
     q_open_number         = "numero",
     q_open_short_text     = "testo breve",

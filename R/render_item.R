@@ -337,7 +337,8 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
-    group_relevance = q$group_relevance
+    group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q)
   )
   doc <- lss_render_intra_item_gap(doc, theme)
 
@@ -473,7 +474,8 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
-    group_relevance = q$group_relevance
+    group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q)
   )
   doc <- lss_render_intra_item_gap(doc, theme)
 
@@ -632,7 +634,8 @@ lss_render_other_item <- function(doc, q, langs, theme, state) {
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
-    group_relevance = q$group_relevance
+    group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q)
   )
   doc <- lss_render_intra_item_gap(doc, theme)
   rows <- list(list(
@@ -707,7 +710,8 @@ lss_render_comment_item <- function(doc, q, langs, theme, state,
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
-    group_relevance = q$group_relevance
+    group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q)
   )
   doc <- lss_render_intra_item_gap(doc, theme)
   stem <- lapply(langs, function(lg) q$texts[[lg]]$question)
@@ -778,6 +782,7 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
     group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q),
     # The card stands for one subquestion (one cell of a two-dimensional
     # array: its row and its column), whose own condition joins the
     # question's.
@@ -900,7 +905,8 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
-    group_relevance = q$group_relevance
+    group_relevance = q$group_relevance,
+    array_filter = lss_array_filter_sources(q)
   )
   doc <- lss_render_intra_item_gap(doc, theme)
 

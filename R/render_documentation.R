@@ -312,9 +312,24 @@
 #' its row, which carries its condition. With `show_raw_filter = TRUE`
 #' every condition is followed by its raw expression.
 #'
-#' Array filters (the attributes `array_filter` and
-#' `array_filter_exclude`) are not read as conditions: the Filter cell
-#' does not show them.
+#' An array filter (the attributes `array_filter` and
+#' `array_filter_exclude`) shows a row or an option of a question only
+#' when the one with the same code was chosen in another question, or
+#' hides it in that case. The Filter cell gives each attribute a labelled
+#' line after the line of the question:
+#' `Array filter: shown if chosen in Q1`, or `hidden if chosen in Q1`.
+#' With several source questions the row is shown when it was chosen in
+#' every one of them (`Q1 AND Q2`) and hidden when it was chosen in one of
+#' them (`Q1 OR Q2`). The other lines of the cell then take the name of
+#' their level, and a question without a condition does not read `All`.
+#' The codes of the source questions are printed as the file holds them,
+#' even one that names no question of the survey. The line has no raw
+#' expression, so `show_raw_filter` adds nothing to it.
+#'
+#' LimeSurvey applies an array filter to the arrays except the array by
+#' column, to the multiple choice, multiple numerical and multiple short
+#' text questions, to the ranking and to the radio list. On another type
+#' the attribute has no effect, and nothing is printed.
 #'
 #' @section Mandatory questions and the "No answer" option:
 #' The Mandatory cell reads `Yes`, `No` or `Soft`, in the language of the

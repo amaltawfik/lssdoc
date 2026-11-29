@@ -664,6 +664,7 @@ lss_q_question <- function(ctx, q, num) {
         subs[[length(subs) + 1L]] <- lss_q_para(runs, "hint")
       }
     }
+    subs <- c(subs, lss_q_array_filter_paras(ctx, q))
     subs <- c(subs, lss_q_body(ctx, q))
   }
   if (ctx$show_codes) {
@@ -755,6 +756,39 @@ lss_q_group_filter_para <- function(ctx, relevance) {
   }
   lss_q_para(list(lss_q_run(ctx, text, ctx$props$code, chrome = TRUE)),
              "hint", top = 3, keep = TRUE)
+}
+
+#' The paragraphs of the array filters of a question, above its rows or
+#' options
+#'
+#' Empty when the codes are not shown or the question has no array filter
+#' (`lss_array_filter_sources()`). Otherwise one paragraph per attribute,
+#' one run in the code style of the conditions: `Shown only if chosen in
+#' <codes>` (`q_array_filter_fmt`, the sources joined by the AND of the
+#' filters) for `array_filter`, then `Hidden if chosen in <codes>`
+#' (`q_array_filter_exclude_fmt`, joined by OR) for `array_filter_exclude`.
+#'
+#' @keywords internal
+#' @noRd
+lss_q_array_filter_paras <- function(ctx, q) {
+  if (!ctx$show_codes) return(list())
+  src <- lss_array_filter_sources(q)
+  tokens <- lss_filter_chrome(ctx$theme)
+  para <- function(fmt, codes, join) {
+    text <- lss_array_filter_text(fmt, codes, join)
+    lss_q_para(list(lss_q_run(ctx, text, ctx$props$code, chrome = TRUE)),
+               "hint")
+  }
+  out <- list()
+  if (length(src$shown)) {
+    out[[length(out) + 1L]] <- para(ctx$chrome$q_array_filter_fmt,
+                                    src$shown, tokens$and)
+  }
+  if (length(src$hidden)) {
+    out[[length(out) + 1L]] <- para(ctx$chrome$q_array_filter_exclude_fmt,
+                                    src$hidden, tokens$or)
+  }
+  out
 }
 
 #' The "Other" option: its replacement text, else "Other" in the

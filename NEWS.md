@@ -75,6 +75,23 @@
   up and the messages the respondent reads. Both layouts print these
   rows.
 
+* `render_documentation()` and `render_questionnaire()` now print the
+  array filters of a question (#13). An array filter (the attributes
+  `array_filter` and `array_filter_exclude`) shows a row or an option
+  only when the one with the same code was chosen in another question,
+  or hides it in that case. Neither document said so. In
+  `render_documentation()` the Filter cell has a line for each attribute,
+  in both layouts: `Array filter: shown if chosen in Q1`, or
+  `hidden if chosen in Q1`. With several source questions the codes are
+  joined by `AND` when the row must be chosen in every one of them, and
+  by `OR` when one is enough to hide it. `render_questionnaire()` prints
+  a line above the rows or the options ("Shown only if chosen in Q1")
+  when `show_codes` is `TRUE`, since the line names a question by its
+  code. The line is printed for the question types LimeSurvey filters:
+  the arrays except the array by column, the multiple choice, multiple
+  numerical and multiple short text questions, the ranking and the radio
+  list.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()` gains `show_group_description`. `FALSE` leaves

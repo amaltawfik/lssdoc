@@ -406,9 +406,24 @@ after the code of its option. In the \code{"table"} template each option has
 its row, which carries its condition. With \code{show_raw_filter = TRUE}
 every condition is followed by its raw expression.
 
-Array filters (the attributes \code{array_filter} and
-\code{array_filter_exclude}) are not read as conditions: the Filter cell
-does not show them.
+An array filter (the attributes \code{array_filter} and
+\code{array_filter_exclude}) shows a row or an option of a question only
+when the one with the same code was chosen in another question, or
+hides it in that case. The Filter cell gives each attribute a labelled
+line after the line of the question:
+\verb{Array filter: shown if chosen in Q1}, or \verb{hidden if chosen in Q1}.
+With several source questions the row is shown when it was chosen in
+every one of them (\verb{Q1 AND Q2}) and hidden when it was chosen in one of
+them (\verb{Q1 OR Q2}). The other lines of the cell then take the name of
+their level, and a question without a condition does not read \code{All}.
+The codes of the source questions are printed as the file holds them,
+even one that names no question of the survey. The line has no raw
+expression, so \code{show_raw_filter} adds nothing to it.
+
+LimeSurvey applies an array filter to the arrays except the array by
+column, to the multiple choice, multiple numerical and multiple short
+text questions, to the ranking and to the radio list. On another type
+the attribute has no effect, and nothing is printed.
 }
 
 \section{Mandatory questions and the "No answer" option}{

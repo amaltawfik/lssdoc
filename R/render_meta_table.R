@@ -97,9 +97,10 @@ lss_table_polish <- function(ft, theme, lang_cols, meta_header = FALSE,
 #' prints the lines of `lss_filter_lines()`, one under the other: the
 #' question's own filter alone and unlabelled when neither its group
 #' (`group_relevance`) nor the subquestion(s) the card stands for
-#' (`subq_relevance`) carry a condition; otherwise one labelled line per
-#' level that has one. Each line shows the plain form with the raw
-#' LimeSurvey expression beneath (small italic gray) when
+#' (`subq_relevance`) carry a condition and the question has no array
+#' filter (`array_filter`, from `lss_array_filter_sources()`); otherwise one
+#' labelled line per level that has one. Each line shows the plain form with
+#' the raw LimeSurvey expression beneath (small italic gray) when
 #' `show_raw_filter` is `TRUE`.
 #'
 #' Takes the fields explicitly rather than a `q` object so subquestion
@@ -124,12 +125,14 @@ lss_render_question_meta_table <- function(doc, theme,
                                            show_raw_filter = FALSE,
                                            hidden = FALSE,
                                            group_relevance = NULL,
-                                           subq_relevance = NULL) {
+                                           subq_relevance = NULL,
+                                           array_filter = NULL) {
   # The decorative outer parentheses LimeSurvey adds around every
   # relevance expression are stripped there; the inner parens that
   # actually group conditions are preserved.
   filter_lines <- lss_filter_lines(relevance, group_relevance,
-                                   subq_relevance, theme)
+                                   subq_relevance, theme,
+                                   array_filter = array_filter)
   # The legacy type code (L, M, F, ...) is implicit in the variable's
   # data and meaningful only to LimeSurvey insiders. The descriptive
   # label is what reviewers read; drop the code prefix to avoid the

@@ -327,12 +327,22 @@ lss_has_condition <- function(x) {
 #'
 #' A question is asked when its group, itself and, for one subquestion,
 #' that subquestion are all relevant. When neither the group nor a
-#' subquestion has a condition, the cell prints the question's own filter
-#' on one unlabelled line, exactly as before the group and subquestion
-#' levels were read: the "All" token when it has none. Otherwise one
-#' labelled line per level that has a condition, in the order group,
-#' question, subquestion(s); `subq_relevance` may hold several
-#' expressions (the row and the column of a two-dimensional array).
+#' subquestion has a condition and the question has no array filter, the
+#' cell prints the question's own filter on one unlabelled line, exactly as
+#' before the group and subquestion levels were read: the "All" token when
+#' it has none. Otherwise one labelled line per level that has a
+#' condition, in the order group, question, array filters, subquestion(s);
+#' `subq_relevance` may hold several expressions (the row and the column of
+#' a two-dimensional array).
+#'
+#' The array filters of the question (`array_filter`, from
+#' `lss_array_filter_sources()`) give one line each, labelled
+#' `filter_level_array`: `filter_array_shown_fmt` with the sources of
+#' `array_filter` joined by the AND of the filters (a row needs to be
+#' chosen in every source), then `filter_array_hidden_fmt` with those of
+#' `array_filter_exclude` joined by OR (hidden as soon as one source has
+#' it). Such a line has no expression behind it: its raw form is the line
+#' itself, so that `show_raw` prints it once.
 #'
 #' @param relevance The question's relevance.
 #' @param group_relevance The relevance of its group, or `NULL`.
@@ -340,15 +350,22 @@ lss_has_condition <- function(x) {
 #'   stands for, or `NULL`.
 #' @param theme Optional theme list; its chrome gives the labels and the
 #'   plain tokens. English when `NULL`.
+#' @param array_filter The sources of the array filters of the question,
+#'   `list(shown, hidden)` as `lss_array_filter_sources()` returns them, or
+#'   `NULL`.
 #' @return A list of lines, each a list with `label` (`NULL` for the
 #'   unlabelled line), `plain` (through `lss_humanize_relevance()`) and
 #'   `raw` (outer parentheses stripped).
 #' @keywords internal
 #' @noRd
 lss_filter_lines <- function(relevance, group_relevance = NULL,
-                             subq_relevance = NULL, theme = NULL) {
+                             subq_relevance = NULL, theme = NULL,
+                             array_filter = NULL) {
   subq <- Filter(lss_has_condition, as.list(as.character(subq_relevance)))
-  if (!lss_has_condition(group_relevance) && length(subq) == 0L) {
+  shown <- array_filter$shown
+  hidden <- array_filter$hidden
+  if (!lss_has_condition(group_relevance) && length(subq) == 0L &&
+      length(shown) == 0L && length(hidden) == 0L) {
     raw <- if (is.null(relevance) || is.na(relevance) ||
                !nzchar(relevance)) {
       "1"
@@ -375,10 +392,76 @@ lss_filter_lines <- function(relevance, group_relevance = NULL,
   if (lss_has_condition(relevance)) {
     out[[length(out) + 1L]] <- line(chrome$item_question, relevance)
   }
+  tokens <- lss_filter_chrome(theme)
+  array_line <- function(fmt, codes, join) {
+    text <- lss_array_filter_text(fmt, codes, join)
+    list(label = chrome$filter_level_array, plain = text, raw = text)
+  }
+  if (length(shown)) {
+    out[[length(out) + 1L]] <- array_line(chrome$filter_array_shown_fmt,
+                                          shown, tokens$and)
+  }
+  if (length(hidden)) {
+    out[[length(out) + 1L]] <- array_line(chrome$filter_array_hidden_fmt,
+                                          hidden, tokens$or)
+  }
   for (s in subq) {
     out[[length(out) + 1L]] <- line(chrome$item_subquestion, s)
   }
   out
+}
+
+#' The sources of the array filters of a question
+#'
+#' `array_filter` shows a row or an option of the question only when the
+#' row with the same code was chosen in the source questions;
+#' `array_filter_exclude` hides it in that case. LimeSurvey reads them on
+#' the types `1`, `:`, `;`, `A`, `B`, `C`, `E`, `F`, `L`, `M`, `P`, `K`, `Q`
+#' and `R` only, and an attribute is active when its value is not empty
+#' once trimmed (`_CreateSubQLevelRelevanceAndValidationEqns()`,
+#' `application/helpers/expressions/em_manager_helper.php`). The value is
+#' split at `;`; each entry is trimmed and the empty ones are dropped. The
+#' codes are kept as written, a code that names no question of the survey
+#' included: LimeSurvey ignores such an entry, the audit is the place to
+#' tell it.
+#'
+#' @param q A question of the model (its `type` and `attributes`).
+#' @return `list(shown, hidden)`: the codes of `array_filter` and of
+#'   `array_filter_exclude`, each `character(0)` when the question has
+#'   none or is of another type.
+#' @keywords internal
+#' @noRd
+lss_array_filter_sources <- function(q) {
+  out <- list(shown = character(0), hidden = character(0))
+  type <- q$type
+  attrs <- q$attributes
+  types <- c("1", ":", ";", "A", "B", "C", "E", "F", "L", "M", "P", "K",
+             "Q", "R")
+  if (length(type) != 1L || is.na(type) || !type %in% types ||
+      is.null(attrs) || nrow(attrs) == 0L) {
+    return(out)
+  }
+  codes <- function(name) {
+    v <- attrs$value[attrs$attribute %in% name]
+    v <- v[!is.na(v) & nzchar(trimws(v))]
+    if (length(v) == 0L) {
+      return(character(0))
+    }
+    parts <- trimws(strsplit(v[1], ";", fixed = TRUE)[[1]])
+    parts[nzchar(parts)]
+  }
+  list(shown = codes("array_filter"), hidden = codes("array_filter_exclude"))
+}
+
+#' The sentence of an array filter: its sources joined, in a format
+#'
+#' @param fmt A chrome format with one `%s`.
+#' @param codes The codes of the sources.
+#' @param join The word that joins them (the AND or the OR of the filters).
+#' @keywords internal
+#' @noRd
+lss_array_filter_text <- function(fmt, codes, join) {
+  sprintf(fmt, paste(codes, collapse = paste0(" ", join, " ")))
 }
 
 #' The flextable chunks of filter lines, one line under the other

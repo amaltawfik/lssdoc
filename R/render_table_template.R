@@ -476,8 +476,10 @@ lss_table_text_row <- function(lss, langs, field, kind) {
 #' `no`, `variable` (the LimeSurvey data column, `parent_subq` for
 #' compound subqs), `type_label`, `mandatory_label`, `relevance`,
 #' `group_relevance`, `subq_relevance` (the condition of the
-#' subquestion(s) a row stands for), `hidden`, plus pre-extracted texts
-#' per language (`parent_text`, `subq_text`, `help`) and the
+#' subquestion(s) a row stands for), `array_filter` (the sources of the
+#' array filters of the question, `lss_array_filter_sources()`), `hidden`,
+#' plus pre-extracted texts per language (`parent_text`, `subq_text`,
+#' `help`) and the
 #' question/subquestion model objects so
 #' the cell composer can pull the answer scale or the implicit-coding
 #' descriptor at render time.
@@ -574,6 +576,9 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
       # A row that stands for one subquestion carries its condition too
       # (a cell of a two-dimensional array adds its column's below).
       subq_relevance = if (!is.null(sq)) sq$relevance else NULL,
+      # The array filters of the question, read before a comment row
+      # changes the type of its copy of the question.
+      array_filter = lss_array_filter_sources(q),
       parent_text = stats::setNames(
         lapply(langs, function(lg) q$texts[[lg]]$question), langs
       ),
@@ -1014,9 +1019,10 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
 #' The one rule, read by the rendering loop to fill the cell and by
 #' `lss_table_template_polish()` to size the column. A question row
 #' (`leaf`, `subq`, `other`) prints the levels of its question, group and
-#' subquestion(s). An option of a multiple choice prints the one line of
-#' its own condition, and nothing without one (its parent row carries the
-#' group and question lines). Every other row leaves the cell empty.
+#' subquestion(s) and the array filters of its question. An option of a
+#' multiple choice prints the one line of its own condition, and nothing
+#' without one (its parent row carries the group and question lines). Every
+#' other row leaves the cell empty.
 #'
 #' @return A list of `lss_filter_lines()` lines, or `NULL` when the cell
 #'   stays empty.
@@ -1032,7 +1038,8 @@ lss_table_filter_row_lines <- function(r, theme) {
   if (!r$kind %in% c("leaf", "subq", "other")) {
     return(NULL)
   }
-  lss_filter_lines(r$relevance, r$group_relevance, r$subq_relevance, theme)
+  lss_filter_lines(r$relevance, r$group_relevance, r$subq_relevance, theme,
+                   array_filter = r$array_filter)
 }
 
 #' Build the flextable paragraph for the Filter cell of a row (the
