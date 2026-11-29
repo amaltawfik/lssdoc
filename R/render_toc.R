@@ -285,7 +285,10 @@ lss_consent_present <- function(lss, langs) {
 #' side by side across the displayed languages, with the consent
 #' checkbox drawn as an empty box glyph before its label. This is the
 #' gate the respondent meets before the questions, and the text an
-#' ethics committee reviews most closely. Skipped when the survey turns
+#' ethics committee reviews most closely. Then, when one language or more
+#' has it, the message shown when the box is not ticked
+#' (`surveyls_policy_error`) under the label `consent_error`, the empty
+#' marker for a language without it. Skipped when the survey turns
 #' the policy notice off (`showsurveypolicynotice = 0`) or carries no
 #' notice / label content.
 #'
@@ -347,6 +350,81 @@ lss_render_consent <- function(doc, lss, langs, theme) {
       lss_compose(getf("surveyls_policy_notice", lg), theme, size = theme$size_subq)
     })
     doc <- flextable::body_add_flextable(doc, ft2, align = "left")
+  }
+  # The message shown when the box is not ticked, under its label in the
+  # muted italic, read as the notice is. Only the messages of the file are
+  # printed: in a language that has none, LimeSurvey shows a sentence of its
+  # own (setDefaultPrivacyText(), application/core/LSETwigViewRenderer.php).
+  if (has("surveyls_policy_error")) {
+    doc <- officer::body_add_fpar(doc, officer::fpar(
+      officer::ftext(theme$chrome$consent_error, prop = officer::fp_text(
+        font.family = theme$font_body, font.size = theme$size_subq,
+        color = theme$color_muted, italic = TRUE
+      )),
+      fp_p = officer::fp_par(padding.top = 6, padding.bottom = 2,
+                             keep_with_next = TRUE)
+    ))
+    ft3 <- mk_ft(function(lg) {
+      lss_compose(getf("surveyls_policy_error", lg), theme, size = theme$size_subq)
+    })
+    doc <- flextable::body_add_flextable(doc, ft3, align = "left")
+  }
+  doc
+}
+
+#' The notes printed under the heading of the questionnaire
+#'
+#' One sentence for each setting of the survey that changes what the
+#' respondent meets and that no row of the document shows, in this order:
+#' `note_no_answer` when `shownoanswer` is `Y` (single-choice questions that
+#' are not mandatory then offer a "No answer" option:
+#' `setNoAnswerMode()`, `application/helpers/qanda_helper.php`; `N` hides
+#' it, `I` inherits a setting the file does not hold), and the meaning of
+#' the word `mandatory_soft` when one question or more is soft mandatory
+#' (`mandatory = S`), filled with the full label of the Mandatory column.
+#' `character(0)` when none applies.
+#'
+#' @param lss The `lss` object (its `surveys` row).
+#' @param model The model of the document (`lss_model()`).
+#' @param theme The theme (its `chrome`).
+#' @keywords internal
+#' @noRd
+lss_survey_notes <- function(lss, model, theme) {
+  chrome <- theme$chrome
+  notes <- character(0)
+  show <- toupper(trimws(as.character(lss$surveys$shownoanswer[1])))
+  if (identical(show, "Y")) {
+    notes <- c(notes, chrome$note_no_answer)
+  }
+  soft <- vapply(model$groups, function(g) {
+    any(vapply(g$questions, function(q) {
+      identical(toupper(as.character(q$mandatory)), "S")
+    }, logical(1)))
+  }, logical(1))
+  if (any(soft)) {
+    notes <- c(notes, sprintf(chrome$note_mandatory_soft_fmt,
+                              chrome$meta_mandatory, chrome$mandatory_soft))
+  }
+  notes
+}
+
+#' Add the notes under the heading of the questionnaire
+#'
+#' One paragraph per note of `lss_survey_notes()`, in the muted italic of a
+#' note at the size of a help, kept with what follows so the heading and its
+#' notes never end a page.
+#' @keywords internal
+#' @noRd
+lss_render_survey_notes <- function(doc, notes, theme) {
+  props <- officer::fp_text(
+    font.family = theme$font_body, font.size = theme$size_help,
+    color = theme$color_muted, italic = TRUE
+  )
+  for (note in notes) {
+    doc <- officer::body_add_fpar(doc, officer::fpar(
+      officer::ftext(note, prop = props),
+      fp_p = officer::fp_par(padding.bottom = 4, keep_with_next = TRUE)
+    ))
   }
   doc
 }

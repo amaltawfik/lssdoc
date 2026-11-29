@@ -217,6 +217,10 @@
     doc, theme, theme$chrome$questionnaire_title,
     lss_section_bookmark("questionnaire")
   )
+  # The settings of the survey that no row shows, one note each, right
+  # under the heading, which both layouts share.
+  doc <- lss_render_survey_notes(doc, lss_survey_notes(lss, model, theme),
+                                 theme)
 
   if (identical(template, "table")) {
     # Dense table layout: description / welcome / group / question /

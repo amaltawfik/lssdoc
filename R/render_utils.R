@@ -382,19 +382,24 @@ lss_any_present <- function(values) {
 #' used so the Mandatory cell reads in the chrome language. Without
 #' `theme`, returns English (the legacy default used by audit-text
 #' generation where the chrome is not threaded through).
+#'
+#' `soft = TRUE` is for the Mandatory cell of a question: `S`, soft
+#' mandatory, gives `mandatory_soft` (LimeSurvey asks once for an answer and
+#' lets the respondent go on, so the answer can be missing in the data;
+#' `mandSoft` in `application/helpers/expressions/em_manager_helper.php`).
+#' Without it, `S` gives `mandatory_no`, as the cover reads its Y/N fields
+#' of the survey, which never hold `S`.
 #' @keywords internal
 #' @noRd
-lss_yes_no <- function(x, theme = NULL) {
+lss_yes_no <- function(x, theme = NULL, soft = FALSE) {
   if (is.null(x) || is.na(x) || !nzchar(x)) return("\u2014")
   yes <- if (!is.null(theme)) theme$chrome$mandatory_yes else "Yes"
   no  <- if (!is.null(theme)) theme$chrome$mandatory_no  else "No"
-  # "Soft" mandatory is a LimeSurvey UI affordance (warning but
-  # submission allowed); semantically the variable IS optional in the
-  # data (missing values possible). For a variable-centric review
-  # document we collapse `S` -> No so the cell answers the question
-  # "is the response guaranteed?". The original `S` value remains in
-  # the .lss source for any reviewer who needs the UI distinction.
-  switch(toupper(x), Y = yes, N = no, S = no, x)
+  s <- no
+  if (isTRUE(soft)) {
+    s <- if (!is.null(theme)) theme$chrome$mandatory_soft else "Soft"
+  }
+  switch(toupper(x), Y = yes, N = no, S = s, x)
 }
 
 #' The title of a group in a document

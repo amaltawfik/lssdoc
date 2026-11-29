@@ -45,6 +45,24 @@ test_that("parity_expected() reads the texts of the model", {
   expect_identical(get("respondentrole time_limit_message", "en"), "Time is up")
   expect_length(get("respondentrole time_limit_message", "fr"), 0L)
   expect_identical(get("respondentrole time_limit rule", "fr"), "Seconds: 45")
+  # The message shown when the consent box is not ticked, looked for in the
+  # consent block.
+  expect_identical(get("survey policy_error", "en"), "Tick the box to go on.")
+  expect_identical(
+    get("survey policy_error", "fr"),
+    paste("Vous devez accepter la politique de confidentialit\u00E9 des",
+          "donn\u00E9es pour continuer.")
+  )
+  expect_identical(unique(ex$where[ex$id == "survey policy_error"]), "consent")
+  expect_identical(unique(ex$where[ex$id != "survey policy_error"]),
+                   "questionnaire")
+  expect_identical(
+    parity_missing(data.frame(id = c("e", "q"), lang = "en", text = "Tick",
+                              whole = FALSE,
+                              where = c("consent", "questionnaire")),
+                   list(content = "x", consent = "Tick the box")),
+    "q en"
+  )
   expect_identical(get("age min_num_value_n rule", "en"), "Minimum value: 18")
   expect_identical(get("age em_validation_q rule", "en"),
                    "Condition: age > 17 && age < 120")

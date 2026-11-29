@@ -40,6 +40,8 @@ parity_table_rows <- function(tbl) {
 #   next section (quotas or variable index). The cover, the table of
 #   contents, the consent and the back matter are left out, so that a text
 #   they print is not taken for a text of the questionnaire;
+# - `consent`: the texts of the consent block, in the same form, from its
+#   heading to the heading "Questionnaire" (empty without the block);
 # - `xml`: the body of the document (word/document.xml), for a test that
 #   reads the properties of a cell or a run.
 parity_read_docx <- function(path) {
@@ -56,17 +58,21 @@ parity_read_docx <- function(path) {
   end <- which(marks %in% lss_section_bookmark(c("quotas", "index")))
   end <- end[end > start]
   end <- if (length(end)) end[1] - 1L else length(kids)
-  content <- unlist(lapply(kids[start:end], function(k) {
+  texts_of <- function(ks) unlist(lapply(ks, function(k) {
     if (identical(xml2::xml_name(k), "tbl")) {
       vapply(xml2::xml_find_all(k, ".//w:tc", parity_w), parity_node_text, "")
     } else if (identical(xml2::xml_name(k), "p")) {
       parity_node_text(k)
     }
   }))
+  content <- texts_of(kids[start:end])
+  from <- which(marks %in% lss_section_bookmark("consent"))
+  consent <- if (length(from)) texts_of(kids[from[1]:(start - 1L)]) else character(0)
   is_tbl <- xml2::xml_name(kids) == "tbl"
   list(
     tables = lapply(kids[is_tbl], parity_table_rows),
     content = content,
+    consent = consent,
     xml = doc
   )
 }
@@ -181,7 +187,10 @@ parity_attr_value <- function(attrs, name, lg) {
 # own HTML flattener, and `whole` TRUE for the value of an attribute, which
 # fills its cell in both layouts (see parity_found()). The formula of a
 # computed question is not HTML: it is read as written. Empty texts are left
-# out: they have nothing to find. The names of `show_attrs` are attributes
+# out: they have nothing to find. `where` is "questionnaire", or "consent"
+# for the message shown when the consent box is not ticked
+# (`surveyls_policy_error`, id "survey policy_error"), which the consent
+# block prints. The names of `show_attrs` are attributes
 # or families ("validation", "time_limit"), read by lss_attr_names(). A text
 # of the author (a prefix, a validation message) is expected whole, read as
 # HTML. A rule (an expression, a value, a switch, a keyword) is expected as
@@ -196,12 +205,13 @@ parity_expected <- function(lss, languages = c("en", "fr"),
   m <- lss_model(lss, languages)
   chrome <- lss_chrome_strings("en")
   out <- list()
-  add <- function(id, lg, html, whole = FALSE, raw = FALSE) {
+  add <- function(id, lg, html, whole = FALSE, raw = FALSE,
+                  where = "questionnaire") {
     if (is.null(html) || length(html) == 0L || is.na(html[1])) return()
     text <- if (raw) html[1] else lss_html_to_text(html[1])
     if (!nzchar(trimws(text))) return()
     out[[length(out) + 1L]] <<- data.frame(
-      id = id, lang = lg, text = text, whole = whole,
+      id = id, lang = lg, text = text, whole = whole, where = where,
       stringsAsFactors = FALSE
     )
   }
@@ -242,6 +252,16 @@ parity_expected <- function(lss, languages = c("en", "fr"),
       add(paste(id, a), lg, v, whole = TRUE, raw = formula)
     }
   }
+  # The message shown when the consent box is not ticked, in the consent
+  # block, when the block is printed.
+  if (lss_consent_present(lss, languages)) {
+    ls <- lss$survey_language_settings
+    for (lg in languages) {
+      add("survey policy_error", lg,
+          ls$surveyls_policy_error[ls$surveyls_language == lg],
+          where = "consent")
+    }
+  }
   for (gi in seq_along(m$groups)) {
     g <- m$groups[[gi]]
     for (lg in languages) {
@@ -272,10 +292,17 @@ parity_expected <- function(lss, languages = c("en", "fr"),
   do.call(rbind, out)
 }
 
-# The texts of `expected` that `doc` does not print, as "<id> <lang>".
+# The texts of `expected` that `doc` does not print, as "<id> <lang>". A
+# text is looked for in the part of the document `where` names: the
+# questionnaire section, or the consent block (the questionnaire when
+# `expected` has no column `where`).
 parity_missing <- function(expected, doc) {
-  found <- mapply(parity_found, expected$text, expected$whole,
-                  MoreArgs = list(content = doc$content))
+  where <- expected$where
+  if (is.null(where)) where <- rep("questionnaire", nrow(expected))
+  found <- mapply(function(text, whole, where) {
+    hay <- if (identical(where, "consent")) doc$consent else doc$content
+    parity_found(text, hay, whole = whole)
+  }, expected$text, expected$whole, where)
   paste(expected$id, expected$lang)[!found]
 }
 
@@ -351,7 +378,9 @@ parity_add_file_upload <- function(lss, code, after, texts) {
 #   stem;
 # - a validation message with a bold and an italic word on age, in English
 #   and in French, with its condition, and a time limit on respondentrole
-#   with its message in English only.
+#   with its message in English only;
+# - a bold and an italic word in the message shown when the consent box is
+#   not ticked, in English (the French message of the demo is kept).
 # The questions that carry none of these cases are dropped, one or more
 # questions stay in every group, so that a render takes seconds.
 parity_lss <- function() {
@@ -526,6 +555,10 @@ parity_lss <- function() {
   add_attr(qid("respondentrole"), "time_limit", "45", "")
   add_attr(qid("respondentrole"), "time_limit_message",
            "<strong>Time</strong> is up", "en")
+  ls <- lss$survey_language_settings
+  ls$surveyls_policy_error[ls$surveyls_language == "en"] <-
+    "<strong>Tick</strong> the box to <em>go on</em>."
+  lss$survey_language_settings <- ls
   keep <- c("respondentrole", "age", "height", "weight", "imc",
             "nationality", "langhome", "idscan", "healthself",
             "physicalactivitydays",

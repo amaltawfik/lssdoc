@@ -66,6 +66,7 @@ lss_chrome_strings <- function(lang = "en") {
     end_text_title        = "End text",
     variable_index_title  = "Variable index",
     consent_title         = "Data protection and consent",
+    consent_error         = "Message if the box is not ticked",
     quotas_title          = "Quotas",
     quota_limit           = "Limit",
     quota_when_full       = "When full",
@@ -151,7 +152,19 @@ lss_chrome_strings <- function(lang = "en") {
     # lowercase form clashed with that convention.
     mandatory_yes         = "Yes",
     mandatory_no          = "No",
+    # The word of a soft mandatory question (mandatory = S). A pack takes
+    # LimeSurvey's caption of the option ("Soft",
+    # application/extensions/GeneralOptionWidget/settings/
+    # MandatoryGeneralOption.php) where it fits the Mandatory cell of the
+    # table: de "Sanft", es "Suave", it the first word of "Soft, non
+    # bloccante". fr has a word of its own, see there.
     mandatory_soft        = "Soft",
+    # ---- Notes under the heading of the questionnaire ----
+    # The "No answer" option of the survey (shownoanswer = Y), and the
+    # meaning of mandatory_soft, filled with the label of the
+    # Mandatory column (meta_mandatory) and mandatory_soft.
+    note_no_answer        = "Survey setting: optional single-choice questions show a \"No answer\" option.",
+    note_mandatory_soft_fmt = "%s \"%s\": a reminder asks for an answer, but the question can stay unanswered.",
     # ---- Filter values ----
     filter_all            = "All",
     filter_and            = "AND",
@@ -348,6 +361,7 @@ lss_chrome_strings <- function(lang = "en") {
     end_text_title        = "Texte de fin",
     variable_index_title  = "Index des variables",
     consent_title         = "Protection des donn\u00e9es et consentement",
+    consent_error         = "Message si la case n'est pas coch\u00E9e",
     quotas_title          = "Quotas",
     quota_limit           = "Limite",
     quota_when_full       = "Quand atteint",
@@ -425,10 +439,13 @@ lss_chrome_strings <- function(lang = "en") {
     item_field            = "Champ",
     mandatory_yes         = "Oui",
     mandatory_no          = "Non",
-    # "Souple" rather than "Doux": LimeSurvey "soft mandatory" is the
-    # softened-requirement mode (the form warns but still accepts a
-    # submission), not "gentle/sweet".
+    # LimeSurvey's French caption of the option, "Non contraignant", is too
+    # long for the Mandatory cell of the table, where it would break after
+    # "Non". "Souple" rather than "Doux": the requirement is softened (the
+    # form asks once and then accepts the page), it is not "gentle".
     mandatory_soft        = "Souple",
+    note_no_answer        = "R\u00E9glage de l'enqu\u00EAte\u00A0: les questions facultatives \u00E0 choix unique proposent l'option \u00AB Sans r\u00E9ponse \u00BB.",
+    note_mandatory_soft_fmt = "%s \u00AB %s \u00BB\u00A0: un rappel invite \u00E0 r\u00E9pondre, mais la question peut rester sans r\u00E9ponse.",
     filter_all            = "Toutes",
     filter_and            = "ET",
     filter_or             = "OU",
@@ -614,6 +631,7 @@ lss_chrome_strings <- function(lang = "en") {
     end_text_title        = "Abschlusstext",
     variable_index_title  = "Variablenverzeichnis",
     consent_title         = "Datenschutz und Einwilligung",
+    consent_error         = "Meldung, wenn das K\u00E4stchen nicht angekreuzt ist",
     quotas_title          = "Quoten",
     quota_limit           = "Limit",
     quota_when_full       = "Wenn voll",
@@ -690,7 +708,9 @@ lss_chrome_strings <- function(lang = "en") {
     item_field            = "Feld",
     mandatory_yes         = "Ja",
     mandatory_no          = "Nein",
-    mandatory_soft        = "Weich",
+    mandatory_soft        = "Sanft",
+    note_no_answer        = "Einstellung der Umfrage: Freiwillige Fragen mit Einfachauswahl zeigen die Option \u201EKeine Antwort\u201C.",
+    note_mandatory_soft_fmt = "%s \u201E%s\u201C: Ein Hinweis fordert zur Antwort auf, die Frage kann aber unbeantwortet bleiben.",
     filter_all            = "Alle",
     filter_and            = "UND",
     filter_or             = "ODER",
@@ -878,6 +898,7 @@ lss_chrome_strings <- function(lang = "en") {
     end_text_title        = "Texto de cierre",
     variable_index_title  = "\u00CDndice de variables",
     consent_title         = "Protecci\u00F3n de datos y consentimiento",
+    consent_error         = "Mensaje si no se marca la casilla",
     quotas_title          = "Cuotas",
     quota_limit           = "L\u00EDmite",
     quota_when_full       = "Al alcanzarse",
@@ -955,6 +976,8 @@ lss_chrome_strings <- function(lang = "en") {
     mandatory_yes         = "S\u00ED",
     mandatory_no          = "No",
     mandatory_soft        = "Suave",
+    note_no_answer        = "Ajuste de la encuesta: las preguntas opcionales de opci\u00F3n \u00FAnica muestran la opci\u00F3n \u00ABSin respuesta\u00BB.",
+    note_mandatory_soft_fmt = "%s \u00AB%s\u00BB: un aviso invita a responder, pero la pregunta puede quedar sin respuesta.",
     filter_all            = "Todas",
     filter_and            = "Y",
     filter_or             = "O",
@@ -1140,6 +1163,7 @@ lss_chrome_strings <- function(lang = "en") {
     end_text_title        = "Testo di chiusura",
     variable_index_title  = "Indice delle variabili",
     consent_title         = "Protezione dei dati e consenso",
+    consent_error         = "Messaggio se la casella non \u00E8 selezionata",
     quotas_title          = "Quote",
     quota_limit           = "Limite",
     quota_when_full       = "Al raggiungimento",
@@ -1216,7 +1240,9 @@ lss_chrome_strings <- function(lang = "en") {
     item_field            = "Campo",
     mandatory_yes         = "S\u00EC",
     mandatory_no          = "No",
-    mandatory_soft        = "Morbido",
+    mandatory_soft        = "Soft",
+    note_no_answer        = "Impostazione dell'indagine: le domande facoltative a scelta singola mostrano l'opzione \u00ABNessuna risposta\u00BB.",
+    note_mandatory_soft_fmt = "%s \u00AB%s\u00BB: un avviso invita a rispondere, ma la domanda pu\u00F2 restare senza risposta.",
     filter_all            = "Tutte",
     filter_and            = "E",
     filter_or             = "O",

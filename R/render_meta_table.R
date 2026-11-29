@@ -141,7 +141,7 @@ lss_render_question_meta_table <- function(doc, theme,
     No = no_value,
     Variable = variable,
     Type = type_full,
-    Mandatory = lss_yes_no(mandatory, theme),
+    Mandatory = lss_yes_no(mandatory, theme, soft = TRUE),
     Filter = "",
     check.names = FALSE,
     stringsAsFactors = FALSE

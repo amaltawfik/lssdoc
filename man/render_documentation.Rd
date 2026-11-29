@@ -210,8 +210,10 @@ protection and consent block in the front matter (before the
 welcome text): the survey's privacy policy notice
 (\code{surveyls_policy_notice}) and its consent checkbox label
 (\code{surveyls_policy_notice_label}), side by side across languages,
-with the checkbox drawn as an empty box. Skipped when the survey
-turns the policy notice off or carries no notice text.}
+with the checkbox drawn as an empty box. The message shown when
+the box is not ticked (\code{surveyls_policy_error}) follows when the
+survey has one. Skipped when the survey turns the policy notice off
+or has neither a notice nor a label.}
 
 \item{show_privacy_settings}{Logical. If \code{FALSE} (the default),
 omit the survey-level privacy / tracking flags from the cover.
@@ -407,6 +409,22 @@ every condition is followed by its raw expression.
 Array filters (the attributes \code{array_filter} and
 \code{array_filter_exclude}) are not read as conditions: the Filter cell
 does not show them.
+}
+
+\section{Mandatory questions and the "No answer" option}{
+
+The Mandatory cell reads \code{Yes}, \code{No} or \code{Soft}, in the language of the
+document. LimeSurvey asks for an answer to a soft mandatory question
+(\code{mandatory} set to \code{S}) and lets the respondent go on without one, so
+the answer can be missing in the data. When the survey has such a
+question, a note under the heading "Questionnaire" gives the meaning
+of the word.
+
+A note in the same place says when the optional single-choice
+questions of the survey show a "No answer" option (survey setting
+\code{shownoanswer} set to \code{Y}). When the survey inherits that setting
+(\code{I}), the file does not say what the respondent sees, and no note is
+printed.
 }
 
 \section{"LimeSurvey last save" date on the cover}{

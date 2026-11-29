@@ -298,6 +298,22 @@ test_that("a formula is printed as written, never read as HTML", {
   }
 })
 
+test_that("the message of the consent box keeps its formatting in both layouts", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  # The consent block is the same in both layouts: the message is read as
+  # the notice is, through lss_compose().
+  for (tpl in c("cards", "table")) {
+    doc <- parity_render(parity_lss(), tpl, key = "parity")
+    tcs <- tf_cells(doc, "Tick the box to go on.")
+    expect_length(tcs, 1L)
+    tf_expect(tcs, list(Tick = "b", " the box to " = "", "go on" = "i",
+                        "." = ""),
+              "Tick the box to go on.", info = tpl)
+  }
+})
+
 test_that("table cell: a prompt that prints nothing gives the empty marker", {
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")

@@ -148,8 +148,10 @@
 #'   welcome text): the survey's privacy policy notice
 #'   (`surveyls_policy_notice`) and its consent checkbox label
 #'   (`surveyls_policy_notice_label`), side by side across languages,
-#'   with the checkbox drawn as an empty box. Skipped when the survey
-#'   turns the policy notice off or carries no notice text.
+#'   with the checkbox drawn as an empty box. The message shown when
+#'   the box is not ticked (`surveyls_policy_error`) follows when the
+#'   survey has one. Skipped when the survey turns the policy notice off
+#'   or has neither a notice nor a label.
 #' @param show_privacy_settings Logical. If `FALSE` (the default),
 #'   omit the survey-level privacy / tracking flags from the cover.
 #'   Set to `TRUE` to surface `anonymized`, `save` partial,
@@ -313,6 +315,20 @@
 #' Array filters (the attributes `array_filter` and
 #' `array_filter_exclude`) are not read as conditions: the Filter cell
 #' does not show them.
+#'
+#' @section Mandatory questions and the "No answer" option:
+#' The Mandatory cell reads `Yes`, `No` or `Soft`, in the language of the
+#' document. LimeSurvey asks for an answer to a soft mandatory question
+#' (`mandatory` set to `S`) and lets the respondent go on without one, so
+#' the answer can be missing in the data. When the survey has such a
+#' question, a note under the heading "Questionnaire" gives the meaning
+#' of the word.
+#'
+#' A note in the same place says when the optional single-choice
+#' questions of the survey show a "No answer" option (survey setting
+#' `shownoanswer` set to `Y`). When the survey inherits that setting
+#' (`I`), the file does not say what the respondent sees, and no note is
+#' printed.
 #'
 #' @section "LimeSurvey last save" date on the cover:
 #' The cover metadata table carries a row labelled

@@ -566,7 +566,8 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
       type_label = if (identical(kind, "other")) chrome$type_text_other
                    else lss_localized_type_label(q, theme),
       mandatory_label = lss_yes_no(
-        if (identical(kind, "other")) "N" else q$mandatory, theme
+        if (identical(kind, "other")) "N" else q$mandatory, theme,
+        soft = TRUE
       ),
       relevance = q$relevance,
       group_relevance = q$group_relevance,

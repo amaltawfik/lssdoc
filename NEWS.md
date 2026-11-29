@@ -60,9 +60,9 @@
   (`show_quotas`).
 
 * `render_documentation()` now prints the rules that restrict an answer
-  and the time limit of a question (#14). The default of `show_attrs`
-  named `"validation"`, which is not the name of an attribute of
-  LimeSurvey, so it printed nothing. `"validation"` now stands for the
+  and the time limit of a question. The default of `show_attrs` named
+  `"validation"`, which is not the name of an attribute of LimeSurvey,
+  so it printed nothing. `"validation"` now stands for the
   rules LimeSurvey checks: the validation equations, the regular
   expression, the bounds of a number, of a sum, of the number of answers,
   of a date and of the files of an upload, and the maximum length. A
@@ -112,6 +112,20 @@
   document: a French document reads "Suffixe", where it read "Suffix". An
   attribute lssdoc has no label for is printed under its name as stored
   (`cssclass`), where the name was capitalized (`Cssclass`).
+
+* A soft mandatory question now reads "Soft" in the Mandatory cell of
+  `render_documentation()`, where it read "No". LimeSurvey asks for an
+  answer to such a question and lets the respondent go on without one.
+  When a survey has one, a note under the heading "Questionnaire" gives
+  the meaning of the word.
+
+* `render_documentation()` now says when the optional single-choice
+  questions of a survey show a "No answer" option (survey setting
+  `shownoanswer` at `Y`), in a note under the heading "Questionnaire".
+
+* The data protection and consent block of `render_documentation()` now
+  prints the message shown when the box is not ticked
+  (`surveyls_policy_error`), in each language of the document.
 
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.
