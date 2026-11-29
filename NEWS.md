@@ -99,12 +99,12 @@
   under the group title.
 
 * `render_documentation()` now prints the conditions set on a group and on
-  a subquestion (the row of an array, the option of a multiple choice). It
-  printed the condition of the question only, so a question whose group
-  alone carried a condition showed `All`. When a group or a subquestion has
-  a condition, the Filter cell gives each one on its own line after the
-  name of its level (`Group: Q1 = 1`), and the condition of a group follows
-  its heading.
+  a subquestion (the row of an array, the option of a multiple choice, the
+  item of a ranking). It printed the condition of the question only, so a
+  question whose group alone carried a condition showed `All`. When a group
+  or a subquestion has a condition, the Filter cell gives each one on its
+  own line after the name of its level (`Group: Q1 = 1`), and the condition
+  of a group follows its heading.
 
 * A condition typed by hand, without the `.NAOK` suffix, is now simplified
   like one written by LimeSurvey's condition editor: `workstatus == "1"`

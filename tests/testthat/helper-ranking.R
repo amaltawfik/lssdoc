@@ -12,7 +12,10 @@
 # c(attribute, value) pairs. `drop` names an item whose French text is left
 # out ("B" leaves out the French row of item B). `subquestions = FALSE`
 # writes no <subquestions> section at all (form "answers" only).
-# `relevance` is the condition of item B when it is a subquestion.
+# `relevance` is the condition of item B when it is a subquestion, or, when
+# it has names, the condition of each item it names (c(B = ..., C = ...)).
+# `grelevance` and `qrelevance` are the conditions of the group and of the
+# ranking itself.
 
 rk_items <- function() {
   list(
@@ -39,7 +42,14 @@ rk_section <- function(name, rows) {
 
 rk_xml <- function(form = "answers", items = rk_items(), attrs = list(),
                    drop = NULL, subquestions = TRUE, relevance = "1",
-                   nxt_relevance = "rk_1.NAOK == \"B\"") {
+                   nxt_relevance = "rk_1.NAOK == \"B\"",
+                   grelevance = "1", qrelevance = "1") {
+  item_relevance <- function(code) {
+    if (is.null(names(relevance))) {
+      return(if (identical(code, "B")) relevance else "1")
+    }
+    if (code %in% names(relevance)) relevance[[code]] else "1"
+  }
   langs <- c("en", "fr")
   n <- length(items)
   as_answer <- switch(form, answers = rep(TRUE, n), both = seq_len(n) > 1L,
@@ -91,7 +101,7 @@ rk_xml <- function(form = "answers", items = rk_items(), attrs = list(),
         gid = "1", type = sq_type, title = it[1], other = "N",
         mandatory = "N", question_order = as.character(i - 1L),
         scale_id = "0", same_default = "0",
-        relevance = if (identical(it[1], "B")) relevance else "1",
+        relevance = item_relevance(it[1]),
         encrypted = "N", same_script = "0"
       )
     }
@@ -118,7 +128,7 @@ rk_xml <- function(form = "answers", items = rk_items(), attrs = list(),
     )),
     rk_section("groups", list(list(
       gid = "1", sid = "123456", group_order = "1", randomization_group = "",
-      grelevance = "1"
+      grelevance = grelevance
     ))),
     rk_section("group_l10ns", list(
       list(id = "1", gid = "1", group_name = "Food", description = "",
@@ -127,7 +137,7 @@ rk_xml <- function(form = "answers", items = rk_items(), attrs = list(),
            language = "fr")
     )),
     rk_section("questions", list(
-      q("10", "R", "rk", "1", "ranking", "1"),
+      q("10", "R", "rk", "1", "ranking", qrelevance),
       q("11", "S", "nxt", "2", "shortfreetext", nxt_relevance)
     )),
     rk_section("question_l10ns", l10n),

@@ -295,22 +295,23 @@
 #' @section Filters:
 #' LimeSurvey can set a condition at three levels: on a group, on a
 #' question and on a subquestion (the row of an array, the option of a
-#' multiple choice, one field of a multiple input). A question is put to
-#' the respondent when the condition of its group and its own both hold,
-#' and a subquestion is shown when its own holds as well. The Filter cell
-#' prints them all. When the question alone has a condition, or when no
-#' level has one (`All`), the cell holds one line. When the group or the
-#' subquestion has a condition, each one takes its own line after the name
-#' of its level: `Group: Q1 = 1`, then `Question: Q5 = 2`. A level without
-#' a condition gives no line.
+#' multiple choice, the item of a ranking, one field of a multiple
+#' input). A question is put to the respondent when the condition of its
+#' group and its own both hold, and a subquestion is shown when its own
+#' holds as well. The Filter cell prints them all. When the question alone
+#' has a condition, or when no level has one (`All`), the cell holds one
+#' line. When the group or the subquestion has a condition, each one takes
+#' its own line after the name of its level: `Group: Q1 = 1`, then
+#' `Question: Q5 = 2`. A level without a condition gives no line.
 #'
 #' The condition of a group is also printed under the group heading, or
 #' in a row under the group row in the `"table"` template. A multiple
 #' choice has one card for all its options in the `"cards"` template: the
 #' conditions of its options are listed in a `Filter` row under them, each
 #' after the code of its option. In the `"table"` template each option has
-#' its row, which carries its condition. With `show_raw_filter = TRUE`
-#' every condition is followed by its raw expression.
+#' its row, which carries its condition. A ranking prints the conditions
+#' of its items in the same two ways. With `show_raw_filter = TRUE` every
+#' condition is followed by its raw expression.
 #'
 #' An array filter (the attributes `array_filter` and
 #' `array_filter_exclude`) shows a row or an option of a question only

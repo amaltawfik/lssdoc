@@ -298,8 +298,10 @@ lss_render_compound_question <- function(doc, q, langs, theme,
 #' `max_subquestions` (`lss_ranking_positions()`). Rendered like multiple
 #' choice: the variable family `parent[*]` in the meta band, a "Positions"
 #' section listing each rank column (its rank, the suffix of its name), and
-#' a "Value" section listing the items (the codes a rank column can hold).
-#' Every rank column is registered in the variable index.
+#' a "Value" section listing the items (the codes a rank column can hold),
+#' then, when an item has a condition of its own, the note row of
+#' `lss_option_filter_row()`. Every rank column is registered in the
+#' variable index.
 #'
 #' @keywords internal
 #' @noRd
@@ -395,6 +397,12 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
     langs, theme
   )
   rows <- c(rows, vrows)
+  # Items offered only under a condition of their own: one note row after
+  # the items, one line per conditional item, as for the options of a
+  # multiple choice.
+  frow <- lss_option_filter_row(q$subquestions, langs, theme,
+                                show_raw = isTRUE(state$show_raw_filter))
+  if (!is.null(frow)) rows[[length(rows) + 1L]] <- frow
   lss_render_item_table(doc, theme, langs, rows)
 }
 
@@ -2130,7 +2138,8 @@ lss_render_group_filter <- function(doc, relevance, theme, show_raw = FALSE) {
 
 #' The note row of the options that carry a condition of their own
 #'
-#' For the card of a multiple choice, which lists its options as rows: one
+#' For the card of a multiple choice, which lists its options as rows, and
+#' for the card of a ranking, which lists its items as rows: one
 #' row labelled with `chrome$meta_filter`, in the look of the "Exclusive"
 #' row (muted, italic, spanning the language columns), holding one line per
 #' conditional option, `sprintf(filter_level_fmt, <option code>, plain)`,

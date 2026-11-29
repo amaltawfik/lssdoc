@@ -292,9 +292,10 @@ lss_render_table_template <- function(doc, rows, langs, theme,
           )
         }
       }
-      # An option of a multiple choice with a condition of its own prints
-      # that one labelled line in its Filter cell; without one the cell
-      # stays empty (the parent row carries the group and question lines).
+      # An option of a multiple choice or an item of a ranking with a
+      # condition of its own prints that one labelled line in its Filter
+      # cell; without one the cell stays empty (the parent row carries the
+      # group and question lines).
       filter_lines <- lss_table_filter_row_lines(r, theme)
       if (!is.null(filter_lines)) {
         ft <- flextable::compose(
@@ -852,7 +853,13 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
         )
       )
     }
-    out <- c(out, emit_values(lss_ranking_items(q, langs)))
+    # The row of an item carries its own condition, which its Filter cell
+    # prints (lss_table_filter_row_lines()).
+    items <- emit_values(lss_ranking_items(q, langs))
+    for (k in seq_along(items)) {
+      items[[k]]$relevance <- q$subquestions[[k]]$relevance
+    }
+    out <- c(out, items)
     onr <- order_note_row(q, "subquestion_order", chrome$item_order)
     if (!is.null(onr)) out[[length(out) + 1L]] <- onr
     out
@@ -1020,16 +1027,18 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
 #' `lss_table_template_polish()` to size the column. A question row
 #' (`leaf`, `subq`, `other`) prints the levels of its question, group and
 #' subquestion(s) and the array filters of its question. An option of a
-#' multiple choice prints the one line of its own condition, and nothing
-#' without one (its parent row carries the group and question lines). Every
-#' other row leaves the cell empty.
+#' multiple choice, and an item of a ranking (a `value` row that carries the
+#' `relevance` of its item), print the one line of their own condition, and
+#' nothing without one (the parent row carries the group and question
+#' lines). The value rows of the other types carry no `relevance`: an
+#' answer option has no condition. Every other row leaves the cell empty.
 #'
 #' @return A list of `lss_filter_lines()` lines, or `NULL` when the cell
 #'   stays empty.
 #' @keywords internal
 #' @noRd
 lss_table_filter_row_lines <- function(r, theme) {
-  if (identical(r$kind, "mc_option")) {
+  if (r$kind %in% c("mc_option", "value")) {
     if (!lss_has_condition(r$relevance)) {
       return(NULL)
     }

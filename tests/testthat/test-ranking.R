@@ -253,19 +253,221 @@ test_that("the readable questionnaire lists the items of a ranking", {
                    c("A\tPommes", "B\tPetits pains", "C\tFromage"))
 })
 
-test_that("the condition of an item is printed by no renderer", {
+# ---- The condition of an item ----------------------------------------------
+
+# LimeSurvey offers an item of a ranking only when its own condition is true
+# (_CreateSubQLevelRelevanceAndValidationEqns(),
+# application/helpers/expressions/em_manager_helper.php): the three
+# documents print it as they print the condition of an option of a multiple
+# choice.
+
+rk_cond_b <- "((nxt.NAOK == \"x\"))"
+rk_cond_c <- "((nxt.NAOK == \"y\"))"
+
+# The cells of the row of the card of `rk` whose first cell is `label`.
+rk_card_row <- function(doc, label) {
+  rows <- parity_card_rows(doc, "rk[*]")
+  hit <- Filter(function(r) identical(r[[1]], label), rows)
+  if (length(hit) == 0L) return(NULL)
+  hit[[1]]
+}
+
+# The Filter cell of the meta band of the card of `rk`.
+rk_band_filter <- function(doc) {
+  t <- Filter(function(t) {
+    any(vapply(t, function(r) "rk[*]" %in% r, logical(1)))
+  }, doc$tables)[[1]]
+  head <- t[[1]]
+  row <- Filter(function(r) "rk[*]" %in% r, t)[[1]]
+  row[[which(head == "Filter")]]
+}
+
+# A render in both languages with the chrome in French.
+rk_render_fr <- function(lss, template) {
+  out <- tempfile(fileext = ".docx")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(suppressWarnings(render_documentation(
+    lss, out, languages = c("en", "fr"), template = template,
+    chrome_lang = "fr", show_audit = FALSE
+  )))
+  parity_read_docx(out)
+}
+
+test_that("the model keeps the condition of an item", {
+  q <- rk_question(lss_model(rk_lss("R", relevance = rk_cond_b)))
+  expect_identical(vapply(q$subquestions, function(s) s$relevance, ""),
+                   c("1", rk_cond_b, "1"))
+})
+
+test_that("cards: the Filter row of a ranking follows its Value rows", {
   skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
-  lss <- rk_lss("R", relevance = "nxt == \"x\"")
+  doc <- parity_render(rk_lss("R", relevance = rk_cond_b), "cards")
+  rows <- parity_card_rows(doc, "rk[*]")
+  cells <- vapply(rows, function(r) r[1], "")
+  v <- which(cells == "Value")
+  expect_identical(cells[(v + 1L):length(cells)], c("A", "B", "C", "Filter"))
+  expect_identical(rows[[length(rows)]],
+                   c("Filter", "B: nxt = x", "B: nxt = x"))
+  # Two items with a condition: one line each, in the order of the items.
+  two <- parity_render(rk_lss("R", relevance = c(C = rk_cond_c, B = rk_cond_b)),
+                       "cards")
+  expect_identical(rk_card_row(two, "Filter")[[2]],
+                   "B: nxt = x\nC: nxt = y")
+  # No item with a condition: no row.
+  expect_null(rk_card_row(parity_render(rk_lss("R"), "cards"), "Filter"))
+  # The raw form under the line.
+  raw <- parity_render(rk_lss("R", relevance = rk_cond_b), "cards",
+                       show_raw_filter = TRUE)
+  expect_identical(rk_card_row(raw, "Filter")[[2]],
+                   "B: nxt = x\nnxt.NAOK == \"x\"")
+})
+
+test_that("table: the row of an item prints its condition in its Filter cell", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(rk_lss("R", relevance = rk_cond_b), "table")
+  b <- rk_table_block(doc)
+  expect_identical(nrow(b), 7L)
+  expect_identical(unname(b[5:7, "Value"]), c("A", "B", "C"))
+  expect_identical(unname(b[5:7, "Filter"]),
+                   c("", "Subquestion: nxt = x", ""))
+  # The rank rows keep an empty cell, the parent row its own line.
+  expect_identical(unname(b[2:4, "Filter"]), c("", "", ""))
+  expect_identical(unname(b[1, "Filter"]), "All")
+  raw <- rk_table_block(parity_render(rk_lss("R", relevance = rk_cond_b),
+                                      "table", show_raw_filter = TRUE))
+  expect_identical(unname(raw[5:7, "Filter"]),
+                   c("", "Subquestion: nxt = x\nnxt.NAOK == \"x\"", ""))
+  # Two items with a condition.
+  two <- rk_table_block(parity_render(
+    rk_lss("R", relevance = c(B = rk_cond_b, C = rk_cond_c)), "table"
+  ))
+  expect_identical(unname(two[5:7, "Filter"]),
+                   c("", "Subquestion: nxt = x", "Subquestion: nxt = y"))
+})
+
+test_that("lss_table_filter_row_lines() reads the condition of a value row", {
+  skip_if_not_installed("flextable")
+  th <- lss_render_theme()
+  th$chrome <- lss_chrome_strings("en")
+  # An answer option: no condition.
+  expect_null(lss_table_filter_row_lines(list(kind = "value", code = "1"), th))
+  expect_null(lss_table_filter_row_lines(
+    list(kind = "value", code = "A", relevance = "1"), th
+  ))
+  item <- lss_table_filter_row_lines(
+    list(kind = "value", code = "B", relevance = rk_cond_b), th
+  )
+  expect_identical(vapply(item, function(l) l$label, ""), "Subquestion")
+  expect_identical(item[[1]]$plain, "nxt = x")
+})
+
+test_that("table: the value rows of a list stay empty next to a ranking item", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- demo_lss()
+  qid <- lss$questions$qid[lss$questions$title == "devicerank"]
+  hit <- lss$subquestions$parent_qid == qid & lss$subquestions$title == "PC"
+  lss$subquestions$relevance[hit] <- "((age.NAOK > 30))"
+  lss$questions <- lss$questions[lss$questions$title %in%
+                                   c("incomefeel", "devicerank"), , drop = FALSE]
+  grid <- parity_table_grid(parity_render(lss, "table"))
+  list_rows <- parity_grid_block(grid, "incomefeel")
+  expect_gt(nrow(list_rows), 2L)
+  expect_true(all(list_rows[-1L, "Filter"] == ""))
+  rk <- parity_grid_block(grid, "devicerank[1]")
+  rk <- rk[rk[, "Value"] %in% c("SP", "PC", "TB", "TV"), , drop = FALSE]
+  expect_identical(nrow(rk), 4L)
+  expect_identical(unname(rk[rk[, "Value"] == "PC", "Filter"]),
+                   "Subquestion: age > 30")
+  expect_true(all(rk[rk[, "Value"] != "PC", "Filter"] == ""))
+})
+
+test_that("the readable questionnaire prints the condition after the item", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  lss <- rk_lss("R", relevance = rk_cond_b)
+  text <- rk_questionnaire_text(lss)
+  i <- grep("Rank these foods.", text, fixed = TRUE)
+  expect_identical(text[i + 1:3],
+                   c("A\tApples", "B\tBread rolls \u00B7 if nxt = x",
+                     "C\tCheese"))
+  # Without the codes, no condition.
+  out <- tempfile(fileext = ".docx")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(render_questionnaire(lss, out, language = "en",
+                                        show_codes = FALSE))
+  s <- officer::docx_summary(officer::read_docx(out))
+  s <- s$text[!is.na(s$text) & nzchar(s$text)]
+  expect_false(any(grepl("nxt = x", s, fixed = TRUE)))
+  expect_true(any(grepl("Bread rolls", s, fixed = TRUE)))
+})
+
+test_that("each condition of a ranking prints at its own place", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- rk_lss("R", relevance = rk_cond_b,
+                attrs = list(c("array_filter", "food")),
+                grelevance = "((age.NAOK >= 18))",
+                qrelevance = "((consent.NAOK == \"Y\"))")
+  ge <- "\u2265"
+  levels <- paste0("Group: age ", ge, " 18\nQuestion: consent = Y\n",
+                   "Array filter: shown if chosen in food")
+  cards <- parity_render(lss, "cards")
+  expect_identical(rk_band_filter(cards), levels)
+  expect_identical(rk_card_row(cards, "Filter")[[2]], "B: nxt = x")
+  b <- rk_table_block(parity_render(lss, "table"))
+  expect_identical(unname(b[1, "Filter"]), levels)
+  expect_identical(unname(b[2:4, "Filter"]), c("", "", ""))
+  expect_identical(unname(b[5:7, "Filter"]),
+                   c("", "Subquestion: nxt = x", ""))
+  text <- rk_questionnaire_text(lss)
+  expect_true(paste("Group shown if age", ge, "18") %in% text)
+  i <- grep("Rank these foods.", text, fixed = TRUE)
+  expect_length(i, 1L)
+  expect_match(text[i], "rk \u00B7 if consent = Y$")
+  expect_identical(text[i + 1L], "Shown only if chosen in food")
+  expect_identical(text[i + 2:4],
+                   c("A\tApples", "B\tBread rolls \u00B7 if nxt = x",
+                     "C\tCheese"))
+})
+
+test_that("items stored as answer options have no condition to print", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- rk_lss("answers", relevance = rk_cond_b)
   q <- rk_question(lss_model(lss))
-  expect_identical(q$subquestions[[2]]$relevance, "nxt == \"x\"")
-  plain <- rk_lss("R")
-  for (tpl in c("cards", "table")) {
-    expect_identical(parity_render(lss, tpl)$content,
-                     parity_render(plain, tpl)$content, info = tpl)
-  }
-  expect_identical(rk_questionnaire_text(lss), rk_questionnaire_text(plain))
+  expect_identical(vapply(q$subquestions, function(s) s$relevance, ""),
+                   c("1", "1", "1"))
+  expect_null(rk_card_row(parity_render(lss, "cards"), "Filter"))
+  b <- rk_table_block(parity_render(lss, "table"))
+  expect_identical(unname(b[2:7, "Filter"]), rep("", 6L))
+  text <- rk_questionnaire_text(lss)
+  i <- grep("Rank these foods.", text, fixed = TRUE)
+  expect_identical(text[i + 1:3],
+                   c("A\tApples", "B\tBread rolls", "C\tCheese"))
+})
+
+test_that("the condition of an item in the French chrome", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- rk_lss("R", relevance = rk_cond_b)
+  cards <- rk_render_fr(lss, "cards")
+  expect_identical(rk_card_row(cards, "Filtre"),
+                   c("Filtre", "B\u00A0: nxt = x", "B\u00A0: nxt = x"))
+  b <- rk_table_block(rk_render_fr(lss, "table"))
+  expect_identical(unname(b[5:7, "Filter"]),
+                   c("", "Sous-question\u00A0: nxt = x", ""))
+  text <- rk_questionnaire_text(lss, "fr")
+  i <- grep("Classez ces aliments.", text, fixed = TRUE)
+  expect_identical(text[i + 2L], "B\tPetits pains \u00B7 si nxt = x")
 })
 
 test_that("a condition on a rank reads the same for both forms of the file", {
