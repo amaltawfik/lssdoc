@@ -30,13 +30,27 @@ test_that("read_lss() reads the default values of the two forms into one data fr
 })
 
 test_that("a file without default values gives the empty data frame", {
-  for (lss in list(dv_lss("none"), demo_lss(), flawed_lss())) {
+  for (lss in list(dv_lss("none"), flawed_lss())) {
     dv <- lss$defaultvalues
     expect_s3_class(dv, "data.frame")
     expect_identical(names(dv), DV_COLS)
     expect_identical(nrow(dv), 0L)
     expect_true(all(vapply(dv, is.character, logical(1))))
   }
+})
+
+test_that("the demo survey reads the default answer of langhome", {
+  # One row of defaultvalues and three translations: none in Spanish.
+  lss <- demo_lss()
+  dv <- lss$defaultvalues
+  expect_identical(names(dv), DV_COLS)
+  qid <- lss$questions$qid[lss$questions$title == "langhome"]
+  expect_identical(dv$qid, rep(qid, 3L))
+  expect_identical(dv$sqid, rep("0", 3L))
+  expect_identical(dv$scale_id, rep("0", 3L))
+  expect_identical(dv$specialtype, rep("", 3L))
+  expect_identical(dv$language, c("en", "de", "fr"))
+  expect_identical(dv$value, c("4", "2", "1"))
 })
 
 test_that("the two tables are joined on dvid, in the order of defaultvalues", {
@@ -336,6 +350,9 @@ dvr_lss <- function() {
   hit <- lss_fixture_cache[["defaults"]]
   if (!is.null(hit)) return(hit)
   lss <- demo_lss()
+  # The demo holds a default value of its own (langhome): it is dropped,
+  # so that the rows added below are the only ones the counts see.
+  lss$defaultvalues <- lss$defaultvalues[0L, , drop = FALSE]
   lss <- parity_add_file_upload(lss, "idscan", "langhome",
                                 c(en = "Upload a scan."))
   ip <- lss$questions$title == "internetpurposes"

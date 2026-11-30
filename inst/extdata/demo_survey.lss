@@ -1950,6 +1950,52 @@
    </row>
   </rows>
  </answer_l10ns>
+ <defaultvalues>
+  <fields>
+   <fieldname>dvid</fieldname>
+   <fieldname>qid</fieldname>
+   <fieldname>scale_id</fieldname>
+   <fieldname>sqid</fieldname>
+   <fieldname>specialtype</fieldname>
+  </fields>
+  <rows>
+   <row>
+    <dvid><![CDATA[1]]></dvid>
+    <qid><![CDATA[45173]]></qid>
+    <scale_id><![CDATA[0]]></scale_id>
+    <sqid><![CDATA[0]]></sqid>
+    <specialtype/>
+   </row>
+  </rows>
+ </defaultvalues>
+ <defaultvalue_l10ns>
+  <fields>
+   <fieldname>id</fieldname>
+   <fieldname>dvid</fieldname>
+   <fieldname>language</fieldname>
+   <fieldname>defaultvalue</fieldname>
+  </fields>
+  <rows>
+   <row>
+    <id><![CDATA[1]]></id>
+    <dvid><![CDATA[1]]></dvid>
+    <language><![CDATA[en]]></language>
+    <defaultvalue><![CDATA[4]]></defaultvalue>
+   </row>
+   <row>
+    <id><![CDATA[2]]></id>
+    <dvid><![CDATA[1]]></dvid>
+    <language><![CDATA[de]]></language>
+    <defaultvalue><![CDATA[2]]></defaultvalue>
+   </row>
+   <row>
+    <id><![CDATA[3]]></id>
+    <dvid><![CDATA[1]]></dvid>
+    <language><![CDATA[fr]]></language>
+    <defaultvalue><![CDATA[1]]></defaultvalue>
+   </row>
+  </rows>
+ </defaultvalue_l10ns>
  <groups>
   <fields>
    <fieldname>gid</fieldname>
@@ -7957,6 +8003,12 @@
     <language/>
    </row>
    <row>
+    <qid><![CDATA[45202]]></qid>
+    <attribute><![CDATA[array_filter]]></attribute>
+    <value><![CDATA[devicerank]]></value>
+    <language/>
+   </row>
+   <row>
     <qid><![CDATA[45201]]></qid>
     <attribute><![CDATA[array_filter]]></attribute>
     <value/>
@@ -9297,7 +9349,7 @@
    <row>
     <qid><![CDATA[45173]]></qid>
     <attribute><![CDATA[keep_codes_order]]></attribute>
-    <value/>
+    <value><![CDATA[5]]></value>
     <language/>
    </row>
    <row>
@@ -9490,6 +9542,18 @@
     <qid><![CDATA[45162]]></qid>
     <attribute><![CDATA[hidden]]></attribute>
     <value><![CDATA[0]]></value>
+    <language/>
+   </row>
+   <row>
+    <qid><![CDATA[45174]]></qid>
+    <attribute><![CDATA[random_group]]></attribute>
+    <value><![CDATA[wellbeing]]></value>
+    <language/>
+   </row>
+   <row>
+    <qid><![CDATA[45175]]></qid>
+    <attribute><![CDATA[random_group]]></attribute>
+    <value><![CDATA[wellbeing]]></value>
     <language/>
    </row>
   </rows>

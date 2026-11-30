@@ -351,7 +351,9 @@ test_that("the cards print the order on the header of the answers or the options
   sub <- ch$value_order_subquestions_random
   # Lists.
   expect_identical(od_value(od_card("healthself")), c("Value", ralpha, ralpha))
-  expect_identical(od_value(od_card("langhome")), c("Value", ralpha, ralpha))
+  # langhome keeps the code 5 of the demo at its place.
+  lh <- paste0(ralpha, ". Codes kept at their original position: 5")
+  expect_identical(od_value(od_card("langhome")), c("Value", lh, lh))
   expect_identical(od_value(od_card("smoking")), c("Value", rnd, rnd))
   expect_identical(od_value(od_card("education")), c("Value", alpha, alpha))
   expect_identical(od_value(od_card("incomefeel")), c("Value", "", ""))
@@ -388,7 +390,8 @@ test_that("the table prints the order in the Order row of each question", {
   sub <- ch$value_order_subquestions_random
   grp <- "Shuffled with the other questions of the randomization group \"rg1\""
   expect_identical(od_table_order("healthself"), ralpha)
-  expect_identical(od_table_order("langhome"), ralpha)
+  expect_identical(od_table_order("langhome"),
+                   paste0(ralpha, ". Codes kept at their original position: 5"))
   expect_identical(od_table_order("smoking"), rnd)
   expect_identical(od_table_order("education"), alpha)
   expect_identical(od_table_order("incomefeel"), "")

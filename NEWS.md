@@ -152,10 +152,6 @@
   reads `workstatus = 1`, where it kept its quotes. The operators `and`
   and `or` are read like `&&` and `||`.
 
-* The demo survey `demo_survey.lss` now has a condition on a group and on
-  two subquestions, besides the one it had on a question, so a render of
-  it shows the three levels.
-
 * `render_documentation()` now prints the formula of a computed question
   by default: `"equation"` joins the default of `show_attrs`. In the cards
   layout the formula is printed once, across the language columns.
@@ -332,11 +328,19 @@
 
 * The demo survey `demo_survey.lss` now follows the structure of
   LimeSurvey 7.12.1 (DBVersion 722): the items of its ranking are
-  subquestions. It gains a multiple choice with comments, `eservices`,
-  and a help on two questions, one with words in bold, the other in
-  italic. A render of it shows the comment variables and the formatting
-  of a help. The survey has 45 questions, where it had 44.
-  `audit_demo.lss` carries the same DBVersion.
+  subquestions. `audit_demo.lss` carries the same DBVersion. The demo
+  gains a multiple choice with comments, `eservices`, and a help on two
+  questions, one with words in bold, the other in italic. It has 45
+  questions, where it had 44.
+
+  Questions of the demo also gain the settings the documentation now
+  prints, so that a render of it shows them. A group and two
+  subquestions have a condition, besides the question that had one.
+  `screentime` asks about a device only if the respondent ranked it in
+  `devicerank` (an array filter). `langhome` keeps its code 5 last when
+  its answers are sorted and pre-selects the language in which the
+  survey is taken, except Spanish, which its list does not offer.
+  `healthself` and `lifesatisfaction5pt` share a randomization group.
 
 * `render_documentation()` now says what a cell of an array of numbers
   takes. It printed "Numeric input", `[num]` and the type "Single choice"
