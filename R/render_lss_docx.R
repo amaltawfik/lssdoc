@@ -153,6 +153,11 @@
   theme$meta_no_width_in <- max(0.35, lss_no_width(
     lss_cards_widest_label(model, state$numbers), theme$size_question, 4
   ))
+  # Cards: every item table of the document shares one Label width, wide
+  # enough for the widest word that column prints, within a cap.
+  theme$card_label_width_in <- lss_cards_label_width(
+    model, theme, langs, show_attrs
+  )
   state$show_raw_filter <- isTRUE(show_raw_filter)
   state$show_item_heading <- isTRUE(show_item_heading)
   state$show_attrs <- show_attrs

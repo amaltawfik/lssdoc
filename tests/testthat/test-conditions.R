@@ -470,7 +470,7 @@ cond_table_grid <- function(doc) {
   big[[1]]
 }
 
-test_that("table: the Filter column widens for its level labels only", {
+test_that("table: the Filter column widens for its labels and its words", {
   skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
@@ -487,7 +487,11 @@ test_that("table: the Filter column widens for its level labels only", {
   need <- (lss_q_text_width("Subquestion:", th$font_body, th$size_meta) + 7) / 72
   expect_gt(cond[[6]], 0.58 * 1440)
   expect_gte(cond[[6]], floor(need * 1440))
-  expect_equal(plain[[6]], round(0.58 * 1440))
+  # Without a level label the column takes the width of the widest word of
+  # its conditions, "workstatus" in the demo (regular, theme$size_meta),
+  # when it needs more than 0.58 in.
+  word <- lss_filter_label_width("workstatus", th$font_body, th$size_meta, 6)
+  expect_equal(plain[[6]], round(max(0.58, word) * 1440))
   # The extra width comes from the language column: same total.
   expect_lte(abs(sum(cond) - sum(plain)), 2)
   expect_lt(cond[[8]], plain[[8]])

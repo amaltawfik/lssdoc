@@ -1564,8 +1564,13 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   #                     with the 3 pt padding on each side); meta_w grows
   #                     by the same amount, taken from the language
   #                     columns.
-  #   Variable  1.30  - common `parent_subq` codes fit on a single
-  #                     11 pt Consolas line; codes >14 chars wrap.
+  #   Variable  1.30  - the minimum: half of the names of the demo need
+  #                     0.93 in or less, nine in ten 1.29 in or less (bold
+  #                     body font at the body size). Wider when the widest
+  #                     name of this table needs it, so that a name never
+  #                     breaks inside the word (lss_filter_label_width(),
+  #                     bold at the body size, with the 3 pt padding on
+  #                     each side), within the cap below.
   #   Type      0.62  - one-word labels ("Computed", "Number",
   #                     "Display", "Ranking") stay on one line
   #                     ("Computed", 8 chars at 8 pt, needs ~0.50 in
@@ -1586,11 +1591,19 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   #                     (lss_filter_label_width() at the size of the
   #                     label, with the 3 pt padding on each side);
   #                     meta_w grows by the same amount, taken from the
-  #                     language columns.
+  #                     language columns. Wider again when a word of the
+  #                     conditions it prints needs it (the plain text of
+  #                     each line, regular at theme$size_meta), with what
+  #                     the Variable column leaves of the cap. The raw
+  #                     expression of show_raw_filter is not counted: it
+  #                     is code, and it breaks where the column ends.
   #   Value     0.55  - 1-3 digit codes in 11 pt Consolas bold
   #                     ("1", "12", "999").
   # Total meta = 4.47 at the minimum widths of Field, No and Filter; the
-  # language columns split the remaining width.
+  # language columns split the remaining width. The Variable and the Filter
+  # columns grow for their words by at most 15% of the room the language
+  # columns have before that growth, the Variable column served first
+  # (lss_grow_columns()); beyond it a word breaks.
   # The total follows the page orientation (theme$content_width_in: 6.30 in
   # portrait, 9.72 in A4 landscape, 14.56 in A3) and NEVER the language
   # count -- four languages fit on an A4 portrait page; reach for landscape
@@ -1604,9 +1617,9 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   # the size and weight of their chunk (filter_label_props: body font,
   # theme$size_meta, regular).
   fmt <- theme$chrome$filter_level_fmt
-  filter_labels <- unlist(lapply(rows, function(r) {
-    lines <- Filter(function(ln) !is.null(ln$label),
-                    lss_table_filter_row_lines(r, theme))
+  filter_lines <- lapply(rows, lss_table_filter_row_lines, theme = theme)
+  filter_labels <- unlist(lapply(filter_lines, function(lines) {
+    lines <- Filter(function(ln) !is.null(ln$label), lines)
     vapply(lines, function(ln) {
       trimws(sprintf(fmt, ln$label, ""))
     }, character(1L))
@@ -1620,10 +1633,25 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
                                    body_size)
   meta_w <- field_w + no_w + 1.30 + 0.62 + 0.50 + filter_w + 0.55
   total_w <- theme$content_width_in
+  # What the widest name and the widest word of a condition need: the
+  # names in bold at the body size, the plain text of the conditions
+  # regular at theme$size_meta (filter_plain_props).
+  filter_plain <- unlist(lapply(filter_lines, function(lines) {
+    vapply(lines, function(ln) as.character(ln$plain), character(1L))
+  }))
+  needs <- c(
+    lss_filter_label_width(ft$body$dataset$Variable, theme$font_body,
+                           body_size, 6, bold = TRUE),
+    lss_filter_label_width(filter_plain, theme$font_body, theme$size_meta, 6)
+  )
+  grown <- lss_grow_columns(c(1.30, filter_w), needs, total_w - meta_w)
+  variable_w <- grown[[1]]
+  filter_w <- grown[[2]]
+  meta_w <- field_w + no_w + variable_w + 0.62 + 0.50 + filter_w + 0.55
   lang_w <- max((total_w - meta_w) / max(n_lang, 1L), 0.40)
   ft <- flextable::width(ft, j = "Field",     width = field_w, unit = "in")
   ft <- flextable::width(ft, j = "No",        width = no_w, unit = "in")
-  ft <- flextable::width(ft, j = "Variable",  width = 1.30, unit = "in")
+  ft <- flextable::width(ft, j = "Variable",  width = variable_w, unit = "in")
   ft <- flextable::width(ft, j = "Type",      width = 0.62, unit = "in")
   ft <- flextable::width(ft, j = "Mandatory", width = 0.50, unit = "in")
   ft <- flextable::width(ft, j = "Filter",    width = filter_w, unit = "in")
@@ -1745,6 +1773,34 @@ lss_table_field_width <- function(labels, kinds, theme, size, measure = NULL) {
                            measure = measure, bold = TRUE)
   }
   max(0.62, need(labels[!wide], 6), need(labels[wide], 8))
+}
+
+#' Widths of columns that follow their content, within a budget
+#'
+#' Each column keeps its width, or gets the width its widest word needs.
+#' The extra width comes from the language columns and is capped: the
+#' columns take together at most `share` of `room`, the width the language
+#' columns have before the growth. The columns are served in their order,
+#' each taking what it needs from what the ones before it left. Beyond the
+#' cap a word breaks.
+#'
+#' @param widths The widths of the columns, in inches.
+#' @param needs What the widest word of each column needs, in inches, in
+#'   the same order.
+#' @param room The width of the language columns before the growth, in
+#'   inches; no growth when it is not positive.
+#' @param share The part of `room` the columns may take together.
+#' @return `widths`, each one grown.
+#' @keywords internal
+#' @noRd
+lss_grow_columns <- function(widths, needs, room, share = 0.15) {
+  budget <- max(0, share * room)
+  for (j in seq_along(widths)) {
+    extra <- min(max(0, needs[[j]] - widths[[j]]), budget)
+    widths[[j]] <- widths[[j]] + extra
+    budget <- budget - extra
+  }
+  widths
 }
 
 #' Replace `NULL` or empty strings with a fallback. Used inside the

@@ -206,6 +206,15 @@
   word of its labels. A label such as "Commentaire" or "Begrüßungstext"
   broke inside the word. The extra width comes from the language columns.
 
+* In the table layout, the Variable column is now wide enough for the
+  longest variable name, and the Filter column for the longest word of its
+  conditions. A name such as `eservices[HEALTHcomment]` and a long code in
+  a condition broke inside the word. In the cards layout the Label column
+  follows the same rule, with one width for every card of a document: with
+  `base_size = 12`, a label such as "Commentaire" broke inside the word.
+  The extra width comes from the language columns, which give up 15% of
+  their width at most. Beyond that limit a word breaks, as before.
+
 * `render_documentation()` now documents the comment variables of a
   multiple choice with comments. The table layout has one row per comment
   variable, under the row of its option, and the card gives the pattern of

@@ -1133,6 +1133,96 @@ lss_answer_rows <- function(q, langs, theme) {
   out
 }
 
+#' Width of the Label column of the cards, in inches
+#'
+#' One width for every item table of a document, so that no word of the
+#' column breaks inside the word: 1.0 in, or what the widest word needs,
+#' up to the cap of `lss_grow_columns()` (15% of the room the language
+#' columns have, the content width less 1.0 in). The words are those of:
+#'
+#' * the row labels of the chrome pack in use (the `item_*` strings but
+#'   for those printed elsewhere, the label of the formula, of the two
+#'   families of rules and of the text attributes, the label of the filter
+#'   of an option), and the headers of the sections that carry a count
+#'   ("Options (12)"), in bold;
+#' * the labels the attribute rows of this document print (the name as
+#'   stored for an attribute without a label in the chrome), in bold;
+#' * the codes the cards print in the column: the answer codes, the codes
+#'   of the options of a multiple choice, `otherchecked`, the items and the
+#'   positions of a ranking, and the codes of the predefined scales, in the
+#'   regular weight.
+#'
+#' Each is measured at `theme$size_question` by `lss_filter_label_width()`
+#' (4 pt of padding on each side of the cell, 1 pt, rounded up to 0.01 in).
+#' The labels of the pack count whether or not the document prints them:
+#' two documents in the same chrome language and theme share a width,
+#' unless a name or a code of one of them needs more.
+#'
+#' @param model An `lss_model`.
+#' @param show_attrs The names of `show_attrs`.
+#' @param measure Passed to `lss_filter_label_width()`.
+#' @keywords internal
+#' @noRd
+lss_cards_label_width <- function(model, theme, langs, show_attrs,
+                                  measure = NULL) {
+  chrome <- theme$chrome
+  known <- lss_attr_known()
+  text_attrs <- names(known)[vapply(known, function(k) {
+    identical(k$kind, "text")
+  }, logical(1L))]
+  # The item_* strings are the row labels of the column, but for those the
+  # documents print elsewhere: under the meta band, in a language cell, in
+  # the Filter cell or in the table layout.
+  elsewhere <- c("item_hidden", "item_field", "item_group", "item_rank_fmt",
+                 "item_scale")
+  keys <- c(setdiff(grep("^item_", names(chrome), value = TRUE), elsewhere),
+            "attr_equation", "attr_family_validation",
+            "attr_family_time_limit", paste0("attr_", text_attrs),
+            "meta_filter")
+  labels <- unlist(chrome[intersect(keys, names(chrome))])
+  codes <- character(0)
+  qs <- unlist(lapply(model$groups, function(g) g$questions),
+               recursive = FALSE)
+  for (q in qs) {
+    for (x in c(list(q), q$subquestions)) {
+      labels <- c(labels, vapply(lss_attr_rows(x, langs, theme, show_attrs),
+                                 function(r) as.character(r$label),
+                                 character(1L)))
+    }
+    answers <- c(q$answers, unlist(q$scales, recursive = FALSE))
+    codes <- c(codes, vapply(answers, function(a) as.character(a$code),
+                             character(1L)))
+    pre <- lss_predefined_value_rows(q, langs, theme)
+    codes <- c(codes, vapply(pre, function(r) as.character(r$label),
+                             character(1L)))
+    if (q$type %in% c("M", "P")) {
+      n <- length(q$subquestions)
+      labels <- c(labels, sprintf("%s (%d)", chrome$item_options, n))
+      codes <- c(codes, vapply(q$subquestions, function(s) {
+        as.character(s$code)
+      }, character(1L)))
+      if (identical(q$type, "M") && identical(q$other, "Y")) {
+        codes <- c(codes, "otherchecked")
+      }
+    }
+    if (identical(q$type, "R")) {
+      n <- lss_ranking_positions(q)
+      labels <- c(labels, sprintf("%s (%d)", chrome$item_positions, n))
+      codes <- c(codes, as.character(seq_len(n)),
+                 vapply(lss_ranking_items(q, langs), function(a) {
+                   as.character(a$code)
+                 }, character(1L)))
+    }
+  }
+  need <- max(
+    lss_filter_label_width(labels, theme$font_body, theme$size_question, 8,
+                           measure = measure, bold = TRUE),
+    lss_filter_label_width(codes, theme$font_body, theme$size_question, 8,
+                           measure = measure)
+  )
+  lss_grow_columns(1.0, need, theme$content_width_in - 1.0)
+}
+
 #' Render a unified item table with a left "Label" column
 #'
 #' Builds a single flextable per item with the layout
@@ -1304,16 +1394,13 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
                             part = "body")
     }
   }
-  # Label column width: a single fixed value, identical for every item
-  # table and every chrome language. It is intentionally NOT derived per
-  # language: the meta band above uses fixed column widths too, and a
-  # width that changed with the chrome language would be unprincipled and
-  # fragile (it would rest on per-character font estimates that can wrap
-  # a long label). 1.0 in is the floor at the 9 pt bold label font -- it
-  # fits the longest row label across all supported languages (French
-  # "Sous-question", Spanish "Opciones (11)") on one line. The language
-  # columns split the remainder.
-  label_w <- 1.0
+  # Label column width: one value for every item table of a document,
+  # computed once before the first card (lss_cards_label_width(), kept in
+  # theme$card_label_width_in). It is 1.0 in, or wider when the widest word
+  # the column prints in this document needs it (a row label, the name of
+  # an attribute, a code), within 15% of the room of the language columns.
+  # The language columns split the remainder.
+  label_w <- theme$card_label_width_in %||% 1.0
   total_w <- theme$content_width_in
   lang_w <- (total_w - label_w) / length(langs)
   ft <- flextable::width(ft, j = "Label", width = label_w, unit = "in")
