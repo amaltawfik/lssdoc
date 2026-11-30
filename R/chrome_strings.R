@@ -49,12 +49,15 @@ lss_chrome_strings <- function(lang = "en") {
     cover_generated       = "Generated",
     # ---- Optional cover metadata: privacy / tracking settings ----
     cover_anonymized        = "Anonymized",
-    cover_save_partial      = "Save partial",
+    # The setting `allowsave`. LimeSurvey's caption, "Participant may save
+    # and resume later" (application/views/admin/survey/subview/accordion/
+    # _notification_panel.php), is too long for the label column of the
+    # cover: the label keeps its two verbs.
+    cover_save_partial      = "Save and resume",
     cover_timestamp         = "Timestamp",
     cover_ip_recorded       = "IP recorded",
     cover_referrer_recorded = "Referrer recorded",
     # ---- Optional cover metadata: admin settings ----
-    cover_active            = "Active",
     cover_alias             = "Alias",
     cover_end_url           = "End URL",
     cover_end_url_description = "End URL description",
@@ -67,6 +70,12 @@ lss_chrome_strings <- function(lang = "en") {
     variable_index_title  = "Variable index",
     consent_title         = "Data protection and consent",
     consent_error         = "Message if the box is not ticked",
+    # Printed where a language has no label for the consent box, or no
+    # message for a box that is not ticked: LimeSurvey then shows a
+    # sentence of its own (setDefaultPrivacyText(),
+    # application/core/LSETwigViewRenderer.php), which the document names
+    # and does not print.
+    consent_default_label = "LimeSurvey's default text",
     quotas_title          = "Quotas",
     quota_limit           = "Limit",
     quota_when_full       = "When full",
@@ -288,7 +297,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_name             = "Name",
     # Never written as a row of its own -- the question code lives in the
     # value cell of the title row -- but `check_form_docx()` and
-    # `read_form_docx()` (step 3) use it to name that field in messages.
+    # `read_form_docx()` use it to name that field in messages.
     form_code             = "Code",
     form_wording          = "Wording",
     form_rows             = "Rows",
@@ -395,11 +404,10 @@ lss_chrome_strings <- function(lang = "en") {
     cover_last_modified   = "Derni\u00E8re sauvegarde LimeSurvey",
     cover_generated       = "G\u00E9n\u00E9r\u00E9",
     cover_anonymized        = "Anonymis\u00E9",
-    cover_save_partial      = "Sauvegarde partielle",
+    cover_save_partial      = "Sauvegarde et reprise",
     cover_timestamp         = "Horodatage",
     cover_ip_recorded       = "IP enregistr\u00E9e",
     cover_referrer_recorded = "Referrer enregistr\u00E9",
-    cover_active            = "Actif",
     cover_alias             = "Alias",
     cover_end_url           = "URL de fin",
     cover_end_url_description = "Description de l'URL de fin",
@@ -410,6 +418,7 @@ lss_chrome_strings <- function(lang = "en") {
     variable_index_title  = "Index des variables",
     consent_title         = "Protection des donn\u00e9es et consentement",
     consent_error         = "Message si la case n'est pas coch\u00E9e",
+    consent_default_label = "Texte par d\u00E9faut de LimeSurvey",
     quotas_title          = "Quotas",
     quota_limit           = "Limite",
     quota_when_full       = "Quand atteint",
@@ -690,11 +699,10 @@ lss_chrome_strings <- function(lang = "en") {
     cover_last_modified   = "Letzte LimeSurvey-Speicherung",
     cover_generated       = "Erstellt",
     cover_anonymized        = "Anonymisiert",
-    cover_save_partial      = "Teilweise speichern",
+    cover_save_partial      = "Speichern und fortfahren",
     cover_timestamp         = "Zeitstempel",
     cover_ip_recorded       = "IP gespeichert",
     cover_referrer_recorded = "Referrer gespeichert",
-    cover_active            = "Aktiv",
     cover_alias             = "Alias",
     cover_end_url           = "Abschluss-URL",
     cover_end_url_description = "Beschreibung der Abschluss-URL",
@@ -705,6 +713,7 @@ lss_chrome_strings <- function(lang = "en") {
     variable_index_title  = "Variablenverzeichnis",
     consent_title         = "Datenschutz und Einwilligung",
     consent_error         = "Meldung, wenn das K\u00E4stchen nicht angekreuzt ist",
+    consent_default_label = "Standardtext von LimeSurvey",
     quotas_title          = "Quoten",
     quota_limit           = "Limit",
     quota_when_full       = "Wenn voll",
@@ -983,11 +992,10 @@ lss_chrome_strings <- function(lang = "en") {
     cover_last_modified   = "\u00DAltimo guardado en LimeSurvey",
     cover_generated       = "Generado",
     cover_anonymized        = "Anonimizado",
-    cover_save_partial      = "Guardado parcial",
+    cover_save_partial      = "Guardar y continuar",
     cover_timestamp         = "Marca de tiempo",
     cover_ip_recorded       = "IP registrada",
     cover_referrer_recorded = "Referente registrado",
-    cover_active            = "Activo",
     cover_alias             = "Alias",
     cover_end_url           = "URL final",
     cover_end_url_description = "Descripci\u00F3n de la URL final",
@@ -998,6 +1006,7 @@ lss_chrome_strings <- function(lang = "en") {
     variable_index_title  = "\u00CDndice de variables",
     consent_title         = "Protecci\u00F3n de datos y consentimiento",
     consent_error         = "Mensaje si no se marca la casilla",
+    consent_default_label = "Texto predeterminado de LimeSurvey",
     quotas_title          = "Cuotas",
     quota_limit           = "L\u00EDmite",
     quota_when_full       = "Al alcanzarse",
@@ -1276,11 +1285,10 @@ lss_chrome_strings <- function(lang = "en") {
     cover_last_modified   = "Ultimo salvataggio LimeSurvey",
     cover_generated       = "Generato",
     cover_anonymized        = "Anonimizzato",
-    cover_save_partial      = "Salvataggio parziale",
+    cover_save_partial      = "Salvataggio e ripresa",
     cover_timestamp         = "Marca temporale",
     cover_ip_recorded       = "IP registrato",
     cover_referrer_recorded = "Referrer registrato",
-    cover_active            = "Attivo",
     cover_alias             = "Alias",
     cover_end_url           = "URL finale",
     cover_end_url_description = "Descrizione dell'URL finale",
@@ -1291,6 +1299,7 @@ lss_chrome_strings <- function(lang = "en") {
     variable_index_title  = "Indice delle variabili",
     consent_title         = "Protezione dei dati e consenso",
     consent_error         = "Messaggio se la casella non \u00E8 selezionata",
+    consent_default_label = "Testo predefinito di LimeSurvey",
     quotas_title          = "Quote",
     quota_limit           = "Limite",
     quota_when_full       = "Al raggiungimento",

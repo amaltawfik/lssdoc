@@ -383,14 +383,19 @@ test_that("a family gives its attributes in the order of the family", {
   expect_identical(ar_names(ar_items(q, c("time_limit", "validation"))),
                    c(AR_TIME, AR_VALIDATION))
   # The default of both functions.
-  def <- c("prefix", "suffix", "other_replace_text", "validation", "equation",
-           "time_limit")
+  def <- c("prefix", "suffix", "validation", "equation", "time_limit")
   expect_identical(eval(formals(render_documentation)$show_attrs), def)
   expect_identical(eval(formals(.render_documentation_docx)$show_attrs), def)
   q <- ar_q(c(prefix = "p", suffix = "s", rev(on), equation = "{a}",
               other_replace_text = "o"), preg = "/a/")
   expect_identical(ar_names(ar_items(q, def)),
                    c("prefix", "suffix", AR_VALIDATION, "equation", AR_TIME))
+  # Naming other_replace_text adds nothing.
+  expect_identical(
+    ar_names(ar_items(q, c("prefix", "suffix", "other_replace_text",
+                           "validation", "equation", "time_limit"))),
+    c("prefix", "suffix", AR_VALIDATION, "equation", AR_TIME)
+  )
 })
 
 test_that("a name given twice, or through a family and by itself, prints once", {

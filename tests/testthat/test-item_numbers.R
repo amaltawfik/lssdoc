@@ -490,7 +490,6 @@ test_that("cards number dual-scale and two-dimensional cells in order", {
       th,
       show_help = FALSE,
       show_attrs = character(0),
-      show_technical_attrs = FALSE,
       state = state
     )
   }

@@ -316,11 +316,14 @@ test_that("the consent block prints the error message in each language, both lay
     doc <- sn_render(lss, tpl, key = "error_en")
     blk <- sn_consent(doc)
     # After the label and the notice: the label of the part, then the
-    # message of each language, the empty marker where there is none.
+    # message of each language. Where the survey has none, LimeSurvey
+    # shows a sentence of its own, which the document names.
     n <- length(blk)
     expect_identical(blk[[n - 1L]], ch$consent_error, info = tpl)
-    expect_identical(blk[[n]], list(c("English", "Fran\u00E7ais"),
-                                    c("You must tick the box", "\u2014")),
+    expect_identical(blk[[n]],
+                     list(c("English", "Fran\u00E7ais"),
+                          c("You must tick the box",
+                            ch$consent_default_label)),
                      info = tpl)
     expect_identical(blk[[n - 2L]],
                      list(c("English", "Fran\u00E7ais"),

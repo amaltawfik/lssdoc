@@ -23,7 +23,7 @@
 #' @keywords internal
 #' @noRd
 lss_render_group <- function(doc, group, langs, theme,
-                             show_help, show_attrs, show_technical_attrs,
+                             show_help, show_attrs,
                              state,
                              show_groups = TRUE,
                              show_group_description = TRUE) {
@@ -113,7 +113,6 @@ lss_render_group <- function(doc, group, langs, theme,
       doc, q, langs, theme,
       show_help = show_help,
       show_attrs = show_attrs,
-      show_technical_attrs = show_technical_attrs,
       state = state
     )
   }
@@ -124,8 +123,7 @@ lss_render_group <- function(doc, group, langs, theme,
 #' @keywords internal
 #' @noRd
 lss_render_question_block <- function(doc, q, langs, theme,
-                                      show_help, show_attrs,
-                                      show_technical_attrs, state) {
+                                      show_help, show_attrs, state) {
   info <- lss_type_info(q$type)
   if (identical(q$type, "R")) {
     # Ranking: one data column per rank, named by the rank (devicerank[1]),
@@ -140,7 +138,6 @@ lss_render_question_block <- function(doc, q, langs, theme,
       doc, q, langs, theme,
       show_help = show_help,
       show_attrs = show_attrs,
-      show_technical_attrs = show_technical_attrs,
       info = info,
       state = state
     )
@@ -149,7 +146,6 @@ lss_render_question_block <- function(doc, q, langs, theme,
       doc, q, langs, theme,
       show_help = show_help,
       show_attrs = show_attrs,
-      show_technical_attrs = show_technical_attrs,
       item_code = q$code,
       texts_by_lang = lapply(langs, function(lg) q$texts[[lg]]$question),
       help_by_lang = lapply(langs, function(lg) q$texts[[lg]]$help),
@@ -207,7 +203,6 @@ lss_render_question_block <- function(doc, q, langs, theme,
 #' @noRd
 lss_render_compound_question <- function(doc, q, langs, theme,
                                          show_help, show_attrs,
-                                         show_technical_attrs,
                                          info, state) {
   # Multiple-choice questions (types M / P) are question-centric: the
   # stem appears once and every option is a row carrying its own Yes/No
@@ -922,7 +917,7 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
 #' @keywords internal
 #' @noRd
 lss_render_leaf_item <- function(doc, q, langs, theme,
-                                 show_help, show_attrs, show_technical_attrs,
+                                 show_help, show_attrs,
                                  item_code,
                                  texts_by_lang, help_by_lang, state) {
   item_no <- lss_item_label(state$numbers, q$qid)

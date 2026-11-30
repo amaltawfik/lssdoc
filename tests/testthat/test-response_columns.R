@@ -56,8 +56,7 @@ rc_cards <- function(q, style = NULL) {
   state <- rc_state(q)
   lss_render_question_block(officer::read_docx(), q, TA_LANGS,
                             rc_theme(style = style), show_help = TRUE,
-                            show_attrs = character(0),
-                            show_technical_attrs = FALSE, state = state)
+                            show_attrs = character(0), state = state)
   list(meta = seen$meta, rows = seen$rows, index = rc_index(state$index_entries))
 }
 rc_mc <- function(type = "M", other = "Y") {

@@ -12,9 +12,8 @@ render_documentation(
   layout = c("auto", "side-by-side", "stacked"),
   show_audit = TRUE,
   show_help = TRUE,
-  show_attrs = c("prefix", "suffix", "other_replace_text", "validation", "equation",
-    "time_limit"),
-  show_technical_attrs = FALSE,
+  show_attrs = c("prefix", "suffix", "validation", "equation", "time_limit"),
+  show_technical_attrs = NULL,
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,
   show_index = TRUE,
@@ -121,9 +120,10 @@ is read as an attribute, and its value is printed under that name.
 is always printed with that option. Pass \code{character(0)} to print no
 attribute.}
 
-\item{show_technical_attrs}{Logical. If \code{TRUE}, include technical
-attributes such as \code{answer_order} and \verb{location_*}. \code{FALSE} (the
-default) hides them.}
+\item{show_technical_attrs}{Deprecated. The argument never had an
+effect. A call that passes it gets a warning of class
+\code{lssdoc_deprecated}, and the document is the same. The argument
+will be removed in a later version.}
 
 \item{page_format}{Page format. One of \code{"auto"} (the default),
 \code{"A4-portrait"}, \code{"A4-landscape"}, or \code{"A3"}. \code{"auto"} is
@@ -213,19 +213,25 @@ welcome text): the survey's privacy policy notice
 (\code{surveyls_policy_notice_label}), side by side across languages,
 with the checkbox drawn as an empty box. The message shown when
 the box is not ticked (\code{surveyls_policy_error}) follows when the
-survey has one. Skipped when the survey turns the policy notice off
-or has neither a notice nor a label.}
+survey has one. In a language without a label, LimeSurvey shows a
+sentence of its own, and the document reads "LimeSurvey's default
+text" after the box. The same goes for a language without a
+message when another language has one. The block is printed
+whenever the survey asks for consent (\code{showsurveypolicynotice} at 1
+or 2), even without a text of its own, and skipped when the survey
+turns the policy notice off.}
 
 \item{show_privacy_settings}{Logical. If \code{FALSE} (the default),
 omit the survey-level privacy / tracking flags from the cover.
-Set to \code{TRUE} to surface \code{anonymized}, \code{save} partial,
-\code{datestamp}, \code{ipaddr}, and \code{refurl} rows -- useful for ethics
-committee submissions.}
+Set to \code{TRUE} to print a row for each of \code{anonymized},
+\code{allowsave}, \code{datestamp}, \code{ipaddr} and \code{refurl}, as an ethics
+committee submission may require. A setting the survey inherits
+(\code{I}) has no row, since the file does not say what applies.}
 
 \item{show_admin_settings}{Logical. If \code{FALSE} (the default),
 omit the survey-level administrative settings. Set to \code{TRUE}
-to surface \code{alias}, end URL with description, and \code{active}
-flag rows.}
+to print the alias of the survey, its end URL and the description
+of that URL, each when the survey has it.}
 
 \item{title}{Optional override of the survey title shown on the
 cover and the top-right header. \code{NULL} (default) uses the

@@ -345,3 +345,151 @@ test_that("the formula of a computed question: a row of the card and of the tabl
   expect_false(any(vapply(rows, function(r) "Equation" %in% r$cells,
                           logical(1))))
 })
+
+# ---- show_technical_attrs is deprecated -----------------------------------
+
+# Render small_lss() quietly with `...` and return the warnings raised and
+# the texts of the document, the time stamp of the cover left out.
+rd_texts <- function(...) {
+  out <- tempfile(fileext = ".docx")
+  on.exit(unlink(out), add = TRUE)
+  warns <- list()
+  withCallingHandlers(
+    suppressMessages(render_documentation(
+      small_lss("en"), out, chrome_lang = "en", show_audit = FALSE, ...
+    )),
+    warning = function(w) {
+      warns[[length(warns) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  txt <- officer::docx_summary(officer::read_docx(out))$text
+  txt <- txt[!is.na(txt)]
+  list(warnings = warns,
+       texts = txt[!grepl("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$", txt)])
+}
+
+test_that("show_technical_attrs warns that it is deprecated and changes nothing", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  expect_null(formals(render_documentation)$show_technical_attrs)
+  ref <- rd_texts()
+  expect_length(ref$warnings, 0L)
+  expect_length(rd_texts(show_technical_attrs = NULL)$warnings, 0L)
+  for (v in c(TRUE, FALSE)) {
+    got <- rd_texts(show_technical_attrs = v)
+    expect_length(got$warnings, 1L)
+    w <- got$warnings[[1]]
+    expect_s3_class(w, "lssdoc_deprecated")
+    expect_s3_class(w, "lssdoc_warning")
+    expect_match(conditionMessage(w), "show_technical_attrs", fixed = TRUE)
+    expect_match(conditionMessage(w), "deprecated", fixed = TRUE)
+    expect_match(conditionMessage(w), "never had an effect", fixed = TRUE)
+    expect_match(conditionMessage(w), "Remove it", fixed = TRUE)
+    expect_identical(got$texts, ref$texts)
+  }
+})
+
+test_that("the internal renderers no longer take show_technical_attrs", {
+  for (f in list(.render_documentation_docx, lss_render_group,
+                 lss_render_question_block, lss_render_compound_question,
+                 lss_render_leaf_item)) {
+    expect_false("show_technical_attrs" %in% names(formals(f)))
+  }
+})
+
+# ---- the default of show_attrs ---------------------------------------------
+
+test_that("the default of show_attrs holds only names that print something", {
+  want <- c("prefix", "suffix", "validation", "equation", "time_limit")
+  expect_identical(eval(formals(render_documentation)$show_attrs), want)
+  expect_identical(eval(formals(.render_documentation_docx)$show_attrs), want)
+})
+
+# ---- the cover rows of the privacy and administration settings ------------
+
+# The rows of the metadata table of the cover of `lss`, "label = value",
+# with both optional blocks on, in the chrome language `lang`.
+rd_cover_rows <- function(lss, lang = "en") {
+  th <- lss_render_theme()
+  th$chrome <- lss_chrome_strings(lang)
+  doc <- lss_render_cover(officer::read_docx(), lss, lss_model(lss), th,
+                          show_privacy_settings = TRUE,
+                          show_admin_settings = TRUE)
+  out <- tempfile(fileext = ".docx")
+  dir <- tempfile()
+  on.exit(unlink(c(out, dir), recursive = TRUE), add = TRUE)
+  print(doc, target = out)
+  utils::unzip(out, exdir = dir)
+  x <- xml2::read_xml(file.path(dir, "word", "document.xml"))
+  rows <- parity_table_rows(xml2::xml_find_first(x, "//w:tbl", parity_w))
+  vapply(rows, paste, "", collapse = " = ")
+}
+
+# small_lss() in English with the five privacy settings set to `values`.
+rd_privacy_lss <- function(values) {
+  lss <- small_lss("en")
+  for (col in names(values)) lss$surveys[[col]] <- values[[col]]
+  lss
+}
+
+test_that("the row of allowsave reads allowsave, under its new label", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  expect_identical(
+    vapply(c("en", "fr", "de", "es", "it"),
+           function(lg) lss_chrome_strings(lg)$cover_save_partial, ""),
+    c(en = "Save and resume", fr = "Sauvegarde et reprise",
+      de = "Speichern und fortfahren", es = "Guardar y continuar",
+      it = "Salvataggio e ripresa")
+  )
+  rows <- rd_cover_rows(rd_privacy_lss(list(allowsave = "Y")))
+  expect_true("Save and resume = Yes" %in% rows)
+  rows <- rd_cover_rows(rd_privacy_lss(list(allowsave = "N")))
+  expect_true("Save and resume = No" %in% rows)
+  # A column named `save` is not a field of LimeSurvey: no row.
+  lss <- rd_privacy_lss(list(save = "Y"))
+  lss$surveys$allowsave <- NULL
+  expect_false(any(startsWith(rd_cover_rows(lss), "Save and resume")))
+  rows <- rd_cover_rows(rd_privacy_lss(list(allowsave = "Y")), "fr")
+  expect_true("Sauvegarde et reprise = Oui" %in% rows)
+})
+
+test_that("an inherited privacy setting prints no row; another value prints as stored", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  ch <- lss_chrome_strings("en")
+  labels <- c(anonymized = ch$cover_anonymized,
+              allowsave = ch$cover_save_partial,
+              datestamp = ch$cover_timestamp,
+              ipaddr = ch$cover_ip_recorded,
+              refurl = ch$cover_referrer_recorded)
+  all_i <- as.list(stats::setNames(rep("I", 5L), names(labels)))
+  rows <- rd_cover_rows(rd_privacy_lss(all_i))
+  for (lab in labels) {
+    expect_false(any(startsWith(rows, paste0(lab, " = "))), info = lab)
+  }
+  rows <- rd_cover_rows(rd_privacy_lss(list(
+    anonymized = "Y", allowsave = "I", datestamp = "N", ipaddr = "X",
+    refurl = "I"
+  )))
+  mine <- Reduce(`|`, lapply(labels, function(l) {
+    startsWith(rows, paste0(l, " = "))
+  }))
+  got <- rows[mine]
+  expect_identical(got, c("Anonymized = Yes", "Timestamp = No",
+                          "IP recorded = X"))
+})
+
+test_that("the cover has no row for the field active, which no export holds", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  for (lg in c("en", "fr", "de", "es", "it")) {
+    expect_false("cover_active" %in% names(lss_chrome_strings(lg)), info = lg)
+  }
+  lss <- small_lss("en")
+  lss$surveys$active <- "Y"
+  rows <- rd_cover_rows(lss)
+  expect_false(any(startsWith(rows, "Active")))
+})

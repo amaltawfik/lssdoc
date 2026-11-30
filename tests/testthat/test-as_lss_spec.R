@@ -1,4 +1,4 @@
-# Step 3b: read a real LimeSurvey export back into an authoring spec.
+# as_lss_spec(): read a real LimeSurvey export back into an authoring spec.
 #
 # The contract has two halves and both are tested here:
 #

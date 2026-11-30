@@ -347,9 +347,9 @@ lss_kinds <- local({
 # ---- cross-kind authoring defaults ------------------------------------------
 
 # What a spec field means when the author leaves it out. These are exactly the
-# defaults the step-2 form template must pre-fill, so they live in one object
+# defaults the blank form template must pre-fill, so they live in one object
 # rather than as literals scattered over the normalizer and the emitter:
-# `lss_template_docx()` (step 2) writes a blank form from these values, and
+# `lss_template_docx()` writes a blank form from these values, and
 # cannot drift from what `spec_normalize()` and `write_lss()` assume.
 lss_spec_defaults <- list(
   mandatory        = FALSE,  # a question is optional unless it says otherwise

@@ -47,6 +47,10 @@
   changes follow the source code of 7.12.1. They have not been checked
   by an import into that version.
 
+* The argument `show_technical_attrs` of `render_documentation()` is
+  deprecated. It never had an effect. A call that passes it now gets a
+  warning of class `lssdoc_deprecated`, and the document is the same.
+
 ## New features
 
 * `render_questionnaire()` now renders the questionnaire as it reads, in
@@ -323,6 +327,27 @@
   minimum and its maximum (`multiflexible_min`, `multiflexible_max`),
   which LimeSurvey checks on what the respondent types, are now printed
   with the validation rules.
+
+* With `show_privacy_settings = TRUE`, the cover of
+  `render_documentation()` now says whether respondents may save their
+  answers and resume later, in a row "Save and resume". The row read a
+  field LimeSurvey does not write, so it never printed. A setting the
+  survey inherits (`I`) has no row, where the cover printed the letter:
+  the file does not say what applies. With `show_admin_settings = TRUE`,
+  the row "Active" is gone, since LimeSurvey leaves that field out of a
+  `.lss` file.
+
+* `"other_replace_text"` is no longer in the default of `show_attrs`,
+  where it had no effect: the label of an "Other" option is always
+  printed with that option.
+
+* The data protection and consent block of `render_documentation()` now
+  shows the consent box wherever LimeSurvey draws it. A survey that asks
+  for consent without a label of its own had no box in the document, and
+  a language without a label had an empty cell. LimeSurvey shows a
+  sentence of its own there, and the document says so with "LimeSurvey's
+  default text". It does the same in a language without a message for a
+  box that is not ticked, when another language has one.
 
 # lssdoc 0.3.0
 

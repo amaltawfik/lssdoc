@@ -282,7 +282,7 @@ test_that("show_admin_settings = TRUE accepts the flag without error", {
   skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
-  # The chrome labels (Active / Alias / End URL) only appear when the
+  # The chrome labels (Alias / End URL) only appear when the
   # underlying LimeSurvey field is non-empty; the fixture is silent
   # on those. We assert only that the path runs without error and
   # produces a valid document.

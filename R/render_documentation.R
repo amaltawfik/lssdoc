@@ -73,9 +73,10 @@
 #'   `"other_replace_text"` has no effect: the label of an "Other" option
 #'   is always printed with that option. Pass `character(0)` to print no
 #'   attribute.
-#' @param show_technical_attrs Logical. If `TRUE`, include technical
-#'   attributes such as `answer_order` and `location_*`. `FALSE` (the
-#'   default) hides them.
+#' @param show_technical_attrs Deprecated. The argument never had an
+#'   effect. A call that passes it gets a warning of class
+#'   `lssdoc_deprecated`, and the document is the same. The argument
+#'   will be removed in a later version.
 #' @param page_format Page format. One of `"auto"` (the default),
 #'   `"A4-portrait"`, `"A4-landscape"`, or `"A3"`. `"auto"` is
 #'   template-aware and never follows the language count (four languages
@@ -151,17 +152,23 @@
 #'   (`surveyls_policy_notice_label`), side by side across languages,
 #'   with the checkbox drawn as an empty box. The message shown when
 #'   the box is not ticked (`surveyls_policy_error`) follows when the
-#'   survey has one. Skipped when the survey turns the policy notice off
-#'   or has neither a notice nor a label.
+#'   survey has one. In a language without a label, LimeSurvey shows a
+#'   sentence of its own, and the document reads "LimeSurvey's default
+#'   text" after the box. The same goes for a language without a
+#'   message when another language has one. The block is printed
+#'   whenever the survey asks for consent (`showsurveypolicynotice` at 1
+#'   or 2), even without a text of its own, and skipped when the survey
+#'   turns the policy notice off.
 #' @param show_privacy_settings Logical. If `FALSE` (the default),
 #'   omit the survey-level privacy / tracking flags from the cover.
-#'   Set to `TRUE` to surface `anonymized`, `save` partial,
-#'   `datestamp`, `ipaddr`, and `refurl` rows -- useful for ethics
-#'   committee submissions.
+#'   Set to `TRUE` to print a row for each of `anonymized`,
+#'   `allowsave`, `datestamp`, `ipaddr` and `refurl`, as an ethics
+#'   committee submission may require. A setting the survey inherits
+#'   (`I`) has no row, since the file does not say what applies.
 #' @param show_admin_settings Logical. If `FALSE` (the default),
 #'   omit the survey-level administrative settings. Set to `TRUE`
-#'   to surface `alias`, end URL with description, and `active`
-#'   flag rows.
+#'   to print the alias of the survey, its end URL and the description
+#'   of that URL, each when the survey has it.
 #' @param title Optional override of the survey title shown on the
 #'   cover and the top-right header. `NULL` (default) uses the
 #'   per-language titles from the `.lss` survey settings. Pass a
@@ -529,9 +536,9 @@ render_documentation <- function(
   layout = c("auto", "side-by-side", "stacked"),
   show_audit = TRUE,
   show_help = TRUE,
-  show_attrs = c("prefix", "suffix", "other_replace_text", "validation",
-                 "equation", "time_limit"),
-  show_technical_attrs = FALSE,
+  show_attrs = c("prefix", "suffix", "validation", "equation",
+                 "time_limit"),
+  show_technical_attrs = NULL,
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,
   show_index = TRUE,
@@ -568,7 +575,18 @@ render_documentation <- function(
       class = "lssdoc_bad_output"
     )
   }
-  args <- mget(setdiff(names(formals()), "input"))
+  # The argument never had an effect: an explicit value warns, and the
+  # renderers no longer take it.
+  if (!is.null(show_technical_attrs)) {
+    lssdoc_warn(
+      c(
+        "{.arg show_technical_attrs} is deprecated: it never had an effect.",
+        "i" = "Remove it from the call."
+      ),
+      class = "lssdoc_deprecated"
+    )
+  }
+  args <- mget(setdiff(names(formals()), c("input", "show_technical_attrs")))
   args$lss <- lss
   do.call(
     if (identical(lss_detect_output_format(output), "pdf"))

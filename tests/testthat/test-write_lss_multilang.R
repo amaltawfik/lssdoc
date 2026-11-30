@@ -1,4 +1,4 @@
-# Multilingual emission (0.3.0, step 4).
+# Multilingual emission: write_lss() with several languages.
 #
 # The reference for the format is `inst/extdata/demo_survey.lss`, a real
 # four-language LimeSurvey export: one row per entity AND per language in

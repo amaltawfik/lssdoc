@@ -5,7 +5,7 @@
 # the writing-side counterpart of `render_documentation()`: one Word table per
 # block (Survey, Group, Question, Quota), two columns, key on the left and
 # value on the right, every key a localized label recognized by its TEXT and
-# never by its position. `read_form_docx()` (0.3.0, step 3) parses these
+# never by its position. `read_form_docx()` parses these
 # documents back into an `lss_spec`, so every decision here is half of a
 # contract:
 #
@@ -430,7 +430,7 @@ form_localized_rows <- function(label, value, languages, hint = NULL,
 #' The words that designate the native "other" option, in every language
 #'
 #' Read-side vocabulary: the writer always writes the reserved word of the
-#' chrome language, `read_form_docx()` (step 3) accepts any of these. One set
+#' chrome language, `read_form_docx()` accepts any of these. One set
 #' shared by both sides, so a French author writing `Autre` in an English
 #' template and an English author writing
 #' `Other` in a French one both get the native other option. `autre` is the

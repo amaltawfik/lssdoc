@@ -141,11 +141,13 @@ lss_render_cover <- function(doc, lss, model, theme,
   field_pairs[[chrome$cover_last_modified]]  <- if (is.na(last_mod) || !nzchar(last_mod)) none else last_mod
   field_pairs[[chrome$cover_generated]]      <- format(Sys.time(), "%Y-%m-%d %H:%M")
 
-  # Optional administrative settings (alias, end URL, active flag).
-  # `surveyls_alias`, `surveyls_url`, `surveyls_urldescription` live on
-  # `survey_language_settings`; `active` lives on `surveys`. Each row
-  # is emitted only when the underlying value is non-empty so the
-  # block stays compact for surveys that do not configure them.
+  # Optional administrative settings (alias, end URL and its description),
+  # from `surveyls_alias`, `surveyls_url` and `surveyls_urldescription` of
+  # `survey_language_settings`. Each row is emitted only when the
+  # underlying value is non-empty so the block stays compact for surveys
+  # that do not configure them. The field `active` of `surveys` has no
+  # row: LimeSurvey leaves it out of an export
+  # (application/helpers/export_helper.php, `$excludeFromSurvey`).
   if (isTRUE(show_admin_settings)) {
     primary <- langs[1L]
     ls_primary <- if (!is.null(ls_settings) && nrow(ls_settings) > 0L) {
@@ -156,11 +158,6 @@ lss_render_cover <- function(doc, lss, model, theme,
       v <- ls_primary[[col]]
       if (is.null(v) || length(v) == 0L || is.na(v[1])) return("")
       v[1]
-    }
-    pull_survey <- function(col) {
-      if (is.null(lss$surveys) || !(col %in% names(lss$surveys))) return("")
-      v <- lss$surveys[[col]][1L]
-      if (is.null(v) || is.na(v)) return("") else v
     }
     alias <- pull_ls("surveyls_alias")
     if (nzchar(trimws(alias))) {
@@ -174,16 +171,14 @@ lss_render_cover <- function(doc, lss, model, theme,
     if (nzchar(trimws(end_url_desc))) {
       field_pairs[[chrome$cover_end_url_description]] <- end_url_desc
     }
-    active <- pull_survey("active")
-    if (nzchar(trimws(active))) {
-      field_pairs[[chrome$cover_active]] <- lss_yes_no(active, theme)
-    }
   }
 
-  # Optional privacy / tracking settings (anonymized, save partial,
-  # datestamp, IP, referrer). LimeSurvey stores them on the
-  # `surveys` table as Y/N flags. Each row uses the localized yes/no
-  # token so the block reads in the chrome language.
+  # Optional privacy / tracking settings (anonymized, save and resume,
+  # datestamp, IP, referrer). LimeSurvey stores them on the `surveys`
+  # table as Y, N or I (application/models/Survey.php). Each row uses the
+  # localized yes/no token so the block reads in the chrome language. I
+  # means that the survey inherits the setting of its survey group or of
+  # the instance: the file does not say what applies, so no row.
   if (isTRUE(show_privacy_settings)) {
     pull_survey <- function(col) {
       if (is.null(lss$surveys) || !(col %in% names(lss$surveys))) return("")
@@ -193,10 +188,11 @@ lss_render_cover <- function(doc, lss, model, theme,
     yn_row <- function(label, col) {
       raw <- pull_survey(col)
       if (!nzchar(trimws(raw))) return()
+      if (identical(toupper(trimws(raw)), "I")) return()
       field_pairs[[label]] <<- lss_yes_no(raw, theme)
     }
     yn_row(chrome$cover_anonymized,        "anonymized")
-    yn_row(chrome$cover_save_partial,      "save")
+    yn_row(chrome$cover_save_partial,      "allowsave")
     yn_row(chrome$cover_timestamp,         "datestamp")
     yn_row(chrome$cover_ip_recorded,       "ipaddr")
     yn_row(chrome$cover_referrer_recorded, "refurl")

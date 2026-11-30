@@ -85,7 +85,7 @@ test_that("a multiple-choice question with a real exclude_all_others renders its
   expect_true(file.exists(out))
 })
 
-# ---- cover page: alias / active / privacy settings + description URL -----
+# ---- cover page: alias / privacy settings + description URL ---------------
 
 test_that("the cover renders optional survey metadata and privacy settings", {
   skip_on_cran()
@@ -93,9 +93,8 @@ test_that("the cover renders optional survey metadata and privacy settings", {
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
-  # Inject an alias (language settings) and an 'active' flag (surveys).
+  # Inject an alias (language settings).
   lss$survey_language_settings$surveyls_alias <- "demo-alias"
-  lss$surveys$active <- "Y"
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(

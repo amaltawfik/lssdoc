@@ -250,21 +250,29 @@ test_that("the quota table spells out an inactive quota and every action", {
                    rep(theme$empty_marker, 2L))
 })
 
-test_that("the consent box stays empty in a language without a label row", {
+test_that("a language without a label row: the box and the marker, or an empty cell", {
   skip_if_not_installed("officer"); skip_if_not_installed("flextable")
-  lss <- demo_lss()
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
-  doc <- lss_render_consent(officer::read_docx(), lss, c("en", "xx"), theme)
-  sm <- officer::docx_summary(doc)
-  label <- lss$survey_language_settings$surveyls_policy_notice_label[
-    lss$survey_language_settings$surveyls_language == "en"]
-  body <- sm[sm$content_type %in% "table cell" & sm$is_header %in% FALSE, ]
-  row <- body[vapply(body$text, function(t) grepl(label, t, fixed = TRUE),
-                     logical(1)), , drop = FALSE]
-  expect_identical(nrow(row), 1L)
-  other <- body[body$row_id == row$row_id & body$cell_id == 2L, , drop = FALSE]
-  expect_identical(other$text, "")
+  other_cell <- function(lss) {
+    doc <- lss_render_consent(officer::read_docx(), lss, c("en", "xx"), theme)
+    sm <- officer::docx_summary(doc)
+    label <- lss$survey_language_settings$surveyls_policy_notice_label[
+      lss$survey_language_settings$surveyls_language == "en"]
+    body <- sm[sm$content_type %in% "table cell" & sm$is_header %in% FALSE, ]
+    row <- body[vapply(body$text, function(t) grepl(label, t, fixed = TRUE),
+                       logical(1)), , drop = FALSE]
+    expect_identical(nrow(row), 1L)
+    body[body$row_id == row$row_id & body$cell_id == 2L, , drop = FALSE]$text
+  }
+  lss <- demo_lss()
+  # The demo sets showsurveypolicynotice to 2: LimeSurvey draws the box in
+  # every language, with its own sentence where the survey has no label.
+  expect_identical(other_cell(lss),
+                   paste0("\u25a1  ", theme$chrome$consent_default_label))
+  # Without the setting, the cell stays empty.
+  lss$surveys$showsurveypolicynotice <- NULL
+  expect_identical(other_cell(lss), "")
 })
 
 # ---- write_lss.R -------------------------------------------------------------

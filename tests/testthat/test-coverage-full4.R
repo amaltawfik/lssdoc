@@ -62,10 +62,8 @@ test_that("cover fallback branches fire for empty titles and null-valued metadat
   lss$survey_language_settings <-
     lss$survey_language_settings[0, , drop = FALSE]
 
-  # Present-but-NA survey flags: the admin pull_survey("active") and the
-  # privacy pull_survey("anonymized") both take their is.na() early
-  # returns (lines 137 and 165).
-  lss$surveys$active     <- NA_character_
+  # A present-but-NA survey flag: the privacy pull_survey("anonymized")
+  # takes its is.na() early return.
   lss$surveys$anonymized <- NA_character_
 
   out <- tempfile(fileext = ".docx")
@@ -186,9 +184,9 @@ test_that("lss_render_consent handles an absent notice column and an empty label
   th <- lss_render_theme(); th$chrome <- lss_chrome_strings("en")
   ls <- lss$survey_language_settings
   # Drop the notice column so getf("surveyls_policy_notice", ...) takes its
-  # field-absent branch (line 263) when has() probes it. Blank the French
-  # label so the label cell function takes its empty-label branch (line 301),
-  # while English keeps a label so the consent section still renders.
+  # field-absent branch when has() probes it. Blank the French label so
+  # the cell of that language takes the branch of a language without a
+  # label, while English keeps its own.
   ls$surveyls_policy_notice <- NULL
   ls$surveyls_policy_notice_label[ls$surveyls_language == "fr"] <- ""
   lss$survey_language_settings <- ls
@@ -412,7 +410,7 @@ test_that("compound array with an NA subquestion scale_id hits the '0' fallback 
   expect_no_error(
     doc <- lss_render_compound_question(
       doc, q, RI_L, th, show_help = FALSE, show_attrs = character(0),
-      show_technical_attrs = FALSE, info = info, state = st)
+      info = info, state = st)
   )
   expect_s3_class(doc, "rdocx")
 })

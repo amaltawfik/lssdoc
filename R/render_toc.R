@@ -251,21 +251,31 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
   doc
 }
 
-#' TRUE when the survey carries a data-protection / consent notice worth
-#' rendering (policy notice not turned off, and a notice or label present
-#' in at least one displayed language). Shared by the consent renderer
-#' and the table of contents so both agree on whether the section shows.
+#' The setting `showsurveypolicynotice` of the survey, as a string
+#' (`NA` when the file has no such column).
+#' @keywords internal
+#' @noRd
+lss_policy_notice_setting <- function(lss) {
+  if (is.null(lss$surveys) ||
+      !("showsurveypolicynotice" %in% names(lss$surveys))) {
+    return(NA_character_)
+  }
+  as.character(lss$surveys$showsurveypolicynotice[1])
+}
+
+#' TRUE when the document shows the data-protection / consent block.
+#' With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws a box the
+#' respondent must tick, whatever the texts of the survey; at 0 it draws
+#' nothing. Without the column, TRUE when a notice or a label is present in
+#' at least one displayed language. Shared by the consent renderer and the
+#' table of contents so both agree on whether the section shows.
 #' @keywords internal
 #' @noRd
 lss_consent_present <- function(lss, langs) {
   ls <- lss$survey_language_settings
   if (is.null(ls) || !("surveyls_language" %in% names(ls))) return(FALSE)
-  show <- if (!is.null(lss$surveys) &&
-              "showsurveypolicynotice" %in% names(lss$surveys)) {
-    as.character(lss$surveys$showsurveypolicynotice[1])
-  } else {
-    NA_character_
-  }
+  show <- lss_policy_notice_setting(lss)
+  if (!is.na(show) && show %in% c("1", "2")) return(TRUE)
   if (!is.na(show) && identical(show, "0")) return(FALSE)
   getf <- function(field, lang) {
     if (!(field %in% names(ls))) return(NA_character_)
@@ -287,10 +297,17 @@ lss_consent_present <- function(lss, langs) {
 #' gate the respondent meets before the questions, and the text an
 #' ethics committee reviews most closely. Then, when one language or more
 #' has it, the message shown when the box is not ticked
-#' (`surveyls_policy_error`) under the label `consent_error`, the empty
-#' marker for a language without it. Skipped when the survey turns
-#' the policy notice off (`showsurveypolicynotice = 0`) or carries no
-#' notice / label content.
+#' (`surveyls_policy_error`) under the label `consent_error`.
+#'
+#' With `showsurveypolicynotice` at 1 or 2 the box is always printed. In
+#' a language where the survey has no label, or no message in a row that
+#' is printed, LimeSurvey shows a sentence of its translation files
+#' (`setDefaultPrivacyText()`, `application/core/LSETwigViewRenderer.php`,
+#' which tests the stored text with PHP's `empty()`). That language reads
+#' `consent_default_label` in the muted italic of a note, after the box
+#' for a label. Without the setting, a language without a label has an
+#' empty cell and a language without a message the empty marker.
+#' Skipped when `lss_consent_present()` is FALSE.
 #'
 #' @keywords internal
 #' @noRd
@@ -323,10 +340,28 @@ lss_render_consent <- function(doc, lss, langs, theme) {
     lss_table_polish(ft, theme, lang_cols = langs)
   }
 
+  # With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws the box in
+  # every language. Where the survey has no label, or no message for a box
+  # left unticked, it takes a sentence of its translation files, by PHP's
+  # empty() on the stored text (setDefaultPrivacyText(),
+  # application/core/LSETwigViewRenderer.php). The document names that
+  # sentence in the muted italic of a note and does not print it.
+  drawn <- lss_policy_notice_setting(lss) %in% c("1", "2")
+  replaced <- function(field, lg) {
+    v <- getf(field, lg)
+    drawn && (is.na(v) || v %in% c("", "0"))
+  }
+  default_chunk <- flextable::as_chunk(
+    theme$chrome$consent_default_label,
+    props = officer::fp_text(font.family = theme$font_body,
+                             font.size = theme$size_help,
+                             color = theme$color_muted, italic = TRUE)
+  )
+
   # The consent checkbox: an empty square (equal borders) rendered a few
   # points larger than the label so it reads as a real, tickable box
   # rather than a tiny glyph.
-  if (has("surveyls_policy_notice_label")) {
+  if (drawn || has("surveyls_policy_notice_label")) {
     box_props <- officer::fp_text(font.family = theme$font_body,
                                   font.size = theme$size_heading1 + 2L,
                                   color = theme$color_text)
@@ -334,13 +369,18 @@ lss_render_consent <- function(doc, lss, langs, theme) {
                                   font.size = theme$size_question,
                                   bold = TRUE, color = theme$color_text)
     ft1 <- mk_ft(function(lg) {
+      box <- flextable::as_chunk("\u25a1  ", props = box_props)
+      if (replaced("surveyls_policy_notice_label", lg)) {
+        return(flextable::as_paragraph(box, default_chunk))
+      }
       lab <- getf("surveyls_policy_notice_label", lg)
       lab <- if (is.na(lab)) "" else trimws(gsub("<[^>]+>", " ", lab))
-      if (!nzchar(lab)) return(flextable::as_paragraph(flextable::as_chunk("")))
-      flextable::as_paragraph(
-        flextable::as_chunk("\u25a1  ", props = box_props),
-        flextable::as_chunk(lab, props = lab_props)
-      )
+      # Without the setting, a language without a label has no box.
+      if (!nzchar(lab) && !drawn) {
+        return(flextable::as_paragraph(flextable::as_chunk("")))
+      }
+      flextable::as_paragraph(box,
+                              flextable::as_chunk(lab, props = lab_props))
     })
     doc <- flextable::body_add_flextable(doc, ft1, align = "left")
   }
@@ -352,9 +392,9 @@ lss_render_consent <- function(doc, lss, langs, theme) {
     doc <- flextable::body_add_flextable(doc, ft2, align = "left")
   }
   # The message shown when the box is not ticked, under its label in the
-  # muted italic, read as the notice is. Only the messages of the file are
-  # printed: in a language that has none, LimeSurvey shows a sentence of its
-  # own (setDefaultPrivacyText(), application/core/LSETwigViewRenderer.php).
+  # muted italic, read as the notice is. The row is printed when one
+  # language or more has a message of its own. A language without one
+  # then reads the name of LimeSurvey's sentence, as the box does.
   if (has("surveyls_policy_error")) {
     doc <- officer::body_add_fpar(doc, officer::fpar(
       officer::ftext(theme$chrome$consent_error, prop = officer::fp_text(
@@ -365,7 +405,11 @@ lss_render_consent <- function(doc, lss, langs, theme) {
                              keep_with_next = TRUE)
     ))
     ft3 <- mk_ft(function(lg) {
-      lss_compose(getf("surveyls_policy_error", lg), theme, size = theme$size_subq)
+      if (replaced("surveyls_policy_error", lg)) {
+        return(flextable::as_paragraph(default_chunk))
+      }
+      lss_compose(getf("surveyls_policy_error", lg), theme,
+                  size = theme$size_subq)
     })
     doc <- flextable::body_add_flextable(doc, ft3, align = "left")
   }

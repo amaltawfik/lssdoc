@@ -237,8 +237,8 @@ render_documentation(
   languages              = c("en", "fr"),
   template               = "table",
   chrome_lang            = "en",
-  show_privacy_settings  = TRUE,   # anonymized / save partial / IP / referrer / timestamp
-  show_admin_settings    = TRUE,   # alias / end URL / active
+  show_privacy_settings  = TRUE,   # anonymized / save and resume / timestamp / IP / referrer
+  show_admin_settings    = TRUE,   # alias / end URL and its description
   authors = list(
     list(name        = "Jane Doe",
          affiliation = "HESAV",
