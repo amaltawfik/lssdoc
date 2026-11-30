@@ -215,6 +215,14 @@
   The extra width comes from the language columns, which give up 15% of
   their width at most. Beyond that limit a word breaks, as before.
 
+* In the table layout, the rows that read together are now marked to stay
+  on the same page. The rows of a group (its name, its condition, its
+  randomization group and its description) stay with the first row of its
+  first question. The row of a question or of a subquestion stays with the
+  first of the rows that describe it (an attribute, a value, an option),
+  and the last of those rows no longer opens a page alone. In a multiple
+  choice with comments, an option stays with its comment.
+
 * `render_documentation()` now documents the comment variables of a
   multiple choice with comments. The table layout has one row per comment
   variable, under the row of its option, and the card gives the pattern of

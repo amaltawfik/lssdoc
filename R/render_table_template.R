@@ -1746,7 +1746,72 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
                              part = "body")
   }
 
+  # Rows a page break must not separate from the row under them
+  # (lss_table_keep_rows()): every paragraph of their cells gets w:keepNext.
+  keep <- which(lss_table_keep_rows(rows))
+  if (length(keep) > 0L) {
+    ft <- flextable::keep_with_next(ft, i = keep, value = TRUE, part = "body")
+  }
+
   ft
+}
+
+#' The rows of the table kept with the row under them
+#'
+#' So that a page break does not separate them. The table reads as blocks:
+#' the row of a question or of a subquestion (kinds `leaf` and `subq`) and
+#' the rows under it, down to the next such row. Those are its attributes,
+#' its default value, its values or its options, its notes, its "Other"
+#' field, and the row of a comment or of a file count (a `leaf` row with a
+#' `field` of its own), which goes with the row above it. Kept with the row
+#' under them:
+#'
+#' * the rows of a group (its banner, its condition, its randomization
+#'   group and its description), each with the next one, down to the first
+#'   row of its first question;
+#' * the first row of a block, with the second;
+#' * the row above the last row of a block, so that the last row does not
+#'   open a page alone;
+#' * the row above the row of a comment or of a file count: the option of
+#'   a multiple choice with comments stays with its comment.
+#'
+#' Two blocks are never kept together: each row of an array without values
+#' is a block, and a page break may fall between any two of them. The
+#' welcome, the description and the end text belong to no block. The last
+#' row of the table is never kept.
+#'
+#' @param rows The rows of the table, in order.
+#' @return A logical vector, one value per row.
+#' @keywords internal
+#' @noRd
+lss_table_keep_rows <- function(rows) {
+  n <- length(rows)
+  if (n == 0L) {
+    return(logical(0))
+  }
+  kinds <- vapply(rows, function(r) as.character(r$kind), character(1L))
+  group_kinds <- c("group", "group_filter", "group_random",
+                   "group_description")
+  outside <- kinds %in% c(group_kinds, "welcome", "endtext", "description")
+  # A block opens at the row of a question or of a subquestion. The row of
+  # a comment or of a file count carries a `field` and opens none.
+  comment <- kinds == "leaf" &
+    !vapply(rows, function(r) is.null(r$field), logical(1L))
+  opens <- kinds %in% c("leaf", "subq") & !comment
+  block <- cumsum(opens | outside)
+  block[outside] <- NA_integer_
+  # Is the next row in the same block?
+  same_next <- c(!is.na(block[-n]) & !is.na(block[-1L]) &
+                   block[-n] == block[-1L], FALSE)
+  # Is the row the first of its block? Is the next row the last of it, or
+  # a comment?
+  first <- c(TRUE, !same_next[-n])
+  next_is_last <- c(!same_next[-1L], FALSE)
+  next_comment <- c(comment[-1L], FALSE)
+  keep <- kinds %in% group_kinds |
+    (same_next & (first | next_is_last | next_comment))
+  keep[n] <- FALSE
+  keep
 }
 
 # Helpers ----------------------------------------------------------
