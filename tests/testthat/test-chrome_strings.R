@@ -65,7 +65,10 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     # The columns of the box of Other and of the file count (0.4.0)
     "value_other_checked", "item_file_count", "value_file_count",
     # The Map question type (0.4.0)
-    "type_map", "value_map", "q_open_map"
+    "type_map", "value_map", "q_open_map",
+    # The cells of an array of numbers (0.4.0)
+    "value_number_range_fmt", "value_number_step_fmt",
+    "value_number_checkbox"
   )
   for (lang in c("en", "fr", "de", "es", "it")) {
     pack <- lss_chrome_strings(lang)

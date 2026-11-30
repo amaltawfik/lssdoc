@@ -75,6 +75,18 @@ AR_CHROME <- list(
     de = "H\u00F6chstwert",
     es = "Valor m\u00E1ximo",
     it = "Valore massimo"),
+  attr_multiflexible_min = c(
+    en = "Minimum value",
+    fr = "Valeur minimale",
+    de = "Mindestwert",
+    es = "Valor m\u00EDnimo",
+    it = "Valore minimo"),
+  attr_multiflexible_max = c(
+    en = "Maximum value",
+    fr = "Valeur maximale",
+    de = "H\u00F6chstwert",
+    es = "Valor m\u00E1ximo",
+    it = "Valore massimo"),
   attr_num_value_int_only = c(
     en = "Integers only",
     fr = "Nombres entiers seulement",
@@ -248,7 +260,8 @@ AR_CHROME <- list(
 AR_VALIDATION <- c(
   "em_validation_q", "em_validation_q_tip", "em_validation_sq",
   "em_validation_sq_tip", "preg", "min_num_value_n", "max_num_value_n",
-  "num_value_int_only", "min_num_value", "max_num_value", "equals_num_value",
+  "multiflexible_min", "multiflexible_max", "num_value_int_only",
+  "min_num_value", "max_num_value", "equals_num_value",
   "maximum_chars", "numbers_only", "min_answers", "max_answers",
   "other_numbers_only", "other_comment_mandatory", "commented_checkbox",
   "date_min", "date_max", "min_num_of_files", "max_num_of_files",
@@ -277,10 +290,16 @@ ar_theme <- function(lang = "en") {
 }
 # A question with the attributes `values` (a named character vector; each
 # one a row without a language), the rows of `extra` and the field `preg`
-# when given.
+# when given. It is an array of numbers whose cells are number fields
+# (`input_boxes` 1 unless `values` sets it), the one kind of question on
+# which every attribute of the two families prints: the bounds
+# `multiflexible_min` and `multiflexible_max` print only there.
 ar_q <- function(values = character(0), preg = NULL, extra = list()) {
   a <- c(lapply(names(values), function(n) list(n, values[[n]], "")), extra)
-  q <- ta_q("N", "q1", do.call(ta_attrs, a))
+  if (!"input_boxes" %in% names(values)) {
+    a <- c(a, list(list("input_boxes", "1", "")))
+  }
+  q <- ta_q(":", "q1", do.call(ta_attrs, a))
   q$preg <- preg
   q
 }

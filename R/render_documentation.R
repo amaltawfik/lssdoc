@@ -57,9 +57,10 @@
 #'   * `"equation"`: the formula of a computed question.
 #'   * `"validation"`: the rules LimeSurvey checks on an answer. They are
 #'     the validation equations (`em_validation_q`, `em_validation_sq`),
-#'     the regular expression (`preg`), the bounds of a number, of a sum,
-#'     of the number of answers, of a date and of the files of an upload,
-#'     the maximum length, and switches such as `num_value_int_only`. They
+#'     the regular expression (`preg`), the bounds of a number, of a
+#'     typed cell of an array of numbers, of a sum, of the number of
+#'     answers, of a date and of the files of an upload, the maximum
+#'     length, and switches such as `num_value_int_only`. They
 #'     share one row, with a line per rule. The message of a validation
 #'     equation (`em_validation_q_tip`, `em_validation_sq_tip`) has its
 #'     own row. It is printed only when the equation is set, because
@@ -396,6 +397,28 @@
 #' A question can use the default of the base language of the survey for
 #' every language (field `same_default` set to 1). The document then
 #' prints that value in every language column.
+#'
+#' @section Arrays of numbers:
+#' LimeSurvey shows a cell of an array of numbers as a list of numbers, as
+#' a text input or as a checkbox. The document says which, in the Value
+#' row of a card, in the Value cell of the table and in the Type cell.
+#'
+#' A list is described by the values it offers. A card reads
+#' `Number from 0 to 10`, with the step when it is not 1:
+#' `Number from 0 to 20, in steps of 5`. The table gives the range,
+#' `0-10`, when the step is 1 and no value is negative. Otherwise it gives
+#' the values: all of them up to four (`1, 5, 9`), else the first two and
+#' the last (`0, 5, ..., 20`). The type is `Single choice`. The values are
+#' those LimeSurvey offers: with a range of 1 to 10 and a step of 4 the
+#' list holds 1, 5 and 9, and the card reads
+#' `Number from 1 to 9, in steps of 4`.
+#'
+#' A text input reads `Numeric input` on a card and `[num]` in the table,
+#' with the type `Number`. Its minimum and its maximum
+#' (`multiflexible_min`, `multiflexible_max`), which LimeSurvey checks on
+#' what the respondent types, are printed with the validation rules. A
+#' checkbox reads `Checkbox: 1 = checked, blank = not checked` on a card
+#' and `1/blank` in the table, with the type `Multiple choice`.
 #'
 #' @section Mandatory questions and the "No answer" option:
 #' The Mandatory cell reads `Yes`, `No` or `Soft`, in the language of the

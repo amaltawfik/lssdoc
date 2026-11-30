@@ -103,9 +103,10 @@ field, in each language.
 \item \code{"equation"}: the formula of a computed question.
 \item \code{"validation"}: the rules LimeSurvey checks on an answer. They are
 the validation equations (\code{em_validation_q}, \code{em_validation_sq}),
-the regular expression (\code{preg}), the bounds of a number, of a sum,
-of the number of answers, of a date and of the files of an upload,
-the maximum length, and switches such as \code{num_value_int_only}. They
+the regular expression (\code{preg}), the bounds of a number, of a
+typed cell of an array of numbers, of a sum, of the number of
+answers, of a date and of the files of an upload, the maximum
+length, and switches such as \code{num_value_int_only}. They
 share one row, with a line per rule. The message of a validation
 equation (\code{em_validation_q_tip}, \code{em_validation_sq_tip}) has its
 own row. It is printed only when the equation is set, because
@@ -494,6 +495,30 @@ respondent finds no field there that a default would fill.
 A question can use the default of the base language of the survey for
 every language (field \code{same_default} set to 1). The document then
 prints that value in every language column.
+}
+
+\section{Arrays of numbers}{
+
+LimeSurvey shows a cell of an array of numbers as a list of numbers, as
+a text input or as a checkbox. The document says which, in the Value
+row of a card, in the Value cell of the table and in the Type cell.
+
+A list is described by the values it offers. A card reads
+\verb{Number from 0 to 10}, with the step when it is not 1:
+\verb{Number from 0 to 20, in steps of 5}. The table gives the range,
+\code{0-10}, when the step is 1 and no value is negative. Otherwise it gives
+the values: all of them up to four (\verb{1, 5, 9}), else the first two and
+the last (\verb{0, 5, ..., 20}). The type is \verb{Single choice}. The values are
+those LimeSurvey offers: with a range of 1 to 10 and a step of 4 the
+list holds 1, 5 and 9, and the card reads
+\verb{Number from 1 to 9, in steps of 4}.
+
+A text input reads \verb{Numeric input} on a card and \verb{[num]} in the table,
+with the type \code{Number}. Its minimum and its maximum
+(\code{multiflexible_min}, \code{multiflexible_max}), which LimeSurvey checks on
+what the respondent types, are printed with the validation rules. A
+checkbox reads \verb{Checkbox: 1 = checked, blank = not checked} on a card
+and \code{1/blank} in the table, with the type \verb{Multiple choice}.
 }
 
 \section{Mandatory questions and the "No answer" option}{

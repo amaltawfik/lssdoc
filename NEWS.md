@@ -310,6 +310,20 @@
   of a help. The survey has 45 questions, where it had 44.
   `audit_demo.lss` carries the same DBVersion.
 
+* `render_documentation()` now says what a cell of an array of numbers
+  takes. It printed "Numeric input", `[num]` and the type "Single choice"
+  for every such question. A cell with a list of numbers reads "Number
+  from 0 to 10" on a card, with the step when it is not 1, and the table
+  gives the range (`0-10`) or the values (`0, 5, …, 20`). The values
+  are those LimeSurvey offers: with a range of 1 to 10 and a step of 4
+  the list holds 1, 5 and 9, and the document reads "from 1 to 9". A cell
+  with a checkbox reads "Checkbox: 1 = checked, blank = not checked" and
+  `1/blank`, with the type "Multiple choice". A cell with a text input
+  keeps "Numeric input" and `[num]`, and takes the type "Number". Its
+  minimum and its maximum (`multiflexible_min`, `multiflexible_max`),
+  which LimeSurvey checks on what the respondent types, are now printed
+  with the validation rules.
+
 # lssdoc 0.3.0
 
 ## New features

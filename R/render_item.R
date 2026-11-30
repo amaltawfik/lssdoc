@@ -1389,10 +1389,11 @@ lss_value_implicit_row <- function(q, langs, theme) {
     "U" = chrome$value_free_text,
     "Q" = chrome$value_free_text_short,
     # Array (Texts): one free-text cell per subquestion (multi-line
-    # textarea like T). Array (Numbers): one numeric cell per
-    # subquestion. The structural fan-out is in the Type cell.
+    # textarea like T). Array (Numbers): what one cell takes
+    # (lss_number_cell_value()). The structural fan-out is in the Type
+    # cell.
     ";" = chrome$value_free_text,
-    ":" = chrome$value_numeric_input,
+    ":" = lss_number_cell_value(q, chrome),
     # Date / time picker.
     "D" = chrome$value_date_input,
     # Equation: server-computed value, not respondent-entered.
@@ -1422,6 +1423,140 @@ lss_value_implicit_row <- function(q, langs, theme) {
     # the renderer spans it once across the language columns.
     span_note = TRUE
   )
+}
+
+#' What a cell of an array of numbers takes
+#'
+#' LimeSurvey 7.12.1's rule
+#' (`application/core/QuestionTypes/ArrayMultiFlexNumbers/RenderArrayMultiFlexNumbers.php`,
+#' `setLayout()` and `setMinMaxStep()`): a checkbox when
+#' `multiflexible_checkbox` is set, else a number field when `input_boxes`
+#' is set, else a dropdown list of numbers. Each value is trimmed. The ends
+#' of the list: both bounds empty, 1 to 10; the maximum alone, 1 to the
+#' maximum; the minimum alone, the minimum to the minimum plus 10; a
+#' minimum not below the maximum, 1 to 10. The step is 1 unless it is above
+#' 0. A value that is not a number counts as not set.
+#'
+#' The list holds the values of PHP's `range()` over these ends
+#' (`application/views/survey/questions/answer/arrays/multiflexi/rows/cells/answer_td.twig`):
+#' the minimum, the minimum plus the step, and so on while the value is not
+#' above the maximum. With `reverse` at 1, `setMinMaxStep()` swaps the ends
+#' and makes the step negative: the maximum, the maximum less the step, and
+#' so on while the value is not below the minimum. When the step does not
+#' divide the range the far end is never offered, and `reverse` changes the
+#' values (1 to 10 in steps of 4: 1, 5, 9; with `reverse` 10, 6, 2).
+#'
+#' `get(name)` returns the value of an attribute as stored (`NA` when the
+#' question has none); by default the first value the question stores
+#' (`lss_question_attr_value()`).
+#'
+#' Returns `NULL` for another type, else `list(kind, min, max, step)`:
+#' `kind` is `"checkbox"`, `"number"` or `"list"`; for a list `min` and
+#' `max` are the lowest and the highest value offered, and the three
+#' numbers are `NA` for the other kinds.
+#'
+#' @keywords internal
+#' @noRd
+lss_number_cell <- function(q, get = NULL) {
+  if (!identical(as.character(q$type), ":")) return(NULL)
+  if (is.null(get)) {
+    get <- function(name) {
+      v <- lss_question_attr_value(q, name)
+      if (is.null(v)) NA_character_ else v
+    }
+  }
+  num <- function(name) suppressWarnings(as.numeric(trimws(get(name))))
+  on <- function(name) {
+    v <- num(name)
+    !is.na(v) && v != 0
+  }
+  none <- list(min = NA_real_, max = NA_real_, step = NA_real_)
+  if (on("multiflexible_checkbox")) return(c(list(kind = "checkbox"), none))
+  if (on("input_boxes")) return(c(list(kind = "number"), none))
+  lo <- num("multiflexible_min")
+  hi <- num("multiflexible_max")
+  if (is.na(lo) && is.na(hi)) {
+    lo <- 1
+    hi <- 10
+  } else if (is.na(lo)) {
+    lo <- 1
+  } else if (is.na(hi)) {
+    hi <- lo + 10
+  } else if (lo >= hi) {
+    lo <- 1
+    hi <- 10
+  }
+  step <- num("multiflexible_step")
+  if (is.na(step) || step <= 0) step <- 1
+  # The number of steps the list takes, guarded against the noise of
+  # doubles (0 to 1 in steps of 0.1 takes 10).
+  n <- floor((hi - lo) / step + 1e-9)
+  if (isTRUE(num("reverse") == 1)) {
+    lo <- hi - n * step
+  } else {
+    hi <- lo + n * step
+  }
+  list(kind = "list", min = lo, max = hi, step = step)
+}
+
+#' A number as the documents print it: no scientific notation, no
+#' trailing zero
+#'
+#' @keywords internal
+#' @noRd
+lss_number_text <- function(x) {
+  format(x, scientific = FALSE, trim = TRUE, drop0trailing = TRUE,
+         digits = 15)
+}
+
+#' The token of a cell of an array of numbers, in the Value cell of the table
+#'
+#' No word, so that it reads the same in every chrome language, like the
+#' tokens of the other types (`Y/blank`, `1-5`, `[num]`). For a list
+#' (`lss_number_cell()`): its range (`0-10`) when the step is 1, the
+#' lowest value is 0 or more and the list holds more than one value; else
+#' the values offered, all of them when they are four or fewer
+#' (`1, 5, 9`), else the first two, an ellipsis and the last
+#' (`0, 5, ..., 20`, the ellipsis one character). `1/blank` for a
+#' checkbox, `[num]` for a number field.
+#'
+#' @keywords internal
+#' @noRd
+lss_number_token <- function(cell) {
+  if (identical(cell$kind, "checkbox")) return("1/blank")
+  if (identical(cell$kind, "number")) return("[num]")
+  n <- floor((cell$max - cell$min) / cell$step + 1e-9) + 1
+  if (cell$step == 1 && cell$min >= 0 && n > 1) {
+    return(paste0(lss_number_text(cell$min), "-", lss_number_text(cell$max)))
+  }
+  at <- function(i) lss_number_text(cell$min + (i - 1) * cell$step)
+  values <- if (n <= 4) {
+    vapply(seq_len(n), at, "")
+  } else {
+    c(at(1), at(2), "\u2026", lss_number_text(cell$max))
+  }
+  paste(values, collapse = ", ")
+}
+
+#' The Value descriptor of a cell of an array of numbers, in the cards
+#'
+#' The sentence of the kind of cell `lss_number_cell()` gives: the
+#' checkbox and its values, the number field, or the range of the list,
+#' with its step when it is not 1.
+#'
+#' @keywords internal
+#' @noRd
+lss_number_cell_value <- function(q, chrome) {
+  cell <- lss_number_cell(q)
+  if (identical(cell$kind, "checkbox")) return(chrome$value_number_checkbox)
+  if (identical(cell$kind, "number")) return(chrome$value_numeric_input)
+  lo <- lss_number_text(cell$min)
+  hi <- lss_number_text(cell$max)
+  if (cell$step == 1) {
+    sprintf(chrome$value_number_range_fmt, lo, hi)
+  } else {
+    sprintf(chrome$value_number_step_fmt, lo, hi, lss_number_text(cell$step))
+  }
 }
 
 #' Code/label pairs for the labelled predefined scales LimeSurvey builds
@@ -1923,6 +2058,12 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
 #' - `needs`: `NA`, or the attribute without which this one is never shown
 #'   to the respondent, so is not printed: a validation message needs its
 #'   condition.
+#' - `cell`: `NA`, or the kind of cell of an array of numbers
+#'   (`lss_number_cell()`) on which alone the attribute restricts the
+#'   answer: the bounds `multiflexible_min` and `multiflexible_max` are
+#'   checked by the Expression Manager only when the cells are number
+#'   fields (`em_manager_helper.php`); for a list they are the ends of the
+#'   list, which the Value row gives.
 #'
 #' The kinds, the "off" values and the dependencies follow LimeSurvey
 #' 7.12.1, `application/helpers/expressions/em_manager_helper.php`: `0` and
@@ -1936,8 +2077,9 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
 #' @noRd
 lss_attr_known <- function() {
   k <- function(kind, family = NA_character_, off = character(0),
-                needs = NA_character_) {
-    list(kind = kind, family = family, off = off, needs = needs)
+                needs = NA_character_, cell = NA_character_) {
+    list(kind = kind, family = family, off = off, needs = needs,
+         cell = cell)
   }
   sw <- c("0", "N")
   v <- "validation"
@@ -1953,6 +2095,8 @@ lss_attr_known <- function() {
     preg = k("expression", v),
     min_num_value_n = k("value", v),
     max_num_value_n = k("value", v),
+    multiflexible_min = k("value", v, cell = "number"),
+    multiflexible_max = k("value", v, cell = "number"),
     num_value_int_only = k("switch", v, sw),
     min_num_value = k("value", v),
     max_num_value = k("value", v),
@@ -2021,8 +2165,10 @@ lss_attr_names <- function(show_attrs) {
 #' The names of `show_attrs` are read by `lss_attr_names()` (families, a
 #' name printed once); the items come in that order. An attribute is
 #' skipped when it is empty in every language, when it holds an "off" value
-#' of `lss_attr_known()`, when the attribute it needs is not set, and, for
-#' the time limit family, when `time_limit` does not hold a number above 0.
+#' of `lss_attr_known()`, when the attribute it needs is not set, when the
+#' question is not an array of numbers whose cells are of the kind the
+#' attribute asks for (`cell`), and, for the time limit family, when
+#' `time_limit` does not hold a number above 0.
 #' `other_replace_text` is omitted because it is documented on its own card
 #' via `lss_render_other_item()`. `preg` is read from the field of the
 #' question.
@@ -2087,6 +2233,8 @@ lss_attr_items <- function(q, langs, theme, show_attrs) {
     kind <- if (is.null(info)) "text" else info$kind
     if (identical(info$family, "time_limit") && !timed) next
     if (!lss_attr_needs_met(attrs, attr_name)) next
+    if (!is.null(info) && !is.na(info$cell) &&
+        !identical(lss_number_cell(q)$kind, info$cell)) next
     stored <- unname(per_lang[nzchar(trimws(per_lang))][1])
     value <- trimws(stored)
     if (value %in% info$off) next

@@ -672,11 +672,18 @@ test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rul
                    "nombre de 1 \u00E0 5")
   expect_identical(cell(multiflexible_step = "two"), "nombre de 1 \u00E0 10")
   expect_identical(cell(multiflexible_max = ""), "nombre de 1 \u00E0 10")
-  # No scientific notation, no trailing zero; reverse changes nothing.
+  # No scientific notation, no trailing zero. The step does not divide the
+  # range: the list ends at the last value offered, and with reverse it
+  # starts at the maximum.
+  expect_identical(
+    cell(multiflexible_min = "0.50", multiflexible_max = "1000000",
+         multiflexible_step = "100000"),
+    "nombre de 0.5 \u00E0 900000.5, par pas de 100000"
+  )
   expect_identical(
     cell(multiflexible_min = "0.50", multiflexible_max = "1000000",
          multiflexible_step = "100000", reverse = "1"),
-    "nombre de 0.5 \u00E0 1000000, par pas de 100000"
+    "nombre de 100000 \u00E0 1000000, par pas de 100000"
   )
   # A checkbox, then input boxes, before the dropdown.
   expect_identical(cell(multiflexible_checkbox = "1", input_boxes = "1",
@@ -693,7 +700,8 @@ test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rul
     qid = "0", attribute = "multiflexible_step", value = "2", language = "",
     stringsAsFactors = FALSE
   ))
-  expect_identical(lss_q_cell_text(en, q), "number from 1 to 10, in steps of 2")
+  # 1 to 10 in steps of 2 offers 1, 3, ..., 9.
+  expect_identical(lss_q_cell_text(en, q), "number from 1 to 9, in steps of 2")
   expect_identical(lss_q_cell_text(en, list(code = "QX", type = ":")),
                    "number from 1 to 10")
 })

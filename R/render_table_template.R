@@ -1153,6 +1153,9 @@ lss_table_filter_paragraph <- function(relevance, theme,
 #'   Value row below.
 #' * Implicit codings (multiple choice, 5-point and 10-point scales) ->
 #'   short fixed token in mono primary ("Y/blank", "1-5", "1-10").
+#' * A cell of an array of numbers that is a list or a checkbox -> the
+#'   token of `lss_number_token()` in the same face ("0-10",
+#'   "0, 5, ..., 20", "1/blank"); a number field takes `[num]` below.
 #' * Open-ended types -> descriptor in italic muted ("[num]",
 #'   "[text]", "[date]", "[file]", "[calc]", "[rank]", `[lat;lng]` for a
 #'   map question, whose column begins with latitude;longitude).
@@ -1201,6 +1204,14 @@ lss_table_value_paragraph <- function(row, theme, code_props, descriptor_props) 
   if (!is.null(short_code)) {
     return(flextable::as_paragraph(flextable::as_chunk(
       short_code, props = code_props
+    )))
+  }
+  # A cell of an array of numbers: the token of its list or of its
+  # checkbox. A number field takes "[num]" below.
+  cell <- lss_number_cell(q)
+  if (!is.null(cell) && !identical(cell$kind, "number")) {
+    return(flextable::as_paragraph(flextable::as_chunk(
+      lss_number_token(cell), props = code_props
     )))
   }
   descriptor <- switch(

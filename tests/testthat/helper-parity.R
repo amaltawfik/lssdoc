@@ -230,6 +230,8 @@ parity_expected <- function(lss, languages = c("en", "fr"),
           !isTRUE(limit > 0)) next
       if (!is.null(k) && !is.na(k$needs) &&
           !nzchar(trimws(value(k$needs)))) next
+      if (!is.null(k) && !is.na(k$cell) &&
+          !identical(lss_number_cell(x)$kind, k$cell)) next
       v <- value(a)
       if (!nzchar(trimws(v))) next
       if (!is.null(k) && trimws(v) %in% k$off) next

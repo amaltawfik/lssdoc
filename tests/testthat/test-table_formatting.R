@@ -384,3 +384,34 @@ test_that("an ordered list prints its numbers in both layouts", {
   expect_identical(grid[i, c("Field", "Variable")],
                    c(Field = "Question", Variable = "height"))
 })
+
+test_that("table cell: the token of a cell of an array of numbers", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(nc_lss(), "table", key = "number_cells")
+  # One run, in the face of the tokens of the scales without labels
+  # ("1-10"): the range, the values offered, the checkbox.
+  cell <- function(text) {
+    Filter(function(tc) identical(parity_node_text(tc), text),
+           tf_cells(doc, text, field = "Question"))
+  }
+  rpr <- function(tc) {
+    as.character(xml2::xml_find_first(tc, ".//w:r/w:rPr", parity_w))
+  }
+  scale <- cell("1-10")
+  expect_length(scale, 2L)
+  expect_identical(tf_runs(scale[[1]])$marks, "")
+  for (text in c("0, 5, \u2026, 20", "1, 5, 9", "-3, -2, \u2026, 3", "1/blank")) {
+    tcs <- cell(text)
+    expect_true(length(tcs) >= 1L, info = text)
+    for (tc in tcs) {
+      expect_identical(tf_runs(tc)$text, text, info = text)
+      expect_identical(rpr(tc), rpr(scale[[1]]), info = text)
+    }
+  }
+  # A number field: the descriptor, muted italic.
+  num <- cell("[num]")
+  expect_length(num, 3L)
+  expect_identical(tf_runs(num[[1]])$marks, "i")
+})

@@ -939,52 +939,27 @@ lss_q_points_para <- function(ctx, n) {
 #' What a cell of a two-dimensional array takes
 #'
 #' A short text for an array of texts (`;`). For an array of numbers
-#' (`:`), LimeSurvey's own rule: a checkbox when `multiflexible_checkbox`
-#' is set, else a number field when `input_boxes` is set, else a dropdown
-#' of numbers from `multiflexible_min` to `multiflexible_max` (1 and 10 by
-#' default; the minimum plus 10 when only the minimum is set; 1 and 10
-#' again when the minimum is not below the maximum), in steps of
-#' `multiflexible_step` (1 unless above 0). A value that is not a number
-#' counts as not set; `reverse` changes only the order and is ignored.
+#' (`:`), the kind of cell and its numbers by LimeSurvey's own rule
+#' (`lss_number_cell()`): a checkbox, a number field, or a dropdown of the
+#' numbers between two ends, with its step when it is not 1. The
+#' attributes are read in the language of the questionnaire.
 #'
 #' @keywords internal
 #' @noRd
 lss_q_cell_text <- function(ctx, q) {
   ch <- ctx$chrome
   if (!identical(as.character(q$type), ":")) return(ch$q_open_short_text)
-  num <- function(name) {
-    v <- lss_q_attr(ctx, q$attributes, name, q$code)$html
-    suppressWarnings(as.numeric(trimws(v)))
-  }
-  on <- function(name) {
-    v <- num(name)
-    !is.na(v) && v != 0
-  }
-  if (on("multiflexible_checkbox")) return(ch$q_open_checkbox)
-  if (on("input_boxes")) return(ch$q_open_number)
-  lo <- num("multiflexible_min")
-  hi <- num("multiflexible_max")
-  if (is.na(lo) && is.na(hi)) {
-    lo <- 1
-    hi <- 10
-  } else if (is.na(lo)) {
-    lo <- 1
-  } else if (is.na(hi)) {
-    hi <- lo + 10
-  } else if (lo >= hi) {
-    lo <- 1
-    hi <- 10
-  }
-  step <- num("multiflexible_step")
-  if (is.na(step) || step <= 0) step <- 1
-  fmt <- function(x) {
-    format(x, scientific = FALSE, trim = TRUE, drop0trailing = TRUE,
-           digits = 15)
-  }
-  if (step == 1) {
-    sprintf(ch$q_open_number_range_fmt, fmt(lo), fmt(hi))
+  cell <- lss_number_cell(q, function(name) {
+    lss_q_attr(ctx, q$attributes, name, q$code)$html
+  })
+  if (identical(cell$kind, "checkbox")) return(ch$q_open_checkbox)
+  if (identical(cell$kind, "number")) return(ch$q_open_number)
+  lo <- lss_number_text(cell$min)
+  hi <- lss_number_text(cell$max)
+  if (cell$step == 1) {
+    sprintf(ch$q_open_number_range_fmt, lo, hi)
   } else {
-    sprintf(ch$q_open_number_step_fmt, fmt(lo), fmt(hi), fmt(step))
+    sprintf(ch$q_open_number_step_fmt, lo, hi, lss_number_text(cell$step))
   }
 }
 
