@@ -349,6 +349,15 @@
   default text". It does the same in a language without a message for a
   box that is not ticked, when another language has one.
 
+* `audit_lss()` no longer reports a forward reference by mistake when a
+  subquestion has the code of an earlier question. The check now knows
+  the names LimeSurvey gives its variables: the ranks of a ranking
+  (`Q_1`), the two scales of a dual scale (`Q_SQ_0`, `Q_SQ_1`), the cells
+  of an array of numbers or of texts (`Q_ROW_COL`), an "Other" field and
+  a comment. A condition on one of them, asked later, was skipped and is
+  now reported. The code of a subquestion alone and the code of an item
+  of a ranking are no longer read as variables.
+
 # lssdoc 0.3.0
 
 ## New features

@@ -38,9 +38,14 @@ containing leading, trailing or interior whitespace (likely a typo;
 causes subtle bugs in the data export).
 \item \strong{Missing options for the type} -- a question whose type requires
 answer options or subquestions but has none (per the type taxonomy).
-\item \strong{Forward filter references} -- a relevance expression that names
-a variable appearing at or after the filtered question (the value
-is not yet collected when the filter is evaluated).
+\item \strong{Forward filter references} -- the condition of a question that
+names a variable asked at that question or after it (the value is
+not yet collected when the filter is evaluated). The check reads
+the names written with the \code{.NAOK} suffix, as LimeSurvey's condition
+editor writes them, and knows the names the Expression Manager gives
+the variables: \code{Q}, \code{Q_SQ} for a subquestion, \code{Q_1} for the first
+rank of a ranking. The conditions of groups and of subquestions are
+not read.
 \item \strong{Array-scale inconsistencies} -- an array (single or dual) whose
 subquestions reference a \code{scale_id} that has no answer options, or
 vice versa.

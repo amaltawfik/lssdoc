@@ -222,3 +222,228 @@ test_that("as.data.frame keeps a stable column set regardless of findings", {
     c("severity", "check", "location", "language", "message")
   )
 })
+
+# ---- the names a condition can use ---------------------------------------
+# A one-language survey of one group, written as a `.lss` file and read back.
+# `questions` holds one c(code, type, relevance, other) per question, in the
+# order of the survey; `subquestions` one c(parent code, code, scale_id) per
+# subquestion; `attrs` one c(question code, attribute, value) per attribute
+# row.
+fr_lss <- function(questions, subquestions = list(), attrs = list()) {
+  qid_of <- function(code) {
+    as.character(10L + match(code, vapply(questions, `[`, "", 1L)))
+  }
+  qs <- lapply(seq_along(questions), function(i) {
+    x <- questions[[i]]
+    list(qid = qid_of(x[1]), parent_qid = "0", sid = "123456", gid = "1",
+         type = x[2], title = x[1],
+         other = if (length(x) >= 4L) x[4] else "N", mandatory = "N",
+         question_order = as.character(i), scale_id = "0",
+         same_default = "0", relevance = x[3])
+  })
+  l10n <- lapply(seq_along(questions), function(i) {
+    list(id = as.character(i), qid = qid_of(questions[[i]][1]),
+         question = paste("Question", i), help = "", language = "en")
+  })
+  sq <- lapply(seq_along(subquestions), function(i) {
+    x <- subquestions[[i]]
+    list(qid = as.character(100L + i), parent_qid = qid_of(x[1]),
+         sid = "123456", gid = "1", type = "T", title = x[2], other = "N",
+         mandatory = "N", question_order = as.character(i), scale_id = x[3],
+         same_default = "0", relevance = "1")
+  })
+  for (i in seq_along(subquestions)) {
+    l10n[[length(l10n) + 1L]] <- list(
+      id = as.character(100L + i), qid = as.character(100L + i),
+      question = paste("Item", i), help = "", language = "en")
+  }
+  qa <- lapply(attrs, function(a) {
+    list(qid = qid_of(a[1]), attribute = a[2], value = a[3], language = "")
+  })
+  xml <- c(
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<document>",
+    " <LimeSurveyDocType>Survey</LimeSurveyDocType>",
+    " <DBVersion>722</DBVersion>",
+    " <languages>", "  <language>en</language>", " </languages>",
+    rk_section("surveys", list(list(sid = "123456", language = "en",
+                                    additional_languages = ""))),
+    rk_section("surveys_languagesettings", list(list(
+      surveyls_survey_id = "123456", surveyls_language = "en",
+      surveyls_title = "Index"))),
+    rk_section("groups", list(list(gid = "1", sid = "123456",
+                                   group_order = "1", grelevance = "1"))),
+    rk_section("group_l10ns", list(list(id = "1", gid = "1",
+                                        group_name = "G", description = "",
+                                        language = "en"))),
+    rk_section("questions", qs),
+    rk_section("question_l10ns", l10n),
+    if (length(sq)) rk_section("subquestions", sq),
+    if (length(qa)) rk_section("question_attributes", qa),
+    "</document>"
+  )
+  f <- tempfile(fileext = ".lss")
+  on.exit(unlink(f), add = TRUE)
+  writeLines(xml, f)
+  read_lss(f)
+}
+
+# The forward references the audit reports, as "<question>: <variable>".
+fr_found <- function(lss) {
+  f <- audit_lss(lss)$findings
+  f <- f[f$check == "forward_filter_reference", , drop = FALSE]
+  if (!nrow(f)) return(character(0))
+  paste0(sub("^Question '(.*)'$", "\\1", f$location), ": ",
+         sub("^Filter references variable '([^']*)'.*$", "\\1", f$message))
+}
+
+test_that("a subquestion with the code of an earlier question does not hide it", {
+  lss <- fr_lss(
+    list(c("age", "N", "1"),
+         c("why", "S", "age.NAOK > 18"),
+         c("arr", "F", "1")),
+    list(c("arr", "age", "0"))
+  )
+  expect_identical(fr_found(lss), character(0))
+  # A condition on a later question is still reported.
+  lss <- fr_lss(
+    list(c("why", "S", "age.NAOK > 18"),
+         c("age", "N", "1"),
+         c("arr", "F", "1")),
+    list(c("arr", "age", "0"))
+  )
+  expect_identical(fr_found(lss), "why: age")
+})
+
+test_that("a bare subquestion code is not a name a condition can use", {
+  lss <- fr_lss(
+    list(c("first", "S", "SQ1.NAOK == 'Y'"),
+         c("arr", "M", "1")),
+    list(c("arr", "SQ1", "0"))
+  )
+  expect_identical(fr_found(lss), character(0))
+  lss <- fr_lss(
+    list(c("first", "S", "arr_SQ1.NAOK == 'Y'"),
+         c("arr", "M", "1")),
+    list(c("arr", "SQ1", "0"))
+  )
+  expect_identical(fr_found(lss), "first: arr_SQ1")
+})
+
+test_that("the ranks of a ranking are its names, not the codes of its items", {
+  items <- list(c("rk", "A", "0"), c("rk", "B", "0"), c("rk", "C", "0"))
+  lss <- fr_lss(
+    list(c("before", "S", "rk_1.NAOK == 'A'"),
+         c("rk", "R", "1"),
+         c("after", "S", "rk_1.NAOK == 'A' and rk_3.NAOK == 'C'")),
+    items
+  )
+  expect_identical(fr_found(lss), "before: rk_1")
+  # The code of an item is a value, never a variable.
+  lss <- fr_lss(
+    list(c("before", "S", "rk_A.NAOK == 'A'"),
+         c("rk", "R", "1")),
+    items
+  )
+  expect_identical(fr_found(lss), character(0))
+  # The whole answer is the code of the question.
+  lss <- fr_lss(
+    list(c("before", "S", "!is_empty(rk.NAOK)"),
+         c("rk", "R", "1")),
+    items
+  )
+  expect_identical(fr_found(lss), "before: rk")
+  # max_subquestions caps the ranks: rk_3 does not exist.
+  lss <- fr_lss(
+    list(c("before", "S", "rk_2.NAOK == 'A' or rk_3.NAOK == 'A'"),
+         c("rk", "R", "1")),
+    items,
+    list(c("rk", "max_subquestions", "2"))
+  )
+  expect_identical(fr_found(lss), "before: rk_2")
+})
+
+test_that("a dual scale has one name per scale, counted from 0", {
+  lss <- fr_lss(
+    list(c("first", "S",
+           "ds_S1_0.NAOK == 'A' or ds_S1_1.NAOK == 'A' or ds_S1.NAOK == 'A' or ds_S1_2.NAOK == 'A'"),
+         c("ds", "1", "1")),
+    list(c("ds", "S1", "0"))
+  )
+  expect_setequal(fr_found(lss), c("first: ds_S1_0", "first: ds_S1_1"))
+})
+
+test_that("an array of numbers or of texts has one name per row and column", {
+  for (type in c(":", ";")) {
+    lss <- fr_lss(
+      list(c("first", "S",
+             "nm_R1_C1.NAOK == 1 or nm_R1.NAOK == 1 or nm_C1.NAOK == 1"),
+           c("nm", type, "1")),
+      list(c("nm", "R1", "0"), c("nm", "C1", "1"))
+    )
+    expect_identical(fr_found(lss), "first: nm_R1_C1", info = type)
+  }
+})
+
+test_that("the names of Other, of the comments and of the file count are known", {
+  later <- list(
+    c("lst", "L", "1", "Y"),
+    c("lwc", "O", "1"),
+    c("mc", "M", "1", "Y"),
+    c("mcc", "P", "1", "Y"),
+    c("up", "|", "1")
+  )
+  subq <- list(c("mc", "SQ1", "0"), c("mcc", "SQ1", "0"))
+  names_used <- c("lst_other", "lwc_comment", "mc_other", "mcc_other",
+                  "mcc_SQ1comment", "mcc_othercomment", "up_filecount",
+                  "up", "lst", "lwc")
+  lss <- fr_lss(
+    c(list(c("first", "S",
+             paste0(names_used, ".NAOK == 'x'", collapse = " or "))), later),
+    subq
+  )
+  expect_setequal(fr_found(lss), paste0("first: ", names_used))
+  # Q_otherchecked is a column of the SPSS export, not a variable of the
+  # Expression Manager, and a list without "Other" has no Q_other.
+  lss <- fr_lss(
+    c(list(c("first", "S",
+             "mc_otherchecked.NAOK == 'Y' or lst2_other.NAOK == 'x'")),
+      list(c("mc", "M", "1", "Y"), c("lst2", "L", "1"))),
+    list(c("mc", "SQ1", "0"))
+  )
+  expect_identical(fr_found(lss), character(0))
+})
+
+test_that("the code of a question with subquestions names it as a whole", {
+  # `that.arr.NAOK` stands for each subquestion of `arr`
+  # (GetAllVarNamesForQ(), em_manager_helper.php), so the code alone has
+  # the place of its question, whatever the type.
+  subq <- list(c("arr", "SQ1", "0"))
+  for (type in c("M", "P", "F", "K", "1", ":")) {
+    lss <- fr_lss(
+      list(c("first", "S", "count(that.arr.NAOK) > 0"),
+           c("arr", type, "1")),
+      subq
+    )
+    expect_identical(fr_found(lss), "first: arr", info = type)
+    lss <- fr_lss(
+      list(c("arr", type, "1"),
+           c("last", "S", "count(that.arr.NAOK) > 0")),
+      subq
+    )
+    expect_identical(fr_found(lss), character(0), info = type)
+  }
+  # A multiple choice with comments that has no subquestion has no
+  # comment name.
+  lss <- fr_lss(list(c("first", "S", "mcc_comment.NAOK == 'x'"),
+                     c("mcc", "P", "1")))
+  expect_identical(fr_found(lss), character(0))
+})
+
+test_that("a name the index does not hold is still skipped", {
+  lss <- fr_lss(
+    list(c("first", "S", "nowhere.NAOK == 1 and later.NAOK == 1"),
+         c("later", "S", "1"))
+  )
+  expect_identical(fr_found(lss), "first: later")
+})
