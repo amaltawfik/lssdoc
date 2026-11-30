@@ -157,10 +157,9 @@
   layout the formula is printed once, across the language columns.
   `render_questionnaire()` prints it after the code of the question.
 
-* The table layout of `render_documentation()` now prints the attributes
-  named in `show_attrs`, such as a prefix or a suffix, as the cards layout
-  does. Their rows come under the row of the question or of the
-  subquestion. The table printed the formula of a computed question only.
+* `"other_replace_text"` is no longer in the default of `show_attrs`,
+  where it had no effect: the label of an "Other" option is always
+  printed with that option.
 
 * The rows of `show_attrs` are now labelled in the language of the
   document: a French document reads "Suffixe", where it read "Suffix". An
@@ -177,9 +176,9 @@
   questions of a survey show a "No answer" option (survey setting
   `shownoanswer` at `Y`), in a note under the heading "Questionnaire".
 
-* The data protection and consent block of `render_documentation()` now
-  prints the message shown when the box is not ticked
-  (`surveyls_policy_error`), in each language of the document.
+* A question hidden from respondents (LimeSurvey attribute `hidden` at 1)
+  now says so on its card or row. It used to be rendered like any other
+  question.
 
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.
@@ -187,6 +186,139 @@
   multiple choice now names the options, and the table layout prints the
   note of an exclusive subquestion of an array, a multiple numeric or a
   multiple text question, as the cards layout does.
+
+* `render_documentation()` now says what a cell of an array of numbers
+  takes. It printed "Numeric input", `[num]` and the type "Single choice"
+  for every such question. A cell with a list of numbers reads "Number
+  from 0 to 10" on a card, with the step when it is not 1, and the table
+  gives the range (`0-10`) or the values (`0, 5, …, 20`). The values
+  are those LimeSurvey offers: with a range of 1 to 10 and a step of 4
+  the list holds 1, 5 and 9, and the document reads "from 1 to 9". A cell
+  with a checkbox reads "Checkbox: 1 = checked, blank = not checked" and
+  `1/blank`, with the type "Multiple choice". A cell with a text input
+  keeps "Numeric input" and `[num]`, and takes the type "Number". Its
+  minimum and its maximum (`multiflexible_min`, `multiflexible_max`),
+  which LimeSurvey checks on what the respondent types, are now printed
+  with the validation rules.
+
+* `render_documentation()` now documents the comment variables of a
+  multiple choice with comments. The table layout has one row per comment
+  variable, under the row of its option, and the card gives the pattern of
+  their names (`Q[*comment]`). The variable index lists them in both
+  layouts.
+
+* `render_documentation()` now lists two columns LimeSurvey adds to the
+  data on its own. `Q[otherchecked]` tells whether the "Other" box of a
+  multiple choice is ticked. It is in the data of a survey activated in
+  LimeSurvey 7.10.0 or later, and a multiple choice with comments has no
+  such column. `Q[filecount]` holds the number of files a respondent
+  uploaded to a file upload question. Both layouts and the variable
+  index show them.
+
+* A ranking exported by LimeSurvey 7 is now rendered with its items.
+  Since version 7.0.0 LimeSurvey stores the items of a ranking as
+  subquestions. Earlier versions, and the first beta of 7.0.0, stored
+  them as answer options, the only form lssdoc read. A file in the new
+  form gave a ranking without positions or items, and `audit_lss()`
+  reported that it had no answer options. Both forms now give the same
+  documents. The cover counts the items of a ranking under
+  "Subquestions", and `audit_lss()` names them as subquestions: a ranking
+  without items raises `missing_subquestions`, where it raised
+  `missing_options`. The order of the items is read from
+  `subquestion_order`, and from `answer_order` in a file of the earlier
+  form.
+
+* `render_documentation()` and `render_questionnaire()` now render the map
+  question, where the respondent chooses a position on a map. Its type
+  reads "Map". Its value is a position stored as `latitude;longitude`:
+  the cards say so in words and the table with the token `[lat;lng]`.
+  The map is a question type of its own since LimeSurvey 7.12.0 (type
+  `J`), and was printed as "Unknown type (J / map)". In a file written
+  before that version it is a short text with the map option, and was
+  printed as a short text. Both forms are now read as a map question, as
+  the import of LimeSurvey 7.12.1 does.
+
+* A gender question now lists Female before Male, the order LimeSurvey
+  shows.
+
+* `render_documentation()` now prints the labels LimeSurvey builds in (Yes,
+  No, Uncertain, Increase, Same, Decrease, Female, Male) and the default
+  prompt of an "Other" field in the language of each column. Every column
+  had them in the language of the document (`chrome_lang`): in an English
+  document, the French column read "Yes" and "Other:". A column in a
+  language lssdoc has no strings for keeps the language of the document.
+
+* `render_documentation()` now sets upright a word the author put in
+  italic inside a text that the document prints in italic, the help of a
+  question for example. In the cards layout such a word did not stand
+  out.
+
+* An ordered list in a text now prints the number of each item.
+  `render_documentation()` printed `1.` in front of every item.
+  `render_questionnaire()` printed a bullet in the texts where it keeps
+  the lists: the description of the survey or of a group, the welcome
+  text and the end text.
+
+* `render_documentation()` now prints the name of a group as written in
+  LimeSurvey. It removed a number typed in front of the name
+  (`1. Studies` read `Studies`), and the table layout added a running
+  number of its own. In the cards layout, a document in several languages
+  now gives the name of the group in each language under its heading. The
+  entry of a group in the table of contents reads like its heading: a
+  group without a name in the first language takes the name of the next
+  one.
+
+* The table of contents of `render_documentation()` now gives the numbers
+  of the questions of each group (`questions 1 to 10`). In the table layout
+  its group entries lead to the group rows, where they led nowhere. With
+  `show_groups = FALSE` it lists no group.
+
+* The document rendered by `render_documentation()` now gives its section
+  and group headings an outline level: Word lists them in its navigation
+  pane and the PDF carries bookmarks (#8). In the table layout the groups
+  are table rows and stay out of the pane.
+
+* The quotas table of `render_documentation()` joined two answers of the
+  same question with `AND`. They are alternatives and now read
+  `Q1 ∈ {1, 2}`.
+
+* The data protection and consent block of `render_documentation()` now
+  prints the message shown when the box is not ticked
+  (`surveyls_policy_error`), in each language of the document.
+
+* The data protection and consent block of `render_documentation()` now
+  shows the consent box wherever LimeSurvey draws it. A survey that asks
+  for consent without a label of its own had no box in the document, and
+  a language without a label had an empty cell. LimeSurvey shows a
+  sentence of its own there, and the document says so with "LimeSurvey's
+  default text". It does the same in a language without a message for a
+  box that is not ticked, when another language has one.
+
+* With `show_privacy_settings = TRUE`, the cover of
+  `render_documentation()` now says whether respondents may save their
+  answers and resume later, in a row "Save and resume". The row read a
+  field LimeSurvey does not write, so it never printed. A setting the
+  survey inherits (`I`) has no row, where the cover printed the letter:
+  the file does not say what applies. With `show_admin_settings = TRUE`,
+  the row "Active" is gone, since LimeSurvey leaves that field out of a
+  `.lss` file.
+
+* `render_documentation()` no longer adds a note on audit findings to the
+  heading of a card. The note printed only in the cards layout with
+  `show_item_heading = TRUE`, in English whatever the language of the
+  document, and not on every card concerned. The audit section lists
+  every finding in both layouts, as before.
+
+* The table layout of `render_documentation()` now prints the attributes
+  named in `show_attrs`, such as a prefix or a suffix, as the cards layout
+  does. Their rows come under the row of the question or of the
+  subquestion. The table printed the formula of a computed question only.
+
+* The table layout of `render_documentation()` now keeps the formatting of
+  the texts, as the cards layout does: bold, italic, underline, superscript
+  and subscript, and the bullets of a list. It printed the question, the
+  subquestion, the help, the answer labels and the attributes as plain
+  text, and the prompt of an "Other" field with its HTML tags.
 
 * In the table layout of `render_documentation()`, the rows of an "Other"
   field and of the comment field of a list with comment now show `[text]`
@@ -219,102 +351,10 @@
   and the last of those rows no longer opens a page alone. In a multiple
   choice with comments, an option stays with its comment.
 
-* `render_documentation()` now documents the comment variables of a
-  multiple choice with comments. The table layout has one row per comment
-  variable, under the row of its option, and the card gives the pattern of
-  their names (`Q[*comment]`). The variable index lists them in both
-  layouts.
-
-* `render_documentation()` no longer adds a note on audit findings to the
-  heading of a card. The note printed only in the cards layout with
-  `show_item_heading = TRUE`, in English whatever the language of the
-  document, and not on every card concerned. The audit section lists
-  every finding in both layouts, as before.
-
-* `render_documentation()` now prints the name of a group as written in
-  LimeSurvey. It removed a number typed in front of the name
-  (`1. Studies` read `Studies`), and the table layout added a running
-  number of its own. In the cards layout, a document in several languages
-  now gives the name of the group in each language under its heading. The
-  entry of a group in the table of contents reads like its heading: a
-  group without a name in the first language takes the name of the next
-  one.
-
-* The table layout of `render_documentation()` now keeps the formatting of
-  the texts, as the cards layout does: bold, italic, underline, superscript
-  and subscript, and the bullets of a list. It printed the question, the
-  subquestion, the help, the answer labels and the attributes as plain
-  text, and the prompt of an "Other" field with its HTML tags.
-
-* `render_documentation()` now sets upright a word the author put in
-  italic inside a text that the document prints in italic, the help of a
-  question for example. In the cards layout such a word did not stand
-  out.
-
-* An ordered list in a text now prints the number of each item.
-  `render_documentation()` printed `1.` in front of every item.
-  `render_questionnaire()` printed a bullet in the texts where it keeps
-  the lists: the description of the survey or of a group, the welcome
-  text and the end text.
-
-* The quotas table of `render_documentation()` joined two answers of the
-  same question with `AND`. They are alternatives and now read
-  `Q1 ∈ {1, 2}`.
-
-* The table of contents of `render_documentation()` now gives the numbers
-  of the questions of each group (`questions 1 to 10`). In the table layout
-  its group entries lead to the group rows, where they led nowhere. With
-  `show_groups = FALSE` it lists no group.
-
-* A gender question now lists Female before Male, the order LimeSurvey
-  shows.
-
-* `render_documentation()` now prints the labels LimeSurvey builds in (Yes,
-  No, Uncertain, Increase, Same, Decrease, Female, Male) and the default
-  prompt of an "Other" field in the language of each column. Every column
-  had them in the language of the document (`chrome_lang`): in an English
-  document, the French column read "Yes" and "Other:". A column in a
-  language lssdoc has no strings for keeps the language of the document.
-
-* A question hidden from respondents (LimeSurvey attribute `hidden` at 1)
-  now says so on its card or row. It used to be rendered like any other
-  question.
-
-* The document rendered by `render_documentation()` now gives its section
-  and group headings an outline level: Word lists them in its navigation
-  pane and the PDF carries bookmarks (#8). In the table layout the groups
-  are table rows and stay out of the pane.
-
-* A ranking exported by LimeSurvey 7 is now rendered with its items.
-  Since version 7.0.0 LimeSurvey stores the items of a ranking as
-  subquestions. Earlier versions, and the first beta of 7.0.0, stored
-  them as answer options, the only form lssdoc read. A file in the new
-  form gave a ranking without positions or items, and `audit_lss()`
-  reported that it had no answer options. Both forms now give the same
-  documents. The cover counts the items of a ranking under
-  "Subquestions", and `audit_lss()` names them as subquestions: a ranking
-  without items raises `missing_subquestions`, where it raised
-  `missing_options`. The order of the items is read from
-  `subquestion_order`, and from `answer_order` in a file of the earlier
-  form.
-
-* `render_documentation()` now lists two columns LimeSurvey adds to the
-  data on its own. `Q[otherchecked]` tells whether the "Other" box of a
-  multiple choice is ticked. It is in the data of a survey activated in
-  LimeSurvey 7.10.0 or later, and a multiple choice with comments has no
-  such column. `Q[filecount]` holds the number of files a respondent
-  uploaded to a file upload question. Both layouts and the variable
-  index show them.
-
-* `render_documentation()` and `render_questionnaire()` now render the map
-  question, where the respondent chooses a position on a map. Its type
-  reads "Map". Its value is a position stored as `latitude;longitude`:
-  the cards say so in words and the table with the token `[lat;lng]`.
-  The map is a question type of its own since LimeSurvey 7.12.0 (type
-  `J`), and was printed as "Unknown type (J / map)". In a file written
-  before that version it is a short text with the map option, and was
-  printed as a short text. Both forms are now read as a map question, as
-  the import of LimeSurvey 7.12.1 does.
+* `render_questionnaire()` no longer cuts a label that ends with its
+  code when the code is a word: an option "Smart TV" with the code `TV`
+  was printed "Smart". A number a label repeats at its end is still
+  dropped ("Very satisfied 10" with the code `10`).
 
 * `read_lss()` now reads a file of LimeSurvey 7.12.1 (DBVersion 722)
   without a warning. It warned on any file above DBVersion 700. The
@@ -325,6 +365,15 @@
   items are subquestions. It refused such a ranking. The order of the
   items is handed as `subquestion_order`, the attribute LimeSurvey 7.12.1
   reads, whatever the attribute that held it in the file.
+
+* `audit_lss()` no longer reports a forward reference by mistake when a
+  subquestion has the code of an earlier question. The check now knows
+  the names LimeSurvey gives its variables: the ranks of a ranking
+  (`Q_1`), the two scales of a dual scale (`Q_SQ_0`, `Q_SQ_1`), the cells
+  of an array of numbers or of texts (`Q_ROW_COL`), an "Other" field and
+  a comment. A condition on one of them, asked later, was skipped and is
+  now reported. The code of a subquestion alone and the code of an item
+  of a ranking are no longer read as variables.
 
 * The demo survey `demo_survey.lss` now follows the structure of
   LimeSurvey 7.12.1 (DBVersion 722): the items of its ranking are
@@ -341,55 +390,6 @@
   its answers are sorted and pre-selects the language in which the
   survey is taken, except Spanish, which its list does not offer.
   `healthself` and `lifesatisfaction5pt` share a randomization group.
-
-* `render_documentation()` now says what a cell of an array of numbers
-  takes. It printed "Numeric input", `[num]` and the type "Single choice"
-  for every such question. A cell with a list of numbers reads "Number
-  from 0 to 10" on a card, with the step when it is not 1, and the table
-  gives the range (`0-10`) or the values (`0, 5, …, 20`). The values
-  are those LimeSurvey offers: with a range of 1 to 10 and a step of 4
-  the list holds 1, 5 and 9, and the document reads "from 1 to 9". A cell
-  with a checkbox reads "Checkbox: 1 = checked, blank = not checked" and
-  `1/blank`, with the type "Multiple choice". A cell with a text input
-  keeps "Numeric input" and `[num]`, and takes the type "Number". Its
-  minimum and its maximum (`multiflexible_min`, `multiflexible_max`),
-  which LimeSurvey checks on what the respondent types, are now printed
-  with the validation rules.
-
-* With `show_privacy_settings = TRUE`, the cover of
-  `render_documentation()` now says whether respondents may save their
-  answers and resume later, in a row "Save and resume". The row read a
-  field LimeSurvey does not write, so it never printed. A setting the
-  survey inherits (`I`) has no row, where the cover printed the letter:
-  the file does not say what applies. With `show_admin_settings = TRUE`,
-  the row "Active" is gone, since LimeSurvey leaves that field out of a
-  `.lss` file.
-
-* `"other_replace_text"` is no longer in the default of `show_attrs`,
-  where it had no effect: the label of an "Other" option is always
-  printed with that option.
-
-* The data protection and consent block of `render_documentation()` now
-  shows the consent box wherever LimeSurvey draws it. A survey that asks
-  for consent without a label of its own had no box in the document, and
-  a language without a label had an empty cell. LimeSurvey shows a
-  sentence of its own there, and the document says so with "LimeSurvey's
-  default text". It does the same in a language without a message for a
-  box that is not ticked, when another language has one.
-
-* `audit_lss()` no longer reports a forward reference by mistake when a
-  subquestion has the code of an earlier question. The check now knows
-  the names LimeSurvey gives its variables: the ranks of a ranking
-  (`Q_1`), the two scales of a dual scale (`Q_SQ_0`, `Q_SQ_1`), the cells
-  of an array of numbers or of texts (`Q_ROW_COL`), an "Other" field and
-  a comment. A condition on one of them, asked later, was skipped and is
-  now reported. The code of a subquestion alone and the code of an item
-  of a ranking are no longer read as variables.
-
-* `render_questionnaire()` no longer cuts a label that ends with its
-  code when the code is a word: an option "Smart TV" with the code `TV`
-  was printed "Smart". A number a label repeats at its end is still
-  dropped ("Very satisfied 10" with the code `10`).
 
 # lssdoc 0.3.0
 
