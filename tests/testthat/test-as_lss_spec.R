@@ -999,3 +999,114 @@ test_that("a subquestion list with no scale column still reads, and empties", {
   expect_null(res$spec)
   expect_true(any(res$unconvertible$item == "shape"))
 })
+
+# ---- default values ---------------------------------------------------------
+
+# The lossy warning of a permissive conversion, as one string.
+dv_warnings <- function(lss) {
+  got <- character(0)
+  withCallingHandlers(
+    as_lss_spec(lss, strict = FALSE),
+    lssdoc_lossy_conversion = function(w) {
+      got <<- c(got, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  paste(got, collapse = "\n")
+}
+
+test_that("strict refuses the default values LimeSurvey applies, by question", {
+  lss <- dv_lss()
+  items <- lss_unconvertible(lss)
+  row <- items[items$item == "defaultvalues", , drop = FALSE]
+  expect_identical(nrow(row), 1L)
+  expect_identical(row$code, "name, colour, pets, count")
+  expect_match(row$reason, "no field for a default value", fixed = TRUE)
+  expect_match(row$reason, "changing what the respondent meets", fixed = TRUE)
+  err <- expect_error(as_lss_spec(lss), class = "lssdoc_unconvertible")
+  expect_identical(err$items, items)
+  expect_match(conditionMessage(err), "defaultvalues", fixed = TRUE)
+  # The one-table form of the file gives the same row.
+  expect_identical(lss_unconvertible(dv_lss("one_table")), items)
+})
+
+test_that("the owners of the default values are counted beyond six", {
+  lss <- dv_lss()
+  extra <- lss$questions[rep(1L, 4L), , drop = FALSE]
+  extra$qid <- as.character(41:44)
+  extra$title <- paste0("extra", 1:4)
+  extra$question_order <- as.character(5:8)
+  lss$questions <- rbind(lss$questions, extra)
+  lss$defaultvalues <- rbind(lss$defaultvalues, data.frame(
+    qid = extra$qid, sqid = "0", scale_id = "0", specialtype = "",
+    language = "en", value = "v", stringsAsFactors = FALSE))
+  items <- lss_unconvertible(lss)
+  expect_identical(items$code[items$item == "defaultvalues"],
+                   "name, colour, pets, count, extra1, extra2 and 2 more")
+})
+
+test_that("permissive mode converts and warns with the same item", {
+  lss <- dv_lss()
+  msg <- dv_warnings(lss)
+  expect_match(msg, "name, colour, pets, count -- defaultvalues", fixed = TRUE)
+  w <- tryCatch(as_lss_spec(lss, strict = FALSE),
+                lssdoc_lossy_conversion = function(w) w)
+  expect_identical(w$items, lss_unconvertible(lss))
+  spec <- suppressWarnings(as_lss_spec(lss, strict = FALSE))
+  expect_s3_class(spec, "lss_spec")
+  expect_length(spec$groups[[1L]]$questions, 4L)
+})
+
+test_that("a default value LimeSurvey does not apply gives a note, not a refusal", {
+  # In dv_lss() the French value of `count` is stored under same_default = 1:
+  # the English one serves both languages.
+  res <- lss_convert_spec(dv_lss())
+  expect_length(grep("default value", res$notes), 1L)
+  expect_match(res$notes[grep("default value", res$notes)],
+               "^1 default value", perl = TRUE)
+
+  # A ranking takes no default value: a note, and nothing refused.
+  lss <- rk_lss(form = "R")
+  lss$defaultvalues <- data.frame(
+    qid = c("10", "10"), sqid = c("0", "21"), scale_id = "0",
+    specialtype = "", language = "en", value = c("A", "1"),
+    stringsAsFactors = FALSE)
+  items <- lss_unconvertible(lss)
+  expect_false("defaultvalues" %in% items$item)
+  res <- lss_convert_spec(lss)
+  note <- grep("default value", res$notes, value = TRUE)
+  expect_length(note, 1L)
+  expect_match(note, "^2 default value", perl = TRUE)
+  expect_match(dv_warnings(lss), "2 default value", fixed = TRUE)
+
+  # The "Other" text of a multiple choice takes none either, nor does a row
+  # whose question is not in the survey.
+  lss <- dv_lss()
+  lss$defaultvalues <- data.frame(
+    qid = c("12", "99"), sqid = "0", scale_id = "0",
+    specialtype = c("other", ""), language = "en", value = "x",
+    stringsAsFactors = FALSE)
+  expect_false("defaultvalues" %in% lss_unconvertible(lss)$item)
+  expect_match(grep("default value", lss_convert_spec(lss)$notes, value = TRUE),
+               "^2 default value", perl = TRUE)
+})
+
+test_that("an empty default value is nothing", {
+  lss <- dv_lss()
+  n <- nrow(lss$defaultvalues)
+  lss$defaultvalues$value <- rep_len(c("", " ", NA), n)
+  res <- lss_convert_spec(lss)
+  expect_false("defaultvalues" %in% res$unconvertible$item)
+  expect_length(grep("default value", res$notes), 0L)
+})
+
+test_that("a survey without default values converts as before", {
+  none <- lss_convert_spec(dv_lss("none"))
+  expect_false("defaultvalues" %in% none$unconvertible$item)
+  expect_length(grep("default value", none$notes), 0L)
+  # An object without the element, built by an earlier version of the
+  # package or by hand, gives the same result.
+  lss <- dv_lss()
+  lss$defaultvalues <- NULL
+  expect_identical(lss_convert_spec(lss), none)
+})

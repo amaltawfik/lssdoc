@@ -110,6 +110,12 @@ array filter), a validation regex (\code{preg}), per-question JavaScript
 that change nothing a respondent sees -- assessment values,
 \code{same_default}, \code{modulename}, \code{same_script}, a quota URL description --
 are noted in the lossy warning instead;
+\item the default values of the questions, where LimeSurvey applies them: a
+specification has no field for a default value and \code{\link[=write_lss]{write_lss()}}
+writes none, so the field a question fills in advance would be empty.
+One row names the questions that hold one. A default value LimeSurvey
+does not apply, on a ranking or an array of numbers for instance, is
+noted in the lossy warning instead;
 \item a multilingual survey that does not declare its base language: a
 specification's first language IS its base language, and \verb{<languages>}
 lists the base one last.

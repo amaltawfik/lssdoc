@@ -51,6 +51,13 @@
   deprecated. It never had an effect. A call that passes it now gets a
   warning of class `lssdoc_deprecated`, and the document is the same.
 
+* `as_lss_spec()` now reports the default values of the questions, which
+  a specification cannot carry. A survey that holds a default value
+  LimeSurvey applies is refused with `strict = TRUE`, in one row that
+  names the questions. With `strict = FALSE` the default values are
+  dropped and listed in the warning. Such a survey converted without a
+  word.
+
 ## New features
 
 * `render_questionnaire()` now renders the questionnaire as it reads, in

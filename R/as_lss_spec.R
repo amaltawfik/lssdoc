@@ -291,7 +291,8 @@ lss_structural_constants <- list(
 # questionnaire, so they are refused exactly as a foreign question-level
 # equation is. The rest (assessment values, an autoloaded URL, `same_default`,
 # `modulename`, `same_script`, a quota URL description) change nothing a
-# respondent sees and are noted.
+# respondent sees and are noted. `same_default` alone changes nothing; the
+# default values it governs are reported apart (`conv_default_values()`).
 lss_structural_refusals <- c("grelevance", "randomization_group", "relevance",
                              "preg", "script", "encrypted")
 
@@ -365,6 +366,66 @@ conv_structural <- function(st, lss) {
           "; a specification has no field for it")
       }
     }
+  }
+  invisible(NULL)
+}
+
+#' Report the default values a conversion cannot carry
+#'
+#' A specification has no field for a default value and `write_lss()` writes
+#' none. A default LimeSurvey applies fills a field in advance, which changes
+#' what the respondent meets: the questions that hold one are refused, in one
+#' row for the survey. A default it never applies (on a ranking, an array of
+#' numbers, a text display, the "Other" text of a multiple choice, a language
+#' that `same_default` overrides, a question not in the survey) changes
+#' nothing for the respondent and is counted in one note. An empty value is
+#' none.
+#'
+#' Whether LimeSurvey applies a row is the rule of the renderer,
+#' `lss_item_default()`: each row is put to it alone, on a question built
+#' from the tables (type, "Other", `same_default`) and with each subquestion
+#' of the question, so that the conversion and the documentation read one
+#' rule.
+#' @keywords internal
+#' @noRd
+conv_default_values <- function(st, lss, base) {
+  dv <- lss$defaultvalues
+  if (is.null(dv) || !nrow(dv)) return(invisible(NULL))
+  set <- which(!is.na(dv$value) & nzchar(trimws(dv$value)))
+  if (!length(set)) return(invisible(NULL))
+  qs <- lss$questions
+  sqs <- lss$subquestions
+  applied <- vapply(set, function(i) {
+    at <- match(dv$qid[i], qs$qid)
+    if (is.na(at)) return(FALSE)
+    q <- list(type = qs$type[at], other = qs$other[at],
+              same_default = qs$same_default[at],
+              defaults = dv[i, , drop = FALSE])
+    lg <- dv$language[i]
+    items <- lapply(sqs$qid[sqs$parent_qid %in% dv$qid[i]],
+                    function(id) list(qid = id))
+    !is.null(lss_item_default(q, lg, base)) ||
+      !is.null(lss_item_default(q, lg, base, other = TRUE)) ||
+      any(vapply(items, function(s) {
+        !is.null(lss_item_default(q, lg, base, sq = s))
+      }, logical(1)))
+  }, logical(1))
+  if (any(applied)) {
+    owners <- unique(dv$qid[set[applied]])
+    who <- qs$title[qs$qid %in% owners]
+    shown <- paste(utils::head(who, 6L), collapse = ", ")
+    if (length(who) > 6L) {
+      shown <- paste0(shown, " and ", length(who) - 6L, " more")
+    }
+    conv_refuse(
+      st, shown, "defaultvalues",
+      paste0("a specification has no field for a default value and ",
+             "write_lss() writes none, so the fields these questions fill ",
+             "in advance would be empty, changing what the respondent meets"))
+  }
+  if (!all(applied)) {
+    conv_note(st, sum(!applied),
+              " default value(s) LimeSurvey does not apply are dropped; they change nothing for the respondent")
   }
   invisible(NULL)
 }
@@ -583,6 +644,7 @@ lss_convert_spec <- function(lss) {
   quotas <- conv_quotas(st, lss, langs, defined, qid_kept)
   conv_outside_model(st, lss, as.character(questions$qid))
   conv_structural(st, lss)
+  conv_default_values(st, lss, langs[[1L]])
 
   spec <- NULL
   if (!is.null(title) && length(out_groups)) {
@@ -1214,6 +1276,12 @@ conv_warn_lossy <- function(res) {
 #'   that change nothing a respondent sees -- assessment values,
 #'   `same_default`, `modulename`, `same_script`, a quota URL description --
 #'   are noted in the lossy warning instead;
+#' * the default values of the questions, where LimeSurvey applies them: a
+#'   specification has no field for a default value and [write_lss()]
+#'   writes none, so the field a question fills in advance would be empty.
+#'   One row names the questions that hold one. A default value LimeSurvey
+#'   does not apply, on a ranking or an array of numbers for instance, is
+#'   noted in the lossy warning instead;
 #' * a multilingual survey that does not declare its base language: a
 #'   specification's first language IS its base language, and `<languages>`
 #'   lists the base one last.
