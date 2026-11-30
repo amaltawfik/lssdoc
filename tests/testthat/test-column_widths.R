@@ -116,7 +116,9 @@ test_that("table: the Variable column grows for a long name", {
   # on each side.
   need <- cw_need(name, lss_render_theme()$size_meta, 6, bold = TRUE)
   expect_gt(need, 1.30)
-  expect_equal(g[[3]], need, tolerance = 1e-3)
+  # With Calibri the name fits within the cap. With a wider font the cap
+  # can stop the column first.
+  expect_equal(g[[3]], min(need, 1.30 + 0.15 * cw_room(g)), tolerance = 1e-3)
   # The extra width comes from the language columns, shared between them.
   expect_equal(sum(g), lss_content_width_in("A4-landscape"), tolerance = 1e-2)
   expect_equal(g[[8]], g[[9]], tolerance = 1e-3)
@@ -134,8 +136,9 @@ test_that("table: the Variable column stops at the cap", {
   expect_gt(grown, 0)
   # The room of the language columns before the growth is what they have
   # now plus what the Variable column took; they keep 85% of it.
+  # The grid holds whole twips (1/1440 in): two of them are allowed.
   room <- lang + grown
-  expect_equal(grown, 0.15 * room, tolerance = 1e-3)
+  expect_lt(abs(grown - 0.15 * room), 2 / 1440)
   expect_equal(lang, 0.85 * room, tolerance = 1e-3)
   # With Calibri the meta columns are at their minimum (4.47 in): on A4
   # landscape the budget is 0.7875 in.
@@ -145,7 +148,7 @@ test_that("table: the Variable column stops at the cap", {
   }
   # In portrait the budget is smaller.
   gp <- cw_table_grid(cw_render(lss, "table", page_format = "A4-portrait"))
-  expect_equal(gp[[3]] - 1.30, 0.15 * cw_room(gp), tolerance = 1e-3)
+  expect_lt(abs((gp[[3]] - 1.30) - 0.15 * cw_room(gp)), 2 / 1440)
   expect_lt(gp[[3]], g[[3]])
 })
 

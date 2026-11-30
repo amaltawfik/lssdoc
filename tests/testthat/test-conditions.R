@@ -91,6 +91,22 @@ cond_render <- function(lss, ..., languages = "en") {
   xml2::read_xml(file.path(dir, "word", "document.xml"))
 }
 
+# The texts of the cells that sit in grid column `j` of a table, one per
+# row; a cell that spans several columns is left out.
+cond_column_texts <- function(tbl, j) {
+  unlist(lapply(xml2::xml_find_all(tbl, "w:tr", cond_w), function(tr) {
+    tcs <- xml2::xml_find_all(tr, "w:tc", cond_w)
+    span <- vapply(tcs, function(tc) {
+      v <- xml2::xml_attr(
+        xml2::xml_find_first(tc, "w:tcPr/w:gridSpan", cond_w), "val"
+      )
+      if (is.na(v)) 1L else as.integer(v)
+    }, integer(1L))
+    start <- cumsum(c(1L, span))[seq_along(tcs)]
+    vapply(tcs[start == j & span == 1L], parity_node_text, character(1L))
+  }))
+}
+
 # The cells of the first row whose cell `j` is `value`.
 cond_row_of <- function(rows, j, value) {
   hit <- Filter(function(r) length(r) >= j && identical(r[[j]], value), rows)
@@ -481,16 +497,26 @@ test_that("table: the Filter column widens for its labels and its words", {
   bare <- demo_lss()
   bare$groups$grelevance <- "1"
   bare$subquestions$relevance <- "1"
-  plain <- cond_table_grid(cond_render(bare, template = "table"))
+  plain_doc <- cond_render(bare, template = "table")
+  plain <- cond_table_grid(plain_doc)
   # Column 6 is Filter. One language: the label is at theme$size_meta, the
   # size of the label chunk; 3 pt of padding on each side and 1 pt of air.
   need <- (lss_q_text_width("Subquestion:", th$font_body, th$size_meta) + 7) / 72
   expect_gt(cond[[6]], 0.58 * 1440)
   expect_gte(cond[[6]], floor(need * 1440))
-  # Without a level label the column takes the width of the widest word of
-  # its conditions, "workstatus" in the demo (regular, theme$size_meta),
-  # when it needs more than 0.58 in.
-  word <- lss_filter_label_width("workstatus", th$font_body, th$size_meta, 6)
+  # Without a level label of a group or a subquestion the column takes the
+  # width of the widest word its cells print (regular, theme$size_meta),
+  # when it needs more than 0.58 in: "workstatus" with Calibri. The words
+  # are read in the document, so the test holds with the measure of any
+  # font.
+  big <- Filter(function(t) {
+    length(xml2::xml_find_all(t, "w:tblGrid/w:gridCol", cond_w)) == 8L
+  }, xml2::xml_find_all(plain_doc, "//w:tbl", cond_w))
+  expect_length(big, 1L)
+  cells <- cond_column_texts(big[[1]], 6L)[-1L]
+  expect_true(any(grepl("workstatus", cells, fixed = TRUE)))
+  word <- lss_filter_label_width(unlist(strsplit(cells, "\\s+")),
+                                 th$font_body, th$size_meta, 6)
   expect_equal(plain[[6]], round(max(0.58, word) * 1440))
   # The extra width comes from the language column: same total.
   expect_lte(abs(sum(cond) - sum(plain)), 2)
