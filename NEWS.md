@@ -358,6 +358,11 @@
   now reported. The code of a subquestion alone and the code of an item
   of a ranking are no longer read as variables.
 
+* `render_questionnaire()` no longer cuts a label that ends with its
+  code when the code is a word: an option "Smart TV" with the code `TV`
+  was printed "Smart". A number a label repeats at its end is still
+  dropped ("Very satisfied 10" with the code `10`).
+
 # lssdoc 0.3.0
 
 ## New features

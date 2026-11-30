@@ -355,6 +355,12 @@ test_that("texts lose their HTML, and French gets its no-break spaces", {
                    "Very satisfied")
   expect_identical(lss_q_strip_code("10", "10"), "10")
   expect_identical(lss_q_strip_code("", "1"), "")
+  # Only a code made of digits is dropped: a label that happens to end
+  # with a code of letters keeps it.
+  expect_identical(lss_q_strip_code("Smart TV", "TV"), "Smart TV")
+  expect_identical(lss_q_strip_code("Level A1", "A1"), "Level A1")
+  expect_identical(lss_q_strip_code("Strongly agree 05", "05"),
+                   "Strongly agree")
   expect_identical(lss_q_or(NULL, "x"), "x")
   expect_identical(lss_q_or(NA, "x"), "x")
   expect_identical(lss_q_or(2L, "x"), "2")

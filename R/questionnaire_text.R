@@ -80,10 +80,14 @@ lss_q_html_paras <- function(html, french = FALSE) {
 }
 
 #' Drop a code that a label repeats at its end ("Very satisfied 10")
+#'
+#' Only a code made of digits is dropped: a label that ends with a code of
+#' letters ("Smart TV" with the code `TV`) is a word of the label, kept. A
+#' label that is its code alone is kept too.
 #' @keywords internal
 #' @noRd
 lss_q_strip_code <- function(label, code) {
-  if (!nzchar(label) || is.na(code) || !nzchar(code)) {
+  if (!nzchar(label) || is.na(code) || !grepl("^[0-9]+$", code)) {
     return(label)
   }
   tail <- paste0(" ", code)
