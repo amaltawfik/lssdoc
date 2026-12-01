@@ -301,9 +301,12 @@ lss_render_question_meta_table <- function(doc, theme,
     ft <- flextable::vline_left(ft, border = thin, part = "footer")
     ft <- flextable::vline_right(ft, border = thin, part = "footer")
   }
-  # keepnext: the meta table is a header for the item table that
-  # follows; Word must keep them on the same page so the dark band
-  # never floats orphaned at the bottom.
-  flextable::body_add_flextable(doc, ft, align = "left", keepnext = TRUE)
+  # The band heads the item table under it: every paragraph of its rows
+  # is kept with the next, and so is the gap paragraph that follows
+  # (lss_render_intra_item_gap()), so that a page break never leaves the
+  # band alone at the foot of a page, away from the first row of its
+  # table. The `keepnext` argument of body_add_flextable() writes nothing.
+  ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  flextable::body_add_flextable(doc, ft, align = "left")
 }
 

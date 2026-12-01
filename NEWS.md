@@ -139,6 +139,14 @@
   out the description of a group, the text LimeSurvey shows respondents
   under the group title.
 
+* `render_documentation()` gains `show_language_header`. By default the
+  cards of a document in one language, its text blocks and its consent
+  block no longer open with a row that names that language: the row
+  repeated the same name on every card (#7). `TRUE` and `FALSE` force the
+  row. The cover, in the documentation and in the audit report, names
+  each language with its code, `Français (fr)`, where it gave the codes
+  alone.
+
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the
   item of a ranking). It printed the condition of the question only, so a
@@ -278,6 +286,11 @@
   pane and the PDF carries bookmarks (#8). In the table layout the groups
   are table rows and stay out of the pane.
 
+* The running header, the footer and the page counter of
+  `render_documentation()` are now set in one size, `base_size - 2`, as
+  in `render_questionnaire()` (#12). The counter was two points larger.
+  The audit report and the Word form of `write_form_docx()` follow.
+
 * The quotas table of `render_documentation()` joined two answers of the
   same question with `AND`. They are alternatives and now read
   `Q1 ∈ {1, 2}`.
@@ -352,6 +365,12 @@
   first of the rows that describe it (an attribute, a value, an option),
   and the last of those rows no longer opens a page alone. In a multiple
   choice with comments, an option stays with its comment.
+
+* In the cards layout of `render_documentation()`, the variable bar of a
+  card no longer ends a page while its table starts the next one. The
+  bar was meant to stay with its table, but the option it used wrote
+  nothing in the document. The heading of a group, its condition and the
+  names of the group also stay with its first card.
 
 * `render_questionnaire()` no longer cuts a label that ends with its
   code when the code is a word: an option "Smart TV" with the code `TV`

@@ -121,7 +121,13 @@ lss_render_cover <- function(doc, lss, model, theme,
     field_pairs[[chrome$cover_source_file]] <- basename(lss$file)
     field_pairs[[chrome$cover_survey_id]]   <- if (is.na(sid) || !nzchar(sid)) none else sid
   }
-  field_pairs[[chrome$cover_languages]]      <- paste(langs, collapse = ", ")
+  # Each language by its name with its code, "Deutsch (de)". A code that
+  # lss_language_label() does not name stays alone ("pt-BR").
+  lang_names <- lss_language_label(langs)
+  field_pairs[[chrome$cover_languages]]      <- paste(
+    ifelse(lang_names == langs, langs, sprintf("%s (%s)", lang_names, langs)),
+    collapse = ", "
+  )
   field_pairs[[chrome$cover_groups]]         <- as.character(n_groups)
   field_pairs[[chrome$cover_questions]]      <- as.character(n_q)
   unnumbered_labels <- c(

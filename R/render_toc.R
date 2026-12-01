@@ -361,7 +361,8 @@ lss_render_consent <- function(doc, lss, langs, theme) {
       ft, values = stats::setNames(lss_language_label(langs), langs)
     )
     for (lg in langs) ft <- flextable::compose(ft, i = 1L, j = lg, value = cell_fun(lg))
-    lss_table_polish(ft, theme, lang_cols = langs)
+    ft <- lss_table_polish(ft, theme, lang_cols = langs)
+    lss_language_header(ft, theme, langs)
   }
 
   # With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws the box in
@@ -684,6 +685,7 @@ lss_render_localized_block <- function(doc, lss, langs, theme, field, title) {
     )
   }
   ft <- lss_table_polish(ft, theme, lang_cols = langs)
+  ft <- lss_language_header(ft, theme, langs)
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   doc
 }

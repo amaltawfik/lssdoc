@@ -3,12 +3,13 @@
 #' Build a professional questionnaire document from a LimeSurvey survey,
 #' displaying up to four languages side by side. Each question becomes a
 #' compact `flextable` with a meta header (variable code, type, mandatory,
-#' filter) shown once, language column headers, the question text per
-#' language, and the subquestion or answer-option rows underneath -- codes
-#' on the left, labels per language on the right. Headings, a metadata
-#' cover page, an optional table of contents, and an optional audit summary
-#' tie the document together. Rendering uses the suggested packages
-#' \pkg{officer} and \pkg{flextable}; both must be installed.
+#' filter) shown once, a row that names the language of each column when
+#' there are several, the question text per language, and the subquestion
+#' or answer-option rows underneath -- codes on the left, labels per
+#' language on the right. Headings, a metadata cover page, an optional
+#' table of contents, and an optional audit summary tie the document
+#' together. Rendering uses the suggested packages \pkg{officer} and
+#' \pkg{flextable}; both must be installed.
 #'
 #' @param input Either a path to a `.lss` file (character string) or a
 #'   pre-parsed `lss` object returned by [read_lss()]. Passing a path
@@ -114,6 +115,11 @@
 #'   `"28.1. variable"` for a subquestion) is added above each item
 #'   for scroll-time navigation. An unnumbered item shows its variable
 #'   alone.
+#' @param show_language_header Logical or `NULL`. Whether each card of the
+#'   `"cards"` template, each text block and the data protection and
+#'   consent block open with a row that names the language of each
+#'   column. `NULL`, the default, shows it when the document has more
+#'   than one language.
 #' @param show_raw_filter Logical. If `FALSE` (the default), the
 #'   Filter cell shows only the human-readable form (e.g.
 #'   `Q1 = 1`) -- editorial style, matching ESS / MOSAiCH /
@@ -277,8 +283,9 @@
 #'   files of a file upload.
 #' @param base_size Body type size in points (default `10`). One lever
 #'   scales the whole document: question text, item tables, the meta band,
-#'   the quotas table, the variable index and the cover metadata all
-#'   follow it, while headings and answer/help text keep their relative
+#'   the quotas table, the variable index, the cover metadata, the running
+#'   header and the page counter all follow it, while headings and
+#'   answer/help text keep their relative
 #'   offsets. Useful for a roomier single-language render (e.g. `12`). The
 #'   cover title and subtitle keep their fixed title-page sizes. Accepted
 #'   range: 7 to 16.
@@ -546,6 +553,7 @@ render_documentation <- function(
   show_header_title = TRUE,
   show_source = TRUE,
   show_item_heading = FALSE,
+  show_language_header = NULL,
   show_raw_filter = FALSE,
   show_groups = TRUE,
   show_group_description = TRUE,

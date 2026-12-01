@@ -250,12 +250,12 @@ lss_build_header <- function(theme, header_titles = character(0)) {
 #' @keywords internal
 #' @noRd
 lss_build_footer <- function(theme) {
-  # Two points larger than the running header (size_meta) so the X/Y page
-  # counter stays legible -- 9 pt read a touch small for the footer, 10 pt
-  # gives it presence without competing with the body.
+  # One size for the running header, the footer and its X/Y page counter:
+  # theme$size_meta (base_size - 2), as in render_questionnaire(), so that
+  # the two documents of a survey match.
   muted <- officer::fp_text(
     font.family = theme$font_body,
-    font.size = theme$size_meta + 2L,
+    font.size = theme$size_meta,
     color = theme$color_muted
   )
   officer::block_list(
