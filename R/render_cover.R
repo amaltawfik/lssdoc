@@ -56,7 +56,7 @@ lss_render_cover <- function(doc, lss, model, theme,
     doc <- officer::body_add_fpar(
       doc,
       officer::fpar(
-        officer::ftext(
+        lss_proofing_run(officer::ftext(
           title,
           prop = officer::fp_text(
             font.family = theme$font_body,
@@ -64,7 +64,7 @@ lss_render_cover <- function(doc, lss, model, theme,
             color = theme$color_primary,
             bold = TRUE
           )
-        ),
+        ), theme, lg),
         fp_p = officer::fp_par(text.align = "center", padding.top = 6, padding.bottom = 2)
       )
     )
@@ -74,13 +74,13 @@ lss_render_cover <- function(doc, lss, model, theme,
   doc <- officer::body_add_fpar(
     doc,
     officer::fpar(
-      officer::ftext(
+      lss_proofing_run(officer::ftext(
         subtitle,
         prop = officer::fp_text(
           font.family = theme$font_body, font.size = theme$size_cover_subtitle,
           color = theme$color_muted, italic = TRUE
         )
-      ),
+      ), theme),
       fp_p = officer::fp_par(text.align = "center")
     )
   )
@@ -225,6 +225,8 @@ lss_render_cover <- function(doc, lss, model, theme,
   ft <- flextable::align(ft, align = "left", part = "all")
   ft <- flextable::valign(ft, valign = "top", part = "all")
   ft <- flextable::padding(ft, padding.top = 2, padding.bottom = 2, part = "all")
+  # The labels are chrome; the values are names, codes, counts and dates.
+  ft <- lss_proofing_mark(ft, theme, c("chrome", ""))
   doc <- officer::body_add_par(doc, "", style = "Normal")
   doc <- flextable::body_add_flextable(doc, ft, align = "center")
   doc

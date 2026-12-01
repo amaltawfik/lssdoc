@@ -307,6 +307,9 @@ lss_render_question_meta_table <- function(doc, theme,
   # band alone at the foot of a page, away from the first row of its
   # table. The `keepnext` argument of body_add_flextable() writes nothing.
   ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  # Every cell of the band is chrome; the variable is in the code font,
+  # which is left out of proofing.
+  ft <- lss_proofing_mark(ft, theme, rep("chrome", 5L))
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 

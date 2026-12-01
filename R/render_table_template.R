@@ -443,6 +443,24 @@ lss_render_table_template <- function(doc, rows, langs, theme,
   # band, Q-row tint, scale_header tint, widths, etc.).
   ft <- lss_table_template_polish(ft, theme, rows, n_lang = length(langs))
 
+  # The meta columns are chrome, except the column of the variables, which
+  # holds codes; each language column is in its language. The row of a
+  # group's condition or randomization group, of an exclusive option, of
+  # an order note, of the rules of a family and of the defaults of the
+  # options of a multiple choice holds a chrome sentence across the
+  # language columns.
+  note <- vapply(rows, function(r) {
+    isTRUE(r$kind %in% c("group_filter", "group_random", "mc_exclusive",
+                         "order_note")) ||
+      (identical(r$kind, "attr") && !is.null(r$lines)) ||
+      isTRUE(r$chrome_note)
+  }, logical(1L))
+  ft <- lss_proofing_mark(
+    ft, theme,
+    c("chrome", "", "code", "chrome", "chrome", "chrome", "chrome", langs),
+    header = c(rep("chrome", 7L), langs),
+    chrome_rows = which(note)
+  )
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   lss_table_bookmark_groups(doc, rows)
 }
@@ -743,7 +761,8 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
                           sq = sq, other = other)
     if (is.null(dr)) return(list())
     list(list(kind = "default", label = dr$label, texts = dr$texts,
-              merge = isTRUE(dr$span_note)))
+              merge = isTRUE(dr$span_note),
+              chrome_note = isTRUE(dr$chrome_note)))
   }
 
   # The "Order" row of question `q` (label item_order), or NULL: the order
