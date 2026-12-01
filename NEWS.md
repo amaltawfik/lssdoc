@@ -377,6 +377,17 @@
   now reported. The code of a subquestion alone and the code of an item
   of a ranking are no longer read as variables.
 
+* `audit_lss()` now looks for forward references in the conditions of
+  groups and of subquestions and in the array filters, besides the
+  conditions of questions (#14). It reports a group whose condition names
+  a variable of the group or of a later one, a subquestion whose
+  condition names a later question, and an array filter whose source is
+  asked at or after its question. The names of a condition are read
+  whatever its form: a condition typed by hand without the `.NAOK`
+  suffix (`workstatus == 1`, `count(Q5, Q6) > 1`) was skipped and is now
+  checked. The message no longer gives the positions of the two
+  questions, which did not match the numbers of the documents.
+
 * The demo survey `demo_survey.lss` now follows the structure of
   LimeSurvey 7.12.1 (DBVersion 722): the items of its ranking are
   subquestions. `audit_demo.lss` carries the same DBVersion. The demo
