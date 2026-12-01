@@ -39,7 +39,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "form_min_answers", "form_max_answers", "form_action", "form_message",
     "form_other_position", "form_other_position_end",
     "form_other_position_beginning", "form_other_position_after_fmt",
-    "form_other",
+    "form_other_position_default", "form_other",
     "form_yes_no_hint", "form_hint_type", "form_hint_languages",
     "form_hint_filter", "form_hint_options", "form_hint_rows",
     "form_hint_columns", "form_hint_exclusive", "form_hint_answers",
@@ -212,6 +212,23 @@ test_that("form_other_position_after_fmt carries exactly one %s", {
                      1L, info = lang)
     expect_identical(sprintf(fmt, "3"), sub("%s", "3", fmt, fixed = TRUE))
   }
+})
+
+test_that("the default position of Other is named as LimeSurvey names it", {
+  # LimeSurvey 7.12.1's caption of the value "default" of other_position,
+  # msgid "Before 'No Answer'", as its locale/<lang>/<lang>.mo translate it
+  caption <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$form_other_position_default,
+    character(1)
+  )
+  expect_identical(unname(caption), c(
+    "Before 'No Answer'",
+    "Avant 'Sans R\u00E9ponse'",
+    "Vor 'Keine Antwort'",
+    "Antes de \"No hay respuesta\"",
+    "Prima di 'Nessuna risposta'"
+  ))
 })
 
 test_that("the cover subtitle names the document in every chrome language", {

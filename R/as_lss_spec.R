@@ -1126,6 +1126,23 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     }
     q$options <- c(q$options %||% list(), list(list(text = txt, other = TRUE)))
     pos <- global("other_position")
+    # A single choice, as a list or a dropdown, has a fourth position in
+    # LimeSurvey 7.12.1, "default": before the "No answer" option, or last
+    # when that option is not shown. It is their default value
+    # (application/views/survey/questions/answer/listradio/config.xml,
+    # l. 152-170, and list_dropdown/config.xml, l. 174-192), and the one
+    # they apply to an absent or blank attribute (RenderListRadio.php,
+    # l. 51 and 97-108; RenderListDropdown.php, l. 55 and 204-207, under
+    # application/core/QuestionTypes/; setDefaultIfEmpty(),
+    # application/models/QuestionBaseRenderer.php, l. 349-355). So it
+    # becomes no position: write_lss() writes no attribute, and LimeSurvey
+    # applies "default" again. "end" would put "Other" after "No answer".
+    # The multiple choices declare no "default" (multiplechoice/config.xml,
+    # l. 108-122; multiplechoice_with_comments/config.xml, l. 175-189).
+    if (identical(pos, "default") && map$type %in% c("L", "!")) {
+      used <- c(used, "other_position")
+      pos <- NULL
+    }
     if (!is.null(pos) && nzchar(pos)) {
       used <- c(used, "other_position")
       if (!pos %in% c("beginning", "end", "specific")) {

@@ -43,8 +43,9 @@ fills or changes the value cells in Word and the companion reader
 The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field the
 validator would refuse. Defaults are written as real values (Mandatory
-\code{No}, an empty Filter, the other option at the End) rather than as
-placeholders, because anything sitting in a value cell is content.
+\code{No}, an empty Filter, the position LimeSurvey gives the other option)
+rather than as placeholders, because anything sitting in a value cell
+is content.
 
 Conventions the document obeys, and the companion reader relies on:
 \itemize{

@@ -952,6 +952,87 @@ test_that("an attribute LimeSurvey does not localize, stored per language, is sa
   expect_match(st$notes[[1L]], "does not localize it", fixed = TRUE)
 })
 
+# ---- the position "default" of the other option ------------------------------
+#
+# A single choice, as a list or a dropdown, has a fourth position for its
+# other option in LimeSurvey, "default" (before "No answer"), which is also
+# its default value. It converts to no position, so that LimeSurvey applies
+# it again on import. A multiple choice has no such position.
+
+# One question per kind and position of the other option, all in one survey.
+other_spec <- function(kinds = c("single", "dropdown", "multiple"),
+                       positions = c("end", "beginning", "specific")) {
+  questions <- list()
+  for (kind in kinds) {
+    for (pos in positions) {
+      q <- list(code = paste0(kind, pos), kind = kind, text = "Choix ?",
+                options = list(list(code = "1", text = "Un"),
+                               list(code = "2", text = "Deux"),
+                               list(text = "Autre", other = TRUE)),
+                other_position = pos)
+      if (identical(pos, "specific")) q$other_position_code <- "1"
+      questions[[length(questions) + 1L]] <- q
+    }
+  }
+  lss_spec(title = "Autre", languages = "fr",
+           groups = list(list(title = "G", questions = questions)))
+}
+
+# The file of `other_spec()`, with every other_position stored as "default".
+default_lss <- function(kinds) {
+  lss <- conv_spec(other_spec(kinds, "end"))
+  qa <- lss$question_attributes
+  qa$value[qa$attribute == "other_position"] <- "default"
+  lss$question_attributes <- qa
+  lss
+}
+
+test_that("the three positions of the spec convert unchanged", {
+  spec <- other_spec()
+  back <- as_lss_spec(conv_spec(spec))
+  position <- function(s) {
+    lapply(s$groups[[1L]]$questions,
+           function(q) c(q$other_position, q$other_position_code))
+  }
+  expect_identical(position(back), position(spec))
+  expect_identical(position(back)[[3L]], c("specific", "1"))
+})
+
+test_that("\"default\" on a single choice converts to no position", {
+  lss <- default_lss(c("single", "dropdown"))
+  expect_identical(sum(lss$question_attributes$value == "default"), 2L)
+  back <- as_lss_spec(lss)
+  for (q in back$groups[[1L]]$questions) {
+    expect_null(q$other_position)
+    expect_false("other_position" %in% names(q$attributes))
+  }
+  # write_lss() writes no position, and reading the file back gives the
+  # same specification
+  again <- conv_spec(back)
+  expect_false("other_position" %in% again$question_attributes$attribute)
+  expect_identical(as_lss_spec(again), back)
+})
+
+test_that("\"default\" goes through the Word form, still written as none", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  spec <- as_lss_spec(default_lss(c("single", "dropdown")))
+  form <- tempfile(fileext = ".docx")
+  on.exit(unlink(form), add = TRUE)
+  suppressMessages(write_form_docx(spec, form, lang = "fr"))
+  back <- read_form_docx(form)
+  for (q in back$groups[[1L]]$questions) expect_null(q$other_position)
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+  again <- conv_spec(back)
+  expect_false("other_position" %in% again$question_attributes$attribute)
+})
+
+test_that("\"default\" on a multiple choice is still refused", {
+  items <- lss_unconvertible(default_lss("multiple"))
+  expect_identical(items$item, "other_position")
+  expect_identical(items$reason, "unknown position \"default\"")
+})
+
 # ---- (h4) the quota reader ----------------------------------------------------
 
 quota_lss <- function(quotas, members = NULL, settings = NULL) {

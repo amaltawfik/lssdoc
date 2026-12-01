@@ -375,6 +375,16 @@
   them. A condition on two questions, an inequality or an empty value is
   still refused.
 
+* `as_lss_spec()` now converts a single choice whose "Other" option has
+  the position `"default"`, the one LimeSurvey gives a single choice: it
+  refused it (#1). The spec leaves the position unset, and `write_lss()`
+  writes none, so LimeSurvey applies its default again: before the "No
+  answer" option. The Word form of `write_form_docx()` showed an unset
+  position as "End" on every question, and `read_form_docx()` read it
+  back as `"end"`, which moved "Other" after "No answer" on a single
+  choice. The form now shows LimeSurvey's own caption of that position on
+  a single choice, "Before 'No Answer'", and reads it back as unset.
+
 * `audit_lss()` no longer reports a forward reference by mistake when a
   subquestion has the code of an earlier question. The check now knows
   the names LimeSurvey gives its variables: the ranks of a ranking

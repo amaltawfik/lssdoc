@@ -625,7 +625,9 @@ form_vocabulary <- function() {
       terminate = unique(c(pick("quota_action_terminate"), "terminate", "1")),
       confirm = unique(c(pick("quota_action_confirm"), "confirm", "2")),
       pos_end = unique(c(pick("form_other_position_end"), "end")),
-      pos_beginning = unique(c(pick("form_other_position_beginning"), "beginning"))
+      pos_beginning = unique(c(pick("form_other_position_beginning"),
+                               "beginning")),
+      pos_default = unique(c(pick("form_other_position_default"), "default"))
     )
   }
   form_dict_cache$vocab
@@ -839,6 +841,13 @@ form_canon_filter <- function(x) {
 }
 
 #' Position of the other option: `end`, `beginning` or `specific` + code
+#'
+#' LimeSurvey's caption of "default" (`form_other_position_default`, in any
+#' of the five languages) gives no position: it is what the writer shows for
+#' an unset position of a single choice (`form_other_unset_position()`). On
+#' a multiple choice no position means `end`, as LimeSurvey has it.
+#' @return A list: `position` (`NULL` for no position) and, for `specific`,
+#'   `code`.
 #' @keywords internal
 #' @noRd
 form_parse_other_position <- function(text, ctx, field_label) {
@@ -850,6 +859,7 @@ form_parse_other_position <- function(text, ctx, field_label) {
   vocab <- form_vocabulary()
   if (norm %in% vocab$pos_end) return(list(position = "end"))
   if (norm %in% vocab$pos_beginning) return(list(position = "beginning"))
+  if (norm %in% vocab$pos_default) return(list(position = NULL))
   pats <- form_after_patterns()
   for (p in pats$clean) {
     m <- regmatches(clean, regexec(p, clean, ignore.case = TRUE))[[1L]]
@@ -865,8 +875,9 @@ form_parse_other_position <- function(text, ctx, field_label) {
     c(paste0(ctx$where, ", field {.field ", esc(field_label),
              "}: unrecognized position {.val ", esc(text), "}."),
       "i" = paste0("Use {.val ", esc(chrome$form_other_position_end), "}, {.val ",
-                   esc(chrome$form_other_position_beginning), "} or {.val ",
+                   esc(chrome$form_other_position_beginning), "}, {.val ",
                    esc(sprintf(chrome$form_other_position_after_fmt, "<code>")),
+                   "} or {.val ", esc(chrome$form_other_position_default),
                    "}.")),
     field = field_label)
 }
@@ -2126,9 +2137,13 @@ print.lss_form_check <- function(x, ..., n = 20L) {
 #'   [write_lss()] emits for it.
 #' * **defaults written as values**: `mandatory` becomes a logical scalar
 #'   (`FALSE` when absent); a `relevance` equal to the always-true `"1"`
-#'   becomes `NULL`; `other_position` becomes `"end"` when the question has an
-#'   other option and no position of its own, and is dropped when it has no
-#'   other option; `other_position_code` is kept only for `"specific"`.
+#'   becomes `NULL`; a question with an other option and no position of its
+#'   own takes the position LimeSurvey applies (`form_other_unset_position()`):
+#'   `"end"` on a multiple choice, so that no position and `"end"` compare
+#'   equal, and none on a single choice, where LimeSurvey's `"default"` is no
+#'   value of the spec and differs from `"end"`; `other_position` is dropped
+#'   when the question has no other option; `other_position_code` is kept only
+#'   for `"specific"`.
 #' * **option items**: reduced to `code` (character, `NA` for the other
 #'   option), `text`, `other` and `exclusive` (logical scalars).
 #' * **kind applicability**: a question keeps only the fields its kind
@@ -2199,8 +2214,9 @@ canonical_spec <- function(spec) {
       has_other <- any(vapply(q[["options"]] %||% list(),
                               function(o) isTRUE(o$other), logical(1)))
       if (has_other) {
-        pos <- as.character(q$other_position %||% "end")
-        out$other_position <- pos
+        pos <- as.character(q$other_position %||%
+                              form_other_unset_position(q$kind))
+        if (!identical(pos, "default")) out$other_position <- pos
         if (identical(pos, "specific")) {
           out$other_position_code <- as.character(q$other_position_code %||% "")
         }
