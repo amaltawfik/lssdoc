@@ -96,14 +96,16 @@ containing leading, trailing or interior whitespace (likely a typo;
 causes subtle bugs in the data export).</p></li>
 <li><p><strong>Missing options for the type</strong> – a question whose type requires
 answer options or subquestions but has none (per the type taxonomy).</p></li>
-<li><p><strong>Forward filter references</strong> – the condition of a question that
-names a variable asked at that question or after it (the value is
-not yet collected when the filter is evaluated). The check reads
-the names written with the <code>.NAOK</code> suffix, as LimeSurvey's condition
-editor writes them, and knows the names the Expression Manager gives
-the variables: <code>Q</code>, <code>Q_SQ</code> for a subquestion, <code>Q_1</code> for the first
-rank of a ranking. The conditions of groups and of subquestions are
-not read.</p></li>
+<li><p><strong>Forward filter references</strong> – a filter that names a variable not
+yet collected when LimeSurvey evaluates it: the condition of a group
+that names a variable of the group or of a later one, the condition
+of a question that names a variable of the question or of a later
+one, the condition of a subquestion that names a variable of a later
+question, and an array filter whose source is the question itself or
+a later one. The names are read whatever the form of the condition,
+with or without the <code>.NAOK</code> suffix, and the check knows the names the
+Expression Manager gives the variables: <code>Q</code>, <code>Q_SQ</code> for a
+subquestion, <code>Q_1</code> for the first rank of a ranking.</p></li>
 <li><p><strong>Array-scale inconsistencies</strong> – an array (single or dual) whose
 subquestions reference a <code>scale_id</code> that has no answer options, or
 vice versa.</p></li>
@@ -124,13 +126,13 @@ PDF document.</p></div>
 <span class="r-in"><span><span class="fu">audit_lss</span><span class="op">(</span><span class="va">demo</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">lssdoc audit</span> <span style="color: #00BBBB;">────────────────────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmpJEtPly/temp_libpath198143a96961/lssdoc/extdata/audit_demo.lss</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmpBB2XjW/temp_libpath19893d958dcb/lssdoc/extdata/audit_demo.lss</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">Languages</span>: <span style="color: #0000BB;">"en"</span> and <span style="color: #0000BB;">"fr"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">12</span> findings: 5 errors, 7 warnings, 0 notes.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Survey</span>: Duplicate question code: 'age'.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Question 'blank_q'</span>: The question text is empty in every language.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Question 'age'</span>: Filter references variable 'income' (item 4), which is not</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   asked before this question (item 1).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Question 'age'</span>: Filter references variable 'income', which is not asked</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   before this question.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Answer 'X'</span>: Answer points to question id '99999', which does not exist.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Subquestion 'orphan_sq'</span>: Subquestion points to question id '99999', which</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   does not exist.</span>

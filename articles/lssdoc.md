@@ -54,13 +54,13 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpJEtPly/temp_libpath198143a96961/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpBB2XjW/temp_libpath19893d958dcb/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
 #> ✖ Question 'blank_q': The question text is empty in every language.
-#> ✖ Question 'age': Filter references variable 'income' (item 4), which is not
-#>   asked before this question (item 1).
+#> ✖ Question 'age': Filter references variable 'income', which is not asked
+#>   before this question.
 #> ✖ Answer 'X': Answer points to question id '99999', which does not exist.
 #> ✖ Subquestion 'orphan_sq': Subquestion points to question id '99999', which
 #>   does not exist.
