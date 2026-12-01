@@ -366,6 +366,12 @@
   and the last of those rows no longer opens a page alone. In a multiple
   choice with comments, an option stays with its comment.
 
+* In the cards layout of `render_documentation()`, the variable bar of a
+  card no longer ends a page while its table starts the next one. The
+  bar was meant to stay with its table, but the option it used wrote
+  nothing in the document. The heading of a group, its condition and the
+  names of the group also stay with its first card.
+
 * `render_questionnaire()` no longer cuts a label that ends with its
   code when the code is a word: an option "Smart TV" with the code `TV`
   was printed "Smart". A number a label repeats at its end is still
