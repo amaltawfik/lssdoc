@@ -37,9 +37,12 @@ write_lss(spec, file, sid = 100001L, settings = list())
   `surveyls_numberformat`, `surveyls_description`, the e-mail templates,
   ...) takes either a single string applied to every language or a list
   or vector keyed by language code – see the *Languages* section. The
-  defaults ship with the package and come from a real LimeSurvey 6
-  export, scrubbed – see `lss_default_surveys_fields` in the sources for
-  the rationale.
+  defaults ship with the package. They come from a real export of
+  LimeSurvey 7.0.0-beta1, scrubbed, and from the defaults of a fresh
+  LimeSurvey 7.12.1 installation for the four fields added since – see
+  `lss_default_surveys_fields` in the sources for the rationale. The
+  name of a field LimeSurvey 7.12.1 no longer has (`nokeyboard`,
+  `othersettings`) is refused like any unknown name.
 
 ## Value
 
@@ -50,22 +53,23 @@ Invisibly, the path to the written file.
 **Experimental.** Turn an
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
 specification into a LimeSurvey structure file (`.lss`) that imports
-directly through *Create survey -\> Import*. The output targets
-LimeSurvey 6 (DBVersion 700). The emitted file can be read back with
+directly through *Create survey -\> Import*. The file has the structure
+LimeSurvey 7.12.1 exports (DBVersion 722). The emitted file can be read
+back with
 [`read_lss()`](https://amaltawfik.github.io/lssdoc/reference/read_lss.md),
 checked with
 [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md)
 and rendered with
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
 – so the document reviewers read is produced from the very file
 LimeSurvey receives.
 
-Mapping choices, each validated against real LimeSurvey 6 imports:
+Mapping choices:
 
 - Each kind maps to a LimeSurvey type and theme attested by a corpus of
   real exports (see `lss_kinds` in the sources). Options of
-  single-choice lists, rankings and array columns are emitted as
-  `answers`; options of multiple-choice questions, item batteries and
+  single-choice lists and array columns are emitted as `answers`;
+  options of multiple-choice questions, rankings, item batteries and
   array rows as `subquestions`; scalar kinds and implicit scales
   (yes/no, gender, five-point, 5/10-point arrays) emit none.
 
@@ -91,6 +95,19 @@ Mapping choices, each validated against real LimeSurvey 6 imports:
 
 - A mandatory or capped ranking also receives `min_answers = 1`,
   overridable through the question's `attributes`.
+
+## LimeSurvey version
+
+The file follows the structure of LimeSurvey 7.12.1. The items of a
+ranking are written as subquestions, where LimeSurvey has stored them
+since 7.0.0. LimeSurvey 6 and the versions before it look for them among
+the answer options, so a file that holds a ranking is not for those
+versions.
+
+The output of lssdoc 0.3.0 was checked by importing it into LimeSurvey
+7.0.0-beta1. What changed since to follow 7.12.1 (the form of a ranking,
+the fields of the `surveys` section) comes from the source code of that
+version and has not been checked by an import.
 
 ## Languages
 
@@ -139,7 +156,7 @@ wording.
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md),
 [`read_lss()`](https://amaltawfik.github.io/lssdoc/reference/read_lss.md),
 [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md),
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
 
 ## Examples
 
@@ -153,11 +170,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpBU47mp/file1b197bc0e813.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpPQzvPF/file19d630adde70.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpBU47mp/file1b197bc0e813.lss
+#> File: /tmp/RtmpPQzvPF/file19d630adde70.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

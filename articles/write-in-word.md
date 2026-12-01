@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/Rtmp3oPSDc/file1cef77e80147.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmphXiaUT/file1bb82320b594.docx (21 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -211,14 +211,15 @@ seen in a real export). They are listed with their reason:
 
 | type | label | reason |
 |:---|:---|:---|
-| P | Multiple choice with comments | Subquestion mechanism identical to `multiple`, but its LS6 theme name is not attested. |
-| H | Array by column | Rows-and-columns shape identical to `array` (F), but its LS6 theme name is not attested. |
+| P | Multiple choice with comments | Subquestion mechanism identical to `multiple`, but its theme name is not attested by a real export. |
+| H | Array by column | Rows-and-columns shape identical to `array` (F), but its theme name is not attested by a real export. |
 | 1 | Array (dual scale) | Needs two answer scales (scale_id 0 and 1), which the emitter does not write. |
 | ; | Array (texts) | Needs dual-scale subquestions (the text columns live on scale_id 1): unproven mechanism. |
 | : | Array (numbers) | Same unproven dual-scale subquestion mechanism as `;`. |
-| \* | Equation | Collects no response and carries its formula in an attribute whose LS6 theme name is not attested. |
+| \* | Equation | Collects no response and carries its formula in an attribute whose theme name is not attested by a real export. |
 | \| | File upload | Needs the file-upload attribute family (max size, allowed types), none of it attested. |
-| I | Language switch | Not a question: a language selector, with no attested LS6 theme name. |
+| I | Language switch | Not a question: a language selector, with no theme name attested by a real export. |
+| J | Map | A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export. |
 
 ## 4. Filters
 
@@ -252,7 +253,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp3oPSDc/file1cef77e80147.docx
+#> File: /tmp/RtmphXiaUT/file1bb82320b594.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -287,7 +288,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/Rtmp3oPSDc/file1cef7d3e4e33.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmphXiaUT/file1bb831bb6ead.lss (20 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -309,7 +310,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp3oPSDc/file1cef7d3e4e33.lss
+#> File: /tmp/RtmphXiaUT/file1bb831bb6ead.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -328,9 +329,10 @@ it, read it, convert it, render the form:
 lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
 form <- tempfile(fileext = ".docx")
 write_form_docx(lss, form, lang = "en", strict = FALSE)
-#> Warning: Dropped 5 items `lss_spec()` cannot express.
+#> Warning: Dropped 9 items `lss_spec()` cannot express.
 #> ✖ imc -- type: Equation (type "*") is not authorable: Collects no response and
-#>   carries its formula in an attribute whose LS6 theme name is not attested.
+#>   carries its formula in an attribute whose theme name is not attested by a
+#>   real export.
 #> ✖ adaptability -- type: Array (numbers) (type ":") is not authorable: Same
 #>   unproven dual-scale subquestion mechanism as `;`.
 #> ✖ trustinstitutions -- type: Array (dual scale) (type "1") is not authorable:
@@ -338,22 +340,34 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #> ✖ mediaquality -- type: Array (texts) (type ";") is not authorable: Needs
 #>   dual-scale subquestions (the text columns live on scale_id 1): unproven
 #>   mechanism.
+#> ✖ eservices -- type: Multiple choice with comments (type "P") is not
+#>   authorable: Subquestion mechanism identical to `multiple`, but its theme name
+#>   is not attested by a real export.
 #> ✖ quota fin -- quota: it combines 2 question(s); the spec expresses a quota on
 #>   exactly one
+#> ✖ group 2359 -- groups.grelevance: it carries a value a specification has no
+#>   field for ("age >= 18"), and write_lss() would re-emit "1" instead, changing
+#>   what the respondent meets
+#> ✖ WORK, STUD -- subquestions.relevance: it carries a value a specification has
+#>   no field for ("workstatus == "1""), and write_lss() would re-emit "1"
+#>   instead, changing what the respondent meets
+#> ✖ langhome -- defaultvalues: a specification has no field for a default value
+#>   and write_lss() writes none, so the fields these questions fill in advance
+#>   would be empty, changing what the respondent meets
 #> ℹ The specification describes the rest of the survey.
 #> Warning: Converting this survey into an `lss_spec()` is lossy.
-#> ! HTML flattened to plain text in 3 fields: "survey welcome text", "survey end
-#>   text", and "text of question thankyou".
+#> ! HTML flattened to plain text in 4 fields: "survey welcome text", "survey end
+#>   text", "help of question height", and "text of question thankyou".
 #> ! question respondentrole: the "other" option carries no label; the default
 #>   wording is used
 #> ! question nationality: the "other" option carries no label; the default
 #>   wording is used
 #> ! quota fin2: its end URL is dropped (the spec has no URL field)
 #> ! survey settings datestamp, usecookie, allowsave, autoredirect, printanswers,
-#>   showsurveypolicynotice and 41 more have no place in a specification;
+#>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/Rtmp3oPSDc/file1cef23c11204.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmphXiaUT/file1bb851280dfd.docx (43 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does

@@ -95,8 +95,8 @@ Each question is a list with fields:
   `"numeric"`, `"date"`, `"yesno"` (implicit Y/N), `"gender"` (implicit
   M/F), `"fivepoint"` (implicit 1-5). Plus `"display"` (text shown
   without input). Every kind maps to a LimeSurvey type attested by real
-  exports; eight further LimeSurvey types are deferred, each with its
-  own reason, in `lss_kinds_deferred` in the sources.
+  exports; nine further LimeSurvey types are deferred, each with its own
+  reason, in `lss_kinds_deferred` in the sources.
 
 - `text` – the question wording. `mandatory` – logical, default `FALSE`.
   `help` – optional help text shown under the wording.
@@ -111,11 +111,12 @@ Each question is a list with fields:
   `other` option, which LimeSurvey codes natively. An explicit code is
   letters and digits, and its length follows the table LimeSurvey stores
   the list in: **5 characters** for a list emitted as answers (`single`,
-  `dropdown`, `singlecomment`, `ranking` options, and `array` columns –
+  `dropdown`, `singlecomment` options, and `array` columns –
   `answers.code` is a `varchar(5)`), **20 characters** for a list
-  emitted as subquestions (`multiple`, `multitext`, `multinumeric`
-  options, and `array` and implicit-scale array rows – `questions.title`
-  is a `varchar(20)`, the same column as a question code).
+  emitted as subquestions (`multiple`, `ranking`, `multitext`,
+  `multinumeric` options, and `array` and implicit-scale array rows –
+  `questions.title` is a `varchar(20)`, the same column as a question
+  code).
 
 - `rows` / `columns` – for `array`: the subquestions and the answer
   scale, same shape as `options`.

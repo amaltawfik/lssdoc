@@ -83,7 +83,16 @@ is ever lost in silence.
   `other_replace_text`; exclusive options from `exclude_all_others`; the
   cap from `max_answers`; the "other" position from `other_position` and
   `other_position_code`. Every other question attribute passes through
-  unchanged into the question's `attributes`.
+  unchanged into the question's `attributes`, except the order of a
+  ranking, described next.
+
+- **Rankings**: the items of a ranking are read from the subquestions,
+  where LimeSurvey has stored them since 7.0.0, and from the answer
+  options in a file of an earlier version. The order of the items is
+  handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
+  `random` when `random_order` is 1, else the value of
+  `subquestion_order`, or of `answer_order` in a file of an earlier
+  version. `random_order` and `answer_order` are not passed on.
 
 - **Filters**: the three equations
   [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
@@ -102,9 +111,9 @@ is ever lost in silence.
 Each of the following is one row of the unconvertible report (question
 code, item, reason), and all of them are listed at once:
 
-- a question whose type is not authorable – the eight deferred
-  LimeSurvey types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`) and any
-  unknown one;
+- a question whose type is not authorable – the nine deferred LimeSurvey
+  types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown
+  one;
 
 - a question code that is not a spec code, or a duplicate of an earlier
   one;
@@ -139,6 +148,14 @@ code, item, reason), and all of them are listed at once:
   columns that change nothing a respondent sees – assessment values,
   `same_default`, `modulename`, `same_script`, a quota URL description –
   are noted in the lossy warning instead;
+
+- the default values of the questions, where LimeSurvey applies them: a
+  specification has no field for a default value and
+  [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  writes none, so the field a question fills in advance would be empty.
+  One row names the questions that hold one. A default value LimeSurvey
+  does not apply, on a ranking or an array of numbers for instance, is
+  noted in the lossy warning instead;
 
 - a multilingual survey that does not declare its base language: a
   specification's first language IS its base language, and `<languages>`

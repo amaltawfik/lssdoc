@@ -58,7 +58,7 @@ Invisibly, the path to the written file.
 as a `.docx` **form**: one two-column table per block (Survey, Group,
 Question, Quota), keys on the left, values on the right. Unlike the
 review documents produced by
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md),
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
 this document is meant to be *edited*: an author fills or changes the
 value cells in Word and the companion reader (0.3.0) turns the file back
 into a specification.
@@ -107,7 +107,7 @@ Requires the suggested packages officer and flextable.
 for a blank template,
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md),
 [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md),
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
 
 ## Examples
 
@@ -125,6 +125,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpBU47mp/file1b196d586e24.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpPQzvPF/file19d634beba5d.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

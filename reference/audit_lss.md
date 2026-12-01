@@ -48,9 +48,13 @@ Checks performed:
 - **Missing options for the type** – a question whose type requires
   answer options or subquestions but has none (per the type taxonomy).
 
-- **Forward filter references** – a relevance expression that names a
-  variable appearing at or after the filtered question (the value is not
-  yet collected when the filter is evaluated).
+- **Forward filter references** – the condition of a question that names
+  a variable asked at that question or after it (the value is not yet
+  collected when the filter is evaluated). The check reads the names
+  written with the `.NAOK` suffix, as LimeSurvey's condition editor
+  writes them, and knows the names the Expression Manager gives the
+  variables: `Q`, `Q_SQ` for a subquestion, `Q_1` for the first rank of
+  a ranking. The conditions of groups and of subquestions are not read.
 
 - **Array-scale inconsistencies** – an array (single or dual) whose
   subquestions reference a `scale_id` that has no answer options, or
@@ -73,7 +77,7 @@ demo <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(demo)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpOxs2Du/temp_libpath1ac41ed28715/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpJEtPly/temp_libpath198143a96961/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.

@@ -9,7 +9,10 @@ object returned by
 [`read_lss()`](https://amaltawfik.github.io/lssdoc/reference/read_lss.md).
 
 - [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
-  : Render a LimeSurvey questionnaire to a Word or PDF document
+  : Render a LimeSurvey questionnaire as it reads, to Word or PDF
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  : Render the documentation of a LimeSurvey questionnaire to Word or
+  PDF
 - [`render_audit()`](https://amaltawfik.github.io/lssdoc/reference/render_audit.md)
   : Render the audit as a focused Word or PDF document
 
@@ -31,7 +34,7 @@ for rendering several variants from a single parse.
 ## Author (experimental)
 
 Build a survey specification programmatically and write it as an
-importable LimeSurvey 6 `.lss` file. The specification is validated in
+importable LimeSurvey `.lss` file. The specification is validated in
 depth at construction time, because LimeSurvey imports silently and only
 surfaces mistakes once respondents hit them. The written file
 round-trips through
