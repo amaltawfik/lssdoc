@@ -278,6 +278,11 @@
   pane and the PDF carries bookmarks (#8). In the table layout the groups
   are table rows and stay out of the pane.
 
+* The running header, the footer and the page counter of
+  `render_documentation()` are now set in one size, `base_size - 2`, as
+  in `render_questionnaire()` (#12). The counter was two points larger.
+  The audit report and the Word form of `write_form_docx()` follow.
+
 * The quotas table of `render_documentation()` joined two answers of the
   same question with `AND`. They are alternatives and now read
   `Q1 ∈ {1, 2}`.

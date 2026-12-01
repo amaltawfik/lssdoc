@@ -266,6 +266,45 @@ test_that("the .pdf route renders a temporary .docx and converts it", {
   expect_identical(seen[["pdf"]], out)
 })
 
+# ---- one size for the running header and the page counter -----------------
+
+# The sizes (w:sz, in half-points) of the runs of the header parts and of
+# the footer parts of the document at `path`.
+rd_running_sizes <- function(path) {
+  dir <- tempfile()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  utils::unzip(path, exdir = dir)
+  sizes <- function(kind) {
+    parts <- list.files(file.path(dir, "word"),
+                        sprintf("^%s[0-9]*\\.xml$", kind), full.names = TRUE)
+    unlist(lapply(parts, function(p) {
+      x <- xml2::read_xml(p)
+      xml2::xml_attr(xml2::xml_find_all(x, ".//w:rPr/w:sz", parity_w), "val")
+    }))
+  }
+  list(header = sizes("header"), footer = sizes("footer"))
+}
+
+test_that("the running header and the page counter share one size", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  out <- tempfile(fileext = ".docx")
+  on.exit(unlink(out), add = TRUE)
+  for (size in c(10L, 12L)) {
+    suppressMessages(render_documentation(small_lss(), out, base_size = size))
+    sz <- rd_running_sizes(out)
+    expect_true(length(sz$header) > 0L, info = size)
+    expect_true(length(sz$footer) > 0L, info = size)
+    # theme$size_meta, base_size - 2, in half-points.
+    expect_identical(unique(c(sz$header, sz$footer)),
+                     as.character(2L * (size - 2L)), info = size)
+  }
+  # The audit builds its footer with the same function.
+  suppressMessages(render_audit(small_lss(), out))
+  expect_identical(unique(rd_running_sizes(out)$footer), "16")
+})
+
 test_that("the formula of a computed question: a row of the card and of the table", {
   skip_on_cran()
   skip_if_not_installed("officer")
