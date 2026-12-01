@@ -187,7 +187,7 @@ test_that("bench: audit_demo.lss keeps only what the spec can express", {
   b <- bench_one(system.file("extdata", "audit_demo.lss", package = "lssdoc"))
   expect_identical(b$strict, "refused")
   refusals <- paste(trimws(b$items$code), b$items$item)
-  expect_true("age relevance" %in% refusals)   # a foreign equation
+  expect_true("age relevance" %in% refusals)   # a filter on a later question
   expect_true("age code" %in% refusals)        # a duplicate variable name
   expect_true("comment code" %in% refusals)    # a code with a trailing space
   expect_true("satisf shape" %in% refusals)    # a single choice with no option
@@ -566,7 +566,7 @@ test_that("every equation write_lss() emits translates back", {
 })
 
 test_that("a foreign equation is never guessed at", {
-  expect_true(is.na(conv_relevance("Q1.NAOK == 1")))          # unquoted
+  expect_true(is.na(conv_relevance("Q1.NAOK == 0")))          # bare 0, no guard
   expect_true(is.na(conv_relevance('Q1.NAOK == "1" and Q2.NAOK == "2"')))
   expect_true(is.na(conv_relevance('(Q1.NAOK == "1" or Q2.NAOK == "2")')))
   expect_true(is.na(conv_relevance("count(Q1_1.NAOK, Q2_1.NAOK) >= 2")))
@@ -587,6 +587,139 @@ test_that("a filter on a question that was dropped is dropped too", {
   items <- lss_unconvertible(fake_lss(questions, l10ns))
   expect_identical(items$code, c("eq", "q2"))
   expect_identical(items$item, c("type", "relevance"))
+})
+
+# ---- the spellings of the condition designer ---------------------------------
+#
+# LimeSurvey's condition designer compiles its rows into the relevance
+# equation in a spelling of its own: nested parentheses, a bare number behind
+# an `!is_empty()` guard, a quoted code without one. Those that select the
+# same respondents as a spec condition translate into it; the rest is
+# refused.
+
+test_that("the designer's spellings of a spec condition translate", {
+  # one condition, then two on the same question, as the designer writes them
+  expect_identical(
+    conv_relevance("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))"), "Q1 = 1")
+  expect_identical(
+    conv_relevance(paste("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1)) or",
+                         "(!is_empty(Q1.NAOK) && (Q1.NAOK == 2))))")),
+    "Q1 in [1, 2]")
+  # a code that is not a number is quoted, without a guard
+  expect_identical(conv_relevance('((Q1.NAOK == "A1"))'), "Q1 = A1")
+  expect_identical(conv_relevance('((Q1.NAOK == "-oth-" or Q1.NAOK == "A1"))'),
+                   "Q1 in [autre, A1]")
+  expect_identical(
+    conv_relevance(paste('((Q1.NAOK == "-oth-" or',
+                         "(!is_empty(Q1.NAOK) && (Q1.NAOK == 2))))")),
+    "Q1 in [autre, 2]")
+  # two scenarios on the same question, in the order of the file
+  expect_identical(
+    conv_relevance(paste("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 2)))) or",
+                         "(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))")),
+    "Q1 in [2, 1]")
+  # the value quoted or not, the guard anywhere in the conjunction
+  expect_identical(conv_relevance("Q1.NAOK == 1"), "Q1 = 1")
+  expect_identical(conv_relevance("Q1.NAOK == '1'"), "Q1 = 1")
+  expect_identical(conv_relevance("Q1 == 1"), "Q1 = 1")
+  expect_identical(conv_relevance("!is_empty(Q1.NAOK) and Q1.NAOK == 1"),
+                   "Q1 = 1")
+  expect_identical(conv_relevance("(Q1.NAOK == 1) AND !is_empty(Q1.NAOK)"),
+                   "Q1 = 1")
+  # the operators in any case
+  expect_identical(conv_relevance("Q1.NAOK == 3 || Q1.NAOK == 1"),
+                   "Q1 in [3, 1]")
+  expect_identical(conv_relevance('Q1.NAOK == "1" OR Q1.NAOK == "2"'),
+                   "Q1 in [1, 2]")
+  # a bare 0 behind its guard, a value repeated, a count() in parentheses
+  expect_identical(
+    conv_relevance("(!is_empty(Q1.NAOK) && (Q1.NAOK == 0))"), "Q1 = 0")
+  expect_identical(conv_relevance('Q1.NAOK == 1 or Q1.NAOK == "1"'), "Q1 = 1")
+  expect_identical(conv_relevance("((count(Q1_1.NAOK, Q1_2.NAOK) >= 2))"),
+                   "count(Q1) >= 2")
+})
+
+test_that("a designer condition the spec cannot say is still refused", {
+  foreign <- c(
+    # two questions, in one scenario or in two
+    paste("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))) and",
+          "((!is_empty(Q2.NAOK) && (Q2.NAOK == 1))))"),
+    '((Q1.NAOK == "1")) or ((Q2.NAOK == "2"))',
+    # an inequality
+    "(((!is_empty(Q1.NAOK) && (Q1.NAOK >= 2))))",
+    "(((is_empty(Q1.NAOK) || (Q1.NAOK != 1))))",
+    '((Q1.NAOK != "A1"))',
+    # a guard on another question, or a guard alone
+    "(!is_empty(Q2.NAOK) && (Q1.NAOK == 1))",
+    "!is_empty(Q1.NAOK)",
+    # an empty value: the question was not answered
+    "((is_empty(Q1.NAOK)))",
+    'Q1.NAOK == ""',
+    '((Q1.NAOK == ""))',
+    # a bare 0 without its guard, which an empty answer equals in the page
+    "(Q1.NAOK == 0)",
+    # a value that is not a code
+    "Q1.NAOK == 01",
+    "Q1.NAOK == 1.5",
+    '(Q1.NAOK == "1,2" or Q1.NAOK == "3")',
+    "(!is_empty(Q1.NAOK) && (Q1.NAOK == Q2.NAOK))",
+    # a box of a multiple choice, a participant field, another function
+    '((Q1_SQ001.NAOK == "Y"))',
+    '((TOKEN:ATTRIBUTE_1 == "x"))',
+    '((regexMatch("/^a/", Q1.NAOK)))',
+    "!(Q1.NAOK == 1)",
+    # two values at once, a count() among other terms, a parenthesis open
+    "Q1.NAOK == 1 and Q1.NAOK == 2",
+    "(count(Q1_1.NAOK) >= 1) or Q1.NAOK == 1",
+    "((Q1.NAOK == 1)"
+  )
+  for (eq in foreign) {
+    expect_identical(conv_relevance(eq), NA_character_, info = eq)
+  }
+})
+
+test_that("a survey filtered in the designer converts to the spec it was", {
+  choice <- function(code, kind, other = FALSE) {
+    opts <- list(list(code = "1", text = "Un"), list(code = "2", text = "Deux"),
+                 list(code = "3", text = "Trois"))
+    if (other) opts <- c(opts, list(list(text = "Autre", other = TRUE)))
+    list(code = code, kind = kind, text = "Choix ?", options = opts)
+  }
+  open <- function(code, relevance) {
+    list(code = code, kind = "shorttext", text = "Pourquoi ?",
+         relevance = relevance)
+  }
+  spec <- lss_spec(
+    title = "Filtres", languages = "fr",
+    groups = list(list(title = "G", questions = list(
+      choice("Q1", "single", other = TRUE), choice("Q2", "multiple"),
+      open("Q3", "Q1 = 1"), open("Q4", "Q1 in [1, 2]"),
+      open("Q5", "Q1 in [autre, 2]"), open("Q6", "count(Q2) >= 2")))))
+
+  # the round trip through the file leaves the specification as it was
+  lss <- conv_spec(spec)
+  back <- as_lss_spec(lss)
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+
+  # the same filters, as the condition designer stores them
+  at <- match(c("Q3", "Q4", "Q5"), lss$questions$title)
+  lss$questions$relevance[at] <- c(
+    "(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))",
+    paste("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1)) or",
+          "(!is_empty(Q1.NAOK) && (Q1.NAOK == 2))))"),
+    paste('((Q1.NAOK == "-oth-" or',
+          "(!is_empty(Q1.NAOK) && (Q1.NAOK == 2))))"))
+  designed <- as_lss_spec(lss)
+  expect_identical(canonical_spec(designed), canonical_spec(spec))
+
+  # written again, they take the form write_lss() emits, and stay
+  again <- conv_spec(designed)
+  expect_identical(
+    again$questions$relevance[match(c("Q3", "Q4", "Q5"),
+                                    again$questions$title)],
+    c('Q1.NAOK == "1"', '(Q1.NAOK == "1" or Q1.NAOK == "2")',
+      '(Q1.NAOK == "-oth-" or Q1.NAOK == "2")'))
+  expect_identical(canonical_spec(as_lss_spec(again)), canonical_spec(spec))
 })
 
 # ---- (g) the form renderer ---------------------------------------------------

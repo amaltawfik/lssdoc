@@ -368,6 +368,13 @@
   items is handed as `subquestion_order`, the attribute LimeSurvey 7.12.1
   reads, whatever the attribute that held it in the file.
 
+* `as_lss_spec()` now reads the conditions of LimeSurvey's condition
+  designer, such as `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))`, when
+  they select the same respondents as a condition of the spec: `Q1 = 1`,
+  or `Q1 in [1, 2]` for several values of one question (#2). It refused
+  them. A condition on two questions, an inequality or an empty value is
+  still refused.
+
 * `audit_lss()` no longer reports a forward reference by mistake when a
   subquestion has the code of an earlier question. The check now knows
   the names LimeSurvey gives its variables: the ranks of a ranking
