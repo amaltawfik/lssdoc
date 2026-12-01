@@ -370,8 +370,14 @@ lss_q_plan_body <- function(ctx, show_group_description = TRUE,
   }
   if (isTRUE(show_consent) && lss_consent_present(ctx$lss, langs)) {
     notice <- text_block(TRUE, c("surveyls_policy_notice", "privacy notice"))
-    label <- text_block(TRUE, c("surveyls_policy_notice_label", "consent label"),
-                        tag = "\u25A1")
+    # With the setting at 1 or 2 LimeSurvey draws the box in every
+    # language: its label comes from the language of the document alone.
+    label <- if (lss_policy_notice_setting(ctx$lss) %in% c("1", "2")) {
+      lss_q_consent_label(ctx)
+    } else {
+      text_block(TRUE, c("surveyls_policy_notice_label", "consent label"),
+                 tag = "\u25A1")
+    }
     label$asked <- TRUE
     blocks <- Filter(function(b) length(b$paras) > 0L, list(notice, label))
     if (length(blocks)) {
@@ -456,6 +462,34 @@ lss_q_plan_body <- function(ctx, show_group_description = TRUE,
                                     range = "", chrome = TRUE)
   }
   list(paras = paras, toc = toc)
+}
+
+#' The label of the consent box when LimeSurvey draws the box
+#'
+#' With `showsurveypolicynotice` at 1 or 2 the box is drawn whatever the
+#' texts of the survey, so the consent section always has it. Its label is
+#' the one of the language of the document, never the one of the base
+#' language. Where that label is empty for PHP (`lss_consent_replaced()`),
+#' LimeSurvey shows a sentence of its translation files: the box is then
+#' followed by `consent_default_label`, as in the full documentation. A
+#' label without a visible character leaves the box alone.
+#'
+#' @return A block for `lss_q_block_paras()` (`paras`, `missing`, `tag`),
+#'   with one paragraph at least.
+#' @keywords internal
+#' @noRd
+lss_q_consent_label <- function(ctx) {
+  field <- "surveyls_policy_notice_label"
+  paras <- if (lss_consent_replaced(ctx$lss, field, ctx$language)) {
+    list(list(text = ctx$chrome$consent_default_label, bold = FALSE,
+              chrome = TRUE))
+  } else {
+    ls <- ctx$lss$survey_language_settings
+    v <- ls[[field]][ls$surveyls_language %in% ctx$language]
+    lss_q_html_paras(v[1], ctx$french)
+  }
+  if (length(paras) == 0L) paras <- list(list(text = "", bold = FALSE))
+  list(paras = paras, missing = FALSE, tag = "\u25A1")
 }
 
 #' The quotas section, last of the document
@@ -550,7 +584,9 @@ lss_q_section_paras <- function(ctx, s) {
 #'
 #' What is shown is grey and justified; the consent label, which is asked,
 #' is black and left-aligned. An entirely bold paragraph is kept with the
-#' next one.
+#' next one. A paragraph marked `chrome` is a label lssdoc adds (the name
+#' of the sentence LimeSurvey shows after the consent box): it reads in the
+#' grey italic of a hint and declares the chrome language.
 #'
 #' @keywords internal
 #' @noRd
@@ -561,7 +597,10 @@ lss_q_block_paras <- function(ctx, b) {
   out <- list()
   for (j in seq_along(b$paras)) {
     pj <- b$paras[[j]]
-    prop <- if (asked) {
+    chrome <- isTRUE(pj$chrome)
+    prop <- if (chrome) {
+      P$hint
+    } else if (asked) {
       P$q
     } else if (isTRUE(pj$bold)) {
       P$shown_bold
@@ -570,7 +609,7 @@ lss_q_block_paras <- function(ctx, b) {
     }
     runs <- c(
       if (j == 1L) list(lss_q_run(ctx, b$tag, P$tag, chrome = TRUE)),
-      list(officer::run_tab(), lss_q_run(ctx, pj$text, prop))
+      list(officer::run_tab(), lss_q_run(ctx, pj$text, prop, chrome = chrome))
     )
     if (isTRUE(b$missing) && j == length(b$paras)) {
       runs <- c(runs, list(lss_q_missing_run(ctx)))

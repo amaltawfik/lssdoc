@@ -288,6 +288,30 @@ lss_consent_present <- function(lss, langs) {
   has("surveyls_policy_notice") || has("surveyls_policy_notice_label")
 }
 
+#' TRUE when LimeSurvey shows a sentence of its own for a text of the box
+#'
+#' With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws the consent box
+#' in every language. Where the stored text of `field` in `lang` (the label
+#' of the box, or the message shown when it is left unticked) is empty for
+#' PHP's `empty()` (missing, `""` or `"0"`), it shows a sentence of its
+#' translation files instead (`setDefaultPrivacyText()`,
+#' `application/core/LSETwigViewRenderer.php`). A text without a visible
+#' character is not empty for PHP. Shared by the full documentation and the
+#' readable questionnaire, so that both name that sentence in the same
+#' places.
+#'
+#' @param lss An `lss` object.
+#' @param field A column of `survey_language_settings`.
+#' @param lang A language code.
+#' @keywords internal
+#' @noRd
+lss_consent_replaced <- function(lss, field, lang) {
+  if (!lss_policy_notice_setting(lss) %in% c("1", "2")) return(FALSE)
+  ls <- lss$survey_language_settings
+  v <- if (field %in% names(ls)) ls[[field]][ls$surveyls_language %in% lang]
+  length(v) == 0L || is.na(v[1]) || v[1] %in% c("", "0")
+}
+
 #' Render the data-protection / consent block as front matter
 #'
 #' Surfaces the survey's privacy policy notice and its consent checkbox
@@ -342,15 +366,11 @@ lss_render_consent <- function(doc, lss, langs, theme) {
 
   # With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws the box in
   # every language. Where the survey has no label, or no message for a box
-  # left unticked, it takes a sentence of its translation files, by PHP's
-  # empty() on the stored text (setDefaultPrivacyText(),
-  # application/core/LSETwigViewRenderer.php). The document names that
-  # sentence in the muted italic of a note and does not print it.
+  # left unticked, it takes a sentence of its translation files
+  # (lss_consent_replaced()). The document names that sentence in the
+  # muted italic of a note and does not print it.
   drawn <- lss_policy_notice_setting(lss) %in% c("1", "2")
-  replaced <- function(field, lg) {
-    v <- getf(field, lg)
-    drawn && (is.na(v) || v %in% c("", "0"))
-  }
+  replaced <- function(field, lg) lss_consent_replaced(lss, field, lg)
   default_chunk <- flextable::as_chunk(
     theme$chrome$consent_default_label,
     props = officer::fp_text(font.family = theme$font_body,

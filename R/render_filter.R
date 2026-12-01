@@ -422,8 +422,7 @@ lss_filter_lines <- function(relevance, group_relevance = NULL,
 #' `application/helpers/expressions/em_manager_helper.php`). The value is
 #' split at `;`; each entry is trimmed and the empty ones are dropped. The
 #' codes are kept as written, a code that names no question of the survey
-#' included: LimeSurvey ignores such an entry, the audit is the place to
-#' tell it.
+#' included: LimeSurvey ignores such an entry.
 #'
 #' @param q A question of the model (its `type` and `attributes`).
 #' @return `list(shown, hidden)`: the codes of `array_filter` and of
