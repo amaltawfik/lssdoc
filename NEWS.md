@@ -293,6 +293,8 @@
   sentence of its own there, and the document says so with "LimeSurvey's
   default text". It does the same in a language without a message for a
   box that is not ticked, when another language has one.
+  `render_questionnaire()` shows the box and that mention in the same
+  places.
 
 * With `show_privacy_settings = TRUE`, the cover of
   `render_documentation()` now says whether respondents may save their
