@@ -1,5 +1,5 @@
 # The Word authoring form is half of a contract: everything asserted here is
-# something `read_form_docx()` (step 3) will rely on. The structural checks go
+# something `read_form_docx()` relies on. The structural checks go
 # through the raw WML rather than through officer's summary whenever the
 # stricter statement is about elements (a `w:vMerge` restart with no
 # continuation is invisible to `docx_summary()` but fatal to the parser).
@@ -484,7 +484,7 @@ test_that("the other option is written with the reserved word of the form", {
 
 test_that("lss_other_keywords() covers the five chrome languages", {
   # read-side vocabulary: the writer always writes the reserved word of the
-  # chrome language, `read_form_docx()` (step 3) accepts any of these
+  # chrome language, `read_form_docx()` accepts any of these
   keywords <- lss_other_keywords()
   for (lang in c("en", "fr", "de", "es", "it")) {
     expect_true(tolower(lss_chrome_strings(lang)$form_other) %in% keywords,
@@ -523,8 +523,8 @@ test_that("no key row of a Question block repeats a block-title word", {
 test_that("an lss object goes through as_lss_spec(), an empty one is refused", {
   skip_if_no_docx()
   # an `lss` is a list too: without the class guard it would be re-validated
-  # as a spec and fail with a field-level message. Since step 3b it is
-  # CONVERTED instead, so an unusable one fails as an unusable survey.
+  # as a spec and fail with a field-level message. It is CONVERTED
+  # instead (as_lss_spec()), so an unusable one fails as an unusable survey.
   fake <- structure(list(languages = "fr", groups = NULL), class = "lss")
   expect_error(write_form_docx(fake, tempfile(fileext = ".docx")),
                class = "lssdoc_bad_lss")

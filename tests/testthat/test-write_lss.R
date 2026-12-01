@@ -296,8 +296,8 @@ test_that("an item code is as wide as the table LimeSurvey stores it in", {
   expect_error(arrayed("R1", "STRESS"), class = "lssdoc_bad_spec")
   expect_error(arrayed("R1", "STRESS"), regexp = "stores this list as answers")
 
-  # the same split on option lists: a multiple stores them as subquestions,
-  # a single as answers
+  # the same split on option lists: a multiple and a ranking store them as
+  # subquestions, a single as answers
   optioned <- function(kind, code) {
     lss_spec(title = "T", groups = list(list(title = "G", questions = list(
       list(code = "q", kind = kind, text = "Q?",
@@ -307,7 +307,7 @@ test_that("an item code is as wide as the table LimeSurvey stores it in", {
   expect_s3_class(optioned("multiple", "STRESS"), "lss_spec")
   expect_s3_class(optioned("multitext", "STRESS"), "lss_spec")
   expect_error(optioned("single", "STRESS"), class = "lssdoc_bad_spec")
-  expect_error(optioned("ranking", "STRESS"), class = "lssdoc_bad_spec")
+  expect_s3_class(optioned("ranking", "STRESS"), "lss_spec")
   # a purely numeric code is what real exports use for array rows, so the
   # rule is letters and digits, never "a letter first"
   expect_s3_class(optioned("multiple", "12"), "lss_spec")
@@ -540,7 +540,7 @@ test_that("write_lss() emits the DBVersion the package targets", {
   write_lss(minimal(code = "q1", kind = "text", text = "Votre avis ?"), out)
 
   xml <- rawToChar(readBin(out, "raw", file.size(out)))
-  expect_true(grepl("<DBVersion>700</DBVersion>", xml, fixed = TRUE,
+  expect_true(grepl("<DBVersion>722</DBVersion>", xml, fixed = TRUE,
                     useBytes = TRUE))
   expect_true(grepl(paste0("<DBVersion>", LSS_DBVERSION, "</DBVersion>"),
                     xml, fixed = TRUE, useBytes = TRUE))
@@ -793,10 +793,10 @@ test_that("the accessors reproduce the former per-kind vectors", {
 
   # emission routing (formerly the switch() in lss_emitter)
   expect_identical(kinds_where("answers_from", "options"),
-                   c("single", "dropdown", "singlecomment", "ranking"))
+                   c("single", "dropdown", "singlecomment"))
   expect_identical(kinds_where("answers_from", "columns"), "array")
   expect_identical(kinds_where("subquestions_from", "options"),
-                   c("multiple", "multitext", "multinumeric"))
+                   c("multiple", "ranking", "multitext", "multinumeric"))
   expect_identical(kinds_where("subquestions_from", "rows"),
                    c("array", "array5", "array10", "arrayyesno", "arraytrend"))
 })
@@ -867,7 +867,7 @@ test_that("lss_kinds_reference() flattens the table for documentation", {
 test_that("lss_kinds_deferred gives a reason for every excluded type", {
   expect_s3_class(lss_kinds_deferred, "data.frame")
   expect_identical(lss_kinds_deferred$type,
-                   c("P", "H", "1", ";", ":", "*", "|", "I"))
+                   c("P", "H", "1", ";", ":", "*", "|", "I", "J"))
   expect_true(all(nzchar(lss_kinds_deferred$reason)))
 
   # deferred means: a real LimeSurvey type that is not authorable

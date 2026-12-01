@@ -1,8 +1,12 @@
-# Target LimeSurvey schema version. `write_lss()` emits it as `<DBVersion>`
-# and `read_lss()` compares the file it reads against it: the package
-# targets LimeSurvey 6.x. Bump this constant here -- and only here -- when
-# LimeSurvey changes its `.lss` schema, and record the bump in NEWS.md.
-LSS_DBVERSION <- "700"
+# The LimeSurvey release the package follows, and its schema version.
+# `write_lss()` emits `LSS_DBVERSION` as `<DBVersion>`, `read_lss()` compares
+# the file it reads against it, and the messages of `read_lss()` name the
+# release. The two change together: LimeSurvey 7.12.1 has DBVersion 722
+# (`application/config/version.php` of the release). Bump them here -- and
+# only here -- when the package follows a newer LimeSurvey, and record the
+# bump in NEWS.md.
+LSS_DBVERSION <- "722"
+LSS_LIMESURVEY_VERSION <- "7.12.1"
 
 # Version of the Word authoring form contract. `write_form_docx()` stores it
 # as the custom document property `lssdoc-template-version` and the reader
@@ -15,13 +19,21 @@ LSS_FORM_VERSION <- 1L
 # Default values for the `surveys` and `surveys_languagesettings` sections
 # of an emitted `.lss` file.
 #
-# Provenance: a real LimeSurvey 6 (DBVersion 700) export, scrubbed of
-# anything dated, personal, or instance-specific: no expiry or start date,
-# no last-modified stamp, admin and bounce addresses left to "inherit",
-# e-mail templates left empty (LimeSurvey lets them be filled in the
-# interface). Inventing these ~60 fields instead of copying them from a
+# Provenance: a real export of LimeSurvey 7.0.0-beta1 (DBVersion 700),
+# scrubbed of anything dated, personal, or instance-specific: no expiry or
+# start date, no last-modified stamp, admin and bounce addresses left to
+# "inherit", e-mail templates left empty (LimeSurvey lets them be filled in
+# the interface). Inventing these ~60 fields instead of copying them from a
 # real export is the surest way to produce an import that LimeSurvey
 # accepts in appearance and silently amputates.
+#
+# The fields follow the `surveys` table of LimeSurvey 7.12.1
+# (`installer/create-database.php`): `nokeyboard` and `othersettings`,
+# which that table does not have, are left out; `savequotaexit`,
+# `showregisterpolicy`, `showtokenpolicy` and `preselectnoanswer`, which the
+# beta did not have, take the defaults of a fresh 7.12.1 installation and
+# sit where that table has them among their neighbours. `welcome_image` is
+# not written: an export writes nothing for an empty value.
 #
 # Runtime fields (survey id, language, title, welcome and end texts) are
 # not listed here: `write_lss()` sets them from the spec.
@@ -47,7 +59,10 @@ lss_default_surveys_fields <- list(
   printanswers = "I",
   ipaddr = "N",
   refurl = "N",
+  savequotaexit = "N",
   showsurveypolicynotice = "0",
+  showregisterpolicy = "I",
+  showtokenpolicy = "I",
   publicstatistics = "I",
   publicgraphs = "I",
   listpublic = "I",
@@ -65,6 +80,7 @@ lss_default_surveys_fields <- list(
   showxquestions = "N",
   showgroupinfo = "I",
   shownoanswer = "N",
+  preselectnoanswer = "I",
   showqnumcode = "I",
   bouncetime = "",
   bounceprocessing = "N",
@@ -77,13 +93,11 @@ lss_default_surveys_fields <- list(
   showprogress = "N",
   questionindex = "-1",
   navigationdelay = "-1",
-  nokeyboard = "I",
   alloweditaftercompletion = "I",
   googleanalyticsstyle = "0",
   googleanalyticsapikey = "",
   tokenencryptionoptions = "{ \"enabled\":\"Y\",\"columns\":{ \"firstname\":\"N\",\"lastname\":\"N\",\"email\":\"N\" } }",
   ipanonymize = "Y",
-  othersettings = "",
   access_mode = "O",
   lastmodified = "",
   startdate = ""

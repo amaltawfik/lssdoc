@@ -1,6 +1,6 @@
 # Shared fixtures, parsed once per session.
 #
-# `demo_survey.lss` is 367 KB, 47 questions and four languages: parsing it
+# `demo_survey.lss` is 377 KB, 48 questions and four languages: parsing it
 # costs a couple of seconds, and three quarters of the files here open the
 # same file. Parse each shipped example once and hand out the cached object.
 # R copies on modification, so a test that edits what it gets never touches

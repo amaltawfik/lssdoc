@@ -1,12 +1,12 @@
 #' Render a questionnaire to a Word document (internal)
 #'
-#' Internal Word-document renderer used by [render_questionnaire()] for the
+#' Internal Word-document renderer used by [render_documentation()] for the
 #' `.docx` branch. The user-facing API and argument documentation live on
-#' [render_questionnaire()].
+#' [render_documentation()].
 #'
 #' @keywords internal
 #' @noRd
-.render_questionnaire_docx <- function(
+.render_documentation_docx <- function(
   lss,
   output,
   languages = NULL,
@@ -14,8 +14,8 @@
   layout = c("auto", "side-by-side", "stacked"),
   show_audit = TRUE,
   show_help = TRUE,
-  show_attrs = c("prefix", "suffix", "other_replace_text", "validation"),
-  show_technical_attrs = FALSE,
+  show_attrs = c("prefix", "suffix", "validation", "equation",
+                 "time_limit"),
   page_format = c("auto", "A4-portrait", "A4-landscape", "A3"),
   show_toc = TRUE,
   show_index = TRUE,
@@ -25,6 +25,7 @@
   show_item_heading = FALSE,
   show_raw_filter = FALSE,
   show_groups = TRUE,
+  show_group_description = TRUE,
   show_welcome = TRUE,
   show_endtext = TRUE,
   show_description = TRUE,
@@ -60,14 +61,7 @@
   layout <- rlang::arg_match(layout)
   page_format <- rlang::arg_match(page_format)
   variable_names <- rlang::arg_match(variable_names)
-  if (!is.numeric(base_size) || length(base_size) != 1L || is.na(base_size) ||
-      base_size < 7L || base_size > 16L) {
-    lssdoc_abort(
-      "{.arg base_size} must be a single number between 7 and 16 (points).",
-      class = "lssdoc_bad_base_size"
-    )
-  }
-  base_size <- as.integer(round(base_size))
+  base_size <- lss_validate_base_size(base_size)
   # "auto" is template-aware: the dense "table" layout is too wide to
   # read in portrait, so it defaults to A4 landscape; the spacious "cards"
   # layout stacks comfortably in portrait. An explicit page_format is always
@@ -147,12 +141,23 @@
     set = 0L,
     status = if (isTRUE(show_audit)) "Running audit" else "Skipping audit"
   )
-  audit_idx <- if (isTRUE(show_audit)) {
-    lss_audit_index(audit_lss(lss))
+  audit <- if (isTRUE(show_audit)) {
+    audit_lss(lss)
   } else {
     NULL
   }
   state <- lss_render_state(model)
+  # Cards: every meta table of the document shares one No width, 0.35 in
+  # at least, wide enough for the widest label the cards print (2 pt of
+  # padding on each side of the band's No cell).
+  theme$meta_no_width_in <- max(0.35, lss_no_width(
+    lss_cards_widest_label(model, state$numbers), theme$size_question, 4
+  ))
+  # Cards: every item table of the document shares one Label width, wide
+  # enough for the widest word that column prints, within a cap.
+  theme$card_label_width_in <- lss_cards_label_width(
+    model, theme, langs, show_attrs
+  )
   state$show_raw_filter <- isTRUE(show_raw_filter)
   state$show_item_heading <- isTRUE(show_item_heading)
   state$show_attrs <- show_attrs
@@ -184,8 +189,8 @@
   # to). Computed up front so the early TOC agrees with what is rendered
   # later; the bookmarks it links to are added on each section heading.
   toc_sections <- list(
-    audit = isTRUE(show_audit) && !is.null(audit_idx) &&
-      nrow(audit_idx$findings) > 0,
+    audit = isTRUE(show_audit) && !is.null(audit) &&
+      nrow(audit$findings) > 0,
     consent = isTRUE(show_consent) && lss_consent_present(lss, langs),
     quotas = isTRUE(show_quotas) && !is.null(lss$quotas) &&
       nrow(lss$quotas) > 0,
@@ -193,14 +198,15 @@
       any(vapply(model$groups, function(g) length(g$questions) > 0L, logical(1)))
   )
   if (isTRUE(show_toc) && length(model$groups) >= 2L) {
-    doc <- lss_render_toc(doc, model, theme, sections = toc_sections)
+    doc <- lss_render_toc(doc, model, theme, sections = toc_sections,
+                          numbers = state$numbers, show_groups = show_groups)
     doc <- officer::body_add_break(doc)
   }
-  if (isTRUE(show_audit) && !is.null(audit_idx) && nrow(audit_idx$findings) > 0) {
+  if (isTRUE(show_audit) && !is.null(audit) && nrow(audit$findings) > 0) {
     # The table of contents already inserts a page break after itself, so
     # the audit section starts on a fresh page without a second break
     # (which produced an empty page between them).
-    doc <- lss_render_audit_section(doc, audit_idx, theme)
+    doc <- lss_render_audit_section(doc, audit, theme)
   }
 
   # Front matter: the data-protection / consent gate the respondent
@@ -212,9 +218,13 @@
   # Questionnaire section heading: anchors the TOC "Questionnaire" entry;
   # the group headings follow as styled sub-headings of this section.
   doc <- lss_render_section_heading(
-    doc, theme, theme$chrome$cover_subtitle_review,
+    doc, theme, theme$chrome$questionnaire_title,
     lss_section_bookmark("questionnaire")
   )
+  # The settings of the survey that no row shows, one note each, right
+  # under the heading, which both layouts share.
+  doc <- lss_render_survey_notes(doc, lss_survey_notes(lss, model, theme),
+                                 theme)
 
   if (identical(template, "table")) {
     # Dense table layout: description / welcome / group / question /
@@ -247,7 +257,8 @@
         table_rows,
         lss_table_template_rows_for_group(
           model$groups[[i]], langs, theme,
-          show_help = show_help, show_groups = show_groups, state = state
+          show_help = show_help, show_groups = show_groups,
+          show_group_description = show_group_description, state = state
         )
       )
     }
@@ -281,9 +292,8 @@
         doc, model$groups[[i]], langs, theme,
         show_help = show_help,
         show_attrs = show_attrs,
-        show_technical_attrs = show_technical_attrs,
         show_groups = show_groups,
-        audit_idx = audit_idx,
+        show_group_description = show_group_description,
         state = state
       )
     }

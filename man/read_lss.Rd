@@ -19,23 +19,40 @@ metadata, and one data frame per \code{.lss} section. Structural sections
 localized text sections (\code{survey_language_settings}, \code{group_l10ns},
 \code{question_l10ns}, \code{answer_l10ns}), which carry the per-language
 titles, labels, and help texts. All values are read verbatim as
-character.
+character. The element \code{defaultvalues} holds the default values of
+the questions, one row per value and language, with the columns
+\code{qid}, \code{sqid}, \code{scale_id}, \code{specialtype}, \code{language} and \code{value}. It
+joins the sections \code{defaultvalues} and \code{defaultvalue_l10ns} of the
+file, and has no row when the file holds no default value.
 }
 \description{
 Read a LimeSurvey survey structure export (\code{.lss}, an XML file) and turn
 it into a structured \code{lss} object that the rest of the package can
-audit (\code{\link[=audit_lss]{audit_lss()}}) and render (\code{\link[=render_questionnaire]{render_questionnaire()}},
+audit (\code{\link[=audit_lss]{audit_lss()}}) and render (\code{\link[=render_documentation]{render_documentation()}},
 \code{\link[=render_audit]{render_audit()}}). Parsing is fully local: the file is never uploaded
 anywhere.
 }
 \details{
-The \code{.lss} format is a LimeSurvey XML export. Since DBVersion 4xx/7xx
-the translatable text lives in dedicated localization sections
-(\verb{*_l10ns}), keyed by language, while the structural sections hold
-identifiers and settings. \code{read_lss()} reads every section into a tidy
-data frame without mutating any user-facing identifier or text. A
+The \code{.lss} format is a LimeSurvey XML export. Since LimeSurvey 4.0
+(DBVersion 400) the translatable text lives in dedicated localization
+sections (\verb{*_l10ns}), keyed by language, while the structural sections
+hold identifiers and settings. \code{read_lss()} reads every section into a
+tidy data frame without mutating any user-facing identifier or text. A
 field that is present but empty (e.g. \verb{<help/>}) is read as \code{""}; a
 field that is absent from a row is read as \code{NA}.
+
+lssdoc follows the structure of LimeSurvey 7.12.1 (DBVersion 722). A
+file with a DBVersion from 400 to 722 is read without a warning. An
+older file has no \verb{*_l10ns} section and is refused with the error
+\code{lssdoc_unsupported_db_version}. A newer file is read with the warning
+\code{lssdoc_newer_dbversion}, since it may hold something lssdoc does not
+read yet.
+
+The object keeps the file as written. A question that an older
+LimeSurvey stored in another form (the items of a ranking as answer
+options, a map question as a short text) is put in the form of 7.12.1
+by the functions that audit and render the object, never in the object
+itself.
 
 Failure is graceful by construction: a malformed, truncated, or
 non-UTF-8 file is refused in R with a classed \code{lssdoc_invalid_xml}

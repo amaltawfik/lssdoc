@@ -291,7 +291,8 @@ lss_structural_constants <- list(
 # questionnaire, so they are refused exactly as a foreign question-level
 # equation is. The rest (assessment values, an autoloaded URL, `same_default`,
 # `modulename`, `same_script`, a quota URL description) change nothing a
-# respondent sees and are noted.
+# respondent sees and are noted. `same_default` alone changes nothing; the
+# default values it governs are reported apart (`conv_default_values()`).
 lss_structural_refusals <- c("grelevance", "randomization_group", "relevance",
                              "preg", "script", "encrypted")
 
@@ -321,7 +322,8 @@ conv_structural <- function(st, lss) {
     col <- switch(section,
                   groups = "gid", questions = "title", subquestions = "title",
                   question_l10ns = "qid", answers = "qid", quotas = "name",
-                  quota_languagesettings = "quotals_quota_id", NULL)
+                  quota_languagesettings = "quotals_quota_id")
+    # switch() gives NULL for a section without an arm.
     if (is.null(col) || !col %in% names(tbl)) return(paste0("row ", rows))
     value <- as.character(tbl[[col]][rows])
     value <- switch(section,
@@ -364,6 +366,66 @@ conv_structural <- function(st, lss) {
           "; a specification has no field for it")
       }
     }
+  }
+  invisible(NULL)
+}
+
+#' Report the default values a conversion cannot carry
+#'
+#' A specification has no field for a default value and `write_lss()` writes
+#' none. A default LimeSurvey applies fills a field in advance, which changes
+#' what the respondent meets: the questions that hold one are refused, in one
+#' row for the survey. A default it never applies (on a ranking, an array of
+#' numbers, a text display, the "Other" text of a multiple choice, a language
+#' that `same_default` overrides, a question not in the survey) changes
+#' nothing for the respondent and is counted in one note. An empty value is
+#' none.
+#'
+#' Whether LimeSurvey applies a row is the rule of the renderer,
+#' `lss_item_default()`: each row is put to it alone, on a question built
+#' from the tables (type, "Other", `same_default`) and with each subquestion
+#' of the question, so that the conversion and the documentation read one
+#' rule.
+#' @keywords internal
+#' @noRd
+conv_default_values <- function(st, lss, base) {
+  dv <- lss$defaultvalues
+  if (is.null(dv) || !nrow(dv)) return(invisible(NULL))
+  set <- which(!is.na(dv$value) & nzchar(trimws(dv$value)))
+  if (!length(set)) return(invisible(NULL))
+  qs <- lss$questions
+  sqs <- lss$subquestions
+  applied <- vapply(set, function(i) {
+    at <- match(dv$qid[i], qs$qid)
+    if (is.na(at)) return(FALSE)
+    q <- list(type = qs$type[at], other = qs$other[at],
+              same_default = qs$same_default[at],
+              defaults = dv[i, , drop = FALSE])
+    lg <- dv$language[i]
+    items <- lapply(sqs$qid[sqs$parent_qid %in% dv$qid[i]],
+                    function(id) list(qid = id))
+    !is.null(lss_item_default(q, lg, base)) ||
+      !is.null(lss_item_default(q, lg, base, other = TRUE)) ||
+      any(vapply(items, function(s) {
+        !is.null(lss_item_default(q, lg, base, sq = s))
+      }, logical(1)))
+  }, logical(1))
+  if (any(applied)) {
+    owners <- unique(dv$qid[set[applied]])
+    who <- qs$title[qs$qid %in% owners]
+    shown <- paste(utils::head(who, 6L), collapse = ", ")
+    if (length(who) > 6L) {
+      shown <- paste0(shown, " and ", length(who) - 6L, " more")
+    }
+    conv_refuse(
+      st, shown, "defaultvalues",
+      paste0("a specification has no field for a default value and ",
+             "write_lss() writes none, so the fields these questions fill ",
+             "in advance would be empty, changing what the respondent meets"))
+  }
+  if (!all(applied)) {
+    conv_note(st, sum(!applied),
+              " default value(s) LimeSurvey does not apply are dropped; they change nothing for the respondent")
   }
   invisible(NULL)
 }
@@ -448,6 +510,13 @@ lss_convert_spec <- function(lss) {
       class = "lssdoc_bad_lss"
     )
   }
+  # The items of a ranking stored as answer options become subquestions,
+  # where LimeSurvey 7.12.1 stores them and the kind table reads them, and
+  # the answer_order of such a ranking becomes its subquestion_order. A
+  # short text with the map option is not turned into a map question: the
+  # spec carries it as a short text, its attributes pass through, and
+  # LimeSurvey turns it into a map question at import.
+  lss <- lss_ranking_as_subquestions(lss)
   st <- conv_state()
 
   # ---- languages: the base language first, as the spec requires ----
@@ -575,6 +644,7 @@ lss_convert_spec <- function(lss) {
   quotas <- conv_quotas(st, lss, langs, defined, qid_kept)
   conv_outside_model(st, lss, as.character(questions$qid))
   conv_structural(st, lss)
+  conv_default_values(st, lss, langs[[1L]])
 
   spec <- NULL
   if (!is.null(title) && length(out_groups)) {
@@ -909,6 +979,27 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     })
   }
 
+  # ---- the order of a ranking ----
+  # LimeSurvey 7.12.1 orders the items of a ranking at random when
+  # random_order is 1, whatever subquestion_order says, else by
+  # subquestion_order (SortingStrategy::shouldOrderRandomly(),
+  # application/models/services/QuestionOrderingService/). Its import
+  # turns the random_order of a ranking into an answer_order, which it
+  # never reads on a ranking. So the order is handed as subquestion_order,
+  # and neither random_order nor answer_order is passed on.
+  rank_order <- NULL
+  if (identical(map$kind, "ranking")) {
+    used <- c(used, "subquestion_order", "answer_order", "random_order")
+    rank_order <- if (identical(global("random_order"), "1")) {
+      "random"
+    } else {
+      global("subquestion_order")
+    }
+    if (!is.null(rank_order) && !nzchar(trimws(rank_order))) {
+      rank_order <- NULL
+    }
+  }
+
   # ---- the answer cap ----
   cap <- global("max_answers")
   if (!is.null(cap) && nzchar(cap) && !identical(map$max_answers_rule, "none")) {
@@ -953,6 +1044,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
       if (is.null(value)) next # nocov
       keep[[nm]] <- value
     }
+    if (!is.null(rank_order)) keep[["subquestion_order"]] <- rank_order
     if (length(keep)) q$attributes <- keep
   }
   q
@@ -1138,7 +1230,15 @@ conv_warn_lossy <- function(res) {
 #'   `other_replace_text`; exclusive options from `exclude_all_others`; the cap
 #'   from `max_answers`; the "other" position from `other_position` and
 #'   `other_position_code`. Every other question attribute passes through
-#'   unchanged into the question's `attributes`.
+#'   unchanged into the question's `attributes`, except the order of a
+#'   ranking, described next.
+#' * **Rankings**: the items of a ranking are read from the subquestions,
+#'   where LimeSurvey has stored them since 7.0.0, and from the answer
+#'   options in a file of an earlier version. The order of the items is
+#'   handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
+#'   `random` when `random_order` is 1, else the value of
+#'   `subquestion_order`, or of `answer_order` in a file of an earlier
+#'   version. `random_order` and `answer_order` are not passed on.
 #' * **Filters**: the three equations [write_lss()] emits -- `Q.NAOK == "1"`,
 #'   `(Q.NAOK == "1" or Q.NAOK == "-oth-")` and
 #'   `count(Q_1.NAOK, ...) >= n` -- are translated back into `Q = 1`,
@@ -1152,8 +1252,8 @@ conv_warn_lossy <- function(res) {
 #' Each of the following is one row of the unconvertible report (question
 #' code, item, reason), and all of them are listed at once:
 #'
-#' * a question whose type is not authorable -- the eight deferred LimeSurvey
-#'   types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`) and any unknown one;
+#' * a question whose type is not authorable -- the nine deferred LimeSurvey
+#'   types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown one;
 #' * a question code that is not a spec code, or a duplicate of an earlier one;
 #' * a question or option with no wording in the base language, or a shape the
 #'   [lss_spec()] validator refuses (too few options, an array without rows or
@@ -1176,6 +1276,12 @@ conv_warn_lossy <- function(res) {
 #'   that change nothing a respondent sees -- assessment values,
 #'   `same_default`, `modulename`, `same_script`, a quota URL description --
 #'   are noted in the lossy warning instead;
+#' * the default values of the questions, where LimeSurvey applies them: a
+#'   specification has no field for a default value and [write_lss()]
+#'   writes none, so the field a question fills in advance would be empty.
+#'   One row names the questions that hold one. A default value LimeSurvey
+#'   does not apply, on a ranking or an array of numbers for instance, is
+#'   noted in the lossy warning instead;
 #' * a multilingual survey that does not declare its base language: a
 #'   specification's first language IS its base language, and `<languages>`
 #'   lists the base one last.

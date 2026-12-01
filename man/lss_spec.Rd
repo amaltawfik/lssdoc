@@ -78,7 +78,7 @@ the scale is implicit). Item batteries: \code{"multitext"},
 \code{"text"}, \code{"shorttext"}, \code{"hugetext"}, \code{"numeric"}, \code{"date"},
 \code{"yesno"} (implicit Y/N), \code{"gender"} (implicit M/F), \code{"fivepoint"}
 (implicit 1-5). Plus \code{"display"} (text shown without input). Every
-kind maps to a LimeSurvey type attested by real exports; eight
+kind maps to a LimeSurvey type attested by real exports; nine
 further LimeSurvey types are deferred, each with its own reason, in
 \code{lss_kinds_deferred} in the sources.
 \item \code{text} -- the question wording. \code{mandatory} -- logical, default
@@ -93,11 +93,12 @@ Options without a \code{code} are numbered \verb{1..n} in order, skipping the
 \code{other} option, which LimeSurvey codes natively. An explicit code is
 letters and digits, and its length follows the table LimeSurvey stores
 the list in: \strong{5 characters} for a list emitted as answers (\code{single},
-\code{dropdown}, \code{singlecomment}, \code{ranking} options, and \code{array} columns --
+\code{dropdown}, \code{singlecomment} options, and \code{array} columns --
 \code{answers.code} is a \code{varchar(5)}), \strong{20 characters} for a list emitted
-as subquestions (\code{multiple}, \code{multitext}, \code{multinumeric} options, and
-\code{array} and implicit-scale array rows -- \code{questions.title} is a
-\code{varchar(20)}, the same column as a question code).
+as subquestions (\code{multiple}, \code{ranking}, \code{multitext}, \code{multinumeric}
+options, and \code{array} and implicit-scale array rows --
+\code{questions.title} is a \code{varchar(20)}, the same column as a question
+code).
 \item \code{rows} / \code{columns} -- for \code{array}: the subquestions and the answer
 scale, same shape as \code{options}.
 \item \code{relevance} -- display condition in a minimal syntax:

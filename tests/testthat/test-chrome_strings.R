@@ -1,9 +1,10 @@
 test_that("lss_chrome_strings returns a localized string set for every supported language", {
   required <- c(
-    "cover_subtitle_review", "cover_subtitle_audit",
+    "cover_subtitle_review", "cover_subtitle_audit", "questionnaire_title",
     "cover_source_file", "cover_survey_id", "cover_languages",
     "cover_groups", "cover_questions", "cover_subquestions",
     "cover_answer_options", "cover_last_modified", "cover_generated",
+    "cover_hidden_questions", "cover_unnumbered_fmt",
     "toc_title", "welcome_text_title", "end_text_title", "variable_index_title",
     "consent_title",
     "quotas_title", "quota_limit", "quota_when_full", "quota_active",
@@ -12,7 +13,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "meta_no", "meta_variable", "meta_type", "meta_mandatory", "meta_filter",
     "item_language", "item_question", "item_subquestion",
     "item_help", "item_value", "item_options", "item_value_scale_fmt",
-    "item_exclusive",
+    "item_exclusive", "item_hidden", "attr_equation",
     "mandatory_yes", "mandatory_no", "mandatory_soft",
     "filter_all", "filter_and", "filter_or", "filter_answered",
     "filter_empty", "filter_in", "filter_matches",
@@ -24,7 +25,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "value_yes_no", "value_gender", "value_5point", "value_numeric_input",
     "value_free_text_short", "value_free_text",
     "value_date_input", "value_computed", "value_ranking", "value_file_upload",
-    "exclusive_text_fmt",
+    "exclusive_text_fmt", "exclusive_options_fmt",
     "audit_findings_title", "audit_no_anomalies", "audit_summary_fmt",
     "audit_col_severity", "audit_col_check", "audit_col_location",
     "audit_col_language", "audit_col_message",
@@ -42,7 +43,32 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "form_yes_no_hint", "form_hint_type", "form_hint_languages",
     "form_hint_filter", "form_hint_options", "form_hint_rows",
     "form_hint_columns", "form_hint_exclusive", "form_hint_answers",
-    "form_hint_other_position", "form_hint_limit", "form_hint_condition"
+    "form_hint_other_position", "form_hint_limit", "form_hint_condition",
+    # Readable questionnaire, render_questionnaire() (0.4.0)
+    "q_section_welcome", "q_section_end",
+    "q_n_question_1", "q_n_question_n", "q_n_group_1", "q_n_group_n",
+    "q_n_display_1", "q_n_display_n", "q_n_computed_1", "q_n_computed_n",
+    "q_n_hidden_1", "q_n_hidden_n",
+    "q_legend_in_fmt", "q_and", "q_legend_codes", "q_legend_mandatory",
+    "q_legend_soft", "q_legend_language_fmt",
+    "q_toc_question_fmt", "q_toc_questions_fmt",
+    "q_tag_text", "q_tag_computed", "q_tag_hidden",
+    "q_equation_hidden", "q_equation_shown", "q_several_answers",
+    "q_several_comment", "q_ranking", "q_for_each_row", "q_answer",
+    "q_options_total_fmt", "q_no_label", "q_other", "q_free_text",
+    "q_filter_if_fmt", "q_filtered", "q_not_translated",
+    "q_open_number", "q_open_short_text", "q_open_long_text", "q_open_date",
+    "q_open_numbers", "q_open_short_texts", "q_open_number_range_fmt",
+    "q_open_number_step_fmt", "q_open_checkbox", "q_columns",
+    "q_for_each_cell", "q_open_file",
+    "q_open_language", "q_open_free",
+    # The columns of the box of Other and of the file count (0.4.0)
+    "value_other_checked", "item_file_count", "value_file_count",
+    # The Map question type (0.4.0)
+    "type_map", "value_map", "q_open_map",
+    # The cells of an array of numbers (0.4.0)
+    "value_number_range_fmt", "value_number_step_fmt",
+    "value_number_checkbox"
   )
   for (lang in c("en", "fr", "de", "es", "it")) {
     pack <- lss_chrome_strings(lang)
@@ -126,7 +152,7 @@ test_that("the rendered document contains chrome strings in the requested langua
 
   out_fr <- tempfile(fileext = ".docx")
   on.exit(unlink(out_fr), add = TRUE)
-  render_questionnaire(lss, out_fr, languages = c("fr", "de"), chrome_lang = "fr")
+  render_documentation(lss, out_fr, languages = c("fr", "de"), chrome_lang = "fr")
   s_fr <- officer::docx_summary(officer::read_docx(out_fr))
   txt_fr <- paste(s_fr$text[!is.na(s_fr$text)], collapse = " | ")
   # A handful of FR-specific chrome strings should appear; we do not
@@ -147,7 +173,7 @@ test_that("chrome_lang = 'en' forces English chrome even with FR/DE content", {
 
   out_en <- tempfile(fileext = ".docx")
   on.exit(unlink(out_en), add = TRUE)
-  render_questionnaire(lss, out_en, languages = c("fr", "de"), chrome_lang = "en")
+  render_documentation(lss, out_en, languages = c("fr", "de"), chrome_lang = "en")
   s_en <- officer::docx_summary(officer::read_docx(out_en))
   txt_en <- paste(s_en$text[!is.na(s_en$text)], collapse = " | ")
   expect_true(grepl("Table of contents", txt_en))
@@ -186,4 +212,27 @@ test_that("form_other_position_after_fmt carries exactly one %s", {
                      1L, info = lang)
     expect_identical(sprintf(fmt, "3"), sub("%s", "3", fmt, fixed = TRUE))
   }
+})
+
+test_that("the cover subtitle names the document in every chrome language", {
+  subtitle <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$cover_subtitle_review,
+    character(1)
+  )
+  expect_identical(unname(subtitle), c(
+    "Questionnaire documentation",
+    "Documentation du questionnaire",
+    "Fragebogendokumentation",
+    "Documentaci\u00F3n del cuestionario",
+    "Documentazione del questionario"
+  ))
+})
+
+test_that("the label of the formula of a computed question in five languages", {
+  labels <- vapply(c("en", "fr", "de", "es", "it"), function(lg) {
+    lss_chrome_strings(lg)$attr_equation
+  }, character(1))
+  expect_identical(unname(labels), c("Equation", "\u00C9quation", "Gleichung",
+                                     "Ecuaci\u00F3n", "Equazione"))
 })
