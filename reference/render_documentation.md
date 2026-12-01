@@ -3,12 +3,13 @@
 Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
 compact `flextable` with a meta header (variable code, type, mandatory,
-filter) shown once, language column headers, the question text per
-language, and the subquestion or answer-option rows underneath – codes
-on the left, labels per language on the right. Headings, a metadata
-cover page, an optional table of contents, and an optional audit summary
-tie the document together. Rendering uses the suggested packages officer
-and flextable; both must be installed.
+filter) shown once, a row that names the language of each column when
+there are several, the question text per language, and the subquestion
+or answer-option rows underneath – codes on the left, labels per
+language on the right. Headings, a metadata cover page, an optional
+table of contents, and an optional audit summary tie the document
+together. Rendering uses the suggested packages officer and flextable;
+both must be installed.
 
 ## Usage
 
@@ -30,6 +31,7 @@ render_documentation(
   show_header_title = TRUE,
   show_source = TRUE,
   show_item_heading = FALSE,
+  show_language_header = NULL,
   show_raw_filter = FALSE,
   show_groups = TRUE,
   show_group_description = TRUE,
@@ -209,6 +211,13 @@ render_documentation(
   heading (`"28. variable"`, or `"28.1. variable"` for a subquestion) is
   added above each item for scroll-time navigation. An unnumbered item
   shows its variable alone.
+
+- show_language_header:
+
+  Logical or `NULL`. Whether each card of the `"cards"` template, each
+  text block and the data protection and consent block open with a row
+  that names the language of each column. `NULL`, the default, shows it
+  when the document has more than one language.
 
 - show_raw_filter:
 
@@ -422,10 +431,11 @@ render_documentation(
 
   Body type size in points (default `10`). One lever scales the whole
   document: question text, item tables, the meta band, the quotas table,
-  the variable index and the cover metadata all follow it, while
-  headings and answer/help text keep their relative offsets. Useful for
-  a roomier single-language render (e.g. `12`). The cover title and
-  subtitle keep their fixed title-page sizes. Accepted range: 7 to 16.
+  the variable index, the cover metadata, the running header and the
+  page counter all follow it, while headings and answer/help text keep
+  their relative offsets. Useful for a roomier single-language render
+  (e.g. `12`). The cover title and subtitle keep their fixed title-page
+  sizes. Accepted range: 7 to 16.
 
 ## Value
 

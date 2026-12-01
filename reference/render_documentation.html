@@ -8,20 +8,22 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/IBM_Plex_Sans-0.5.0/font.css" rel="stylesheet"><link href="../deps/IBM_Plex_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Render the documentation of a LimeSurvey questionnaire to Word or PDF — render_documentation"><meta name="description" content="Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
 compact flextable with a meta header (variable code, type, mandatory,
-filter) shown once, language column headers, the question text per
-language, and the subquestion or answer-option rows underneath – codes
-on the left, labels per language on the right. Headings, a metadata
-cover page, an optional table of contents, and an optional audit summary
-tie the document together. Rendering uses the suggested packages
-officer and flextable; both must be installed."><meta property="og:description" content="Build a professional questionnaire document from a LimeSurvey survey,
+filter) shown once, a row that names the language of each column when
+there are several, the question text per language, and the subquestion
+or answer-option rows underneath – codes on the left, labels per
+language on the right. Headings, a metadata cover page, an optional
+table of contents, and an optional audit summary tie the document
+together. Rendering uses the suggested packages officer and
+flextable; both must be installed."><meta property="og:description" content="Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
 compact flextable with a meta header (variable code, type, mandatory,
-filter) shown once, language column headers, the question text per
-language, and the subquestion or answer-option rows underneath – codes
-on the left, labels per language on the right. Headings, a metadata
-cover page, an optional table of contents, and an optional audit summary
-tie the document together. Rendering uses the suggested packages
-officer and flextable; both must be installed."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
+filter) shown once, a row that names the language of each column when
+there are several, the question text per language, and the subquestion
+or answer-option rows underneath – codes on the left, labels per
+language on the right. Headings, a metadata cover page, an optional
+table of contents, and an optional audit summary tie the document
+together. Rendering uses the suggested packages officer and
+flextable; both must be installed."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -67,12 +69,13 @@ officer and flextable; both must be installed."><meta property="og:image" conten
     <p>Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
 compact <code>flextable</code> with a meta header (variable code, type, mandatory,
-filter) shown once, language column headers, the question text per
-language, and the subquestion or answer-option rows underneath – codes
-on the left, labels per language on the right. Headings, a metadata
-cover page, an optional table of contents, and an optional audit summary
-tie the document together. Rendering uses the suggested packages
-<span class="pkg">officer</span> and <span class="pkg">flextable</span>; both must be installed.</p>
+filter) shown once, a row that names the language of each column when
+there are several, the question text per language, and the subquestion
+or answer-option rows underneath – codes on the left, labels per
+language on the right. Headings, a metadata cover page, an optional
+table of contents, and an optional audit summary tie the document
+together. Rendering uses the suggested packages <span class="pkg">officer</span> and
+<span class="pkg">flextable</span>; both must be installed.</p>
     </div>
 
     <div class="section level2">
@@ -94,6 +97,7 @@ tie the document together. Rendering uses the suggested packages
 <span>  show_header_title <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_source <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_item_heading <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  show_language_header <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  show_raw_filter <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  show_groups <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_group_description <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -270,6 +274,14 @@ meta table starts each item directly, for a compact layout. If
 <code>"28.1. variable"</code> for a subquestion) is added above each item
 for scroll-time navigation. An unnumbered item shows its variable
 alone.</p></dd>
+
+
+<dt id="arg-show-language-header">show_language_header<a class="anchor" aria-label="anchor" href="#arg-show-language-header"></a></dt>
+<dd><p>Logical or <code>NULL</code>. Whether each card of the
+<code>"cards"</code> template, each text block and the data protection and
+consent block open with a row that names the language of each
+column. <code>NULL</code>, the default, shows it when the document has more
+than one language.</p></dd>
 
 
 <dt id="arg-show-raw-filter">show_raw_filter<a class="anchor" aria-label="anchor" href="#arg-show-raw-filter"></a></dt>
@@ -491,8 +503,9 @@ files of a file upload.</p></li>
 <dt id="arg-base-size">base_size<a class="anchor" aria-label="anchor" href="#arg-base-size"></a></dt>
 <dd><p>Body type size in points (default <code>10</code>). One lever
 scales the whole document: question text, item tables, the meta band,
-the quotas table, the variable index and the cover metadata all
-follow it, while headings and answer/help text keep their relative
+the quotas table, the variable index, the cover metadata, the running
+header and the page counter all follow it, while headings and
+answer/help text keep their relative
 offsets. Useful for a roomier single-language render (e.g. <code>12</code>). The
 cover title and subtitle keep their fixed title-page sizes. Accepted
 range: 7 to 16.</p></dd>
