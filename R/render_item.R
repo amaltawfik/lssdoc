@@ -1223,6 +1223,41 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
   lss_grow_columns(1.0, need, theme$content_width_in - 1.0)
 }
 
+#' Whether a table opens with the row of language names
+#'
+#' The item tables of the `"cards"` template, the text blocks and the
+#' consent block open with a row that names the language of each column.
+#' `theme$show_language_header` holds the choice of
+#' `render_documentation()`. `TRUE` or `FALSE` forces the row. Without a
+#' choice (`NULL`), the row is shown when the document has more than one
+#' language.
+#'
+#' @keywords internal
+#' @noRd
+lss_show_language_header <- function(theme, langs) {
+  show <- theme$show_language_header
+  if (is.null(show)) length(langs) > 1L else isTRUE(show)
+}
+
+#' Drop the row of language names of a table when it is not shown
+#'
+#' `ft` is a table styled by `lss_table_polish()`, whose header row names
+#' the language of each column. When `lss_show_language_header()` is
+#' `FALSE`, the header row is deleted and the first body row opens the
+#' table: it gets the thin rule of the grid on its top edge, so the table
+#' keeps a visible top. Otherwise `ft` is returned as it is.
+#'
+#' @keywords internal
+#' @noRd
+lss_language_header <- function(ft, theme, langs) {
+  if (lss_show_language_header(theme, langs)) return(ft)
+  ft <- flextable::delete_part(ft, part = "header")
+  flextable::hline_top(
+    ft, part = "body",
+    border = officer::fp_border(color = theme$color_grid, width = 0.5)
+  )
+}
+
 #' Render a unified item table with a left "Label" column
 #'
 #' Builds a single flextable per item with the layout
@@ -1231,7 +1266,9 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
 #' Each row carries its own label so the document reads as
 #' self-describing: the reviewer sees `Question:` and `Help:` rather
 #' than having to infer it from position. This is the ESS/MOSAiCH
-#' convention where each tabular row names what it represents.
+#' convention where each tabular row names what it represents. The
+#' header row is dropped when `lss_show_language_header()` is `FALSE`
+#' (`lss_language_header()`).
 #'
 #' @param rows A list of `list(label = "...", texts = list(lang = "..."), size = ...)`.
 #'   `texts` is a named list keyed by language code; `size` is the body
@@ -1360,6 +1397,7 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
   ft <- lss_table_polish(ft, theme, lang_cols = langs,
                          body_size = theme$size_question,
                          header_size = theme$size_question)
+  ft <- lss_language_header(ft, theme, langs)
   ft <- flextable::bold(ft, j = "Label", part = "body")
   ft <- flextable::color(ft, j = "Label", color = theme$color_primary, part = "body")
   ft <- flextable::align(ft, j = "Label", align = "left", part = "body")

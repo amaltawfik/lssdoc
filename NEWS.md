@@ -139,6 +139,14 @@
   out the description of a group, the text LimeSurvey shows respondents
   under the group title.
 
+* `render_documentation()` gains `show_language_header`. By default the
+  cards of a document in one language, its text blocks and its consent
+  block no longer open with a row that names that language: the row
+  repeated the same name on every card (#7). `TRUE` and `FALSE` force the
+  row. The cover, in the documentation and in the audit report, names
+  each language with its code, `Français (fr)`, where it gave the codes
+  alone.
+
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the
   item of a ranking). It printed the condition of the question only, so a

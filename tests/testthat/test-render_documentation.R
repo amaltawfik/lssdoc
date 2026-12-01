@@ -532,3 +532,126 @@ test_that("the cover has no row for the field active, which no export holds", {
   rows <- rd_cover_rows(lss)
   expect_false(any(startsWith(rows, "Active")))
 })
+
+test_that("the cover names each language with its code", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  # A code the package has no name for stays alone: "pt-BR".
+  named <- c(fr = "Fran\u00e7ais (fr)", de = "Deutsch (de)",
+             en = "English (en)", `pt-BR` = "pt-BR")
+  for (langs in list(c("fr", "de"), c("en", "pt-BR"))) {
+    lss <- small_lss(langs)
+    want <- paste("Languages =", paste(named[lss$languages], collapse = ", "))
+    expect_true(want %in% rd_cover_rows(lss), info = want)
+  }
+})
+
+# ---- the row of language names ---------------------------------------------
+
+# small_lss() in `languages` with a description, a welcome text, an end text
+# and the three texts of the consent block: every table that can open with
+# the row of language names is printed.
+rd_blocks_lss <- function(languages) {
+  lss <- small_lss(languages)
+  ls <- lss$survey_language_settings
+  for (f in c("surveyls_description", "surveyls_welcometext",
+              "surveyls_endtext", "surveyls_policy_notice",
+              "surveyls_policy_notice_label", "surveyls_policy_error")) {
+    ls[[f]] <- paste(f, ls$surveyls_language)
+  }
+  lss$survey_language_settings <- ls
+  lss$surveys$showsurveypolicynotice <- "2"
+  lss
+}
+
+# The tables of a document read back by parity_read_docx() that may open
+# with the row of language names: the item table of each card (the table
+# after a meta band) and the tables of the text blocks and of the consent
+# block (those that print a field of the survey). One row per table: its
+# kind, its first row (the cells joined by " | ") and whether each cell of
+# that row has a rule on its top edge.
+rd_language_tables <- function(doc) {
+  tbls <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
+  first <- vapply(doc$tables, function(t) paste(t[[1]], collapse = " | "), "")
+  card <- c(FALSE, startsWith(first, "No | Variable")[-length(first)])
+  block <- vapply(doc$tables, function(t) {
+    any(grepl("surveyls_", unlist(t), fixed = TRUE))
+  }, logical(1))
+  top <- vapply(tbls, function(t) {
+    tcs <- xml2::xml_find_all(t, "w:tr[1]/w:tc", parity_w)
+    val <- xml2::xml_attr(
+      xml2::xml_find_first(tcs, "w:tcPr/w:tcBorders/w:top", parity_w), "val"
+    )
+    all(val %in% "single")
+  }, logical(1))
+  keep <- card | block
+  data.frame(kind = ifelse(card, "card", "block")[keep], first = first[keep],
+             top = top[keep], stringsAsFactors = FALSE)
+}
+
+test_that("one language: no row of language names, a rule on top instead", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(rd_blocks_lss("en"), "cards", languages = "en")
+  tabs <- rd_language_tables(doc)
+  # A card for each question at least, three text blocks and three tables
+  # of the consent block, each opening on its own text.
+  expect_true(sum(tabs$kind == "card") >= 3L)
+  expect_identical(sum(tabs$kind == "block"), 6L)
+  expect_true(all(startsWith(tabs$first[tabs$kind == "card"], "Question | ")))
+  expect_true(all(grepl("surveyls_", tabs$first[tabs$kind == "block"],
+                        fixed = TRUE)))
+  expect_true(all(tabs$top))
+  # The cover names the language.
+  expect_true(list(c("Languages", "English (en)")) %in% doc$tables[[1]])
+})
+
+test_that("two languages: the row of language names opens each table", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(rd_blocks_lss(c("en", "fr")), "cards")
+  tabs <- rd_language_tables(doc)
+  expect_true(sum(tabs$kind == "card") >= 3L)
+  expect_identical(sum(tabs$kind == "block"), 6L)
+  expect_true(all(tabs$first[tabs$kind == "card"] ==
+                    "Language | English | Fran\u00e7ais"))
+  expect_true(all(tabs$first[tabs$kind == "block"] ==
+                    "English | Fran\u00e7ais"))
+})
+
+test_that("show_language_header = TRUE or FALSE forces the row", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(rd_blocks_lss("en"), "cards", languages = "en",
+                       show_language_header = TRUE)
+  tabs <- rd_language_tables(doc)
+  expect_true(all(tabs$first[tabs$kind == "card"] == "Language | English"))
+  expect_true(all(tabs$first[tabs$kind == "block"] == "English"))
+  doc <- parity_render(rd_blocks_lss(c("en", "fr")), "cards",
+                       show_language_header = FALSE)
+  tabs <- rd_language_tables(doc)
+  expect_true(all(startsWith(tabs$first[tabs$kind == "card"], "Question | ")))
+  expect_true(all(grepl("surveyls_", tabs$first[tabs$kind == "block"],
+                        fixed = TRUE)))
+  expect_true(all(tabs$top))
+  # The table template keeps the header row of its dense table, which
+  # names the meta columns too.
+  doc <- parity_render(rd_blocks_lss("en"), "table", languages = "en",
+                       show_language_header = FALSE)
+  big <- Filter(function(t) identical(t[[1]][3], "Variable"), doc$tables)
+  expect_identical(big[[1]][[1]][8], "English")
+})
+
+test_that("show_language_header takes NULL, TRUE or FALSE", {
+  lss <- small_lss("en")
+  for (bad in list("yes", NA, c(TRUE, FALSE), 1L)) {
+    expect_error(
+      render_documentation(lss, tempfile(fileext = ".docx"),
+                           show_language_header = bad),
+      class = "lssdoc_bad_flag"
+    )
+  }
+})

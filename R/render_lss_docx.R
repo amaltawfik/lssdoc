@@ -23,6 +23,7 @@
   show_header_title = TRUE,
   show_source = TRUE,
   show_item_heading = FALSE,
+  show_language_header = NULL,
   show_raw_filter = FALSE,
   show_groups = TRUE,
   show_group_description = TRUE,
@@ -62,6 +63,15 @@
   page_format <- rlang::arg_match(page_format)
   variable_names <- rlang::arg_match(variable_names)
   base_size <- lss_validate_base_size(base_size)
+  if (!is.null(show_language_header) &&
+      (!is.logical(show_language_header) ||
+       length(show_language_header) != 1L || is.na(show_language_header))) {
+    lssdoc_abort(
+      paste("{.arg show_language_header} must be {.code NULL}, {.code TRUE}",
+            "or {.code FALSE}."),
+      class = "lssdoc_bad_flag"
+    )
+  }
   # "auto" is template-aware: the dense "table" layout is too wide to
   # read in portrait, so it defaults to A4 landscape; the spacious "cards"
   # layout stacks comfortably in portrait. An explicit page_format is always
@@ -110,6 +120,10 @@
   # default, so the variable index matches the raw data column for column)
   # or "underscore" (the EM / SPSS / Stata code form).
   theme$variable_names <- variable_names
+  # The row of language names that opens the item tables of the cards, the
+  # text blocks and the consent block. NULL leaves it to the number of
+  # languages (lss_show_language_header()).
+  theme$show_language_header <- show_language_header
   if (!is.null(font)) theme$font_body <- font
   if (!is.null(font_code)) theme$font_code <- font_code
   if (!is.null(colors)) theme <- utils::modifyList(theme, colors)
