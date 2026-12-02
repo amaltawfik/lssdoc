@@ -172,6 +172,16 @@
   `Français (fr)`, where it gave the codes alone.
 
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  now declares the languages of the document to Word. Word took every
+  document for English and flagged every word of a French or German one
+  ([\#11](https://github.com/amaltawfik/lssdoc/issues/11)). The first
+  language goes to the whole document, each other language to its
+  column, and the labels of the document to the language of
+  `chrome_lang`. The new argument `proofing_lang` sets a regional
+  variant, as in `proofing_lang = c(fr = "fr-CH")`. Word no longer
+  checks the codes and the expressions.
+
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
   now prints the conditions set on a group and on a subquestion (the row
   of an array, the option of a multiple choice, the item of a ranking).
   It printed the condition of the question only, so a question whose

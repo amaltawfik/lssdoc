@@ -117,6 +117,7 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  authors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span><span class="op">)</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -471,6 +472,17 @@ prompt count as content: each column prints them in its own
 language, or in <code>chrome_lang</code> when lssdoc has no strings for that
 language. Spanish and Italian translations should be reviewed
 by a native speaker before publishing an official document.</p></dd>
+
+
+<dt id="arg-proofing-lang">proofing_lang<a class="anchor" aria-label="anchor" href="#arg-proofing-lang"></a></dt>
+<dd><p><code>NULL</code>, or the language tags that the languages of
+the document declare to Word, so that its spelling checker follows the
+text of each column: a vector named by language code,
+<code>c(fr = "fr-CH", de = "de-CH")</code>, or a single tag for a document in one
+language. The first language goes to the whole document, the others
+to their columns. A language without a tag of its own derives it from
+its code (<code>"fr"</code> gives <code>"fr-FR"</code>, <code>"de-CH"</code> stays as it is). Word does
+not check the codes and the expressions.</p></dd>
 
 
 <dt id="arg-variable-names">variable_names<a class="anchor" aria-label="anchor" href="#arg-variable-names"></a></dt>

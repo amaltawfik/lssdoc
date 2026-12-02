@@ -91,7 +91,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
                     kinds = "single")
   file.exists(both)
 }
-#> ✔ Wrote /tmp/RtmpKGiBVh/file1a064371d3aa.docx (2 questions, 1 group, 1 quota).
-#> ✔ Wrote /tmp/RtmpKGiBVh/file1a064d289fa4.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpDDxyrB/file18e31ce5b98c.docx (2 questions, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpDDxyrB/file18e3f85b2d4.docx (1 question, 1 group, 1 quota).
 #> [1] TRUE
 ```
