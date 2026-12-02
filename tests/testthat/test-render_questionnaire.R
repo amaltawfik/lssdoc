@@ -366,6 +366,30 @@ test_that("texts lose their HTML, and French gets its no-break spaces", {
   expect_identical(lss_q_or(2L, "x"), "2")
 })
 
+test_that("French gets its apostrophes, a quotation keeps its quotes", {
+  expect_identical(lss_q_french("l'avis"), "l\u2019avis")
+  expect_identical(lss_q_french("aujourd'hui"), "aujourd\u2019hui")
+  # A letter with an accent is a letter, on either side.
+  expect_identical(lss_q_french("jusqu'\u00E0 l'\u00E9t\u00E9"),
+                   "jusqu\u2019\u00E0 l\u2019\u00E9t\u00E9")
+  # A quote at the edge of a word opens or closes a quotation, and one next
+  # to a digit is no apostrophe: they stay straight.
+  expect_identical(lss_q_french("'oui'"), "'oui'")
+  expect_identical(lss_q_french("le mot 'oui' ou 'non'"),
+                   "le mot 'oui' ou 'non'")
+  expect_identical(lss_q_french("l'1 et 2'a"), "l'1 et 2'a")
+  # The helpers apply it to French only, after the entities are decoded.
+  expect_identical(
+    lss_q_clean("<p>Qu&#039;en pensez-vous ?</p>", french = TRUE),
+    "Qu\u2019en pensez-vous\u00A0?"
+  )
+  expect_identical(lss_q_clean("Qu'en pensez-vous ?"), "Qu'en pensez-vous ?")
+  expect_identical(
+    lss_q_html_paras("<p>L'avis d'aujourd'hui</p>", french = TRUE)[[1]]$text,
+    "L\u2019avis d\u2019aujourd\u2019hui"
+  )
+})
+
 test_that("old arguments name render_documentation(), others are refused", {
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".docx")
@@ -769,6 +793,37 @@ test_that("a computed question gives its formula after its code", {
   expect_identical(plan_text(lss_q_question(bare, q(), num)), shown)
 })
 
+test_that("the apostrophes of a French text never reach the code beside it", {
+  skip_if_not_installed("officer")
+  ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr",
+                       measure = FALSE)
+  q <- function(...) {
+    utils::modifyList(list(qid = "0", code = "QX", type = "S", other = "N",
+                           mandatory = "N", relevance = "1",
+                           texts = list(fr = list(
+                             question = "L'avis d'aujourd'hui ?", help = NA)),
+                           answers = NULL, subquestions = NULL,
+                           attributes = NULL), list(...))
+  }
+  # The text takes them, the filter after the code keeps its value as it is.
+  asked <- data.frame(status = "asked", hidden = FALSE, no = 3L)
+  expect_identical(
+    plan_text(lss_q_question(ctx, q(relevance = "QY.NAOK == \"d'accord\""),
+                             asked))[[1]],
+    "3\tL\u2019avis d\u2019aujourd\u2019hui\u00A0?  QX \u00B7 si QY = d'accord"
+  )
+  # The formula of a computed question is code, whatever its words.
+  eq <- data.frame(qid = "0", attribute = "equation",
+                   value = "{if(QY == \"A\", \"d'accord\", \"pas d'accord\")}",
+                   language = "", stringsAsFactors = FALSE)
+  computed <- data.frame(status = "equation", hidden = FALSE, no = NA_integer_)
+  expect_identical(
+    plan_text(lss_q_question(ctx, q(type = "*", attributes = eq), computed)),
+    paste0("calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es  ",
+           "QX = if(QY == \"A\", \"d'accord\", \"pas d'accord\")")
+  )
+})
+
 test_that("the quotas close the questionnaire, with the codes", {
   skip_on_cran()
   skip_if_not_installed("officer")
@@ -1001,9 +1056,9 @@ test_that("the fixture renders in French with the defaults", {
   lvl <- xml2::xml_find_all(doc, "//w:body/w:p[w:pPr/w:outlineLvl[@w:val='0']]", W)
   expect_identical(
     vapply(lvl, xml2::xml_text, ""),
-    c("Accueil", "Questions fermees",
-      "Saisie libre, echelles simples et texte affiche", "Fin du questionnaire",
-      "Quotas")
+    c("Accueil", "Questions ferm\u00E9es",
+      "Saisie libre, \u00E9chelles simples et texte affich\u00E9",
+      "Fin du questionnaire", "Quotas")
   )
   expect_true(all(xml2::xml_attr(
     xml2::xml_find_first(lvl, "w:pPr/w:pStyle", W), "w:val", W
@@ -1033,7 +1088,8 @@ test_that("the fixture renders in French with the defaults", {
   expect_length(xml2::xml_find_all(doc, "//w:r/w:rPr/w:lang", W), 0L)
 
   # Title block and legend.
-  expect_identical(text[1:2], c("Questionnaire d'exemple lssdoc", "Questionnaire"))
+  expect_identical(text[1:2], c("Questionnaire d\u2019exemple lssdoc",
+                                "Questionnaire"))
   legend <- text[3]
   expect_match(legend, "^17 questions en 2 groupes, 1 texte affich\u00E9, 2 calculs et 1 question masqu\u00E9e[.]")
   expect_match(legend, "En gris", fixed = TRUE)
@@ -1041,7 +1097,8 @@ test_that("the fixture renders in French with the defaults", {
   expect_match(legend, "(*) r\u00E9ponse demand\u00E9e", fixed = TRUE)
   expect_match(legend, "Langue\u00A0: fr.", fixed = TRUE)
   expect_true("Table des mati\u00E8res" %in% text)
-  expect_true(any(grepl("^Questions fermees\tquestions 1 \u00E0 12$", text)))
+  expect_true(any(grepl("^Questions ferm\u00E9es\tquestions 1 \u00E0 12$",
+                        text)))
 
   # Question lines: mandatory marks, filter, mention, missing translation.
   line <- function(code) text[grepl(paste0("  ", code), text, fixed = TRUE)][1]
@@ -1057,7 +1114,9 @@ test_that("the fixture renders in French with the defaults", {
   expect_true(any(text == "R\u00E9ponse\u00A0: CHF [nombre] par mois"))
   expect_true("Un nombre entier." %in% text)
   # Group description, under its heading, with the text tag.
-  expect_true(any(text == "texte\tListes, cases a cocher, classements et tableaux."))
+  expect_true(any(
+    text == "texte\tListes, cases \u00E0 cocher, classements et tableaux."
+  ))
 
   # Hidden and computed lines, without numbers.
   # Their question text is their formula: they have no attribute equation.

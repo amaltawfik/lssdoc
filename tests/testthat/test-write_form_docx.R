@@ -296,9 +296,9 @@ test_that("an unset position of Other is shown as LimeSurvey applies it", {
     expect_identical(pos_written(back), c(Q3 = "end"), info = lang)
   }
   expect_identical(lss_chrome_strings("en")$form_other_position_default,
-                   "Before 'No Answer'")
+                   "Before \"No answer\"")
   expect_identical(lss_chrome_strings("fr")$form_other_position_default,
-                   "Avant 'Sans R\u00E9ponse'")
+                   "Avant \u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB")
 })
 
 test_that("an explicit End stays End, read back and written", {

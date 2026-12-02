@@ -67,94 +67,106 @@ lss_example_wording <- function(languages = "fr") {
   o <- function(...) lapply(list(...), function(x) list(text = x))
   list(
     single = list(
-      text = tr("Acceptez-vous de participer a cette enquete ?",
+      text = tr("Acceptez-vous de participer \u00E0 cette enqu\u00EAte\u00A0?",
                 "Do you agree to take part in this survey?"),
-      help = tr("Une seule reponse possible.", "One answer only."),
+      help = tr("Une seule r\u00E9ponse possible.", "One answer only."),
       mandatory = TRUE,
       other_position = "end",
       options = c(
         o(tr("Oui, je participe", "Yes, I take part"),
           tr("Non, je refuse", "No, I decline")),
-        list(list(text = tr("Autre situation, merci de preciser",
+        list(list(text = tr("Autre situation, merci de pr\u00E9ciser",
                             "Another situation, please specify"),
                   other = TRUE)))),
     dropdown = list(
-      text = tr("Dans quelle region travaillez-vous ?",
+      text = tr("Dans quelle r\u00E9gion travaillez-vous\u00A0?",
                 "Which region do you work in?"),
       other_position = "beginning",
       options = c(
         o(tr("Suisse romande", "Western Switzerland"),
-          tr("Suisse alemanique", "German-speaking Switzerland"),
+          tr("Suisse al\u00E9manique", "German-speaking Switzerland"),
           tr("Tessin", "Ticino")),
-        list(list(text = tr("Autre region, merci de preciser",
+        list(list(text = tr("Autre r\u00E9gion, merci de pr\u00E9ciser",
                             "Another region, please specify"),
                   other = TRUE)))),
     singlecomment = list(
-      text = tr("Quel est votre statut professionnel ?",
+      text = tr("Quel est votre statut professionnel\u00A0?",
                 "What is your employment status?"),
-      help = tr("Vous pourrez commenter votre reponse.",
+      help = tr("Vous pourrez commenter votre r\u00E9ponse.",
                 "You may comment on your answer."),
-      options = o(tr("Salarie-e", "Employee"),
-                  tr("Independant-e", "Self-employed"),
-                  tr("Sans activite professionnelle", "Not in employment"))),
+      options = o(tr("Salari\u00E9-e", "Employee"),
+                  tr("Ind\u00E9pendant-e", "Self-employed"),
+                  tr("Sans activit\u00E9 professionnelle",
+                     "Not in employment"))),
     multiple = list(
-      text = tr("Quelles prestations utilisez-vous ?",
+      text = tr("Quelles prestations utilisez-vous\u00A0?",
                 "Which services do you use?"),
-      help = tr("Trois reponses au maximum.", "Three answers at most."),
+      help = tr("Trois r\u00E9ponses au maximum.", "Three answers at most."),
       mandatory = TRUE,
       max_answers = 3L,
       other_position = "specific", other_position_code = "3",
       options = c(
         o(tr("La cantine", "The canteen"),
-          tr("La creche", "Childcare"),
+          tr("La cr\u00E8che", "Childcare"),
           tr("Le transport scolaire", "School transport")),
         list(list(text = tr("Aucune de ces prestations", "None of these services"),
                   exclusive = TRUE),
-             list(text = tr("Autre prestation, merci de preciser",
+             list(text = tr("Autre prestation, merci de pr\u00E9ciser",
                             "Another service, please specify"),
                   other = TRUE)))),
     ranking = list(
       text = tr("Classez ces aspects du travail, du plus important au moins important.",
                 "Rank these aspects of work, from most to least important."),
-      help = tr("Classez exactement trois elements.", "Rank exactly three items."),
+      help = tr("Classez exactement trois \u00E9l\u00E9ments.",
+                "Rank exactly three items."),
       mandatory = TRUE,
       max_answers = 3L,
       attributes = list(min_answers = "3"),
-      options = o(tr("La securite de l'emploi", "Job security"),
+      options = o(tr("La s\u00E9curit\u00E9 de l\u2019emploi", "Job security"),
                   tr("Le salaire", "Pay"),
-                  tr("L'ambiance d'equipe", "Team atmosphere"),
-                  tr("L'autonomie", "Autonomy"),
+                  tr("L\u2019ambiance d\u2019\u00E9quipe", "Team atmosphere"),
+                  tr("L\u2019autonomie", "Autonomy"),
                   tr("La formation continue", "Continuing education"))),
     array = list(
-      text = tr("Dans quelle mesure etes-vous d'accord avec ces affirmations ?",
+      text = tr(paste0("Dans quelle mesure \u00EAtes-vous d\u2019accord ",
+                       "avec ces affirmations\u00A0?"),
                 "To what extent do you agree with these statements?"),
       rows = o(tr("Le service est rapide", "The service is fast"),
                tr("Le personnel est disponible", "The staff is available"),
                tr("Les horaires me conviennent", "The opening hours suit me")),
-      columns = o(tr("Pas du tout d'accord", "Strongly disagree"),
-                  tr("Plutot pas d'accord", "Somewhat disagree"),
-                  tr("Plutot d'accord", "Somewhat agree"),
-                  tr("Tout a fait d'accord", "Strongly agree"))),
+      columns = o(tr("Pas du tout d\u2019accord", "Strongly disagree"),
+                  tr("Plut\u00F4t pas d\u2019accord", "Somewhat disagree"),
+                  tr("Plut\u00F4t d\u2019accord", "Somewhat agree"),
+                  tr("Tout \u00E0 fait d\u2019accord", "Strongly agree"))),
     array5 = list(
-      text = tr("Notez ces aspects de 1 a 5.", "Rate these aspects from 1 to 5."),
+      text = tr("Notez ces aspects de 1 \u00E0 5.",
+                "Rate these aspects from 1 to 5."),
       rows = o(tr("Ma satisfaction globale", "My overall satisfaction"),
-               tr("Mon equilibre vie privee / travail", "My work-life balance"))),
+               tr("Mon \u00E9quilibre vie priv\u00E9e / travail",
+                  "My work-life balance"))),
     array10 = list(
-      text = tr("Notez ces aspects de 1 a 10.", "Rate these aspects from 1 to 10."),
-      rows = o(tr("La qualite des outils informatiques", "The quality of the IT tools"),
-               tr("La qualite des locaux", "The quality of the premises"))),
+      text = tr("Notez ces aspects de 1 \u00E0 10.",
+                "Rate these aspects from 1 to 10."),
+      rows = o(tr("La qualit\u00E9 des outils informatiques",
+                  "The quality of the IT tools"),
+               tr("La qualit\u00E9 des locaux",
+                  "The quality of the premises"))),
     arrayyesno = list(
-      text = tr("Ces evenements vous concernent-ils ?",
+      text = tr("Ces \u00E9v\u00E9nements vous concernent-ils\u00A0?",
                 "Do these events apply to you?"),
-      rows = o(tr("J'ai eu un entretien annuel", "I had an annual review"),
-               tr("J'ai recu un plan de formation", "I received a training plan"))),
+      rows = o(tr("J\u2019ai eu un entretien annuel", "I had an annual review"),
+               tr("J\u2019ai re\u00E7u un plan de formation",
+                  "I received a training plan"))),
     arraytrend = list(
-      text = tr("Depuis un an, ces elements ont-ils augmente, diminue ou sont-ils restes identiques ?",
+      text = tr(paste0("Depuis un an, ces \u00E9l\u00E9ments ont-ils ",
+                       "augment\u00E9, diminu\u00E9 ou sont-ils rest\u00E9s ",
+                       "identiques\u00A0?"),
                 "Over the past year, have these increased, decreased or stayed the same?"),
       rows = o(tr("Ma charge de travail", "My workload"),
-               tr("Mon interet pour le poste", "My interest in the job"))),
+               tr("Mon int\u00E9r\u00EAt pour le poste",
+                  "My interest in the job"))),
     multitext = list(
-      text = tr("Decrivez votre poste en quelques mots.",
+      text = tr("D\u00E9crivez votre poste en quelques mots.",
                 "Describe your position in a few words."),
       options = o(tr("Fonction", "Job title"),
                   tr("Service", "Department"),
@@ -162,35 +174,41 @@ lss_example_wording <- function(languages = "fr") {
     multinumeric = list(
       text = tr("Quelques chiffres sur votre poste.",
                 "A few figures about your position."),
-      options = o(tr("Annees dans l'institution", "Years in the institution"),
+      options = o(tr("Ann\u00E9es dans l\u2019institution",
+                     "Years in the institution"),
                   tr("Heures hebdomadaires", "Weekly hours"),
-                  tr("Personnes encadrees", "People supervised"))),
+                  tr("Personnes encadr\u00E9es", "People supervised"))),
     text = list(
-      text = tr("Qu'est-ce qui ameliorerait le plus votre quotidien de travail ?",
+      text = tr(paste0("Qu\u2019est-ce qui am\u00E9liorerait le plus ",
+                       "votre quotidien de travail\u00A0?"),
                 "What would most improve your working day?"),
       help = tr("Quelques phrases suffisent.", "A few sentences are enough.")),
     shorttext = list(
-      text = tr("En un mot, votre etat d'esprit aujourd'hui ?",
+      text = tr(paste0("En un mot, votre \u00E9tat d\u2019esprit ",
+                       "aujourd\u2019hui\u00A0?"),
                 "In one word, how do you feel today?")),
     hugetext = list(
-      text = tr("Souhaitez-vous ajouter quelque chose ?",
+      text = tr("Souhaitez-vous ajouter quelque chose\u00A0?",
                 "Would you like to add anything?")),
     numeric = list(
-      text = tr("Combien d'annees d'experience avez-vous ?",
+      text = tr(paste0("Combien d\u2019ann\u00E9es d\u2019exp\u00E9rience ",
+                       "avez-vous\u00A0?"),
                 "How many years of experience do you have?")),
     date = list(
-      text = tr("Quelle est la date de votre entree en fonction ?",
+      text = tr("Quelle est la date de votre entr\u00E9e en fonction\u00A0?",
                 "When did you take up your position?")),
     yesno = list(
-      text = tr("Avez-vous suivi une formation cette annee ?",
+      text = tr("Avez-vous suivi une formation cette ann\u00E9e\u00A0?",
                 "Did you take any training this year?")),
     gender = list(
-      text = tr("Quel est votre genre ?", "What is your gender?")),
+      text = tr("Quel est votre genre\u00A0?", "What is your gender?")),
     fivepoint = list(
-      text = tr("Sur une echelle de 1 a 5, recommanderiez-vous votre employeur ?",
+      text = tr(paste0("Sur une \u00E9chelle de 1 \u00E0 5, ",
+                       "recommanderiez-vous votre employeur\u00A0?"),
                 "On a scale of 1 to 5, would you recommend your employer?")),
     display = list(
-      text = tr("Merci d'avoir repondu jusqu'ici. Les dernieres questions portent sur vous.",
+      text = tr(paste0("Merci d\u2019avoir r\u00E9pondu jusqu\u2019ici. ",
+                       "Les derni\u00E8res questions portent sur vous."),
                 "Thank you for answering so far. The last questions are about you."))
   )
 }
@@ -260,13 +278,15 @@ lss_example_spec <- function(kinds = lss_kinds$kind, lang = "fr",
   closed <- questions[fam %in% c("choice", "array", "battery")]
   open <- questions[fam %in% c("scalar", "display")]
   groups <- list(
-    list(title = tr("Questions fermees", "Closed questions"),
-         description = tr("Listes, cases a cocher, classements et tableaux.",
+    list(title = tr("Questions ferm\u00E9es", "Closed questions"),
+         description = tr(paste0("Listes, cases \u00E0 cocher, ",
+                                 "classements et tableaux."),
                           "Lists, checkboxes, rankings and arrays."),
          questions = unname(closed)),
-    list(title = tr("Saisie libre, echelles simples et texte affiche",
+    list(title = tr("Saisie libre, \u00E9chelles simples et texte affich\u00E9",
                     "Free input, simple scales and displayed text"),
-         description = tr("Champs texte, nombres, dates et echelles implicites.",
+         description = tr(paste0("Champs texte, nombres, dates et ",
+                                 "\u00E9chelles implicites."),
                           "Text fields, numbers, dates and implicit scales."),
          questions = unname(open))
   )
@@ -312,7 +332,8 @@ lss_example_spec <- function(kinds = lss_kinds$kind, lang = "fr",
       name = tr("Refus de participer", "Declined to take part"),
       question = questions[["single"]]$code, code = "2", limit = 0L,
       message = tr(
-        "Vous avez indique ne pas souhaiter participer. Le questionnaire s'arrete ici. Merci.",
+        paste0("Vous avez indiqu\u00E9 ne pas souhaiter participer. ",
+               "Le questionnaire s\u2019arr\u00EAte ici. Merci."),
         "You indicated that you do not wish to take part. The questionnaire ends here. Thank you.")
     ))
   }
@@ -321,15 +342,17 @@ lss_example_spec <- function(kinds = lss_kinds$kind, lang = "fr",
   # character vector per language, never `c()` of two localized values --
   # that would collide the language names
   lss_spec(
-    title = tr("Questionnaire d'exemple lssdoc", "lssdoc example questionnaire"),
+    title = tr("Questionnaire d\u2019exemple lssdoc",
+               "lssdoc example questionnaire"),
     languages = languages,
     welcome = example_loc(
-      c("Bienvenue dans ce questionnaire d'exemple.",
+      c("Bienvenue dans ce questionnaire d\u2019exemple.",
         "Il montre une question par type autorisable."),
       c("Welcome to this example questionnaire.",
         "It shows one question per authorable kind."),
       languages),
-    end_text = tr("Merci d'avoir repondu.", "Thank you for answering."),
+    end_text = tr("Merci d\u2019avoir r\u00E9pondu.",
+                  "Thank you for answering."),
     groups = groups,
     quotas = quotas
   )
@@ -510,8 +533,9 @@ form_other_unset_position <- function(kind) {
 #' actually has one, and left blank otherwise, so an author who adds an
 #' Other line never has to add a row. An unset position is written as the
 #' one LimeSurvey applies (`form_other_unset_position()`): `End` on a
-#' multiple choice, LimeSurvey's own caption of "default" on a single
-#' choice, which `read_form_docx()` reads back as no position.
+#' multiple choice, on a single choice the caption of "default", before the
+#' "No answer" option (`form_other_position_default`), which
+#' `read_form_docx()` reads back as no position.
 #' @keywords internal
 #' @noRd
 form_other_position_value <- function(q, chrome) {

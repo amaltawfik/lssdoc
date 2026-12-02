@@ -214,21 +214,47 @@ test_that("form_other_position_after_fmt carries exactly one %s", {
   }
 })
 
-test_that("the default position of Other is named as LimeSurvey names it", {
-  # LimeSurvey 7.12.1's caption of the value "default" of other_position,
-  # msgid "Before 'No Answer'", as its locale/<lang>/<lang>.mo translate it
+test_that("the default position of Other names LimeSurvey's No answer option", {
+  # The option as LimeSurvey 7.12.1 shows it to respondents, msgid "No
+  # answer" in its locale/<lang>/<lang>.mo, in the typography of each pack
   caption <- vapply(
     c("en", "fr", "de", "es", "it"),
     function(lang) lss_chrome_strings(lang)$form_other_position_default,
     character(1)
   )
   expect_identical(unname(caption), c(
-    "Before 'No Answer'",
-    "Avant 'Sans R\u00E9ponse'",
-    "Vor 'Keine Antwort'",
-    "Antes de \"No hay respuesta\"",
-    "Prima di 'Nessuna risposta'"
+    "Before \"No answer\"",
+    "Avant \u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB",
+    "Vor \u201EKeine Antwort\u201C",
+    "Antes de \u00ABSin respuesta\u00BB",
+    "Prima di \u00ABNessuna risposta\u00BB"
   ))
+})
+
+test_that("the French and Italian packs write the typographic apostrophe", {
+  for (lang in c("fr", "it")) {
+    pack <- unlist(lss_chrome_strings(lang))
+    expect_identical(names(pack)[grepl("'", pack, fixed = TRUE)],
+                     character(0), info = lang)
+  }
+})
+
+test_that("the French pack puts its no-break spaces", {
+  pack <- unlist(lss_chrome_strings("fr"))
+  keys <- function(pattern) names(pack)[grepl(pattern, pack, perl = TRUE)]
+  # one after every left guillemet, one before every right guillemet
+  expect_identical(keys("\u00AB(?!\u00A0)"), character(0))
+  expect_identical(keys("(?<!\u00A0)\u00BB"), character(0))
+  # and never an ordinary space before ? ! ; or :
+  expect_identical(keys(" [?!;:]"), character(0))
+})
+
+test_that("only the English pack quotes with straight double quotes", {
+  for (lang in c("fr", "de", "es", "it")) {
+    pack <- unlist(lss_chrome_strings(lang))
+    expect_identical(names(pack)[grepl("\"", pack, fixed = TRUE)],
+                     character(0), info = lang)
+  }
 })
 
 test_that("the cover subtitle names the document in every chrome language", {

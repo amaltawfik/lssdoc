@@ -118,6 +118,7 @@ test_that("a specification of all 21 kinds survives the round trip", {
   write_form_docx(spec, path, lang = "fr")
   back <- read_form_docx(path)
 
+  # the no-break spaces of the French come back as typed
   expect_s3_class(back, "lss_spec")
   expect_identical(canonical_spec(back), canonical_spec(spec))
 
@@ -225,6 +226,29 @@ test_that("a fixture built row by row reads back", {
   expect_true(q$mandatory)
   expect_identical(vapply(q$options, function(o) o$code, character(1)),
                    c("1", "2"))
+})
+
+test_that("a key in the former spelling of the French pack still reads", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  # The keys as the pack wrote them before its typography: "Texte d'accueil"
+  # with a straight apostrophe, "Position de" with plain spaces inside its
+  # guillemets. Quotes and spaces are folded away: a form filled then reads.
+  chrome <- lss_chrome_strings("fr")
+  old_welcome <- "Texte d'accueil"
+  old_position <- "Position de \u00AB Autre \u00BB"
+  expect_identical(form_norm(old_welcome), form_norm(chrome$welcome_text_title))
+  expect_identical(form_norm(old_position),
+                   form_norm(chrome$form_other_position))
+  blocks <- form_set_row(form_blocks(chrome), 3L, chrome$item_options,
+                         c("1 = Oui", "2 = Non", "Autre"))
+  blocks[[1L]]$rows[[3L]] <- list(old_welcome, "Bonjour.")
+  blocks[[3L]]$rows[[7L]] <- list(old_position, "Fin")
+  form_fixture(path, blocks)
+  spec <- read_form_docx(path)
+  expect_identical(spec$welcome$fr, "Bonjour.")
+  expect_identical(spec$groups[[1L]]$questions[[1L]]$other_position, "end")
 })
 
 
@@ -747,6 +771,19 @@ test_that("LimeSurvey's caption of the default position reads as none", {
     expect_null(form_parse_other_position(caption, ctx, "Position")$position,
                 info = lang)
   }
+  # LimeSurvey's own caption of the value, as its 7.12.1 .mo files give it,
+  # in a French form and in a Spanish one
+  expect_identical(unname(FORM_LS_OTHER_DEFAULT), c(
+    "Before 'No Answer'", "Avant 'Sans R\u00E9ponse'", "Vor 'Keine Antwort'",
+    "Antes de \"No hay respuesta\"", "Prima di 'Nessuna risposta'"))
+  es <- form_test_ctx(lang = "es")
+  for (lang in names(FORM_LS_OTHER_DEFAULT)) {
+    caption <- FORM_LS_OTHER_DEFAULT[[lang]]
+    expect_null(form_parse_other_position(caption, ctx, "Position")$position,
+                info = lang)
+    expect_null(form_parse_other_position(caption, es, "Position")$position,
+                info = lang)
+  }
   # Word's curly quotes and capitals change nothing, and LimeSurvey's value
   # word is read too
   curly <- paste0("avant ", intToUtf8(0x2018), "SANS R", intToUtf8(0xC9),
@@ -756,7 +793,7 @@ test_that("LimeSurvey's caption of the default position reads as none", {
   # an unknown position lists the caption among the accepted ones
   err <- expect_error(form_parse_other_position("au milieu", ctx, "Position"),
                       class = "lssdoc_bad_form_value")
-  expect_match(gsub("\\s+", " ", conditionMessage(err)), "Avant 'Sans R",
+  expect_match(gsub("\\s+", " ", conditionMessage(err)), "Sans r\u00E9ponse",
                fixed = TRUE)
 })
 
@@ -1051,8 +1088,7 @@ test_that("a curly-quoted label round-trips through a real document", {
   on.exit(unlink(path), add = TRUE)
   # curly quotes, guillemets and an em dash are CONTENT and come back untouched
   label <- "L\u2019ambiance d\u2019\u00E9quipe \u2014 \u00AB vraiment \u00BB"
-  # a non-breaking space is not content: it is one of the characters Word
-  # inserts on its own, and the reader normalizes it to a plain space
+  # a no-break space is content too: the French typography of the author
   nbsp_label <- "Autre\u00A0: pr\u00E9cisez"
   spec <- lss_spec(
     title = "Typographie",
@@ -1063,8 +1099,129 @@ test_that("a curly-quoted label round-trips through a real document", {
   back <- read_form_docx(path)
   options <- back$groups[[1L]]$questions[[1L]]$options
   expect_identical(options[[1L]]$text$fr, label)
-  expect_identical(options[[2L]]$text$fr, "Autre : pr\u00E9cisez")
+  expect_identical(options[[2L]]$text$fr, nbsp_label)
   expect_false(options[[2L]]$other)
+})
+
+test_that("a value cell keeps its no-break spaces, a structural value not", {
+  ctx <- form_test_ctx()
+  nb <- "\u00A0"
+  nn <- "\u202F"
+  # both ends trimmed, a no-break space counting as white space there; the
+  # other spaces Word inserts read as plain ones
+  expect_identical(
+    form_clean_line(paste0(nb, nn, " a", nb, "b", nn, "c ", nn),
+                    keep_nbsp = TRUE),
+    paste0("a", nb, "b", nn, "c"))
+  expect_identical(form_clean_line(paste0(nb, " ", nn), keep_nbsp = TRUE), "")
+  expect_identical(form_clean_line("a\u2009b", keep_nbsp = TRUE), "a b")
+  expect_identical(form_clean_line(paste0("a", nb, "b", nn, "c")), "a b c")
+  # `=` with no-break spaces around it: the code reads, the label keeps the
+  # ones inside it
+  line <- form_clean_line(paste0("1", nb, "=", nn, "Oui", nb, "!", nb),
+                          keep_nbsp = TRUE)
+  expect_identical(form_parse_item(line, 1L, ctx, "Options"),
+                   list(code = "1", text = paste0("Oui", nb, "!"),
+                        other = FALSE))
+  other <- form_parse_item(paste0("Autre", nn, "=", nb, "Pr\u00E9cisez", nb,
+                                  ":"), 3L, ctx, "Options")
+  expect_true(other$other)
+  expect_identical(other$text, paste0("Pr\u00E9cisez", nb, ":"))
+  # a bare label keeps them as typed
+  label <- paste0("\u00AB", nb, "Plut\u00F4t", nb, "\u00BB")
+  expect_identical(form_parse_item(label, 2L, ctx, "Options"),
+                   list(code = NA_character_, text = label, other = FALSE))
+  # a no-break space on the left of `=` makes a label, as a plain one does
+  verb <- paste0("Le", nb, "salaire = au march\u00E9")
+  expect_identical(form_parse_item(verb, 1L, ctx, "Options")$text, verb)
+  # the list of languages reads them as separators
+  ctx$languages <- NULL
+  raw <- list(list(field = "languages", lines = paste0("fr,", nb, "en", nn)))
+  expect_identical(form_set_languages(raw, ctx), c("fr", "en"))
+})
+
+test_that("a French form keeps the no-break spaces of its texts", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  # Word's French typography: a no-break space before `?` and `:` and inside
+  # guillemets, the plain one (U+00A0) and the narrow one (U+202F)
+  for (sp in c("\u00A0", "\u202F")) {
+    q <- function(x) paste0("\u00AB", sp, x, sp, "\u00BB")
+    wording <- paste0("Que pensez-vous de ", q("l\u2019horaire"), sp, "?")
+    spec <- lss_spec(
+      title = paste0("Enqu\u00EAte", sp, ": le travail"),
+      welcome = paste0("Bienvenue dans ", q("Travail"), sp, "!"),
+      end_text = paste0("Merci", sp, "!"),
+      groups = list(list(
+        title = paste0("Profil", sp, ": vous"),
+        description = paste0("Questions sur ", q("vous"), "."),
+        questions = list(list(
+          code = "q1", kind = "single", mandatory = TRUE, text = wording,
+          help = paste0("Une seule r\u00E9ponse", sp, ": la plus juste."),
+          options = list(
+            list(code = "1", text = paste0("Bien", sp, "!")),
+            list(code = "2", text = q("Moyen")),
+            list(code = "3", text = paste0("Mal", sp, ": trop tard"))))))))
+    write_form_docx(spec, path, lang = "fr")
+    back <- read_form_docx(path)
+    info <- sprintf("U+%04X", utf8ToInt(sp))
+    expect_identical(canonical_spec(back), canonical_spec(spec), info = info)
+    item <- back$groups[[1L]]$questions[[1L]]
+    expect_identical(item$text$fr, wording, info = info)
+    expect_identical(item$options[[2L]]$text$fr, q("Moyen"), info = info)
+    unlink(path)
+  }
+  # two specifications that differ by a no-break space in a text differ
+  plain <- spec
+  plain$title <- list(fr = "Enqu\u00EAte : le travail")
+  expect_false(identical(canonical_spec(plain), canonical_spec(spec)))
+})
+
+test_that("a no-break space changes no key, code, filter or closed word", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  chrome <- lss_chrome_strings("fr")
+  nb <- "\u00A0"
+  nn <- "\u202F"
+  blocks <- form_blocks(chrome)
+  # a key with a no-break space before its colon; a language, a code, a
+  # kind and a yes/no wrapped in them
+  blocks[[1L]]$rows[[2L]] <- list(paste0(chrome$cover_languages, nb, ":"),
+                                  paste0(nn, "fr", nb))
+  blocks[[3L]]$value <- paste0(nb, "Q1", nn)
+  blocks <- form_set_row(blocks, 3L, chrome$meta_type,
+                         paste0(nn, "Single", nb))
+  blocks <- form_set_row(blocks, 3L, chrome$meta_mandatory, paste0(nb, "Oui"))
+  blocks <- form_set_row(blocks, 3L, chrome$form_wording,
+                         paste0(nb, "Participez-vous", nb, "?", nn))
+  # a help that holds only no-break spaces is empty
+  blocks <- form_set_row(blocks, 3L, chrome$item_help, paste0(nb, nn))
+  blocks <- form_set_row(blocks, 3L, chrome$item_options,
+                         c(paste0("1", nb, "=", nb, "Oui"),
+                           paste0(nn, "2", nn, "=", nn, "Non", nb, "!")))
+  # a filter typed with no-break spaces around its `=`
+  blocks[[4L]] <- list(
+    title = chrome$form_block_question, value = "Q2", rows = list(
+      list(chrome$meta_type, "text"),
+      list(chrome$meta_filter, paste0("Q1", nb, "=", nn, "1", nb)),
+      list(chrome$form_wording, "Pourquoi ?")))
+  form_fixture(path, blocks)
+  spec <- read_form_docx(path)
+  expect_identical(spec$languages, "fr")
+  q1 <- spec$groups[[1L]]$questions[[1L]]
+  q2 <- spec$groups[[1L]]$questions[[2L]]
+  expect_identical(q1$code, "Q1")
+  expect_identical(q1$kind, "single")
+  expect_true(q1$mandatory)
+  expect_identical(q1$text$fr, paste0("Participez-vous", nb, "?"))
+  expect_null(q1$help)
+  expect_identical(vapply(q1$options, function(o) o$code, ""), c("1", "2"))
+  expect_identical(q1$options[[1L]]$text$fr, "Oui")
+  expect_identical(q1$options[[2L]]$text$fr, paste0("Non", nb, "!"))
+  expect_identical(q2$code, "Q2")
+  expect_identical(q2$relevance, "Q1 = 1")
 })
 
 
