@@ -6,6 +6,7 @@
       Question
       Type
       Obligatoire
+      Chiffré
       Filtre
       Libellé
       Aide

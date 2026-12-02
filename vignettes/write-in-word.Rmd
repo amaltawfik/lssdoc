@@ -71,7 +71,7 @@ block, in the order of the questionnaire:
 |---|---|
 | **Survey** (once, first) | Title, Languages, Welcome text, End text |
 | **Group** | Title, Description |
-| **Question** | Type, Mandatory, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of "Other" |
+| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of "Other" |
 | **Quota** | Name, Limit, Action, Condition, Message |
 
 The first row of every table names the block; for a question it also
@@ -125,6 +125,9 @@ reported.
 
 **Mandatory.** `yes` or `no` in any of the five label languages (also
 `y`/`n`, `true`/`false`, `1`/`0`). Empty means no.
+
+**Encrypted.** The same words as Mandatory. `yes` makes LimeSurvey store
+the answers to the question encrypted. Empty means no.
 
 **Filter.** When the question should be shown only in some cases, write
 the condition in the small language of section 4. Empty means always
@@ -206,21 +209,24 @@ knitr::kable(lssdoc:::lss_kinds_deferred)
 
 ## 4. Filters
 
-A filter is a condition on an earlier question. Three forms are
-understood, and only these three, because they are the ones LimeSurvey
-handles without surprises:
+A filter is a condition on an earlier question. Five forms are
+understood, and only these five, because LimeSurvey handles them without
+surprises:
 
 | Form | Meaning |
 |---|---|
 | `Q1 = 2` | Q1 was answered with code 2 |
+| `Q1 != 2` | Q1 was not answered, or was answered with another code |
 | `Q1 in [1, 3, autre]` | Q1 was answered with code 1, code 3 or the "Other" option |
 | `count(Q4) >= 2` | at least two options of the multiple-choice question Q4 are ticked |
+| `Q4[A] = Y` | the box of option A of Q4 is ticked (`Q4[A] != Y`: it is not) |
 
 `autre` (in any of the five languages) is the only way to refer to the
 "Other" option; codes are compared exactly as written. The target must be
 defined **before** the question that uses it, and must be a single-choice
-question for `=` and `in`, a multiple-choice question for `count()` —
-anything else is reported. Quota conditions use the `=` form only.
+question for `=`, `!=` and `in`, a multiple-choice question for `count()`
+and for a box. Anything else is reported. Quota conditions use the `=`
+form only.
 
 ## 5. Check the form, then read it
 

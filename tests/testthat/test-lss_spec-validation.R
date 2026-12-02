@@ -228,6 +228,110 @@ test_that("max_answers applies to the kinds that have a cap, and is a count", {
   expect_error(spec_with(ranking), class = "lssdoc_bad_spec")
 })
 
+# ---- the flags ---------------------------------------------------------------
+
+# The smallest specification carrying one flag at `value` (`NULL`: the flag
+# left out), and the flag as the normalized specification holds it. A flag
+# of an option sits on the last item of the list: item 2 of a single choice
+# for `other`, item 3 of a multiple choice for `exclusive`.
+flag_spec <- function(flag, value) {
+  set <- function(x) {
+    x[[flag]] <- value
+    x
+  }
+  q <- switch(
+    flag,
+    mandatory = ,
+    encrypted = set(a_text()),
+    other = a_single(options = list(list(code = "1", text = "Oui"),
+                                    set(list(text = "Autre")))),
+    exclusive = list(code = "Q1", kind = "multiple", text = "Lesquels ?",
+                     options = list(list(code = "A", text = "Alpha"),
+                                    list(code = "B", text = "Beta"),
+                                    set(list(code = "C", text = "Aucun")))))
+  q <- spec_with(q)$groups[[1L]]$questions[[1L]]
+  if (flag %in% c("other", "exclusive")) {
+    q$options[[length(q$options)]][[flag]]
+  } else {
+    q[[flag]]
+  }
+}
+
+test_that("the four flags take TRUE or FALSE, and their default when missing", {
+  for (flag in c("mandatory", "encrypted", "other", "exclusive")) {
+    expect_identical(flag_spec(flag, TRUE), TRUE, info = flag)
+    expect_identical(flag_spec(flag, FALSE), FALSE, info = flag)
+    expect_identical(flag_spec(flag, NULL), lss_spec_defaults[[flag]],
+                     info = flag)
+  }
+})
+
+test_that("a flag that is not TRUE or FALSE is refused, naming the field", {
+  # never read as FALSE: a mandatory question would turn optional, and an
+  # "other" option into a plain one, without a word
+  where <- c(mandatory = "", encrypted = "",
+             other = " of item 2 in options",
+             exclusive = " of item 3 in options")
+  for (flag in names(where)) {
+    for (value in list("yes", 1, NA, c(TRUE, TRUE))) {
+      info <- paste(flag, deparse(value))
+      err <- expect_error(flag_spec(flag, value), class = "lssdoc_bad_spec")
+      expect_match(conditionMessage(err),
+                   paste0(flag, where[[flag]], " must be TRUE or FALSE."),
+                   fixed = TRUE, info = info)
+      expect_identical(err$spec_field, flag, info = info)
+      expect_identical(err$spec_code, "Q1", info = info)
+    }
+  }
+})
+
+# ---- the storage flag --------------------------------------------------------
+
+test_that("encrypted takes TRUE or FALSE, and is FALSE by default", {
+  first <- function(spec) spec$groups[[1L]]$questions[[1L]]
+  expect_identical(lss_spec_defaults$encrypted, FALSE)
+  expect_identical(first(spec_with(a_text()))$encrypted, FALSE)
+  expect_identical(first(spec_with(a_single(encrypted = TRUE)))$encrypted, TRUE)
+  expect_identical(first(spec_with(a_single(encrypted = FALSE)))$encrypted,
+                   FALSE)
+  # a text display may say FALSE, which is what it holds anyway
+  display <- list(code = "Q1", kind = "display", text = "Merci.")
+  expect_identical(first(spec_with(display))$encrypted, FALSE)
+  expect_identical(first(spec_with(c(display, encrypted = FALSE)))$encrypted,
+                   FALSE)
+})
+
+test_that("any other value of encrypted is refused, naming the field", {
+  bad <- list(NA, "yes", "Y", 1, 0L, c(TRUE, FALSE), logical(0), list(TRUE))
+  for (value in bad) {
+    err <- expect_error(spec_with(a_text(encrypted = value)),
+                        class = "lssdoc_bad_spec")
+    msg <- conditionMessage(err)
+    expect_match(msg, "encrypted must be TRUE or FALSE", fixed = TRUE,
+                 info = deparse(value))
+    expect_match(msg, "Q1", fixed = TRUE, info = deparse(value))
+    expect_identical(err$spec_field, "encrypted")
+    expect_identical(err$spec_code, "Q1")
+  }
+})
+
+test_that("encrypted cannot be TRUE on a kind that stores no answer", {
+  display <- list(code = "Q1", kind = "display", text = "Merci.",
+                  encrypted = TRUE)
+  err <- expect_error(spec_with(display), class = "lssdoc_bad_spec")
+  expect_match(conditionMessage(err), "\"display\" questions store no answer",
+               fixed = TRUE)
+  expect_match(conditionMessage(err), "encrypted must be FALSE", fixed = TRUE)
+  expect_identical(err$spec_field, "encrypted")
+  # every kind that collects a response takes TRUE
+  for (kind in kinds_where("collects_response")) {
+    q <- lss_example_spec(kinds = kind)$groups[[1L]]$questions[[1L]]
+    q$encrypted <- TRUE
+    expect_true(spec_with(q)$groups[[1L]]$questions[[1L]]$encrypted,
+                info = kind)
+  }
+})
+
 # ---- relevance ----------------------------------------------------------------
 
 test_that("count() needs a multiple choice and = needs a single answer", {
@@ -246,6 +350,79 @@ test_that("a filter on the other option needs the target to have one", {
       a_text("Q2", relevance = "Q1 = autre")))),
     class = "lssdoc_bad_spec"
   )
+})
+
+# Another answer than one code (`!=`), and the box of one option of a
+# multiple choice, ticked or not (`Q[o] = Y`, `Q[o] != Y`). Q4 carries the
+# filter; Q1 is a single choice, Q2 a multiple choice, both with an other
+# option unless `other = FALSE`, and Q3 a text.
+filter_spec <- function(relevance, other = TRUE) {
+  autre <- if (other) list(list(text = "Autre", other = TRUE))
+  lss_spec(title = "T", groups = one_group(list(
+    a_single("Q1", options = c(list(list(code = "1", text = "Oui"),
+                                    list(code = "2", text = "Non")), autre)),
+    list(code = "Q2", kind = "multiple", text = "Lesquels ?",
+         options = c(list(list(code = "A", text = "Alpha"),
+                          list(code = "B", text = "Beta")), autre)),
+    a_text("Q3"),
+    a_text("Q4", relevance = relevance))))
+}
+
+test_that("!= and the box of a multiple choice are accepted", {
+  for (rel in c("Q1 != 1", "Q1 != autre", "Q1!=2", "Q2[A] = Y",
+                "Q2[B] != Y", "Q2[A]=Y")) {
+    spec <- filter_spec(rel)
+    expect_s3_class(spec, "lss_spec")
+    expect_identical(spec$groups[[1L]]$questions[[4L]]$relevance, rel,
+                     info = rel)
+  }
+})
+
+test_that("!= and a box are checked like = and count()", {
+  # the message, its line breaks undone: a refusal is a spec error
+  why <- function(rel, ...) {
+    tryCatch({
+      filter_spec(rel, ...)
+      NA_character_
+    }, lssdoc_bad_spec = function(e) conv_flat(conditionMessage(e)))
+  }
+  refused <- c(
+    # a question that is not defined earlier
+    "Q9 != 1" = "not defined earlier",
+    "Q9[A] = Y" = "not defined earlier",
+    "Q4[A] = Y" = "not defined earlier",
+    # a question of the wrong kind: != on a multiple choice, which has no
+    # brackets, or on a text; a box of a single choice or of a text
+    "Q2 != A" = "For a multiple-choice target, use count() or a box",
+    "Q3 != 1" = "requires a single-valued question",
+    "Q1[1] = Y" = "requires a",
+    "Q3[1] != Y" = "requires a",
+    # an option the question does not have, the other option, which is
+    # not a box, and a value that is not one of the question's codes
+    "Q2[C] = Y" = "that option code does not exist",
+    "Q2[autre] = Y" = "not a box",
+    "Q1 != 9" = "Q1 != 9",
+    # a box takes the value Y, ticked or not, and nothing else
+    "Q2[A] = N" = "takes the value",
+    "Q2[A] != 1" = "takes the value",
+    "Q2[A] = y" = "takes the value"
+  )
+  for (rel in names(refused)) {
+    expect_match(why(rel), refused[[rel]], fixed = TRUE, info = rel)
+  }
+  # the other option of != as of =, only on a question that has one
+  expect_match(why("Q1 != autre", other = FALSE), "has no other option",
+               fixed = TRUE)
+
+  # anything else is no filter at all, and the message lists the forms
+  for (rel in c("Q2[A] == Y", "Q2 [A] = Y", "Q2[] = Y", "Q1 <> 1",
+                "Q1 =! 1", "Q2[A]")) {
+    expect_match(why(rel), "Unrecognized", fixed = TRUE, info = rel)
+  }
+  expect_match(why("Q1 <> 1"),
+               "code != 1, code in [1, 2, autre], count(code) >= 2",
+               fixed = TRUE)
+  expect_match(why("Q1 <> 1"), "code[1] = Y or code[1] != Y", fixed = TRUE)
 })
 
 # ---- the kinds table's own constructor ----------------------------------------

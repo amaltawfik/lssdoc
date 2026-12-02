@@ -157,10 +157,10 @@ lss_render_section_heading <- function(doc, theme, text, bookmark) {
   doc <- officer::body_add_fpar(
     doc,
     officer::fpar(
-      officer::ftext(text, prop = officer::fp_text(
+      lss_proofing_run(officer::ftext(text, prop = officer::fp_text(
         font.family = theme$font_body, font.size = theme$size_heading1,
         bold = TRUE, color = theme$color_primary
-      )),
+      )), theme),
       fp_p = officer::fp_par(
         padding.top = 18, padding.bottom = 6,
         border.bottom = officer::fp_border(color = theme$color_primary, width = 1),

@@ -13,6 +13,10 @@
 #' gives the names in every language, then the description
 #' (`lss_render_group_names_block()`). With one language, or without the
 #' banner, the description keeps its own block of one row.
+#' Every paragraph of the banner, of the lines under it and of the block of
+#' the names or of the description carries `keep_with_next`, as do the
+#' spacer and the bar of the first card: a page break does not separate
+#' them from the first row of the item table of that card.
 #' Items are not headings and have no outline level: each one starts with
 #' its meta table (or with the bold "N. variable" line when
 #' `show_item_heading = TRUE`). Its number, shown in the "No" column of
@@ -85,10 +89,10 @@ lss_render_group <- function(doc, group, langs, theme,
       doc <- officer::body_add_fpar(
         doc,
         officer::fpar(
-          officer::ftext(shuffled, prop = officer::fp_text(
+          lss_proofing_run(officer::ftext(shuffled, prop = officer::fp_text(
             font.family = theme$font_body, font.size = theme$size_question,
             color = theme$color_muted, italic = TRUE
-          )),
+          )), theme),
           fp_p = officer::fp_par(padding.top = 0, padding.bottom = 4,
                                  keep_with_next = TRUE)
         )
@@ -100,12 +104,16 @@ lss_render_group <- function(doc, group, langs, theme,
     logical(1)
   ))
   show_desc <- any_desc && isTRUE(show_group_description)
+  # Like the heading and the lines under it, the table of the names or of
+  # the description is kept with the next block, down to the bar of the
+  # first card, itself kept with its item table.
   if (isTRUE(show_groups) && length(langs) > 1L) {
     doc <- lss_render_group_names_block(doc, group, langs, theme,
                                         show_description = show_desc)
   } else if (show_desc) {
     doc <- lss_render_lang_block(doc, group$descriptions, langs, theme,
-                                 size = theme$size_subq, italic = TRUE)
+                                 size = theme$size_subq, italic = TRUE,
+                                 keep_with_next = TRUE)
   }
 
   for (q in group$questions) {
@@ -338,7 +346,8 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -350,6 +359,7 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -478,7 +488,8 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -494,6 +505,7 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -647,7 +659,8 @@ lss_render_other_item <- function(doc, q, langs, theme, state) {
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -661,6 +674,7 @@ lss_render_other_item <- function(doc, q, langs, theme, state) {
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -728,7 +742,8 @@ lss_render_comment_item <- function(doc, q, langs, theme, state,
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -741,6 +756,7 @@ lss_render_comment_item <- function(doc, q, langs, theme, state,
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -800,7 +816,8 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -812,6 +829,7 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q),
     # The card stands for one subquestion (one cell of a two-dimensional
@@ -935,7 +953,8 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
       doc,
       officer::fpar(
         officer::ftext(heading_text, prop = heading_prop),
-        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2)
+        fp_p = officer::fp_par(padding.top = 8, padding.bottom = 2,
+                               keep_with_next = TRUE)
       )
     )
   }
@@ -949,6 +968,7 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -1173,8 +1193,8 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
   # The item_* strings are the row labels of the column, but for those the
   # documents print elsewhere: under the meta band, in a language cell, in
   # the Filter cell or in the table layout.
-  elsewhere <- c("item_hidden", "item_field", "item_group", "item_rank_fmt",
-                 "item_scale")
+  elsewhere <- c("item_hidden", "item_encrypted", "item_field", "item_group",
+                 "item_rank_fmt", "item_scale")
   keys <- c(setdiff(grep("^item_", names(chrome), value = TRUE), elsewhere),
             "attr_equation", "attr_family_validation",
             "attr_family_time_limit", paste0("attr_", text_attrs),
@@ -1223,6 +1243,41 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
   lss_grow_columns(1.0, need, theme$content_width_in - 1.0)
 }
 
+#' Whether a table opens with the row of language names
+#'
+#' The item tables of the `"cards"` template, the text blocks and the
+#' consent block open with a row that names the language of each column.
+#' `theme$show_language_header` holds the choice of
+#' `render_documentation()`. `TRUE` or `FALSE` forces the row. Without a
+#' choice (`NULL`), the row is shown when the document has more than one
+#' language.
+#'
+#' @keywords internal
+#' @noRd
+lss_show_language_header <- function(theme, langs) {
+  show <- theme$show_language_header
+  if (is.null(show)) length(langs) > 1L else isTRUE(show)
+}
+
+#' Drop the row of language names of a table when it is not shown
+#'
+#' `ft` is a table styled by `lss_table_polish()`, whose header row names
+#' the language of each column. When `lss_show_language_header()` is
+#' `FALSE`, the header row is deleted and the first body row opens the
+#' table: it gets the thin rule of the grid on its top edge, so the table
+#' keeps a visible top. Otherwise `ft` is returned as it is.
+#'
+#' @keywords internal
+#' @noRd
+lss_language_header <- function(ft, theme, langs) {
+  if (lss_show_language_header(theme, langs)) return(ft)
+  ft <- flextable::delete_part(ft, part = "header")
+  flextable::hline_top(
+    ft, part = "body",
+    border = officer::fp_border(color = theme$color_grid, width = 0.5)
+  )
+}
+
 #' Render a unified item table with a left "Label" column
 #'
 #' Builds a single flextable per item with the layout
@@ -1231,7 +1286,9 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
 #' Each row carries its own label so the document reads as
 #' self-describing: the reviewer sees `Question:` and `Help:` rather
 #' than having to infer it from position. This is the ESS/MOSAiCH
-#' convention where each tabular row names what it represents.
+#' convention where each tabular row names what it represents. The
+#' header row is dropped when `lss_show_language_header()` is `FALSE`
+#' (`lss_language_header()`).
 #'
 #' @param rows A list of `list(label = "...", texts = list(lang = "..."), size = ...)`.
 #'   `texts` is a named list keyed by language code; `size` is the body
@@ -1360,6 +1417,7 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
   ft <- lss_table_polish(ft, theme, lang_cols = langs,
                          body_size = theme$size_question,
                          header_size = theme$size_question)
+  ft <- lss_language_header(ft, theme, langs)
   ft <- flextable::bold(ft, j = "Label", part = "body")
   ft <- flextable::color(ft, j = "Label", color = theme$color_primary, part = "body")
   ft <- flextable::align(ft, j = "Label", align = "left", part = "body")
@@ -1426,6 +1484,18 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
       }
     }
   }
+  # The label column and the label of the header row are chrome, each
+  # language column is in its language. A note row is a chrome sentence
+  # across the language columns; the formula of a computed question
+  # (`raw`) and a default value (`plain`) span them too, but are content,
+  # in the language of the first column, unless the default is the chrome
+  # sentence of the options of a multiple choice (`chrome_note`).
+  note <- vapply(rows, function(r) {
+    (isTRUE(r$span_note) && !isTRUE(r$raw) && !isTRUE(r$plain)) ||
+      isTRUE(r$chrome_note)
+  }, logical(1))
+  ft <- lss_proofing_mark(ft, theme, c("chrome", langs),
+                          chrome_rows = which(note))
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2048,7 +2118,8 @@ lss_render_intra_item_gap <- function(doc, theme) {
 #' the row of the description in italic, as `lss_render_lang_block()`
 #' prints it. Both rows are at the size of the description
 #' (`theme$size_subq`). A language without a name shows the muted empty
-#' marker.
+#' marker. Every paragraph of the table is kept with the next block, so
+#' that the names stay with the first card of the group.
 #'
 #' @keywords internal
 #' @noRd
@@ -2079,6 +2150,8 @@ lss_render_group_names_block <- function(doc, group, langs, theme,
     }
   }
   ft <- lss_table_polish(ft, theme, lang_cols = langs)
+  ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  ft <- lss_proofing_mark(ft, theme, langs)
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2086,6 +2159,8 @@ lss_render_group_names_block <- function(doc, group, langs, theme,
 #'
 #' Generic helper used everywhere a snippet of text needs to be shown side
 #' by side per language (stems, descriptions, help, subquestion items).
+#' With `keep_with_next = TRUE`, every paragraph of the table is kept with
+#' the next block (the description of a group, with its first card).
 #'
 #' @keywords internal
 #' @noRd
@@ -2093,7 +2168,8 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
                                   size = theme$size_question,
                                   color = theme$color_text,
                                   italic = FALSE,
-                                  show_header = FALSE) {
+                                  show_header = FALSE,
+                                  keep_with_next = FALSE) {
   df <- as.data.frame(
     matrix("", nrow = 1L, ncol = length(langs)),
     stringsAsFactors = FALSE
@@ -2117,6 +2193,10 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
     )
   }
   ft <- lss_table_polish(ft, theme, lang_cols = langs)
+  if (isTRUE(keep_with_next)) {
+    ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  }
+  ft <- lss_proofing_mark(ft, theme, langs)
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2698,7 +2778,9 @@ lss_default_row <- function(q, langs, theme, base, sq = NULL, other = FALSE) {
     kind = "default",
     size = theme$size_meta,
     plain = TRUE,
-    span_note = !anyNA(vals) && length(unique(vals)) == 1L
+    span_note = !anyNA(vals) && length(unique(vals)) == 1L,
+    # The text of the options of a multiple choice is a chrome sentence.
+    chrome_note = options
   )
 }
 
@@ -2724,9 +2806,11 @@ lss_render_group_filter <- function(doc, relevance, theme, show_raw = FALSE) {
     color = theme$color_text
   )
   runs <- list(
-    officer::ftext(sprintf(theme$chrome$filter_level_fmt,
-                           theme$chrome$meta_filter, ""), prop = label_prop),
-    officer::ftext(ln$plain, prop = text_prop)
+    lss_proofing_run(officer::ftext(
+      sprintf(theme$chrome$filter_level_fmt, theme$chrome$meta_filter, ""),
+      prop = label_prop
+    ), theme),
+    lss_proofing_run(officer::ftext(ln$plain, prop = text_prop), theme)
   )
   if (isTRUE(show_raw) && !identical(ln$plain, ln$raw)) {
     raw_prop <- officer::fp_text(

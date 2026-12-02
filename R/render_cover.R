@@ -56,7 +56,7 @@ lss_render_cover <- function(doc, lss, model, theme,
     doc <- officer::body_add_fpar(
       doc,
       officer::fpar(
-        officer::ftext(
+        lss_proofing_run(officer::ftext(
           title,
           prop = officer::fp_text(
             font.family = theme$font_body,
@@ -64,7 +64,7 @@ lss_render_cover <- function(doc, lss, model, theme,
             color = theme$color_primary,
             bold = TRUE
           )
-        ),
+        ), theme, lg),
         fp_p = officer::fp_par(text.align = "center", padding.top = 6, padding.bottom = 2)
       )
     )
@@ -74,13 +74,13 @@ lss_render_cover <- function(doc, lss, model, theme,
   doc <- officer::body_add_fpar(
     doc,
     officer::fpar(
-      officer::ftext(
+      lss_proofing_run(officer::ftext(
         subtitle,
         prop = officer::fp_text(
           font.family = theme$font_body, font.size = theme$size_cover_subtitle,
           color = theme$color_muted, italic = TRUE
         )
-      ),
+      ), theme),
       fp_p = officer::fp_par(text.align = "center")
     )
   )
@@ -121,7 +121,13 @@ lss_render_cover <- function(doc, lss, model, theme,
     field_pairs[[chrome$cover_source_file]] <- basename(lss$file)
     field_pairs[[chrome$cover_survey_id]]   <- if (is.na(sid) || !nzchar(sid)) none else sid
   }
-  field_pairs[[chrome$cover_languages]]      <- paste(langs, collapse = ", ")
+  # Each language by its name with its code, "Deutsch (de)". A code that
+  # lss_language_label() does not name stays alone ("pt-BR").
+  lang_names <- lss_language_label(langs)
+  field_pairs[[chrome$cover_languages]]      <- paste(
+    ifelse(lang_names == langs, langs, sprintf("%s (%s)", lang_names, langs)),
+    collapse = ", "
+  )
   field_pairs[[chrome$cover_groups]]         <- as.character(n_groups)
   field_pairs[[chrome$cover_questions]]      <- as.character(n_q)
   unnumbered_labels <- c(
@@ -219,6 +225,8 @@ lss_render_cover <- function(doc, lss, model, theme,
   ft <- flextable::align(ft, align = "left", part = "all")
   ft <- flextable::valign(ft, valign = "top", part = "all")
   ft <- flextable::padding(ft, padding.top = 2, padding.bottom = 2, part = "all")
+  # The labels are chrome; the values are names, codes, counts and dates.
+  ft <- lss_proofing_mark(ft, theme, c("chrome", ""))
   doc <- officer::body_add_par(doc, "", style = "Normal")
   doc <- flextable::body_add_flextable(doc, ft, align = "center")
   doc

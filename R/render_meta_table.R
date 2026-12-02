@@ -111,7 +111,9 @@ lss_table_polish <- function(ft, theme, lang_cols, meta_header = FALSE,
 #' `subq_relevance` (the row and the column for a cell of a
 #' two-dimensional array).
 #' `hidden = TRUE` adds a muted footer line under the band saying the
-#' question is hidden from respondents.
+#' question is hidden from respondents, and `encrypted = TRUE` one saying
+#' that its answers are stored encrypted; with both, one line each, the
+#' hidden one first.
 #'
 #' @keywords internal
 #' @noRd
@@ -124,6 +126,7 @@ lss_render_question_meta_table <- function(doc, theme,
                                            relevance,
                                            show_raw_filter = FALSE,
                                            hidden = FALSE,
+                                           encrypted = FALSE,
                                            group_relevance = NULL,
                                            subq_relevance = NULL,
                                            array_filter = NULL) {
@@ -285,9 +288,13 @@ lss_render_question_meta_table <- function(doc, theme,
   # A question hidden from respondents says so on a footer line of the
   # band: one cell spanning the five columns (their widths are unchanged),
   # on the band's cream tint, in the muted italic of the raw filter line,
-  # one point below the band body.
-  if (isTRUE(hidden)) {
-    ft <- flextable::add_footer_lines(ft, values = theme$chrome$item_hidden)
+  # one point below the band body. A question stored encrypted says so on
+  # a line of its own, the same, under the hidden one when it has both: the
+  # mentions stand one under the other, as the lines of the Filter cell do.
+  notes <- c(if (isTRUE(hidden)) theme$chrome$item_hidden,
+             if (isTRUE(encrypted)) theme$chrome$item_encrypted)
+  if (length(notes)) {
+    ft <- flextable::add_footer_lines(ft, values = notes)
     ft <- flextable::font(ft, fontname = theme$font_body, part = "footer")
     ft <- flextable::fontsize(ft, size = theme$size_question - 1L,
                               part = "footer")
@@ -301,9 +308,15 @@ lss_render_question_meta_table <- function(doc, theme,
     ft <- flextable::vline_left(ft, border = thin, part = "footer")
     ft <- flextable::vline_right(ft, border = thin, part = "footer")
   }
-  # keepnext: the meta table is a header for the item table that
-  # follows; Word must keep them on the same page so the dark band
-  # never floats orphaned at the bottom.
-  flextable::body_add_flextable(doc, ft, align = "left", keepnext = TRUE)
+  # The band heads the item table under it: every paragraph of its rows
+  # is kept with the next, and so is the gap paragraph that follows
+  # (lss_render_intra_item_gap()), so that a page break never leaves the
+  # band alone at the foot of a page, away from the first row of its
+  # table. The `keepnext` argument of body_add_flextable() writes nothing.
+  ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  # Every cell of the band is chrome; the variable is in the code font,
+  # which is left out of proofing.
+  ft <- lss_proofing_mark(ft, theme, rep("chrome", 5L))
+  flextable::body_add_flextable(doc, ft, align = "left")
 }
 

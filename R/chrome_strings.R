@@ -166,6 +166,8 @@ lss_chrome_strings <- function(lang = "en") {
     # Mention on the card and row of a question whose `hidden` attribute
     # is 1.
     item_hidden           = "Question hidden from respondents",
+    # Mention on the card and row of a question whose `encrypted` is Y.
+    item_encrypted        = "Answers stored encrypted",
     # ---- Table row labels ----
     item_group            = "Group",
     item_field            = "Field",
@@ -307,6 +309,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Action",
     form_message          = "Message",
     form_other_position   = "Position of \"Other\"",
+    # LimeSurvey's label of the setting `encrypted`, its msgid "Encrypted"
+    form_encrypted        = "Encrypted",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "End",
     form_other_position_beginning = "Beginning",
@@ -326,7 +330,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Yes / No",
     form_hint_type        = "kind code or localized label",
     form_hint_languages   = "LimeSurvey codes, primary first",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, other] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, other] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "one per line, \"1 = Label\"; \"Other\" is reserved (\"9 = Other\" for a plain option)",
     form_hint_rows        = "one per line, \"1 = Label\"",
     form_hint_columns     = "one per line, \"1 = Label\"",
@@ -509,6 +514,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_unchecked = "Seulement si l\u2019option n\u2019est pas coch\u00E9e",
     # Same noun as quota_action_confirm ("le r\u00E9pondant").
     item_hidden           = "Question masqu\u00E9e aux r\u00E9pondant\u00B7es",
+    item_encrypted        = "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
     item_group            = "Groupe",
     item_field            = "Champ",
     mandatory_yes         = "Oui",
@@ -617,6 +623,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Action",
     form_message          = "Message",
     form_other_position   = "Position de \u00AB\u00A0Autre\u00A0\u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.12.1)
+    form_encrypted        = "Chiffr\u00E9",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fin",
     form_other_position_beginning = "D\u00E9but",
@@ -628,7 +636,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Oui / Non",
     form_hint_type        = "code ou libell\u00E9 du type",
     form_hint_languages   = "codes LimeSurvey, principale d\u2019abord",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, autre] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, autre] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "une par ligne, \u00AB\u00A01 = Libell\u00E9\u00A0\u00BB\u00A0; \u00AB\u00A0Autre\u00A0\u00BB est r\u00E9serv\u00E9 (\u00AB\u00A09 = Autre\u00A0\u00BB pour une option ordinaire)",
     form_hint_rows =
       "une par ligne, \u00AB\u00A01 = Libell\u00E9\u00A0\u00BB",
@@ -809,6 +818,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_checked = "Nur wenn die Option gew\u00E4hlt ist",
     attr_commented_checkbox_unchecked = "Nur wenn die Option nicht gew\u00E4hlt ist",
     item_hidden           = "Frage f\u00FCr Befragte versteckt",
+    item_encrypted        = "Antworten verschl\u00FCsselt gespeichert",
     item_group            = "Gruppe",
     item_field            = "Feld",
     mandatory_yes         = "Ja",
@@ -912,6 +922,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Aktion",
     form_message          = "Meldung",
     form_other_position   = "Position von \u201ESonstiges\u201C",
+    # LimeSurvey's label of the setting `encrypted` (locale/de/de.mo, 7.12.1)
+    form_encrypted        = "Verschl\u00FCsselt",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Ende",
     form_other_position_beginning = "Anfang",
@@ -922,7 +934,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Ja / Nein",
     form_hint_type        = "Typcode oder Bezeichnung",
     form_hint_languages   = "LimeSurvey-Codes, Hauptsprache zuerst",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, sonstiges] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, sonstiges] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "eine pro Zeile, \u201E1 = Bezeichnung\u201C; \u201ESonstiges\u201C ist reserviert (\u201E9 = Sonstiges\u201C f\u00FCr eine normale Option)",
     form_hint_rows        = "eine pro Zeile, \u201E1 = Bezeichnung\u201C",
     form_hint_columns     = "eine pro Zeile, \u201E1 = Bezeichnung\u201C",
@@ -1104,6 +1117,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_checked = "Solo si la opci\u00F3n est\u00E1 marcada",
     attr_commented_checkbox_unchecked = "Solo si la opci\u00F3n no est\u00E1 marcada",
     item_hidden           = "Pregunta oculta para las personas encuestadas",
+    item_encrypted        = "Respuestas almacenadas encriptadas",
     item_group            = "Grupo",
     item_field            = "Campo",
     mandatory_yes         = "S\u00ED",
@@ -1208,6 +1222,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Acci\u00F3n",
     form_message          = "Mensaje",
     form_other_position   = "Posici\u00F3n de \u00ABOtro\u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/es/es.mo, 7.12.1)
+    form_encrypted        = "Encriptado",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Final",
     form_other_position_beginning = "Inicio",
@@ -1218,7 +1234,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "S\u00ED / No",
     form_hint_type        = "c\u00F3digo o etiqueta del tipo",
     form_hint_languages   = "c\u00F3digos LimeSurvey, principal primero",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, otro] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, otro] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB; \u00ABOtro\u00BB est\u00E1 reservado (\u00AB9 = Otro\u00BB para una opci\u00F3n normal)",
     form_hint_rows        = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB",
     form_hint_columns     = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB",
@@ -1396,6 +1413,7 @@ lss_chrome_strings <- function(lang = "en") {
       "Solo se l\u2019opzione \u00E8 selezionata",
     attr_commented_checkbox_unchecked = "Solo se l\u2019opzione non \u00E8 selezionata",
     item_hidden           = "Domanda nascosta ai rispondenti",
+    item_encrypted        = "Risposte memorizzate criptate",
     item_group            = "Gruppo",
     item_field            = "Campo",
     mandatory_yes         = "S\u00EC",
@@ -1501,6 +1519,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Azione",
     form_message          = "Messaggio",
     form_other_position   = "Posizione di \u00ABAltro\u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/it/it.mo, 7.12.1)
+    form_encrypted        = "Criptato",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fine",
     form_other_position_beginning = "Inizio",
@@ -1511,7 +1531,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "S\u00EC / No",
     form_hint_type        = "codice o etichetta del tipo",
     form_hint_languages   = "codici LimeSurvey, principale per prima",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, altro] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, altro] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "una per riga, \u00AB1 = Etichetta\u00BB; \u00ABAltro\u00BB \u00E8 riservato (\u00AB9 = Altro\u00BB per un\u2019opzione normale)",
     form_hint_rows        = "una per riga, \u00AB1 = Etichetta\u00BB",
     form_hint_columns     = "una per riga, \u00AB1 = Etichetta\u00BB",

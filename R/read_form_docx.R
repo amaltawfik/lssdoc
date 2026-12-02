@@ -308,8 +308,12 @@ form_custom_property <- function(custom, name) {
 #' The contract version of a form document, or a classed refusal
 #'
 #' The marker is the reader's proof that the document really is an lssdoc form
-#' of the version this package speaks. Without it, the row labels below would
-#' be matched against a document that never agreed to them.
+#' of a version this package reads: a whole number from 1 to
+#' `LSS_FORM_VERSION`, since each version so far only adds to the one before
+#' (see the comment on `LSS_FORM_VERSION`). Without it, the row labels below
+#' would be matched against a document that never agreed to them. A version
+#' above the current one comes from a later lssdoc, and the refusal says to
+#' update; any other value says to regenerate the form.
 #'
 #' @param path Path to the `.docx` file (used in the message).
 #' @param parts The result of [form_docx_parts()]; re-read from `path` when
@@ -330,17 +334,27 @@ form_marker <- function(path, parts = form_docx_parts(path)) {
       class = c("lssdoc_bad_form_marker", "lssdoc_bad_form")
     )
   }
-  version <- suppressWarnings(as.integer(raw))
-  if (is.na(version) || !identical(version, as.integer(LSS_FORM_VERSION))) {
+  current <- as.integer(LSS_FORM_VERSION)
+  # a whole number written as digits: "2.5" or "1e0" is not a version
+  whole <- grepl("^-?[0-9]+$", raw)
+  number <- if (whole) as.numeric(raw) else NA_real_
+  if (!whole || number < 1 || number > current) {
+    advice <- if (whole && number > current) {
+      paste0("The form was written by a later version of lssdoc: ",
+             "update lssdoc to read it.")
+    } else {
+      paste0("Regenerate the form with {.fn lss_template_docx} and paste ",
+             "your content into it.")
+    }
     lssdoc_abort(
       c(paste0("Form contract version {.val ", esc(raw),
-               "} is not supported (this version of lssdoc reads version ",
-               as.integer(LSS_FORM_VERSION), ")."),
-        "i" = "Regenerate the form with {.fn lss_template_docx} and paste your content into it."),
+               "} is not supported (this version of lssdoc reads versions ",
+               "1 to ", current, ")."),
+        "i" = advice),
       class = c("lssdoc_bad_form_marker", "lssdoc_bad_form")
     )
   }
-  version
+  as.integer(number)
 }
 
 # ---- 2. structure: what a form block may not contain -------------------------
@@ -549,6 +563,7 @@ form_field_defs <- list(
   question = list(
     type           = list(key = "meta_type",           loc = FALSE, lines = "one"),
     mandatory      = list(key = "meta_mandatory",      loc = FALSE, lines = "one"),
+    encrypted      = list(key = "form_encrypted", loc = FALSE, lines = "one"),
     filter         = list(key = "meta_filter",         loc = FALSE, lines = "one"),
     wording        = list(key = "form_wording",        loc = TRUE,  lines = "many"),
     help           = list(key = "item_help",           loc = TRUE,  lines = "many"),
@@ -854,15 +869,17 @@ form_parse_integer <- function(text, ctx, field_label, min = 1L) {
 #' anchored patterns: a question code and an answer code are case-sensitive in
 #' LimeSurvey and are never touched. The localized other keyword is rewritten
 #' to the canonical `autre` the spec understands, in the `[...]` list and in
-#' the `code = value` form alike -- the English template's own hint documents
-#' `Other`, so `Q1 = Other` has to read as `Q1 = autre`. Every other value
-#' token is left exactly as typed.
+#' the `code = value` and `code != value` forms alike -- the English
+#' template's own hint documents `Other`, so `Q1 = Other` has to read as
+#' `Q1 = autre`. Every other value token is left exactly as typed. The
+#' signs `>=`, `<=` and `!=` may be typed as one character.
 #' @keywords internal
 #' @noRd
 form_canon_filter <- function(x) {
   x <- form_clean_line(x)
   x <- gsub("\u2265", ">=", x, fixed = TRUE)
   x <- gsub("\u2264", "<=", x, fixed = TRUE)
+  x <- gsub("\u2260", "!=", x, fixed = TRUE)
   x <- sub("^count\\s*\\(", "count(", x, ignore.case = TRUE, perl = TRUE)
   x <- sub("^([A-Za-z][A-Za-z0-9]*)\\s+in\\s+\\[", "\\1 in [", x,
            ignore.case = TRUE, perl = TRUE)
@@ -877,9 +894,10 @@ form_canon_filter <- function(x) {
     }
     return(x)
   }
-  m <- regmatches(x, regexec("^([A-Za-z][A-Za-z0-9]*)\\s*=\\s*(.+)$", x))[[1L]]
-  if (length(m) == 3L && form_norm(m[[3L]]) %in% lss_other_keywords()) {
-    x <- paste0(m[[2L]], " = autre")
+  m <- regmatches(x, regexec("^([A-Za-z][A-Za-z0-9]*)\\s*(!=|=)\\s*(.+)$",
+                             x))[[1L]]
+  if (length(m) == 4L && form_norm(m[[4L]]) %in% lss_other_keywords()) {
+    x <- paste0(m[[2L]], " ", m[[3L]], " autre")
   }
   x
 }
@@ -959,15 +977,19 @@ form_parse_kind <- function(text, ctx, field_label) {
 }
 
 #' Yes / no, in every language, plus what an author types instead
+#'
+#' The Mandatory and the Encrypted rows read alike; only Mandatory has a
+#' third state in LimeSurvey, named and refused by `soft = TRUE`. On the
+#' Encrypted row "soft" is a value like any other the row does not know.
 #' @keywords internal
 #' @noRd
-form_parse_mandatory <- function(text, ctx, field_label) {
+form_parse_mandatory <- function(text, ctx, field_label, soft = TRUE) {
   norm <- form_norm(text)
   vocab <- form_vocabulary()
   if (!nzchar(norm) || norm %in% vocab$no) return(FALSE)
   if (norm %in% vocab$yes) return(TRUE)
   chrome <- ctx$chrome
-  if (norm %in% vocab$soft) {
+  if (isTRUE(soft) && norm %in% vocab$soft) {
     form_abort(ctx, "lssdoc_bad_form_value",
                c(paste0(ctx$where, ", field {.field ", esc(field_label),
                         "}: soft mandatory is not supported."),
@@ -1348,6 +1370,14 @@ form_build_question <- function(entries, code, ctx) {
   } else {
     form_parse_mandatory(mandatory_lines[[1L]], ctx, chrome$meta_mandatory)
   }
+  # absent from a form written before the row existed: the default, silently
+  encrypted_lines <- form_lines_of(entries, "encrypted")
+  q$encrypted <- if (is.null(encrypted_lines) || !length(encrypted_lines)) {
+    lss_spec_defaults$encrypted
+  } else {
+    form_parse_mandatory(encrypted_lines[[1L]], ctx, chrome$form_encrypted,
+                         soft = FALSE)
+  }
   filter_lines <- form_lines_of(entries, "filter")
   if (!is.null(filter_lines) && length(filter_lines) &&
       nzchar(filter_lines[[1L]])) {
@@ -1558,7 +1588,7 @@ form_parse_condition <- function(text, ctx, label) {
 form_kind_fields <- function(kind) {
   r <- kind_row(kind)
   fields <- c("type", "filter", "wording", "help")
-  if (isTRUE(r$collects_response)) fields <- c(fields, "mandatory")
+  if (isTRUE(r$collects_response)) fields <- c(fields, "mandatory", "encrypted")
   if (identical(r$options, "required")) fields <- c(fields, "options")
   if (isTRUE(r$exclusive_allowed)) fields <- c(fields, "exclusive")
   if (identical(r$rows, "required")) fields <- c(fields, "rows")
@@ -2022,19 +2052,24 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #'   left of `=` is the native other option.
 #' * the Type cell carries the kind code (`single`, `array5`, ...); a
 #'   localized type label is accepted only when it names exactly one kind.
-#' * `Mandatory` takes the yes/no words of any language (and `y`/`n`,
-#'   `true`/`false`, `1`/`0`); blank means no. The `Filter` cell takes the
-#'   mini-language of [lss_spec()] (`Q1 = 1`, `Q2 in [1, autre]`,
-#'   `count(Q3) >= 2`); its keywords are matched whatever Word capitalized,
-#'   and the case of a question or answer code is never changed.
+#' * `Mandatory` and `Encrypted` take the yes/no words of any language (and
+#'   `y`/`n`, `true`/`false`, `1`/`0`); blank means no. A form written by
+#'   an earlier version of lssdoc has no `Encrypted` row and reads as not
+#'   encrypted. The `Filter` cell takes the
+#'   mini-language of [lss_spec()] (`Q1 = 1`, `Q1 != 2`, `Q2 in [1, autre]`,
+#'   `count(Q3) >= 2`, `Q3[A] = Y`), a not-equal sign reading as `!=`; its
+#'   keywords are matched whatever Word capitalized, and the case of a
+#'   question or answer code is never changed.
 #' * when the survey declares several languages, every localizable key is
 #'   suffixed with a language code -- `Wording [fr]`, `Wording [en]` -- and
 #'   every declared language must supply every text.
 #' * the file must carry the custom document property
 #'   `lssdoc-template-version`: it is the reader's proof that the document
-#'   agreed to this contract. Tracked changes, content controls, merged cells,
-#'   a third column, a nested table and Word's automatic list numbering are
-#'   each refused with a classed error naming the block and the field.
+#'   agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
+#'   A later version is refused, with the advice to update lssdoc. Tracked
+#'   changes, content controls, merged cells, a third column, a nested
+#'   table and Word's automatic list numbering are each refused with a
+#'   classed error naming the block and the field.
 #'
 #' Errors carry the class `lssdoc_bad_form` plus one leaf class
 #' (`lssdoc_bad_form_file`, `_marker`, `_layout`, `_block`, `_key`, `_value`,
@@ -2184,15 +2219,15 @@ print.lss_form_check <- function(x, ..., n = 20L) {
 #' * **counts**: `max_answers`, `attributes$min_answers` and a quota's `limit`
 #'   are coerced to integer; an absent limit becomes `0L`, the value
 #'   [write_lss()] emits for it.
-#' * **defaults written as values**: `mandatory` becomes a logical scalar
-#'   (`FALSE` when absent); a `relevance` equal to the always-true `"1"`
-#'   becomes `NULL`; a question with an other option and no position of its
-#'   own takes the position LimeSurvey applies (`form_other_unset_position()`):
-#'   `"end"` on a multiple choice, so that no position and `"end"` compare
-#'   equal, and none on a single choice, where LimeSurvey's `"default"` is no
-#'   value of the spec and differs from `"end"`; `other_position` is dropped
-#'   when the question has no other option; `other_position_code` is kept only
-#'   for `"specific"`.
+#' * **defaults written as values**: `mandatory` and `encrypted` become
+#'   logical scalars (`FALSE` when absent); a `relevance` equal to the
+#'   always-true `"1"` becomes `NULL`; a question with an other option and
+#'   no position of its own takes the position LimeSurvey applies
+#'   (`form_other_unset_position()`): `"end"` on a multiple choice, so that
+#'   no position and `"end"` compare equal, and none on a single choice,
+#'   where LimeSurvey's `"default"` is no value of the spec and differs from
+#'   `"end"`; `other_position` is dropped when the question has no other
+#'   option; `other_position_code` is kept only for `"specific"`.
 #' * **option items**: reduced to `code` (character, `NA` for the other
 #'   option), `text`, `other` and `exclusive` (logical scalars).
 #' * **kind applicability**: a question keeps only the fields its kind
@@ -2240,7 +2275,8 @@ canonical_spec <- function(spec) {
     fields <- form_kind_fields(q$kind)
     out <- list(code = as.character(q$code), kind = as.character(q$kind),
                 text = text(q$text), help = text(q$help),
-                mandatory = isTRUE(q$mandatory))
+                mandatory = isTRUE(q$mandatory),
+                encrypted = isTRUE(q$encrypted))
     rel <- q$relevance
     if (!is.null(rel) && !identical(as.character(rel), lss_spec_defaults$relevance)) {
       out$relevance <- as.character(rel)

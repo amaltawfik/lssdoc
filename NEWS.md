@@ -139,6 +139,23 @@
   out the description of a group, the text LimeSurvey shows respondents
   under the group title.
 
+* `render_documentation()` gains `show_language_header`. By default the
+  cards of a document in one language, its text blocks and its consent
+  block no longer open with a row that names that language: the row
+  repeated the same name on every card (#7). `TRUE` and `FALSE` force the
+  row. The cover, in the documentation and in the audit report, names
+  each language with its code, `Français (fr)`, where it gave the codes
+  alone.
+
+* `render_documentation()` now declares the languages of the document to
+  Word. Word took every document for English and flagged every word of a
+  French or German one (#11). The first language goes to the whole
+  document, each other language to its column, and the labels of the
+  document to the language of `chrome_lang`. The new argument
+  `proofing_lang` sets a regional variant, as in
+  `proofing_lang = c(fr = "fr-CH")`. Word no longer checks the codes and
+  the expressions.
+
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the
   item of a ranking). It printed the condition of the question only, so a
@@ -179,6 +196,10 @@
 * A question hidden from respondents (LimeSurvey attribute `hidden` at 1)
   now says so on its card or row. It used to be rendered like any other
   question.
+
+* A question whose answers LimeSurvey stores encrypted (`encrypted` at
+  `"Y"`) now says so on its card or row in `render_documentation()`
+  (#23).
 
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.
@@ -299,6 +320,11 @@
   pane and the PDF carries bookmarks (#8). In the table layout the groups
   are table rows and stay out of the pane.
 
+* The running header, the footer and the page counter of
+  `render_documentation()` are now set in one size, `base_size - 2`, as
+  in `render_questionnaire()` (#12). The counter was two points larger.
+  The audit report and the Word form of `write_form_docx()` follow.
+
 * The quotas table of `render_documentation()` joined two answers of the
   same question with `AND`. They are alternatives and now read
   `Q1 ∈ {1, 2}`.
@@ -374,6 +400,12 @@
   and the last of those rows no longer opens a page alone. In a multiple
   choice with comments, an option stays with its comment.
 
+* In the cards layout of `render_documentation()`, the variable bar of a
+  card no longer ends a page while its table starts the next one. The
+  bar was meant to stay with its table, but the option it used wrote
+  nothing in the document. The heading of a group, its condition and the
+  names of the group also stay with its first card.
+
 * `render_questionnaire()` no longer cuts a label that ends with its
   code when the code is a word: an option "Smart TV" with the code `TV`
   was printed "Smart". A number a label repeats at its end is still
@@ -395,6 +427,34 @@
   or `Q1 in [1, 2]` for several values of one question (#2). It refused
   them. A condition on two questions, an inequality or an empty value is
   still refused.
+
+* The filters of a specification gain two forms (#3). `Q != v` shows the
+  question when `Q` was not answered or was answered with another code.
+  `Q[o] = Y` and `Q[o] != Y` test the box of option `o` of a multiple
+  choice, ticked or not, `o` written as in the variable names of the
+  documents. `write_lss()` writes them in ExpressionScript, and
+  `as_lss_spec()` reads them back from that form and from the spellings
+  of LimeSurvey's condition designer. The Word form takes them in its
+  Filter row, `≠` reading as `!=`.
+
+* `lss_spec()` gains a field `encrypted` per question (#6). `TRUE` makes
+  LimeSurvey store the answers to the question encrypted. `write_lss()`
+  writes it, and `as_lss_spec()` now reads it from a question stored
+  encrypted, which it refused. The Word form shows it in an `Encrypted`
+  row after `Mandatory`. A form written by an earlier version has no such
+  row and reads as not encrypted. LimeSurvey applies the flag of a
+  question to every column of its answers and never reads the flag of a
+  subquestion, so a subquestion flag other than `"N"` is now noted, no
+  longer refused.
+
+* The Word form now carries the template version 2, for the `Encrypted`
+  row and the values added since 0.3.0. `read_form_docx()` reads the
+  versions 1 and 2. lssdoc 0.3.0 refuses a form of version 2.
+
+* `lss_spec()` now refuses a `mandatory` that is not `TRUE` or `FALSE`,
+  such as `"yes"` or `1` (#24). It read such a value as `FALSE` without a
+  word, which left the question optional. The flags `other` and
+  `exclusive` of an option follow the same rule.
 
 * `as_lss_spec()` now converts a single choice whose "Other" option has
   the position `"default"`, the one LimeSurvey gives a single choice: it

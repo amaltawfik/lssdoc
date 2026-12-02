@@ -3,12 +3,13 @@
 #' Build a professional questionnaire document from a LimeSurvey survey,
 #' displaying up to four languages side by side. Each question becomes a
 #' compact `flextable` with a meta header (variable code, type, mandatory,
-#' filter) shown once, language column headers, the question text per
-#' language, and the subquestion or answer-option rows underneath -- codes
-#' on the left, labels per language on the right. Headings, a metadata
-#' cover page, an optional table of contents, and an optional audit summary
-#' tie the document together. Rendering uses the suggested packages
-#' \pkg{officer} and \pkg{flextable}; both must be installed.
+#' filter) shown once, a row that names the language of each column when
+#' there are several, the question text per language, and the subquestion
+#' or answer-option rows underneath -- codes on the left, labels per
+#' language on the right. Headings, a metadata cover page, an optional
+#' table of contents, and an optional audit summary tie the document
+#' together. Rendering uses the suggested packages \pkg{officer} and
+#' \pkg{flextable}; both must be installed.
 #'
 #' @param input Either a path to a `.lss` file (character string) or a
 #'   pre-parsed `lss` object returned by [read_lss()]. Passing a path
@@ -114,6 +115,11 @@
 #'   `"28.1. variable"` for a subquestion) is added above each item
 #'   for scroll-time navigation. An unnumbered item shows its variable
 #'   alone.
+#' @param show_language_header Logical or `NULL`. Whether each card of the
+#'   `"cards"` template, each text block and the data protection and
+#'   consent block open with a row that names the language of each
+#'   column. `NULL`, the default, shows it when the document has more
+#'   than one language.
 #' @param show_raw_filter Logical. If `FALSE` (the default), the
 #'   Filter cell shows only the human-readable form (e.g.
 #'   `Q1 = 1`) -- editorial style, matching ESS / MOSAiCH /
@@ -251,6 +257,14 @@
 #'   language, or in `chrome_lang` when lssdoc has no strings for that
 #'   language. Spanish and Italian translations should be reviewed
 #'   by a native speaker before publishing an official document.
+#' @param proofing_lang `NULL`, or the language tags that the languages of
+#'   the document declare to Word, so that its spelling checker follows the
+#'   text of each column: a vector named by language code,
+#'   `c(fr = "fr-CH", de = "de-CH")`, or a single tag for a document in one
+#'   language. The first language goes to the whole document, the others
+#'   to their columns. A language without a tag of its own derives it from
+#'   its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is). Word does
+#'   not check the codes and the expressions.
 #' @param variable_names How response-variable names are written, so the
 #'   document matches the data file the reader holds. One of:
 #'   * `"brackets"` (default) -- the column names of the **CSV / Excel
@@ -277,8 +291,9 @@
 #'   files of a file upload.
 #' @param base_size Body type size in points (default `10`). One lever
 #'   scales the whole document: question text, item tables, the meta band,
-#'   the quotas table, the variable index and the cover metadata all
-#'   follow it, while headings and answer/help text keep their relative
+#'   the quotas table, the variable index, the cover metadata, the running
+#'   header and the page counter all follow it, while headings and
+#'   answer/help text keep their relative
 #'   offsets. Useful for a roomier single-language render (e.g. `12`). The
 #'   cover title and subtitle keep their fixed title-page sizes. Accepted
 #'   range: 7 to 16.
@@ -441,6 +456,12 @@
 #' (`I`), the file does not say what the respondent sees, and no note is
 #' printed.
 #'
+#' @section Encrypted answers:
+#' A question whose answers LimeSurvey stores encrypted (its setting
+#' "Encrypted", `encrypted` at `"Y"` in the file) says so on its card or
+#' row. The setting covers every response column of the question: those
+#' of its subquestions, of its "Other" text and of its comments.
+#'
 #' @section "LimeSurvey last save" date on the cover:
 #' The cover metadata table carries a row labelled
 #' *"LimeSurvey last save"* (or its localized equivalent). It is read
@@ -546,6 +567,7 @@ render_documentation <- function(
   show_header_title = TRUE,
   show_source = TRUE,
   show_item_heading = FALSE,
+  show_language_header = NULL,
   show_raw_filter = FALSE,
   show_groups = TRUE,
   show_group_description = TRUE,
@@ -565,6 +587,7 @@ render_documentation <- function(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
+  proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L
 ) {

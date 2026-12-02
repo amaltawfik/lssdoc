@@ -13,7 +13,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "meta_no", "meta_variable", "meta_type", "meta_mandatory", "meta_filter",
     "item_language", "item_question", "item_subquestion",
     "item_help", "item_value", "item_options", "item_value_scale_fmt",
-    "item_exclusive", "item_hidden", "attr_equation",
+    "item_exclusive", "item_hidden", "item_encrypted", "attr_equation",
     "mandatory_yes", "mandatory_no", "mandatory_soft",
     "filter_all", "filter_and", "filter_or", "filter_answered",
     "filter_empty", "filter_in", "filter_matches",
@@ -39,7 +39,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "form_min_answers", "form_max_answers", "form_action", "form_message",
     "form_other_position", "form_other_position_end",
     "form_other_position_beginning", "form_other_position_after_fmt",
-    "form_other_position_default", "form_other",
+    "form_other_position_default", "form_other", "form_encrypted",
     "form_yes_no_hint", "form_hint_type", "form_hint_languages",
     "form_hint_filter", "form_hint_options", "form_hint_rows",
     "form_hint_columns", "form_hint_exclusive", "form_hint_answers",
@@ -196,8 +196,9 @@ test_that("the form block titles are distinct within each chrome language", {
     fields <- unlist(pack[c(
       "form_title", "form_name", "form_wording", "form_rows", "form_columns",
       "form_min_answers", "form_max_answers", "form_action", "form_message",
-      "form_other_position", "meta_type", "meta_mandatory", "meta_filter",
-      "item_help", "item_options", "item_exclusive", "cover_languages",
+      "form_other_position", "meta_type", "meta_mandatory", "form_encrypted",
+      "meta_filter", "item_help", "item_options", "item_exclusive",
+      "cover_languages",
       "welcome_text_title", "end_text_title", "description_title",
       "quota_limit", "quota_condition")])
     expect_identical(intersect(tolower(fields), tolower(words)), character(0),
@@ -245,8 +246,9 @@ test_that("the French pack puts its no-break spaces", {
   # one after every left guillemet, one before every right guillemet
   expect_identical(keys("\u00AB(?!\u00A0)"), character(0))
   expect_identical(keys("(?<!\u00A0)\u00BB"), character(0))
-  # and never an ordinary space before ? ! ; or :
-  expect_identical(keys(" [?!;:]"), character(0))
+  # and never an ordinary space before ? ! ; or : (the filter operator
+  # != in a hint is code, not punctuation)
+  expect_identical(keys(" [?!;:](?!=)"), character(0))
 })
 
 test_that("only the English pack quotes with straight double quotes", {
@@ -255,6 +257,37 @@ test_that("only the English pack quotes with straight double quotes", {
     expect_identical(names(pack)[grepl("\"", pack, fixed = TRUE)],
                      character(0), info = lang)
   }
+})
+
+test_that("the Encrypted row is named as LimeSurvey names the setting", {
+  # LimeSurvey 7.12.1's label of the setting `encrypted`, msgid
+  # "Encrypted", as its locale/<lang>/<lang>.mo translate it
+  label <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$form_encrypted,
+    character(1)
+  )
+  expect_identical(unname(label), c(
+    "Encrypted", "Chiffr\u00E9", "Verschl\u00FCsselt", "Encriptado",
+    "Criptato"
+  ))
+})
+
+test_that("a question stored encrypted is named in five languages", {
+  # The mention under the band of a card and in the cells of a row, next
+  # to the one of a hidden question
+  mention <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$item_encrypted,
+    character(1)
+  )
+  expect_identical(unname(mention), c(
+    "Answers stored encrypted",
+    "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
+    "Antworten verschl\u00FCsselt gespeichert",
+    "Respuestas almacenadas encriptadas",
+    "Risposte memorizzate criptate"
+  ))
 })
 
 test_that("the cover subtitle names the document in every chrome language", {

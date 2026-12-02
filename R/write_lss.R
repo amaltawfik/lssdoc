@@ -175,13 +175,19 @@ write_lss <- function(spec, file, sid = 100001L, settings = list()) {
 #' translate. `autre` maps to LimeSurvey's native other code `-oth-`.
 #' For `count()`, the checkbox fields of a multiple-choice question are
 #' `code_1.NAOK`, `code_2.NAOK`, ... -- the other option lives in
-#' `code_other` and is not counted.
+#' `code_other` and is not counted. `code[o]` is one of those fields,
+#' `code_o.NAOK`, which holds `Y` when the box is ticked. A `!=` also
+#' selects the respondent who gave no answer, and says so with the
+#' `is_empty()` term the condition designer writes for it.
 #' @keywords internal
 #' @noRd
 translate_relevance <- function(expr, defined) {
   expr <- trimws(expr %||% "")
   if (!nzchar(expr)) return(lss_spec_defaults$relevance)
   ls_code <- function(x) ifelse(tolower(trimws(x)) == "autre", "-oth-", trimws(x))
+  not_equal <- function(field, value) {
+    sprintf('(is_empty(%s) || %s != "%s")', field, field, value)
+  }
 
   m <- regmatches(expr, regexec(
     "^count\\(([A-Za-z][A-Za-z0-9]*)\\)\\s*(>=|>|==|<=|<)\\s*([0-9]+)$", expr))[[1]]
@@ -196,6 +202,18 @@ translate_relevance <- function(expr, defined) {
     codes <- ls_code(strsplit(m[3], ",")[[1]])
     return(paste0("(", paste(sprintf('%s.NAOK == "%s"', m[2], codes),
                              collapse = " or "), ")"))
+  }
+  m <- regmatches(expr, regexec(
+    "^([A-Za-z][A-Za-z0-9]*)\\[([A-Za-z0-9]+)\\]\\s*(!=|=)\\s*Y$", expr))[[1]]
+  if (length(m) == 4L) {
+    field <- paste0(m[2], "_", m[3], ".NAOK")
+    if (identical(m[4], "=")) return(sprintf('%s == "Y"', field))
+    return(not_equal(field, "Y"))
+  }
+  m <- regmatches(expr, regexec(
+    "^([A-Za-z][A-Za-z0-9]*)\\s*!=\\s*([A-Za-z0-9-]+)$", expr))[[1]]
+  if (length(m) == 3L) {
+    return(not_equal(paste0(m[2], ".NAOK"), ls_code(m[3])))
   }
   m <- regmatches(expr, regexec(
     "^([A-Za-z][A-Za-z0-9]*)\\s*=\\s*([A-Za-z0-9-]+)$", expr))[[1]]
@@ -381,7 +399,7 @@ lss_emitter <- function(spec, sid, settings) {
         mandatory = if (isTRUE(q$mandatory)) "Y" else "N",
         question_order = qi, scale_id = 0L, same_default = 0L,
         relevance = translate_relevance(q$relevance, defined),
-        modulename = "", encrypted = "N",
+        modulename = "", encrypted = if (isTRUE(q$encrypted)) "Y" else "N",
         question_theme_name = map$theme, same_script = 0L)
       for (lg in languages) {
         st$question_l10ns[[length(st$question_l10ns) + 1L]] <- list(
@@ -413,6 +431,8 @@ lss_emitter <- function(spec, sid, settings) {
         for (k in seq_along(items)) {
           it <- items[[k]]
           st$qid <- st$qid + 1L
+          # `encrypted` stays "N", as LimeSurvey writes it: every response
+          # column of a question takes the flag of the question itself
           st$subquestions[[length(st$subquestions) + 1L]] <- list(
             qid = st$qid, parent_qid = parent, sid = sid, gid = st$gid,
             type = map$type, title = it$code, preg = "", other = "N",

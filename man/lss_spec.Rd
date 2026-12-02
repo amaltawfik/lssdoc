@@ -83,6 +83,10 @@ further LimeSurvey types are deferred, each with its own reason, in
 \code{lss_kinds_deferred} in the sources.
 \item \code{text} -- the question wording. \code{mandatory} -- logical, default
 \code{FALSE}. \code{help} -- optional help text shown under the wording.
+\item \code{encrypted} -- logical, default \code{FALSE}. \code{TRUE} makes LimeSurvey store
+the answers to the question encrypted, in every column the question
+has: its rows, its "other" text and its comments included. Refused on
+a \code{display} question, which stores no answer.
 \item \code{options} -- for every kind that takes an option list (\code{single},
 \code{dropdown}, \code{singlecomment}, \code{multiple}, \code{ranking}, \code{multitext},
 \code{multinumeric}): list of options, each a list with \code{text} and
@@ -101,11 +105,13 @@ options, and \code{array} and implicit-scale array rows --
 code).
 \item \code{rows} / \code{columns} -- for \code{array}: the subquestions and the answer
 scale, same shape as \code{options}.
-\item \code{relevance} -- display condition in a minimal syntax:
-\code{code = 1}, \verb{code in [1, 2, autre]}, \code{count(code) >= 2} (at least n
-boxes ticked in a multiple-choice question). The keyword \code{autre}
-designates the native "other" option. Conditions may only reference
-questions defined earlier in the survey.
+\item \code{relevance} -- display condition in a minimal syntax. On a question
+with one answer: \code{code = 1}, \code{code != 1} (also shown when \code{code} was
+not answered) and \verb{code in [1, 2, autre]}. On a multiple choice:
+\code{count(code) >= 2} (at least n boxes ticked), \code{code[A] = Y} (the box
+of option \code{A} ticked) and \code{code[A] != Y} (not ticked). The keyword
+\code{autre} designates the native "other" option. Conditions may only
+reference questions defined earlier in the survey.
 \item \code{max_answers} -- cap for \code{multiple} (strictly below the number of
 options) and \code{ranking} (at most the number of items).
 \item \code{other_position} -- where the "other" option is displayed: \code{"end"},

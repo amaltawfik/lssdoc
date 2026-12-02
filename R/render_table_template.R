@@ -443,6 +443,24 @@ lss_render_table_template <- function(doc, rows, langs, theme,
   # band, Q-row tint, scale_header tint, widths, etc.).
   ft <- lss_table_template_polish(ft, theme, rows, n_lang = length(langs))
 
+  # The meta columns are chrome, except the column of the variables, which
+  # holds codes; each language column is in its language. The row of a
+  # group's condition or randomization group, of an exclusive option, of
+  # an order note, of the rules of a family and of the defaults of the
+  # options of a multiple choice holds a chrome sentence across the
+  # language columns.
+  note <- vapply(rows, function(r) {
+    isTRUE(r$kind %in% c("group_filter", "group_random", "mc_exclusive",
+                         "order_note")) ||
+      (identical(r$kind, "attr") && !is.null(r$lines)) ||
+      isTRUE(r$chrome_note)
+  }, logical(1L))
+  ft <- lss_proofing_mark(
+    ft, theme,
+    c("chrome", "", "code", "chrome", "chrome", "chrome", "chrome", langs),
+    header = c(rep("chrome", 7L), langs),
+    chrome_rows = which(note)
+  )
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   lss_table_bookmark_groups(doc, rows)
 }
@@ -517,6 +535,7 @@ lss_table_text_row <- function(lss, langs, field, kind) {
 #' `group_relevance`, `subq_relevance` (the condition of the
 #' subquestion(s) a row stands for), `array_filter` (the sources of the
 #' array filters of the question, `lss_array_filter_sources()`), `hidden`,
+#' `encrypted` (`lss_question_encrypted()`),
 #' plus pre-extracted texts per language (`parent_text`, `subq_text`,
 #' `help`) and the
 #' question/subquestion model objects so
@@ -610,6 +629,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     list(
       kind = kind, no = no, variable = variable,
       hidden = lss_question_hidden(q$attributes),
+      encrypted = lss_question_encrypted(q$encrypted),
       type_label = if (identical(kind, "other")) chrome$type_text_other
                    else lss_localized_type_label(q, theme),
       mandatory_label = lss_yes_no(
@@ -743,7 +763,8 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
                           sq = sq, other = other)
     if (is.null(dr)) return(list())
     list(list(kind = "default", label = dr$label, texts = dr$texts,
-              merge = isTRUE(dr$span_note)))
+              merge = isTRUE(dr$span_note),
+              chrome_note = isTRUE(dr$chrome_note)))
   }
 
   # The "Order" row of question `q` (label item_order), or NULL: the order
@@ -1403,8 +1424,14 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
 
   # A question hidden from respondents says so on a last muted italic
   # line of the cell, in the chrome language, like the help line above.
+  # A question stored encrypted says so on a line of its own, the same,
+  # under the hidden one when it has both, as on the band of its card.
   if (isTRUE(row$hidden)) {
     add_line(lit(theme$chrome$item_hidden,
+                 plain(color = theme$color_muted, italic = TRUE)))
+  }
+  if (isTRUE(row$encrypted)) {
+    add_line(lit(theme$chrome$item_encrypted,
                  plain(color = theme$color_muted, italic = TRUE)))
   }
   do.call(flextable::as_paragraph, chunks)

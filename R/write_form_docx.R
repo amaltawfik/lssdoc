@@ -555,11 +555,12 @@ form_other_position_value <- function(q, chrome) {
 #' The ordered rows of a Question block
 #'
 #' The row SET is a pure function of the kind's row in `kinds_table`, never a
-#' hand-kept list: Mandatory as soon as the kind collects a response, Options
-#' when the kind requires options, Rows / Columns from the same columns of the
-#' table, the two answer caps when the kind has a cap rule, the other position
-#' when the kind accepts an other option. A kind added to `lss_kinds` therefore
-#' gets its form rows for free, and the test that compares the two cannot drift.
+#' hand-kept list: Mandatory and, right after it, Encrypted as soon as the
+#' kind collects a response, Options when the kind requires options, Rows /
+#' Columns from the same columns of the table, the two answer caps when the
+#' kind has a cap rule, the other position when the kind accepts an other
+#' option. A kind added to `lss_kinds` therefore gets its form rows for free,
+#' and the test that compares the two cannot drift.
 #'
 #' @param q A normalized question of an `lss_spec`.
 #' @param kinds_table `lss_kinds`, passed in so the test can feed a subset.
@@ -597,6 +598,11 @@ form_rows_for_question <- function(q, kinds_table, chrome, languages,
     add(form_row(
       chrome$meta_mandatory,
       if (isTRUE(q$mandatory)) chrome$mandatory_yes else chrome$mandatory_no,
+      hint = hint("form_yes_no_hint")))
+    # the storage flag takes the yes / no words of Mandatory
+    add(form_row(
+      chrome$form_encrypted,
+      if (isTRUE(q$encrypted)) chrome$mandatory_yes else chrome$mandatory_no,
       hint = hint("form_yes_no_hint")))
   }
   add(form_row(chrome$meta_filter, form_filter_value(q),
@@ -847,9 +853,9 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
 #' The rows a Question block carries are decided by the question's kind, so
 #' the form shows exactly the fields that kind accepts and never a field the
 #' validator would refuse. Defaults are written as real values (Mandatory
-#' `No`, an empty Filter, the position LimeSurvey gives the other option)
-#' rather than as placeholders, because anything sitting in a value cell
-#' is content.
+#' and Encrypted `No`, an empty Filter, the position LimeSurvey gives the
+#' other option) rather than as placeholders, because anything sitting in
+#' a value cell is content.
 #'
 #' @param spec An [lss_spec()] object, or a plain list with the same structure
 #'   (it is then validated through `lss_spec()` first).
@@ -890,7 +896,8 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
 #'   [fr]`, `Question [en]` -- primary language first, the primary one
 #'   suffixed as well.
 #' * The file carries the custom document property `lssdoc-template-version`,
-#'   the version of this contract.
+#'   the version of this contract: 2 since lssdoc 0.4.0, which added the
+#'   Encrypted row. lssdoc 0.3.0 reads version 1 only.
 #'
 #' Requires the suggested packages \pkg{officer} and \pkg{flextable}.
 #'

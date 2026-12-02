@@ -109,6 +109,46 @@ test_that("relevance equations are translated to ExpressionScript", {
                "count\\(soutiens_1\\.NAOK, soutiens_2\\.NAOK, soutiens_3\\.NAOK, soutiens_4\\.NAOK, soutiens_5\\.NAOK\\) >= 1")
 })
 
+test_that("!= and a box are written as the condition designer writes them", {
+  # `!=` also selects the respondent who gave no answer, and says so with
+  # the is_empty() term of the condition designer; a box is the field
+  # `Q_o` of its option, which holds Y when it is ticked.
+  open <- function(code, relevance) {
+    list(code = code, kind = "text", text = "Pourquoi ?", relevance = relevance)
+  }
+  spec <- lss_spec(title = "T", languages = "fr", groups = list(list(
+    title = "G", questions = list(
+      list(code = "Q1", kind = "single", text = "Un ?",
+           options = list(list(code = "1", text = "Oui"),
+                          list(code = "2", text = "Non"),
+                          list(text = "Autre", other = TRUE))),
+      list(code = "Q2", kind = "multiple", text = "Lesquels ?",
+           options = list(list(code = "A", text = "Alpha"),
+                          list(code = "B", text = "Beta"),
+                          list(text = "Autre", other = TRUE))),
+      open("Q3", "Q1 != 2"), open("Q4", "Q1 != autre"),
+      open("Q5", "Q2[A] = Y"), open("Q6", "Q2[B] != Y")))))
+  out <- tempfile(fileext = ".lss")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(write_lss(spec, out))
+
+  q <- section_df(read_lss(out), "questions")
+  rel <- stats::setNames(q$relevance, q$title)
+  expect_identical(unname(rel[c("Q3", "Q4", "Q5", "Q6")]), c(
+    '(is_empty(Q1.NAOK) || Q1.NAOK != "2")',
+    '(is_empty(Q1.NAOK) || Q1.NAOK != "-oth-")',
+    'Q2_A.NAOK == "Y"',
+    '(is_empty(Q2_B.NAOK) || Q2_B.NAOK != "Y")'))
+
+  # the audit reads the names of these conditions: none comes later
+  audit <- audit_lss(out)
+  expect_identical(sum(audit$findings$severity == "error"), 0L)
+
+  # a box the validator never saw does not reach the file
+  expect_error(translate_relevance("Q2[A] = N", list()),
+               class = "lssdoc_bad_spec")
+})
+
 test_that("attributes: localized other text, position, exclusives, caps", {
   lss <- read_lss(write_full())
   q <- section_df(lss, "questions")
@@ -435,6 +475,37 @@ test_that("a spec mutated after construction is revalidated at write time", {
   spec <- full_spec()
   spec$groups[[2]]$questions[[3]]$relevance <- "du grand n'importe quoi"
   expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+  spec <- full_spec()
+  spec$groups[[2]]$questions[[3]]$encrypted <- "Y"
+  expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+})
+
+test_that("the storage flag is written on the question row only", {
+  questions <- list(
+    list(code = "q1", kind = "multiple", text = "Lesquels ?", encrypted = TRUE,
+         options = list(list(text = "Un"), list(text = "Deux"),
+                        list(text = "Autre", other = TRUE))),
+    list(code = "q2", kind = "text", text = "Pourquoi ?"),
+    list(code = "q3", kind = "array", text = "Notez :", encrypted = TRUE,
+         rows = list("Le contenu", "Le rythme"),
+         columns = list("Bien", "Mal")),
+    list(code = "q4", kind = "yesno", text = "Oui ?", encrypted = FALSE))
+  spec <- lss_spec(title = "T",
+                   groups = list(list(title = "G", questions = questions)))
+  out <- tempfile(fileext = ".lss")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(write_lss(spec, out))
+  lss <- read_lss(out)
+  q <- section_df(lss, "questions")
+  expect_identical(q$encrypted[match(c("q1", "q2", "q3", "q4"), q$title)],
+                   c("Y", "N", "Y", "N"))
+  # every subquestion keeps "N", as LimeSurvey writes them: the columns of a
+  # question take the flag of the question
+  subs <- section_df(lss, "subquestions")
+  expect_identical(nrow(subs), 4L)
+  expect_identical(unique(subs$encrypted), "N")
+  # and the audit finds no error in the file
+  expect_identical(sum(audit_lss(out)$findings$severity == "error"), 0L)
 })
 
 # ---- corpus-attested kind coverage -----------------------------------------
@@ -883,6 +954,7 @@ test_that("lss_kinds_deferred gives a reason for every excluded type", {
 
 test_that("lss_spec_defaults is the single source of the authoring defaults", {
   expect_identical(lss_spec_defaults$mandatory, FALSE)
+  expect_identical(lss_spec_defaults$encrypted, FALSE)
   expect_identical(lss_spec_defaults$relevance, "1")
   expect_identical(lss_spec_defaults$other, FALSE)
   expect_identical(lss_spec_defaults$exclusive, FALSE)
@@ -898,6 +970,7 @@ test_that("lss_spec_defaults is the single source of the authoring defaults", {
   q <- spec$groups[[1L]]$questions[[1L]]
   expect_identical(spec$language, lss_spec_defaults$language)
   expect_identical(q$mandatory, lss_spec_defaults$mandatory)
+  expect_identical(q$encrypted, lss_spec_defaults$encrypted)
   expect_null(q$relevance)
   expect_identical(vapply(q$options, function(o) o$code, character(1)),
                    c("1", "2"))
