@@ -449,6 +449,31 @@
   handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads,
   whatever the attribute that held it in the file.
 
+- [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
+  now reads the conditions of LimeSurvey’s condition designer, such as
+  `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))`, when they select the
+  same respondents as a condition of the spec: `Q1 = 1`, or
+  `Q1 in [1, 2]` for several values of one question
+  ([\#2](https://github.com/amaltawfik/lssdoc/issues/2)). It refused
+  them. A condition on two questions, an inequality or an empty value is
+  still refused.
+
+- [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
+  now converts a single choice whose “Other” option has the position
+  `"default"`, the one LimeSurvey gives a single choice: it refused it
+  ([\#1](https://github.com/amaltawfik/lssdoc/issues/1)). The spec
+  leaves the position unset, and
+  [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  writes none, so LimeSurvey applies its default again: before the “No
+  answer” option. The Word form of
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/write_form_docx.md)
+  showed an unset position as “End” on every question, and
+  [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/read_form_docx.md)
+  read it back as `"end"`, which moved “Other” after “No answer” on a
+  single choice. The form now shows LimeSurvey’s own caption of that
+  position on a single choice, “Before ‘No Answer’”, and reads it back
+  as unset.
+
 - [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md)
   no longer reports a forward reference by mistake when a subquestion
   has the code of an earlier question. The check now knows the names

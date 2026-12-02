@@ -69,9 +69,9 @@ if (requireNamespace("officer", quietly = TRUE) &&
   lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
   check_form_docx(form)
 }
-#> ✔ Wrote /tmp/RtmpxGgqpz/file18fa35f53308.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpKGiBVh/file1a066a14b7cf.docx (2 questions, 2 groups, 1 quota).
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/RtmpxGgqpz/file18fa35f53308.docx
+#> File: /tmp/RtmpKGiBVh/file1a066a14b7cf.docx
 #> ✔ No problems found: the form reads.
 ```

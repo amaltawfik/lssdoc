@@ -66,9 +66,9 @@ into a specification.
 The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field
 the validator would refuse. Defaults are written as real values
-(Mandatory `No`, an empty Filter, the other option at the End) rather
-than as placeholders, because anything sitting in a value cell is
-content.
+(Mandatory `No`, an empty Filter, the position LimeSurvey gives the
+other option) rather than as placeholders, because anything sitting in a
+value cell is content.
 
 Conventions the document obeys, and the companion reader relies on:
 
@@ -125,6 +125,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpxGgqpz/file18fa1849eb74.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpKGiBVh/file1a0612577f2b.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

@@ -171,12 +171,14 @@ designates the native "other" option. Conditions may only reference
 questions defined earlier in the survey.</p></li>
 <li><p><code>max_answers</code> – cap for <code>multiple</code> (strictly below the number of
 options) and <code>ranking</code> (at most the number of items).</p></li>
-<li><p><code>other_position</code> – where the "other" option is displayed:
-<code>"end"</code> (LimeSurvey default), <code>"beginning"</code>, or <code>"specific"</code>
-together with <code>other_position_code</code>, the code of the option AFTER
-which "other" appears. In practice "other" usually belongs before
-the "none of the above"-type exclusive options, which the default
-position puts it after.</p></li>
+<li><p><code>other_position</code> – where the "other" option is displayed: <code>"end"</code>,
+<code>"beginning"</code>, or <code>"specific"</code> together with <code>other_position_code</code>,
+the code of the option AFTER which "other" appears. Unset, LimeSurvey
+applies the default of the type: before the "No answer" option on a
+single choice (last when that option is not shown), at the end on a
+multiple choice. In practice "other" usually belongs before the "none
+of the above"-type exclusive options, which the end position puts it
+after.</p></li>
 <li><p><code>attributes</code> – optional named list of extra question attributes
 passed through verbatim (e.g. <code>display_columns</code>). A name LimeSurvey
 stores per language (<code>prefix</code>, <code>suffix</code>, <code>choice_title</code>,

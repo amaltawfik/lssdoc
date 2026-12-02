@@ -104,8 +104,9 @@ fills or changes the value cells in Word and the companion reader
 <p>The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field the
 validator would refuse. Defaults are written as real values (Mandatory
-<code>No</code>, an empty Filter, the other option at the End) rather than as
-placeholders, because anything sitting in a value cell is content.</p>
+<code>No</code>, an empty Filter, the position LimeSurvey gives the other option)
+rather than as placeholders, because anything sitting in a value cell
+is content.</p>
 <p>Conventions the document obeys, and the companion reader relies on:</p><ul><li><p>Each block is a top-level two-column table whose first row is its title
 row; two empty paragraphs separate two blocks. No cell is merged.</p></li>
 <li><p>Multi-valued fields (Options, Rows, Columns, Exclusive) hold one value
@@ -148,7 +149,7 @@ the version of this contract.</p></li>
 <span class="r-in"><span>  <span class="fu">write_form_docx</span><span class="op">(</span><span class="va">spec</span>, <span class="va">out</span>, lang <span class="op">=</span> <span class="st">"fr"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpxGgqpz/file18fa1849eb74.docx</span> (1 question, 1 group, 0 quotas).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpKGiBVh/file1a0612577f2b.docx</span> (1 question, 1 group, 0 quotas).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 </code></pre></div>
     </div>

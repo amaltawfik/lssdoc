@@ -129,7 +129,11 @@ version. <code>random_order</code> and <code>answer_order</code> are not passed 
 <li><p><strong>Filters</strong>: the three equations <code><a href="write_lss.html">write_lss()</a></code> emits – <code>Q.NAOK == "1"</code>,
 <code>(Q.NAOK == "1" or Q.NAOK == "-oth-")</code> and
 <code>count(Q_1.NAOK, ...) &gt;= n</code> – are translated back into <code>Q = 1</code>,
-<code>Q in [1, autre]</code> and <code>count(Q) &gt;= n</code>, with or without <code>.NAOK</code>.</p></li>
+<code>Q in [1, autre]</code> and <code>count(Q) &gt;= n</code>, with or without <code>.NAOK</code>. So
+are the spellings of LimeSurvey's condition designer that select the
+same respondents, such as <code>(((!is_empty(Q.NAOK) &amp;&amp; (Q.NAOK == 1))))</code>:
+a value quoted or bare, the guard <code>!is_empty()</code> on the same question,
+nested parentheses, <code>and</code> or <code>&amp;&amp;</code>, <code>or</code> or <code>||</code>.</p></li>
 <li><p><strong>Quotas</strong>: a single-member quota with the terminate action becomes a
 <code>code = value</code> condition on its question – on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
@@ -146,8 +150,9 @@ types (<code>P</code>, <code>H</code>, <code>1</code>, <code>;</code>, <code>:</
 <li><p>a question or option with no wording in the base language, or a shape the
 <code><a href="lss_spec.html">lss_spec()</a></code> validator refuses (too few options, an array without rows or
 columns, a cap larger than the option list);</p></li>
-<li><p>a display condition in any other form than the three above – a
-hand-written equation is never guessed at;</p></li>
+<li><p>a display condition in any other form – a condition on two
+questions, an inequality, an empty value, another function: an
+equation is never guessed at;</p></li>
 <li><p>a quota combining several questions, built on a question the spec cannot
 target, or carrying an action other than "terminate";</p></li>
 <li><p>a group with no title in the base language (its questions go with it),

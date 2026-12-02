@@ -130,11 +130,13 @@ Each question is a list with fields:
 - `max_answers` – cap for `multiple` (strictly below the number of
   options) and `ranking` (at most the number of items).
 
-- `other_position` – where the "other" option is displayed: `"end"`
-  (LimeSurvey default), `"beginning"`, or `"specific"` together with
-  `other_position_code`, the code of the option AFTER which "other"
-  appears. In practice "other" usually belongs before the "none of the
-  above"-type exclusive options, which the default position puts it
+- `other_position` – where the "other" option is displayed: `"end"`,
+  `"beginning"`, or `"specific"` together with `other_position_code`,
+  the code of the option AFTER which "other" appears. Unset, LimeSurvey
+  applies the default of the type: before the "No answer" option on a
+  single choice (last when that option is not shown), at the end on a
+  multiple choice. In practice "other" usually belongs before the "none
+  of the above"-type exclusive options, which the end position puts it
   after.
 
 - `attributes` – optional named list of extra question attributes passed
