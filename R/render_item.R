@@ -359,6 +359,7 @@ lss_render_ranking_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -504,6 +505,7 @@ lss_render_multiple_choice <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -672,6 +674,7 @@ lss_render_other_item <- function(doc, q, langs, theme, state) {
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -753,6 +756,7 @@ lss_render_comment_item <- function(doc, q, langs, theme, state,
     relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -825,6 +829,7 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q),
     # The card stands for one subquestion (one cell of a two-dimensional
@@ -963,6 +968,7 @@ lss_render_leaf_item <- function(doc, q, langs, theme,
     mandatory = q$mandatory, relevance = q$relevance,
     show_raw_filter = isTRUE(state$show_raw_filter),
     hidden = lss_question_hidden(q$attributes),
+    encrypted = lss_question_encrypted(q$encrypted),
     group_relevance = q$group_relevance,
     array_filter = lss_array_filter_sources(q)
   )
@@ -1187,8 +1193,8 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
   # The item_* strings are the row labels of the column, but for those the
   # documents print elsewhere: under the meta band, in a language cell, in
   # the Filter cell or in the table layout.
-  elsewhere <- c("item_hidden", "item_field", "item_group", "item_rank_fmt",
-                 "item_scale")
+  elsewhere <- c("item_hidden", "item_encrypted", "item_field", "item_group",
+                 "item_rank_fmt", "item_scale")
   keys <- c(setdiff(grep("^item_", names(chrome), value = TRUE), elsewhere),
             "attr_equation", "attr_family_validation",
             "attr_family_time_limit", paste0("attr_", text_attrs),

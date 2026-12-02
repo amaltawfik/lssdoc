@@ -197,6 +197,10 @@
   now says so on its card or row. It used to be rendered like any other
   question.
 
+* A question whose answers LimeSurvey stores encrypted (`encrypted` at
+  `"Y"`) now says so on its card or row in `render_documentation()`
+  (#23).
+
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.
   With two exclusive options, it read their codes as one. The note of a
