@@ -61,9 +61,10 @@ and spelled out in the blank template's hints:
 - the Type cell carries the kind code (`single`, `array5`, ...); a
   localized type label is accepted only when it names exactly one kind.
 
-- `Mandatory` takes the yes/no words of any language (and `y`/`n`,
-  `true`/`false`, `1`/`0`); blank means no. The `Filter` cell takes the
-  mini-language of
+- `Mandatory` and `Encrypted` take the yes/no words of any language (and
+  `y`/`n`, `true`/`false`, `1`/`0`); blank means no. A form written by
+  an earlier version of lssdoc has no `Encrypted` row and reads as not
+  encrypted. The `Filter` cell takes the mini-language of
   [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
   (`Q1 = 1`, `Q1 != 2`, `Q2 in [1, autre]`, `count(Q3) >= 2`,
   `Q3[A] = Y`), a not-equal sign reading as `!=`; its keywords are
@@ -76,10 +77,11 @@ and spelled out in the blank template's hints:
 
 - the file must carry the custom document property
   `lssdoc-template-version`: it is the reader's proof that the document
-  agreed to this contract. Tracked changes, content controls, merged
-  cells, a third column, a nested table and Word's automatic list
-  numbering are each refused with a classed error naming the block and
-  the field.
+  agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
+  A later version is refused, with the advice to update lssdoc. Tracked
+  changes, content controls, merged cells, a third column, a nested
+  table and Word's automatic list numbering are each refused with a
+  classed error naming the block and the field.
 
 Errors carry the class `lssdoc_bad_form` plus one leaf class
 (`lssdoc_bad_form_file`, `_marker`, `_layout`, `_block`, `_key`,
@@ -110,7 +112,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   spec <- read_form_docx(form)
   spec
 }
-#> ✔ Wrote /tmp/RtmpoMOdmc/file19b2757cb000.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmplbOE2v/file19aa29c109a8.docx (2 questions, 2 groups, 1 quota).
 #> <lss_spec> "Questionnaire d'exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```

@@ -101,6 +101,11 @@ Each question is a list with fields:
 - `text` – the question wording. `mandatory` – logical, default `FALSE`.
   `help` – optional help text shown under the wording.
 
+- `encrypted` – logical, default `FALSE`. `TRUE` makes LimeSurvey store
+  the answers to the question encrypted, in every column the question
+  has: its rows, its "other" text and its comments included. Refused on
+  a `display` question, which stores no answer.
+
 - `options` – for every kind that takes an option list (`single`,
   `dropdown`, `singlecomment`, `multiple`, `ranking`, `multitext`,
   `multinumeric`): list of options, each a list with `text` and

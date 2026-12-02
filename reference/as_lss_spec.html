@@ -142,6 +142,11 @@ the guard <code>!is_empty()</code> or <code>is_empty()</code> on the same questi
 <code>code = value</code> condition on its question – on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
 question (<code>M</code> / <code>F</code>) converts like a quota on a declared option code.</p></li>
+<li><p><strong>Encryption</strong>: a question stored encrypted (<code>encrypted = "Y"</code>) gets
+<code>encrypted = TRUE</code>. LimeSurvey applies the flag of the question to
+every column of its answers and never reads the flag of a
+subquestion, so a subquestion flag other than <code>"N"</code> is noted. On a
+text display, which stores no answer, the flag is noted and dropped.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="what-is-refused">What is refused<a class="anchor" aria-label="anchor" href="#what-is-refused"></a></h2>
@@ -169,10 +174,10 @@ and <code><a href="write_lss.html">write_lss()</a></code> would silently replace
 changes what the respondent meets: a group display equation
 (<code>groups.grelevance</code>) or randomization, a per-subquestion relevance (an
 array filter), a validation regex (<code>preg</code>), per-question JavaScript
-(<code>question_l10ns.script</code>), encrypted storage (<code>encrypted</code>). The columns
-that change nothing a respondent sees – assessment values,
-<code>same_default</code>, <code>modulename</code>, <code>same_script</code>, a quota URL description –
-are noted in the lossy warning instead;</p></li>
+(<code>question_l10ns.script</code>). The columns that change nothing a
+respondent sees – assessment values, <code>same_default</code>, <code>modulename</code>,
+<code>same_script</code>, the flag <code>encrypted</code> of a subquestion, a quota URL
+description – are noted in the lossy warning instead;</p></li>
 <li><p>the default values of the questions, where LimeSurvey applies them: a
 specification has no field for a default value and <code><a href="write_lss.html">write_lss()</a></code>
 writes none, so the field a question fills in advance would be empty.

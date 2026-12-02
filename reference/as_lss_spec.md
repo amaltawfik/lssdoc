@@ -114,6 +114,12 @@ is ever lost in silence.
   gender question (`M` / `F`) converts like a quota on a declared option
   code.
 
+- **Encryption**: a question stored encrypted (`encrypted = "Y"`) gets
+  `encrypted = TRUE`. LimeSurvey applies the flag of the question to
+  every column of its answers and never reads the flag of a subquestion,
+  so a subquestion flag other than `"N"` is noted. On a text display,
+  which stores no answer, the flag is noted and dropped.
+
 ## What is refused
 
 Each of the following is one row of the unconvertible report (question
@@ -153,10 +159,10 @@ code, item, reason), and all of them are listed at once:
   the respondent meets: a group display equation (`groups.grelevance`)
   or randomization, a per-subquestion relevance (an array filter), a
   validation regex (`preg`), per-question JavaScript
-  (`question_l10ns.script`), encrypted storage (`encrypted`). The
-  columns that change nothing a respondent sees – assessment values,
-  `same_default`, `modulename`, `same_script`, a quota URL description –
-  are noted in the lossy warning instead;
+  (`question_l10ns.script`). The columns that change nothing a
+  respondent sees – assessment values, `same_default`, `modulename`,
+  `same_script`, the flag `encrypted` of a subquestion, a quota URL
+  description – are noted in the lossy warning instead;
 
 - the default values of the questions, where LimeSurvey applies them: a
   specification has no field for a default value and

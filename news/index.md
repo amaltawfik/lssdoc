@@ -481,6 +481,25 @@
   condition designer. The Word form takes them in its Filter row, `≠`
   reading as `!=`.
 
+- [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
+  gains a field `encrypted` per question
+  ([\#6](https://github.com/amaltawfik/lssdoc/issues/6)). `TRUE` makes
+  LimeSurvey store the answers to the question encrypted.
+  [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  writes it, and
+  [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
+  now reads it from a question stored encrypted, which it refused. The
+  Word form shows it in an `Encrypted` row after `Mandatory`. A form
+  written by an earlier version has no such row and reads as not
+  encrypted. LimeSurvey applies the flag of a question to every column
+  of its answers and never reads the flag of a subquestion, so a
+  subquestion flag other than `"N"` is now noted, no longer refused.
+
+- The Word form now carries the template version 2, for the `Encrypted`
+  row and the values added since 0.3.0.
+  [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/read_form_docx.md)
+  reads the versions 1 and 2. lssdoc 0.3.0 refuses a form of version 2.
+
 - [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
   now converts a single choice whose “Other” option has the position
   `"default"`, the one LimeSurvey gives a single choice: it refused it

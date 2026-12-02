@@ -66,9 +66,9 @@ into a specification.
 The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field
 the validator would refuse. Defaults are written as real values
-(Mandatory `No`, an empty Filter, the position LimeSurvey gives the
-other option) rather than as placeholders, because anything sitting in a
-value cell is content.
+(Mandatory and Encrypted `No`, an empty Filter, the position LimeSurvey
+gives the other option) rather than as placeholders, because anything
+sitting in a value cell is content.
 
 Conventions the document obeys, and the companion reader relies on:
 
@@ -97,7 +97,9 @@ Conventions the document obeys, and the companion reader relies on:
   one suffixed as well.
 
 - The file carries the custom document property
-  `lssdoc-template-version`, the version of this contract.
+  `lssdoc-template-version`, the version of this contract: 2 since
+  lssdoc 0.4.0, which added the Encrypted row. lssdoc 0.3.0 reads
+  version 1 only.
 
 Requires the suggested packages officer and flextable.
 
@@ -125,6 +127,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpoMOdmc/file19b264db175c.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmplbOE2v/file19aa14bf9a95.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

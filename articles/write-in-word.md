@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/RtmpT2ELn8/file1b957b2a4759.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpMvww63/file1b8c317e9bb8.docx (21 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -67,7 +67,7 @@ block, in the order of the questionnaire:
 |----|----|
 | **Survey** (once, first) | Title, Languages, Welcome text, End text |
 | **Group** | Title, Description |
-| **Question** | Type, Mandatory, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other” |
+| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other” |
 | **Quota** | Name, Limit, Action, Condition, Message |
 
 The first row of every table names the block; for a question it also
@@ -119,6 +119,9 @@ reported.
 
 **Mandatory.** `yes` or `no` in any of the five label languages (also
 `y`/`n`, `true`/`false`, `1`/`0`). Empty means no.
+
+**Encrypted.** The same words as Mandatory. `yes` makes LimeSurvey store
+the answers to the question encrypted. Empty means no.
 
 **Filter.** When the question should be shown only in some cases, write
 the condition in the small language of section 4. Empty means always
@@ -198,6 +201,7 @@ Defaults shared by all types:
 | setting          | default |
 |:-----------------|:--------|
 | mandatory        | FALSE   |
+| encrypted        | FALSE   |
 | relevance        | 1       |
 | other            | FALSE   |
 | exclusive        | FALSE   |
@@ -255,7 +259,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/RtmpT2ELn8/file1b957b2a4759.docx
+#> File: /tmp/RtmpMvww63/file1b8c317e9bb8.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -290,7 +294,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/RtmpT2ELn8/file1b952aaddfbd.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpMvww63/file1b8c627fec70.lss (20 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -312,7 +316,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpT2ELn8/file1b952aaddfbd.lss
+#> File: /tmp/RtmpMvww63/file1b8c627fec70.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -369,7 +373,7 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/RtmpT2ELn8/file1b9515e34692.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpMvww63/file1b8c25817631.docx (43 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does
