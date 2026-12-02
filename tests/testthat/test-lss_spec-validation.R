@@ -228,6 +228,53 @@ test_that("max_answers applies to the kinds that have a cap, and is a count", {
   expect_error(spec_with(ranking), class = "lssdoc_bad_spec")
 })
 
+# ---- the storage flag --------------------------------------------------------
+
+test_that("encrypted takes TRUE or FALSE, and is FALSE by default", {
+  first <- function(spec) spec$groups[[1L]]$questions[[1L]]
+  expect_identical(lss_spec_defaults$encrypted, FALSE)
+  expect_identical(first(spec_with(a_text()))$encrypted, FALSE)
+  expect_identical(first(spec_with(a_single(encrypted = TRUE)))$encrypted, TRUE)
+  expect_identical(first(spec_with(a_single(encrypted = FALSE)))$encrypted,
+                   FALSE)
+  # a text display may say FALSE, which is what it holds anyway
+  display <- list(code = "Q1", kind = "display", text = "Merci.")
+  expect_identical(first(spec_with(display))$encrypted, FALSE)
+  expect_identical(first(spec_with(c(display, encrypted = FALSE)))$encrypted,
+                   FALSE)
+})
+
+test_that("any other value of encrypted is refused, naming the field", {
+  bad <- list(NA, "yes", "Y", 1, 0L, c(TRUE, FALSE), logical(0), list(TRUE))
+  for (value in bad) {
+    err <- expect_error(spec_with(a_text(encrypted = value)),
+                        class = "lssdoc_bad_spec")
+    msg <- conditionMessage(err)
+    expect_match(msg, "encrypted must be TRUE or FALSE", fixed = TRUE,
+                 info = deparse(value))
+    expect_match(msg, "Q1", fixed = TRUE, info = deparse(value))
+    expect_identical(err$spec_field, "encrypted")
+    expect_identical(err$spec_code, "Q1")
+  }
+})
+
+test_that("encrypted cannot be TRUE on a kind that stores no answer", {
+  display <- list(code = "Q1", kind = "display", text = "Merci.",
+                  encrypted = TRUE)
+  err <- expect_error(spec_with(display), class = "lssdoc_bad_spec")
+  expect_match(conditionMessage(err), "\"display\" questions store no answer",
+               fixed = TRUE)
+  expect_match(conditionMessage(err), "encrypted must be FALSE", fixed = TRUE)
+  expect_identical(err$spec_field, "encrypted")
+  # every kind that collects a response takes TRUE
+  for (kind in kinds_where("collects_response")) {
+    q <- lss_example_spec(kinds = kind)$groups[[1L]]$questions[[1L]]
+    q$encrypted <- TRUE
+    expect_true(spec_with(q)$groups[[1L]]$questions[[1L]]$encrypted,
+                info = kind)
+  }
+})
+
 # ---- relevance ----------------------------------------------------------------
 
 test_that("count() needs a multiple choice and = needs a single answer", {

@@ -60,6 +60,10 @@
 #'   `lss_kinds_deferred` in the sources.
 #' * `text` -- the question wording. `mandatory` -- logical, default
 #'   `FALSE`. `help` -- optional help text shown under the wording.
+#' * `encrypted` -- logical, default `FALSE`. `TRUE` makes LimeSurvey store
+#'   the answers to the question encrypted, in every column the question
+#'   has: its rows, its "other" text and its comments included. Refused on
+#'   a `display` question, which stores no answer.
 #' * `options` -- for every kind that takes an option list (`single`,
 #'   `dropdown`, `singlecomment`, `multiple`, `ranking`, `multitext`,
 #'   `multinumeric`): list of options, each a list with `text` and
@@ -357,6 +361,7 @@ lss_kinds <- local({
 # cannot drift from what `spec_normalize()` and `write_lss()` assume.
 lss_spec_defaults <- list(
   mandatory        = FALSE,  # a question is optional unless it says otherwise
+  encrypted        = FALSE,  # its answers are stored in clear unless it says so
   relevance        = "1",    # LimeSurvey's always-true condition: always shown
   other            = FALSE,  # no native "other" option
   exclusive        = FALSE,  # no option that unchecks every other box
@@ -667,6 +672,8 @@ spec_normalize <- function(spec) {
     g$questions <- lapply(g$questions, function(q) {
       label <- paste0("question ", dQuote(esc(q$code %||% ""), FALSE))
       q$mandatory <- isTRUE(q$mandatory %||% lss_spec_defaults$mandatory)
+      # kept as given: spec_validate() refuses anything but TRUE or FALSE
+      q$encrypted <- q$encrypted %||% lss_spec_defaults$encrypted
       q$text <- spec_localize(q$text, langs, paste0("text of ", label))
       q$help <- spec_localize(q$help, langs, paste0("help of ", label))
       for (field in c("options", "rows", "columns")) {
@@ -823,6 +830,7 @@ spec_validate <- function(spec) {
       validate_options(q)
       validate_other(q)
       validate_caps(q)
+      validate_encrypted(q)
       if (!is.null(q$relevance)) {
         validate_relevance(q$code, q$relevance, defined)
       }
@@ -1038,6 +1046,31 @@ validate_caps <- function(q) {
                                     ") exceeds the number of rankable items."),
                field = "max_answers")
   }
+}
+
+#' Check the storage flag of one question
+#'
+#' A single `TRUE` or `FALSE`, never coerced: `"yes"`, `1` or `NA` is
+#' refused rather than guessed at. LimeSurvey stores every response column
+#' of a question encrypted when the question says so, and a kind that
+#' collects no response (`collects_response` in `lss_kinds`) has nothing
+#' to encrypt: the column of a text display stays empty. A missing flag
+#' (a spec built by hand) reads as the default.
+#' @keywords internal
+#' @noRd
+validate_encrypted <- function(q) {
+  enc <- q$encrypted %||% lss_spec_defaults$encrypted
+  if (!is.logical(enc) || length(enc) != 1L || is.na(enc)) {
+    spec_abort(q$code, "x" = "{.field encrypted} must be TRUE or FALSE.",
+               field = "encrypted")
+  }
+  if (enc && !isTRUE(kind_field(q$kind, "collects_response"))) {
+    spec_abort(q$code, "x" = paste0(
+      "{.val ", q$kind, "} questions store no answer: {.field encrypted} ",
+      "must be FALSE."),
+      field = "encrypted")
+  }
+  invisible()
 }
 
 #' Parse the minimal relevance syntax and check its references

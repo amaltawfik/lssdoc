@@ -39,7 +39,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "form_min_answers", "form_max_answers", "form_action", "form_message",
     "form_other_position", "form_other_position_end",
     "form_other_position_beginning", "form_other_position_after_fmt",
-    "form_other_position_default", "form_other",
+    "form_other_position_default", "form_other", "form_encrypted",
     "form_yes_no_hint", "form_hint_type", "form_hint_languages",
     "form_hint_filter", "form_hint_options", "form_hint_rows",
     "form_hint_columns", "form_hint_exclusive", "form_hint_answers",
@@ -196,8 +196,9 @@ test_that("the form block titles are distinct within each chrome language", {
     fields <- unlist(pack[c(
       "form_title", "form_name", "form_wording", "form_rows", "form_columns",
       "form_min_answers", "form_max_answers", "form_action", "form_message",
-      "form_other_position", "meta_type", "meta_mandatory", "meta_filter",
-      "item_help", "item_options", "item_exclusive", "cover_languages",
+      "form_other_position", "meta_type", "meta_mandatory", "form_encrypted",
+      "meta_filter", "item_help", "item_options", "item_exclusive",
+      "cover_languages",
       "welcome_text_title", "end_text_title", "description_title",
       "quota_limit", "quota_condition")])
     expect_identical(intersect(tolower(fields), tolower(words)), character(0),
@@ -228,6 +229,20 @@ test_that("the default position of Other is named as LimeSurvey names it", {
     "Vor 'Keine Antwort'",
     "Antes de \"No hay respuesta\"",
     "Prima di 'Nessuna risposta'"
+  ))
+})
+
+test_that("the Encrypted row is named as LimeSurvey names the setting", {
+  # LimeSurvey 7.12.1's label of the setting `encrypted`, msgid
+  # "Encrypted", as its locale/<lang>/<lang>.mo translate it
+  label <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$form_encrypted,
+    character(1)
+  )
+  expect_identical(unname(label), c(
+    "Encrypted", "Chiffr\u00E9", "Verschl\u00FCsselt", "Encriptado",
+    "Criptato"
   ))
 })
 

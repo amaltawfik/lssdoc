@@ -464,12 +464,110 @@ test_that("every refused structural column is a respondent-visible one", {
     modulename = "", same_default = "0", same_script = "0",
     question_theme_name = "listradio", stringsAsFactors = FALSE)
   items <- refuse(questions = questions)
-  expect_true(all(c("questions.preg", "questions.encrypted") %in% items))
+  expect_true("questions.preg" %in% items)
+  # encrypted storage is a field of the specification, never a refusal
+  expect_false("questions.encrypted" %in% items)
 
   # the sweep is declared once and read once: the emitter's constants and the
   # refusals are a subset of the columns it names
   expect_true(all(lss_structural_refusals %in%
                     unlist(lapply(lss_structural_constants, names))))
+})
+
+# ---- (e2b) the storage flag --------------------------------------------------
+
+# A multiple choice whose answers are stored encrypted, as a real export holds
+# one: "Y" on the question row, "N" on its subquestions, which is how
+# LimeSurvey writes them.
+encrypted_choice <- function(question = "Y", subquestions = c("N", "N")) {
+  lss <- one_choice()
+  lss$questions$type <- "M"
+  lss$questions$question_theme_name <- "multiplechoice"
+  lss$questions$encrypted <- question
+  lss$answers <- NULL
+  lss$answer_l10ns <- NULL
+  lss$subquestions <- data.frame(
+    qid = c("2", "3"), parent_qid = "1", sid = "1", gid = "1", type = "M",
+    title = c("SQ1", "SQ2"), preg = "", other = "N", mandatory = "N",
+    encrypted = subquestions, question_order = c("1", "2"), scale_id = "0",
+    relevance = "1", modulename = "", same_default = "0", same_script = "0",
+    question_theme_name = "", stringsAsFactors = FALSE)
+  lss$question_l10ns <- rbind(lss$question_l10ns, data.frame(
+    id = c("2", "3"), qid = c("2", "3"), question = c("Un", "Deux"),
+    help = "", language = "fr", script = "", stringsAsFactors = FALSE))
+  lss
+}
+
+flag_of <- function(spec) spec$groups[[1L]]$questions[[1L]]$encrypted
+
+test_that("a question stored encrypted converts strictly, with its flag", {
+  lss <- encrypted_choice()
+  expect_identical(nrow(lss_unconvertible(lss)), 0L)
+  res <- lss_convert_spec(lss)
+  expect_identical(res$notes, character(0))
+  expect_no_warning(spec <- as_lss_spec(lss, strict = TRUE))
+  expect_identical(flag_of(spec), TRUE)
+  expect_identical(spec$groups[[1L]]$questions[[1L]]$kind, "multiple")
+
+  # "N", a blank cell and a file without the column all read FALSE
+  expect_identical(flag_of(as_lss_spec(encrypted_choice("N"))), FALSE)
+  expect_identical(flag_of(as_lss_spec(encrypted_choice(""))), FALSE)
+  none <- encrypted_choice()
+  none$questions$encrypted <- NULL
+  expect_identical(flag_of(as_lss_spec(none)), FALSE)
+})
+
+test_that("the storage flag survives spec -> write -> read -> convert", {
+  spec <- lss_spec(title = "T", languages = "fr", groups = list(list(
+    title = "G", questions = list(
+      list(code = "q1", kind = "multiple", text = "Lesquels ?",
+           encrypted = TRUE, options = list("Un", "Deux")),
+      list(code = "q2", kind = "yesno", text = "Oui ?", encrypted = TRUE),
+      list(code = "q3", kind = "text", text = "Pourquoi ?"),
+      list(code = "q4", kind = "display", text = "Merci.")))))
+  lss <- conv_spec(spec)
+  expect_identical(lss$questions$encrypted, c("Y", "Y", "N", "N"))
+  expect_identical(unique(lss$subquestions$encrypted), "N")
+  expect_no_warning(back <- as_lss_spec(lss))
+  flags <- vapply(back$groups[[1L]]$questions, `[[`, logical(1), "encrypted")
+  expect_identical(flags, c(TRUE, TRUE, FALSE, FALSE))
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+})
+
+test_that("a subquestion stored encrypted is a note, never a refusal", {
+  # LimeSurvey reads the flag of the question, never the one of a
+  # subquestion: a "Y" there changes nothing, and is said
+  lss <- encrypted_choice(question = "N", subquestions = c("Y", "N"))
+  res <- lss_convert_spec(lss)
+  expect_identical(nrow(res$unconvertible), 0L)
+  note <- grep("subquestions.encrypted", res$notes, fixed = TRUE, value = TRUE)
+  expect_length(note, 1L)
+  expect_match(note, "on SQ1;", fixed = TRUE)
+  expect_warning(spec <- as_lss_spec(lss, strict = TRUE),
+                 class = "lssdoc_lossy_conversion")
+  expect_identical(flag_of(spec), FALSE)
+  # the question keeps its own flag whatever its subquestions say
+  both <- encrypted_choice(question = "Y", subquestions = c("Y", "Y"))
+  expect_identical(flag_of(suppressWarnings(as_lss_spec(both))), TRUE)
+})
+
+test_that("a text display stored encrypted is a note, and the spec validates", {
+  lss <- one_choice()
+  lss$questions$type <- "X"
+  lss$questions$question_theme_name <- "boilerplate"
+  lss$questions$encrypted <- "Y"
+  lss$answers <- NULL
+  lss$answer_l10ns <- NULL
+  res <- lss_convert_spec(lss)
+  expect_identical(nrow(res$unconvertible), 0L)
+  expect_identical(res$notes, paste0(
+    "question q1: encrypted storage is dropped; ",
+    "a text display stores no answer"))
+  expect_warning(spec <- as_lss_spec(lss, strict = TRUE),
+                 class = "lssdoc_lossy_conversion")
+  expect_identical(spec$groups[[1L]]$questions[[1L]]$kind, "display")
+  expect_identical(flag_of(spec), FALSE)
+  expect_silent(spec_validate(spec))
 })
 
 # ---- (e3) questions and languages that belong nowhere -------------------------

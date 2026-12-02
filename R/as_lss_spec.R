@@ -564,10 +564,16 @@ conv_relevance_designer <- function(eq) {
 #
 # Keep this list in step with `write_lss()`: adding a constant to the emitter
 # without adding it here re-opens a silent-loss path.
+#
+# `encrypted` is a spec field on a question (`conv_question()` reads it), and
+# a constant on a subquestion: LimeSurvey gives every response column of a
+# question the flag of the question and never reads the one of a subquestion
+# (`createFieldMap()`, application/helpers/common_helper.php, l. 1845-2299,
+# in LimeSurvey 7.12.1).
 lss_structural_constants <- list(
   groups = list(grelevance = "1", randomization_group = ""),
-  questions = list(preg = "", encrypted = "N", same_default = "0",
-                   modulename = "", same_script = "0"),
+  questions = list(preg = "", same_default = "0", modulename = "",
+                   same_script = "0"),
   subquestions = list(relevance = "1", preg = "", encrypted = "N",
                       same_default = "0", modulename = "", same_script = "0"),
   question_l10ns = list(script = ""),
@@ -578,15 +584,16 @@ lss_structural_constants <- list(
 
 # Of those columns, the ones that change what a RESPONDENT meets -- a group
 # shown on an equation or in random order, a subquestion filtered by an array
-# filter, a validation regex, per-question JavaScript, encrypted storage. A
-# specification that quietly dropped one of them would author a different
-# questionnaire, so they are refused exactly as a foreign question-level
-# equation is. The rest (assessment values, an autoloaded URL, `same_default`,
-# `modulename`, `same_script`, a quota URL description) change nothing a
-# respondent sees and are noted. `same_default` alone changes nothing; the
-# default values it governs are reported apart (`conv_default_values()`).
+# filter, a validation regex, per-question JavaScript. A specification that
+# quietly dropped one of them would author a different questionnaire, so they
+# are refused exactly as a foreign question-level equation is. The rest
+# (assessment values, an autoloaded URL, `same_default`, `modulename`,
+# `same_script`, a quota URL description, the `encrypted` flag of a
+# subquestion, which LimeSurvey never reads) change nothing a respondent sees
+# and are noted. `same_default` alone changes nothing; the default values it
+# governs are reported apart (`conv_default_values()`).
 lss_structural_refusals <- c("grelevance", "randomization_group", "relevance",
-                             "preg", "script", "encrypted")
+                             "preg", "script")
 
 #' Report the structural columns a conversion cannot carry
 #'
@@ -1014,8 +1021,17 @@ conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
                                         "help", langs),
                       langs, paste0("help of question ", label))
 
+  # "Y" stores the answers encrypted; "N" and a blank cell do not
+  encrypted <- identical(conv_cell(qrow, "encrypted", default = "N"), "Y")
+  if (encrypted && !isTRUE(map$collects_response)) {
+    # the column of a text display stays empty: there is nothing to encrypt,
+    # and the spec refuses the flag there
+    encrypted <- FALSE
+    conv_note(st, "question ", esc(label), ": encrypted storage is dropped; ",
+              "a ", tolower(map$label), " stores no answer")
+  }
   q <- list(code = code, kind = kind, text = text, help = help,
-            mandatory = mandatory %in% c("Y", "S"))
+            mandatory = mandatory %in% c("Y", "S"), encrypted = encrypted)
   if (identical(mandatory, "S")) {
     conv_note(st, "question ", esc(label),
               ": soft mandatory read as mandatory (the spec has a single flag)")
@@ -1564,6 +1580,11 @@ conv_warn_lossy <- function(res) {
 #'   `code = value` condition on its question -- on any kind holding a single
 #'   coded answer, the implicit scales included, so a quota on the gender
 #'   question (`M` / `F`) converts like a quota on a declared option code.
+#' * **Encryption**: a question stored encrypted (`encrypted = "Y"`) gets
+#'   `encrypted = TRUE`. LimeSurvey applies the flag of the question to
+#'   every column of its answers and never reads the flag of a
+#'   subquestion, so a subquestion flag other than `"N"` is noted. On a
+#'   text display, which stores no answer, the flag is noted and dropped.
 #'
 #' @section What is refused:
 #' Each of the following is one row of the unconvertible report (question
@@ -1590,10 +1611,10 @@ conv_warn_lossy <- function(res) {
 #'   changes what the respondent meets: a group display equation
 #'   (`groups.grelevance`) or randomization, a per-subquestion relevance (an
 #'   array filter), a validation regex (`preg`), per-question JavaScript
-#'   (`question_l10ns.script`), encrypted storage (`encrypted`). The columns
-#'   that change nothing a respondent sees -- assessment values,
-#'   `same_default`, `modulename`, `same_script`, a quota URL description --
-#'   are noted in the lossy warning instead;
+#'   (`question_l10ns.script`). The columns that change nothing a
+#'   respondent sees -- assessment values, `same_default`, `modulename`,
+#'   `same_script`, the flag `encrypted` of a subquestion, a quota URL
+#'   description -- are noted in the lossy warning instead;
 #' * the default values of the questions, where LimeSurvey applies them: a
 #'   specification has no field for a default value and [write_lss()]
 #'   writes none, so the field a question fills in advance would be empty.

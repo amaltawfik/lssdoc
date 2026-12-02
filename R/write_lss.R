@@ -399,7 +399,7 @@ lss_emitter <- function(spec, sid, settings) {
         mandatory = if (isTRUE(q$mandatory)) "Y" else "N",
         question_order = qi, scale_id = 0L, same_default = 0L,
         relevance = translate_relevance(q$relevance, defined),
-        modulename = "", encrypted = "N",
+        modulename = "", encrypted = if (isTRUE(q$encrypted)) "Y" else "N",
         question_theme_name = map$theme, same_script = 0L)
       for (lg in languages) {
         st$question_l10ns[[length(st$question_l10ns) + 1L]] <- list(
@@ -431,6 +431,8 @@ lss_emitter <- function(spec, sid, settings) {
         for (k in seq_along(items)) {
           it <- items[[k]]
           st$qid <- st$qid + 1L
+          # `encrypted` stays "N", as LimeSurvey writes it: every response
+          # column of a question takes the flag of the question itself
           st$subquestions[[length(st$subquestions) + 1L]] <- list(
             qid = st$qid, parent_qid = parent, sid = sid, gid = st$gid,
             type = map$type, title = it$code, preg = "", other = "N",

@@ -475,6 +475,37 @@ test_that("a spec mutated after construction is revalidated at write time", {
   spec <- full_spec()
   spec$groups[[2]]$questions[[3]]$relevance <- "du grand n'importe quoi"
   expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+  spec <- full_spec()
+  spec$groups[[2]]$questions[[3]]$encrypted <- "Y"
+  expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+})
+
+test_that("the storage flag is written on the question row only", {
+  questions <- list(
+    list(code = "q1", kind = "multiple", text = "Lesquels ?", encrypted = TRUE,
+         options = list(list(text = "Un"), list(text = "Deux"),
+                        list(text = "Autre", other = TRUE))),
+    list(code = "q2", kind = "text", text = "Pourquoi ?"),
+    list(code = "q3", kind = "array", text = "Notez :", encrypted = TRUE,
+         rows = list("Le contenu", "Le rythme"),
+         columns = list("Bien", "Mal")),
+    list(code = "q4", kind = "yesno", text = "Oui ?", encrypted = FALSE))
+  spec <- lss_spec(title = "T",
+                   groups = list(list(title = "G", questions = questions)))
+  out <- tempfile(fileext = ".lss")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(write_lss(spec, out))
+  lss <- read_lss(out)
+  q <- section_df(lss, "questions")
+  expect_identical(q$encrypted[match(c("q1", "q2", "q3", "q4"), q$title)],
+                   c("Y", "N", "Y", "N"))
+  # every subquestion keeps "N", as LimeSurvey writes them: the columns of a
+  # question take the flag of the question
+  subs <- section_df(lss, "subquestions")
+  expect_identical(nrow(subs), 4L)
+  expect_identical(unique(subs$encrypted), "N")
+  # and the audit finds no error in the file
+  expect_identical(sum(audit_lss(out)$findings$severity == "error"), 0L)
 })
 
 # ---- corpus-attested kind coverage -----------------------------------------
@@ -923,6 +954,7 @@ test_that("lss_kinds_deferred gives a reason for every excluded type", {
 
 test_that("lss_spec_defaults is the single source of the authoring defaults", {
   expect_identical(lss_spec_defaults$mandatory, FALSE)
+  expect_identical(lss_spec_defaults$encrypted, FALSE)
   expect_identical(lss_spec_defaults$relevance, "1")
   expect_identical(lss_spec_defaults$other, FALSE)
   expect_identical(lss_spec_defaults$exclusive, FALSE)
@@ -938,6 +970,7 @@ test_that("lss_spec_defaults is the single source of the authoring defaults", {
   q <- spec$groups[[1L]]$questions[[1L]]
   expect_identical(spec$language, lss_spec_defaults$language)
   expect_identical(q$mandatory, lss_spec_defaults$mandatory)
+  expect_identical(q$encrypted, lss_spec_defaults$encrypted)
   expect_null(q$relevance)
   expect_identical(vapply(q$options, function(o) o$code, character(1)),
                    c("1", "2"))

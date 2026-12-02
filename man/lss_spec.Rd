@@ -83,6 +83,10 @@ further LimeSurvey types are deferred, each with its own reason, in
 \code{lss_kinds_deferred} in the sources.
 \item \code{text} -- the question wording. \code{mandatory} -- logical, default
 \code{FALSE}. \code{help} -- optional help text shown under the wording.
+\item \code{encrypted} -- logical, default \code{FALSE}. \code{TRUE} makes LimeSurvey store
+the answers to the question encrypted, in every column the question
+has: its rows, its "other" text and its comments included. Refused on
+a \code{display} question, which stores no answer.
 \item \code{options} -- for every kind that takes an option list (\code{single},
 \code{dropdown}, \code{singlecomment}, \code{multiple}, \code{ranking}, \code{multitext},
 \code{multinumeric}): list of options, each a list with \code{text} and
