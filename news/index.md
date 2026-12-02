@@ -226,6 +226,11 @@
   at 1) now says so on its card or row. It used to be rendered like any
   other question.
 
+- A question whose answers LimeSurvey stores encrypted (`encrypted` at
+  `"Y"`) now says so on its card or row in
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  ([\#23](https://github.com/amaltawfik/lssdoc/issues/23)).
+
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
   now reads the exclusive options of a question (`exclude_all_others`)
   with the separator LimeSurvey uses, a semicolon. With two exclusive
@@ -499,6 +504,13 @@
   row and the values added since 0.3.0.
   [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/read_form_docx.md)
   reads the versions 1 and 2. lssdoc 0.3.0 refuses a form of version 2.
+
+- [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
+  now refuses a `mandatory` that is not `TRUE` or `FALSE`, such as
+  `"yes"` or `1`
+  ([\#24](https://github.com/amaltawfik/lssdoc/issues/24)). It read such
+  a value as `FALSE` without a word, which left the question optional.
+  The flags `other` and `exclusive` of an option follow the same rule.
 
 - [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
   now converts a single choice whose “Other” option has the position

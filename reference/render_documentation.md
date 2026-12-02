@@ -615,6 +615,13 @@ of the survey show a "No answer" option (survey setting `shownoanswer`
 set to `Y`). When the survey inherits that setting (`I`), the file does
 not say what the respondent sees, and no note is printed.
 
+## Encrypted answers
+
+A question whose answers LimeSurvey stores encrypted (its setting
+"Encrypted", `encrypted` at `"Y"` in the file) says so on its card or
+row. The setting covers every response column of the question: those of
+its subquestions, of its "Other" text and of its comments.
+
 ## "LimeSurvey last save" date on the cover
 
 The cover metadata table carries a row labelled *"LimeSurvey last save"*
