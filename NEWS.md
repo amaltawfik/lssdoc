@@ -426,6 +426,11 @@
   row and the values added since 0.3.0. `read_form_docx()` reads the
   versions 1 and 2. lssdoc 0.3.0 refuses a form of version 2.
 
+* `lss_spec()` now refuses a `mandatory` that is not `TRUE` or `FALSE`,
+  such as `"yes"` or `1` (#24). It read such a value as `FALSE` without a
+  word, which left the question optional. The flags `other` and
+  `exclusive` of an option follow the same rule.
+
 * `as_lss_spec()` now converts a single choice whose "Other" option has
   the position `"default"`, the one LimeSurvey gives a single choice: it
   refused it (#1). The spec leaves the position unset, and `write_lss()`
