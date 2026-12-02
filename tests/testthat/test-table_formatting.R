@@ -171,12 +171,13 @@ test_that("the help keeps its formatting, its italic upright in both layouts", {
   doc <- parity_render(parity_lss(), "cards", key = "parity")
   tf_expect(tf_cells(doc, "Think of the last four weeks1.", field = "Help"),
             marks, lines, info = "cards")
-  # Table: the help between guillemets in the cell of each subquestion.
+  # Table: the help between the quotation marks of its language in the cell
+  # of each subquestion.
   doc <- parity_render(parity_lss(), "table", key = "parity")
   tcs <- tf_cells(doc, "Think of the last four weeks1.")
   expect_length(tcs, 3L)
-  lines[1] <- paste0("\u00AB ", lines[1])
-  lines[4] <- paste0(lines[4], " \u00BB")
+  lines[1] <- paste0("\u201C", lines[1])
+  lines[4] <- paste0(lines[4], "\u201D")
   tf_expect(tcs, marks, lines, info = "table")
 })
 
@@ -366,17 +367,18 @@ test_that("an ordered list prints its numbers in both layouts", {
   tcs <- tf_cells(doc, "Tenez-vous droit", field = "Help")
   expect_length(tcs, 1L)
   tf_expect(tcs, list(droit = "b,i"), fr, info = "cards fr")
-  # Table: the help between guillemets in the cell of height.
+  # Table: the help between the quotation marks of its language in the cell
+  # of height.
   doc <- parity_render(parity_lss(), "table", key = "parity")
   tcs <- tf_cells(doc, "Stand straight")
   expect_length(tcs, 1L)
-  en[1] <- paste0("\u00AB ", en[1])
-  en[5] <- paste0(en[5], " \u00BB")
+  en[1] <- paste0("\u201C", en[1])
+  en[5] <- paste0(en[5], "\u201D")
   tf_expect(tcs, list(straight = "b,i"), en, info = "table en")
   tcs <- tf_cells(doc, "Tenez-vous droit")
   expect_length(tcs, 1L)
-  fr[1] <- paste0("\u00AB ", fr[1])
-  fr[5] <- paste0(fr[5], " \u00BB")
+  fr[1] <- paste0("\u00AB\u00A0", fr[1])
+  fr[5] <- paste0(fr[5], "\u00A0\u00BB")
   tf_expect(tcs, list(droit = "b,i"), fr, info = "table fr")
   # The row of the cell is the Question row of height.
   grid <- parity_table_grid(doc)
@@ -414,4 +416,27 @@ test_that("table cell: the token of a cell of an array of numbers", {
   num <- cell("[num]")
   expect_length(num, 3L)
   expect_identical(tf_runs(num[[1]])$marks, "i")
+})
+
+test_that("the table quotes the help in the language of its column", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  # The help of the single choice of the example questionnaire, in five
+  # languages over two documents (the table shows four at most). A language
+  # without its own wording takes the English one with its code.
+  help <- c(fr = "Une seule r\u00E9ponse possible.", en = "One answer only.",
+            de = "One answer only. [de]", es = "One answer only. [es]",
+            it = "One answer only. [it]")
+  for (langs in list(c("fr", "de", "en", "es"), c("it", "en"))) {
+    doc <- parity_render(small_lss(langs), "table", languages = langs)
+    grid <- parity_table_grid(doc, langs)
+    i <- grep(help[["en"]], grid[, "en"], fixed = TRUE)
+    expect_length(i, 1L)
+    for (lg in langs) {
+      marks <- lss_quote_marks(lg)
+      expect_true(grepl(paste0(marks[[1L]], help[[lg]], marks[[2L]]),
+                        grid[i, lg], fixed = TRUE), info = lg)
+    }
+  }
 })

@@ -274,6 +274,12 @@
   it as a plain space. In a key, a code, a filter or a reserved word, a
   no-break space still reads as a space.
 
+* In the table layout of `render_documentation()`, a help text now
+  stands between the quotation marks of its own language: `« »` with
+  no-break spaces in French, `„ “` in German, `« »` in Spanish and
+  Italian, `“ ”` in any other language. Every language had `« »` with
+  plain spaces.
+
 * `render_documentation()` now prints the name of a group as written in
   LimeSurvey. It removed a number typed in front of the name
   (`1. Studies` read `Studies`), and the table layout added a running

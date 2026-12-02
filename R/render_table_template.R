@@ -1290,8 +1290,8 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
   br <- function() {
     flextable::as_chunk("\n", props = plain())
   }
-  # A literal chunk in `props` (guillemets, parentheses, the empty marker,
-  # the hidden note), as a list of one chunk.
+  # A literal chunk in `props` (quotation marks, parentheses, the empty
+  # marker, the hidden note), as a list of one chunk.
   lit <- function(text, props) {
     list(flextable::as_chunk(text, props = props))
   }
@@ -1383,12 +1383,14 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
              plain(size = size_sq, color = theme$color_muted, italic = TRUE))
   }
 
-  # Help (optional), small muted italic, between guillemets.
+  # Help (optional), small muted italic, between the quotation marks of the
+  # language of the column (lss_quote_marks()).
   if (isTRUE(show_help) && !identical(row$kind, "other")) {
     help_props <- plain(size = size_h, color = theme$color_muted, italic = TRUE)
+    quote <- lss_quote_marks(lg)
     add_part(lss_html_to_text(row$help[[lg]]),
-             c(lit("\u00AB ", help_props), runs(row$help[[lg]], help_props),
-               lit(" \u00BB", help_props)),
+             c(lit(quote[[1L]], help_props), runs(row$help[[lg]], help_props),
+               lit(quote[[2L]], help_props)),
              flat(row$help), help_props)
   }
 
