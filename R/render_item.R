@@ -89,10 +89,10 @@ lss_render_group <- function(doc, group, langs, theme,
       doc <- officer::body_add_fpar(
         doc,
         officer::fpar(
-          officer::ftext(shuffled, prop = officer::fp_text(
+          lss_proofing_run(officer::ftext(shuffled, prop = officer::fp_text(
             font.family = theme$font_body, font.size = theme$size_question,
             color = theme$color_muted, italic = TRUE
-          )),
+          )), theme),
           fp_p = officer::fp_par(padding.top = 0, padding.bottom = 4,
                                  keep_with_next = TRUE)
         )
@@ -1478,6 +1478,18 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
       }
     }
   }
+  # The label column and the label of the header row are chrome, each
+  # language column is in its language. A note row is a chrome sentence
+  # across the language columns; the formula of a computed question
+  # (`raw`) and a default value (`plain`) span them too, but are content,
+  # in the language of the first column, unless the default is the chrome
+  # sentence of the options of a multiple choice (`chrome_note`).
+  note <- vapply(rows, function(r) {
+    (isTRUE(r$span_note) && !isTRUE(r$raw) && !isTRUE(r$plain)) ||
+      isTRUE(r$chrome_note)
+  }, logical(1))
+  ft <- lss_proofing_mark(ft, theme, c("chrome", langs),
+                          chrome_rows = which(note))
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2133,6 +2145,7 @@ lss_render_group_names_block <- function(doc, group, langs, theme,
   }
   ft <- lss_table_polish(ft, theme, lang_cols = langs)
   ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
+  ft <- lss_proofing_mark(ft, theme, langs)
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2177,6 +2190,7 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
   if (isTRUE(keep_with_next)) {
     ft <- flextable::keep_with_next(ft, value = TRUE, part = "all")
   }
+  ft <- lss_proofing_mark(ft, theme, langs)
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -2758,7 +2772,9 @@ lss_default_row <- function(q, langs, theme, base, sq = NULL, other = FALSE) {
     kind = "default",
     size = theme$size_meta,
     plain = TRUE,
-    span_note = !anyNA(vals) && length(unique(vals)) == 1L
+    span_note = !anyNA(vals) && length(unique(vals)) == 1L,
+    # The text of the options of a multiple choice is a chrome sentence.
+    chrome_note = options
   )
 }
 
@@ -2784,9 +2800,11 @@ lss_render_group_filter <- function(doc, relevance, theme, show_raw = FALSE) {
     color = theme$color_text
   )
   runs <- list(
-    officer::ftext(sprintf(theme$chrome$filter_level_fmt,
-                           theme$chrome$meta_filter, ""), prop = label_prop),
-    officer::ftext(ln$plain, prop = text_prop)
+    lss_proofing_run(officer::ftext(
+      sprintf(theme$chrome$filter_level_fmt, theme$chrome$meta_filter, ""),
+      prop = label_prop
+    ), theme),
+    lss_proofing_run(officer::ftext(ln$plain, prop = text_prop), theme)
   )
   if (isTRUE(show_raw) && !identical(ln$plain, ln$raw)) {
     raw_prop <- officer::fp_text(

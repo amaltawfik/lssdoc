@@ -257,6 +257,14 @@
 #'   language, or in `chrome_lang` when lssdoc has no strings for that
 #'   language. Spanish and Italian translations should be reviewed
 #'   by a native speaker before publishing an official document.
+#' @param proofing_lang `NULL`, or the language tags that the languages of
+#'   the document declare to Word, so that its spelling checker follows the
+#'   text of each column: a vector named by language code,
+#'   `c(fr = "fr-CH", de = "de-CH")`, or a single tag for a document in one
+#'   language. The first language goes to the whole document, the others
+#'   to their columns. A language without a tag of its own derives it from
+#'   its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is). Word does
+#'   not check the codes and the expressions.
 #' @param variable_names How response-variable names are written, so the
 #'   document matches the data file the reader holds. One of:
 #'   * `"brackets"` (default) -- the column names of the **CSV / Excel
@@ -573,6 +581,7 @@ render_documentation <- function(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
+  proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L
 ) {

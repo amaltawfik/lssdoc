@@ -61,6 +61,7 @@ lss_render_index <- function(doc, entries, theme) {
   ft <- flextable::align(ft, align = "right", j = "No",       part = "all")
   ft <- flextable::width(ft, j = "Variable", width = 2.6, unit = "in")
   ft <- flextable::width(ft, j = "No", width = 0.6, unit = "in")
+  ft <- lss_proofing_mark(ft, theme, c("", ""), header = rep("chrome", 2L))
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
@@ -247,6 +248,10 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
   # 1.90 in in portrait (6.30 total), wider in landscape / A3.
   ft <- flextable::width(ft, j = "message",
                          width = theme$content_width_in - 4.40, unit = "in")
+  # The header and the action are chrome. A message cell holds every
+  # language, one line each, which a column cannot declare.
+  ft <- lss_proofing_mark(ft, theme, c("", "", "chrome", "", ""),
+                          header = rep("chrome", 5L))
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   doc
 }
@@ -362,7 +367,7 @@ lss_render_consent <- function(doc, lss, langs, theme) {
     )
     for (lg in langs) ft <- flextable::compose(ft, i = 1L, j = lg, value = cell_fun(lg))
     ft <- lss_table_polish(ft, theme, lang_cols = langs)
-    lss_language_header(ft, theme, langs)
+    lss_proofing_mark(lss_language_header(ft, theme, langs), theme, langs)
   }
 
   # With `showsurveypolicynotice` at 1 or 2 LimeSurvey draws the box in
@@ -418,10 +423,12 @@ lss_render_consent <- function(doc, lss, langs, theme) {
   # then reads the name of LimeSurvey's sentence, as the box does.
   if (has("surveyls_policy_error")) {
     doc <- officer::body_add_fpar(doc, officer::fpar(
-      officer::ftext(theme$chrome$consent_error, prop = officer::fp_text(
-        font.family = theme$font_body, font.size = theme$size_subq,
-        color = theme$color_muted, italic = TRUE
-      )),
+      lss_proofing_run(officer::ftext(
+        theme$chrome$consent_error, prop = officer::fp_text(
+          font.family = theme$font_body, font.size = theme$size_subq,
+          color = theme$color_muted, italic = TRUE
+        )
+      ), theme),
       fp_p = officer::fp_par(padding.top = 6, padding.bottom = 2,
                              keep_with_next = TRUE)
     ))
@@ -487,7 +494,7 @@ lss_render_survey_notes <- function(doc, notes, theme) {
   )
   for (note in notes) {
     doc <- officer::body_add_fpar(doc, officer::fpar(
-      officer::ftext(note, prop = props),
+      lss_proofing_run(officer::ftext(note, prop = props), theme),
       fp_p = officer::fp_par(padding.bottom = 4, keep_with_next = TRUE)
     ))
   }
@@ -541,11 +548,13 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
     font.family = theme$font_body, font.size = entry_size,
     color = theme$color_muted
   )
+  # A section is named in the chrome; a group by its name, in the first
+  # language of the document that has one (role "").
   entry <- function(doc, label, bookmark, props, indent = 0, range = "",
-                    tab = NULL) {
-    link <- officer::hyperlink_ftext(
+                    tab = NULL, role = "chrome") {
+    link <- lss_proofing_run(officer::hyperlink_ftext(
       href = paste0("#", bookmark), text = label, prop = props
-    )
+    ), theme, role)
     if (!nzchar(range)) {
       fp_p <- officer::fp_par(padding.top = 2, padding.bottom = 2,
                               padding.left = indent)
@@ -558,7 +567,9 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
     officer::body_add_fpar(
       doc,
       officer::fpar(link, officer::run_tab(),
-                    officer::ftext(range, prop = range_props), fp_p = fp_p)
+                    lss_proofing_run(officer::ftext(range, prop = range_props),
+                                     theme),
+                    fp_p = fp_p)
     )
   }
 
@@ -597,7 +608,7 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
     tab <- min(tab, theme$content_width_in - 1.25)
     for (i in seq_along(model$groups)) {
       doc <- entry(doc, gnames[i], lss_group_bookmark(i), grp_props,
-                   indent = 18, range = ranges[i], tab = tab)
+                   indent = 18, range = ranges[i], tab = tab, role = "")
     }
   }
   if (isTRUE(sections$quotas)) {
@@ -662,13 +673,13 @@ lss_render_localized_block <- function(doc, lss, langs, theme, field, title) {
   doc <- officer::body_add_par(doc, "", style = "Normal")
   doc <- officer::body_add_fpar(
     doc,
-    officer::fpar(officer::ftext(
+    officer::fpar(lss_proofing_run(officer::ftext(
       title,
       prop = officer::fp_text(
         font.family = theme$font_body, font.size = theme$size_heading1,
         bold = TRUE, color = theme$color_primary
       )
-    ))
+    ), theme))
   )
 
   df <- as.data.frame(matrix("", nrow = 1, ncol = length(langs)), stringsAsFactors = FALSE)
@@ -686,6 +697,7 @@ lss_render_localized_block <- function(doc, lss, langs, theme, field, title) {
   }
   ft <- lss_table_polish(ft, theme, lang_cols = langs)
   ft <- lss_language_header(ft, theme, langs)
+  ft <- lss_proofing_mark(ft, theme, langs)
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   doc
 }

@@ -43,6 +43,7 @@
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
+  proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L
 ) {
@@ -134,6 +135,12 @@
   chrome_lang <- lss_resolve_chrome_lang(chrome_lang, langs)
   theme$chrome <- lss_chrome_strings(chrome_lang)
   theme$chrome_lang <- chrome_lang
+  # The language tag of each language of the document, for Word's spelling
+  # checker and hyphenation: the first goes to styles.xml, the others to
+  # the runs of their columns (lss_proofing_mark(), lss_apply_proofing()).
+  theme$lang_tags <- stats::setNames(
+    lss_proofing_tags(proofing_lang, langs), langs
+  )
   n_groups <- length(model$groups)
 
   # Single progress bar covering the entire render. The total is
@@ -334,6 +341,11 @@
     status = sprintf("Writing %s", basename(output))
   )
   doc <- officer::body_set_default_section(doc, section)
+  # The officer template declares en-US for the whole document: the first
+  # language takes its place, the tables marked on the way declare the
+  # others, and the code is left out of proofing.
+  lss_q_set_styles_lang(doc, theme$lang_tags[[1]])
+  lss_apply_proofing(doc, theme)
   print(doc, target = output)
   # Make Word and LibreOffice refresh fields (TOC, PAGE, NUMPAGES) when
   # the document is opened, so the reader does not need to press F9 and

@@ -20,13 +20,13 @@ lss_render_audit_section <- function(doc, audit, theme) {
   )
   doc <- officer::body_add_fpar(
     doc,
-    officer::fpar(officer::ftext(
+    officer::fpar(lss_proofing_run(officer::ftext(
       summary_line,
       prop = officer::fp_text(
         font.family = theme$font_body, font.size = theme$size_question,
         color = theme$color_text
       )
-    ))
+    ), theme))
   )
   # The machine-readable `check` id (e.g. "array_scale_missing_answers")
   # is dropped from the table: the message already states the issue in
@@ -82,6 +82,10 @@ lss_render_audit_section <- function(doc, audit, theme) {
   # 3.05 in in portrait (6.30 total), wider in landscape / A3.
   ft <- flextable::width(ft, j = "message",
                          width = theme$content_width_in - 3.25, unit = "in")
+  # The header is chrome. audit_lss() writes its findings in English, and
+  # the language column holds codes.
+  ft <- lss_proofing_mark(ft, theme, body = c("en", "en", "code", "en"),
+                          header = rep("chrome", 4L))
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   doc
 }
