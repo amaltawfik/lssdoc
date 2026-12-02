@@ -1045,6 +1045,50 @@ test_that("Word's typography does not change what a cell means", {
   expect_false(form_parse_item("Autre raison", 3L, ctx, "Options")$other)
 })
 
+test_that("a filter with != or a box reads as the spec writes it", {
+  # the other keyword of any language, after != as after =
+  expect_identical(form_canon_filter("Q1 != Autre"), "Q1 != autre")
+  expect_identical(form_canon_filter("Q1!=Other"), "Q1 != autre")
+  expect_identical(form_canon_filter("Q1 != Sonstiges"), "Q1 != autre")
+  expect_identical(form_canon_filter("Q1 != A3"), "Q1 != A3")
+  # the sign typed as one character, a non-breaking space before the !
+  expect_identical(form_canon_filter("Q1 \u2260 2"), "Q1 != 2")
+  expect_identical(form_canon_filter("Q1\u00A0!= 2"), "Q1 != 2")
+  # a box keeps its codes and its value as typed
+  expect_identical(form_canon_filter("Q2[1] = Y"), "Q2[1] = Y")
+  expect_identical(form_canon_filter("Q2[A1] != Y"), "Q2[A1] != Y")
+  expect_identical(form_canon_filter("Q2[1] \u2260 Y"), "Q2[1] != Y")
+})
+
+test_that("a filter typed with != or a box in a form reaches the spec", {
+  skip_if_no_docx()
+  chrome <- lss_chrome_strings("fr")
+  blocks <- form_set_row(form_blocks(chrome), 3L, chrome$item_options,
+                         c("1 = Oui", "2 = Non", "Autre"))
+  question <- function(code, type, filter, options = NULL) {
+    b <- blocks[[3L]]
+    b$value <- code
+    b$rows <- c(list(list(chrome$meta_type, type),
+                     list(chrome$meta_filter, filter),
+                     list(chrome$form_wording, "Pourquoi ?")),
+                if (!is.null(options)) list(list(chrome$item_options, options)))
+    b
+  }
+  blocks <- c(blocks, list(
+    question("Q2", "multiple", "", c("1 = La cantine", "2 = La creche")),
+    question("Q3", "text", "Q1\u00A0!= Autre"),
+    question("Q4", "text", "Q2[1] \u2260 Y"),
+    question("Q5", "text", "Q2[2] = Y")))
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  form_fixture(path, blocks)
+
+  qs <- read_form_docx(path)$groups[[1L]]$questions
+  expect_identical(vapply(qs[3:5], `[[`, character(1), "relevance"),
+                   c("Q1 != autre", "Q2[1] != Y", "Q2[2] = Y"))
+  expect_null(qs[[2L]]$relevance)
+})
+
 test_that("a curly-quoted label round-trips through a real document", {
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")

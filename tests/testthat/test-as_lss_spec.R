@@ -645,10 +645,8 @@ test_that("a designer condition the spec cannot say is still refused", {
     paste("(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))) and",
           "((!is_empty(Q2.NAOK) && (Q2.NAOK == 1))))"),
     '((Q1.NAOK == "1")) or ((Q2.NAOK == "2"))',
-    # an inequality
+    # a comparison by order
     "(((!is_empty(Q1.NAOK) && (Q1.NAOK >= 2))))",
-    "(((is_empty(Q1.NAOK) || (Q1.NAOK != 1))))",
-    '((Q1.NAOK != "A1"))',
     # a guard on another question, or a guard alone
     "(!is_empty(Q2.NAOK) && (Q1.NAOK == 1))",
     "!is_empty(Q1.NAOK)",
@@ -663,8 +661,7 @@ test_that("a designer condition the spec cannot say is still refused", {
     "Q1.NAOK == 1.5",
     '(Q1.NAOK == "1,2" or Q1.NAOK == "3")',
     "(!is_empty(Q1.NAOK) && (Q1.NAOK == Q2.NAOK))",
-    # a box of a multiple choice, a participant field, another function
-    '((Q1_SQ001.NAOK == "Y"))',
+    # a participant field, another function
     '((TOKEN:ATTRIBUTE_1 == "x"))',
     '((regexMatch("/^a/", Q1.NAOK)))',
     "!(Q1.NAOK == 1)",
@@ -720,6 +717,192 @@ test_that("a survey filtered in the designer converts to the spec it was", {
     c('Q1.NAOK == "1"', '(Q1.NAOK == "1" or Q1.NAOK == "2")',
       '(Q1.NAOK == "-oth-" or Q1.NAOK == "2")'))
   expect_identical(canonical_spec(as_lss_spec(again)), canonical_spec(spec))
+})
+
+# ---- != and the box of a multiple choice -------------------------------------
+#
+# Two filters the designer writes: another answer than one code, no answer
+# included (`Q != v`), and the box of one option of a multiple choice,
+# ticked or not (`Q[o] = Y`, `Q[o] != Y`).
+
+test_that("the != and box equations write_lss() emits translate back", {
+  expect_identical(conv_relevance('(is_empty(Q1.NAOK) || Q1.NAOK != "2")'),
+                   "Q1 != 2")
+  expect_identical(
+    conv_relevance('(is_empty(Q1.NAOK) || Q1.NAOK != "-oth-")'), "Q1 != autre")
+  expect_identical(conv_relevance('( is_empty( Q1.NAOK ) ||Q1.NAOK!="A1" )'),
+                   "Q1 != A1")
+  expect_identical(conv_relevance('Q2_A.NAOK == "Y"'), "Q2[A] = Y")
+  expect_identical(conv_relevance('Q2_A == "Y"'), "Q2[A] = Y")
+  expect_identical(
+    conv_relevance('(is_empty(Q2_B.NAOK) || Q2_B.NAOK != "Y")'), "Q2[B] != Y")
+})
+
+test_that("the designer's spellings of != and of a box translate", {
+  # a bare value behind its is_empty() guard, a quoted one without it
+  expect_identical(
+    conv_relevance("(((is_empty(Q1.NAOK) || (Q1.NAOK != 1))))"), "Q1 != 1")
+  expect_identical(conv_relevance('((Q1.NAOK != "A1"))'), "Q1 != A1")
+  expect_identical(conv_relevance('((Q1.NAOK != "-oth-"))'), "Q1 != autre")
+  expect_identical(conv_relevance("Q1.NAOK != 'A1'"), "Q1 != A1")
+  expect_identical(conv_relevance("Q1.NAOK != 3"), "Q1 != 3")
+  # the guard on either side, the operators in any case, one condition
+  # repeated in two scenarios
+  expect_identical(conv_relevance("(Q1.NAOK != 1) OR is_empty(Q1.NAOK)"),
+                   "Q1 != 1")
+  expect_identical(conv_relevance("is_empty(Q1.NAOK) or Q1.NAOK != 1"),
+                   "Q1 != 1")
+  expect_identical(
+    conv_relevance(paste("(((is_empty(Q1.NAOK) || (Q1.NAOK != 1)))) or",
+                         "(((is_empty(Q1.NAOK) || (Q1.NAOK != 1))))")),
+    "Q1 != 1")
+  # a bare 0 behind its guard
+  expect_identical(
+    conv_relevance("(is_empty(Q1.NAOK) || (Q1.NAOK != 0))"), "Q1 != 0")
+  # the box of a "Single checkbox", ticked and not ticked
+  expect_identical(conv_relevance('((Q2_1.NAOK == "Y"))'), "Q2[1] = Y")
+  expect_identical(conv_relevance('((Q2_1.NAOK != "Y"))'), "Q2[1] != Y")
+  expect_identical(conv_relevance("((Q2_SQ001.NAOK == 'Y'))"),
+                   "Q2[SQ001] = Y")
+  expect_identical(
+    conv_relevance('(!is_empty(Q2_1.NAOK) && (Q2_1.NAOK == "Y"))'),
+    "Q2[1] = Y")
+  # its "Not checked", with == and with !=: a box holds Y or nothing
+  expect_identical(conv_relevance("((is_empty(Q2_1.NAOK)))"), "Q2[1] != Y")
+  expect_identical(conv_relevance("((!is_empty(Q2_1.NAOK)))"), "Q2[1] = Y")
+  expect_identical(conv_relevance("is_empty( Q2_SQ001.NAOK )"),
+                   "Q2[SQ001] != Y")
+  expect_identical(conv_relevance("(((! is_empty(Q2_SQ001.NAOK))))"),
+                   "Q2[SQ001] = Y")
+})
+
+test_that("a != or a box the spec cannot say is refused", {
+  foreign <- c(
+    # a bare 0 without its guard: an unanswered question equals 0 in the page
+    "Q1.NAOK != 0",
+    "((Q1.NAOK != 0))",
+    # a name without .NAOK, false when its question is hidden
+    'Q1 != "A1"',
+    "(is_empty(Q1) || (Q1.NAOK != 1))",
+    "(is_empty(Q1.NAOK) || (Q1 != 1))",
+    # two values, a guard on another question, an answer required
+    paste("((is_empty(Q1.NAOK) || (Q1.NAOK != 1)) or",
+          "(is_empty(Q1.NAOK) || (Q1.NAOK != 2)))"),
+    'Q1.NAOK != "1" and Q1.NAOK != "2"',
+    "(is_empty(Q2.NAOK) || (Q1.NAOK != 1))",
+    "(!is_empty(Q1.NAOK) && (Q1.NAOK != 1))",
+    '(is_empty(Q1.NAOK) || Q2.NAOK != "1")',
+    # an equality and an inequality at once
+    '(Q1.NAOK == "1" or Q1.NAOK != "2")',
+    # a box with a value other than Y, two boxes, a field with two
+    # underscores, a box named by its SGQA code
+    '((Q2_1.NAOK == "N"))',
+    '((Q2_1.NAOK != "1"))',
+    '(Q2_1.NAOK == "Y" or Q2_1.NAOK == "N")',
+    '((Q2_1.NAOK == "Y") and (Q2_2.NAOK == "Y"))',
+    '((Q2_1.NAOK == "Y")) or ((Q2_2.NAOK == "Y"))',
+    '((Q2_1_0.NAOK == "Y"))',
+    '((123456X1X11.NAOK == "Y"))',
+    # the guard of a box alone without .NAOK, on two boxes, on a field
+    # with two underscores, or with "ticked" (always true); on a question
+    # code, a guard alone only asks whether the question was answered
+    "((is_empty(Q2_1)))",
+    "((!is_empty(Q2_1)))",
+    "is_empty(Q2_1.NAOK) or is_empty(Q2_2.NAOK)",
+    "!is_empty(Q2_1.NAOK) and !is_empty(Q2_2.NAOK)",
+    "((is_empty(Q2_1_0.NAOK)))",
+    'is_empty(Q2_1.NAOK) or Q2_1.NAOK == "Y"',
+    "((is_empty(Q1.NAOK)))",
+    "((!is_empty(Q1.NAOK)))"
+  )
+  for (eq in foreign) {
+    expect_identical(conv_relevance(eq), NA_character_, info = eq)
+  }
+})
+
+# The single choice Q1 (codes 1 and A1, an other option), the multiple
+# choice Q2 (options 1 and 2, an other option), and open questions filtered
+# by `relevance`, named Q3, Q4, ... in order.
+box_spec <- function(relevance) {
+  open <- function(i) {
+    list(code = paste0("Q", i + 2L), kind = "shorttext", text = "Pourquoi ?",
+         relevance = relevance[[i]])
+  }
+  lss_spec(
+    title = "Filtres", languages = "fr",
+    groups = list(list(title = "G", questions = c(list(
+      list(code = "Q1", kind = "single", text = "Choix ?",
+           options = list(list(code = "1", text = "Un"),
+                          list(code = "A1", text = "Deux"),
+                          list(text = "Autre", other = TRUE))),
+      list(code = "Q2", kind = "multiple", text = "Lesquels ?",
+           options = list(list(code = "1", text = "Un"),
+                          list(code = "2", text = "Deux"),
+                          list(text = "Autre", other = TRUE)))),
+      lapply(seq_along(relevance), open)))))
+}
+
+test_that("!= and a box survive write -> read -> convert, and the designer", {
+  spec <- box_spec(c("Q1 != 1", "Q1 != A1", "Q1 != autre", "Q2[1] = Y",
+                     "Q2[2] != Y", "Q2[1] != Y", "Q2[2] = Y"))
+  codes <- paste0("Q", 3:9)
+
+  # the round trip through the file leaves the specification as it was
+  lss <- conv_spec(spec)
+  expect_identical(canonical_spec(as_lss_spec(lss)), canonical_spec(spec))
+
+  # the same filters, as the condition designer stores them: the boxes
+  # "Checked" with == and with !=, then "Not checked" with == and with !=
+  at <- match(codes, lss$questions$title)
+  lss$questions$relevance[at] <- c(
+    "(((is_empty(Q1.NAOK) || (Q1.NAOK != 1))))",
+    '((Q1.NAOK != "A1"))',
+    '((Q1.NAOK != "-oth-"))',
+    '((Q2_1.NAOK == "Y"))',
+    '((Q2_2.NAOK != "Y"))',
+    "((is_empty(Q2_1.NAOK)))",
+    "((!is_empty(Q2_2.NAOK)))")
+  designed <- as_lss_spec(lss)
+  expect_identical(canonical_spec(designed), canonical_spec(spec))
+
+  # written again, they take the form write_lss() emits, and stay
+  again <- conv_spec(designed)
+  expect_identical(
+    again$questions$relevance[match(codes, again$questions$title)],
+    c('(is_empty(Q1.NAOK) || Q1.NAOK != "1")',
+      '(is_empty(Q1.NAOK) || Q1.NAOK != "A1")',
+      '(is_empty(Q1.NAOK) || Q1.NAOK != "-oth-")',
+      'Q2_1.NAOK == "Y"',
+      '(is_empty(Q2_2.NAOK) || Q2_2.NAOK != "Y")',
+      '(is_empty(Q2_1.NAOK) || Q2_1.NAOK != "Y")',
+      'Q2_2.NAOK == "Y"'))
+  expect_identical(canonical_spec(as_lss_spec(again)), canonical_spec(spec))
+})
+
+test_that("a box or a code the question does not have is refused by name", {
+  lss <- conv_spec(box_spec(rep("Q1 = 1", 6L)))
+  at <- match(paste0("Q", 3:8), lss$questions$title)
+  lss$questions$relevance[at] <- c(
+    '((Q2_9.NAOK == "Y"))',     # an option Q2 does not have
+    '((Q1_1.NAOK == "Y"))',     # a box of a single choice
+    '((Q1.NAOK != "Z"))',       # a code Q1 does not have
+    '((Q2_1.NAOK == "N"))',     # a box with another value: no spec form
+    "((!is_empty(Q1_other.NAOK)))",  # the other text of a single choice
+    "((is_empty(Q2_other.NAOK)))")   # and of a multiple choice: no box
+  items <- lss_unconvertible(lss)
+  expect_identical(items$code, paste0("Q", 3:8))
+  expect_identical(items$item, rep("relevance", 6L))
+  expect_match(items$reason[[1L]], "that option code does not exist",
+               fixed = TRUE)
+  expect_match(items$reason[[2L]], "requires a", fixed = TRUE)
+  expect_match(items$reason[[3L]], "that option code does not exist",
+               fixed = TRUE)
+  expect_match(items$reason[[4L]],
+               "is not one of the five conditions the spec can express",
+               fixed = TRUE)
+  expect_match(items$reason[[5L]], "requires a", fixed = TRUE)
+  expect_match(items$reason[[6L]], "that option code does not exist",
+               fixed = TRUE)
 })
 
 # ---- (g) the form renderer ---------------------------------------------------

@@ -70,14 +70,18 @@ handed as \code{subquestion_order}, the attribute LimeSurvey 7.12.1 reads:
 \code{random} when \code{random_order} is 1, else the value of
 \code{subquestion_order}, or of \code{answer_order} in a file of an earlier
 version. \code{random_order} and \code{answer_order} are not passed on.
-\item \strong{Filters}: the three equations \code{\link[=write_lss]{write_lss()}} emits -- \code{Q.NAOK == "1"},
-\verb{(Q.NAOK == "1" or Q.NAOK == "-oth-")} and
-\code{count(Q_1.NAOK, ...) >= n} -- are translated back into \code{Q = 1},
-\verb{Q in [1, autre]} and \code{count(Q) >= n}, with or without \code{.NAOK}. So
-are the spellings of LimeSurvey's condition designer that select the
-same respondents, such as \code{(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))}:
-a value quoted or bare, the guard \code{!is_empty()} on the same question,
-nested parentheses, \code{and} or \code{&&}, \code{or} or \code{||}.
+\item \strong{Filters}: the equations \code{\link[=write_lss]{write_lss()}} emits are translated back
+into the five forms of the spec: \code{Q.NAOK == "1"} into \code{Q = 1},
+\code{(is_empty(Q.NAOK) || Q.NAOK != "1")} into \code{Q != 1},
+\verb{(Q.NAOK == "1" or Q.NAOK == "-oth-")} into \verb{Q in [1, autre]},
+\code{count(Q_1.NAOK, ...) >= n} into \code{count(Q) >= n}, and
+\code{Q_A.NAOK == "Y"} into \code{Q[A] = Y} (with its \code{!=} form, \code{Q[A] != Y}).
+So are the spellings of LimeSurvey's condition designer that select
+the same respondents, such as
+\code{(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))}: a value quoted or bare,
+the guard \code{!is_empty()} or \code{is_empty()} on the same question, the
+"Not checked" of a box (\code{is_empty(Q_A.NAOK)}), nested parentheses,
+\code{and} or \code{&&}, \code{or} or \code{||}.
 \item \strong{Quotas}: a single-member quota with the terminate action becomes a
 \code{code = value} condition on its question -- on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
@@ -97,8 +101,8 @@ types (\code{P}, \code{H}, \code{1}, \verb{;}, \code{:}, \code{*}, \code{|}, \co
 \code{\link[=lss_spec]{lss_spec()}} validator refuses (too few options, an array without rows or
 columns, a cap larger than the option list);
 \item a display condition in any other form -- a condition on two
-questions, an inequality, an empty value, another function: an
-equation is never guessed at;
+questions, a comparison other than \code{==} and \code{!=}, an empty value,
+another function: an equation is never guessed at;
 \item a quota combining several questions, built on a question the spec cannot
 target, or carrying an action other than "terminate";
 \item a group with no title in the base language (its questions go with it),

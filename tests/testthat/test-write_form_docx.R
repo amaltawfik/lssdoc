@@ -317,6 +317,43 @@ test_that("an explicit End stays End, read back and written", {
   expect_identical(pos_written(back), c(Q1 = "end", Q2 = "end", Q3 = "end"))
 })
 
+# ---- the Filter row --------------------------------------------------------
+
+test_that("the Filter row shows != and a box as written, and reads back", {
+  skip_if_no_docx()
+  chrome <- lss_chrome_strings("fr")
+  filters <- c("Q1 != 2", "Q1 != autre", "Q2[A] = Y", "Q2[B] != Y")
+  open <- lapply(seq_along(filters), function(i) {
+    list(code = paste0("Q", i + 2L), kind = "text", text = "Pourquoi ?",
+         relevance = filters[[i]])
+  })
+  spec <- lss_spec(title = "Filtres", languages = "fr", groups = list(list(
+    title = "G", questions = c(list(
+      list(code = "Q1", kind = "single", text = "Un ?",
+           options = list(list(code = "1", text = "Oui"),
+                          list(code = "2", text = "Non"),
+                          list(text = "Autre", other = TRUE))),
+      list(code = "Q2", kind = "multiple", text = "Lesquels ?",
+           options = list(list(code = "A", text = "Alpha"),
+                          list(code = "B", text = "Beta")))), open))))
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  suppressMessages(write_form_docx(spec, path, lang = "fr"))
+
+  cells <- form_cells(path)
+  tables <- sort(unique(cells$table_index))
+  q_tables <- tables[vapply(tables, function(ti) {
+    identical(form_keys(cells, ti)[[1L]], chrome$form_block_question)
+  }, logical(1))]
+  shown <- vapply(q_tables, function(ti) {
+    form_values(cells, ti)[form_keys(cells, ti) == chrome$meta_filter]
+  }, character(1))
+  expect_identical(unname(shown), c("", "", filters))
+
+  back <- read_form_docx(path)
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+})
+
 test_that("no cell is ever merged and every table has two grid columns", {
   # Sweeps the whole kind table, or the five chrome languages, through a
   # real Word document. Exhaustive on purpose, and expensive: it runs

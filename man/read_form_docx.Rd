@@ -47,9 +47,10 @@ left of \code{=} is the native other option.
 localized type label is accepted only when it names exactly one kind.
 \item \code{Mandatory} takes the yes/no words of any language (and \code{y}/\code{n},
 \code{true}/\code{false}, \code{1}/\code{0}); blank means no. The \code{Filter} cell takes the
-mini-language of \code{\link[=lss_spec]{lss_spec()}} (\code{Q1 = 1}, \verb{Q2 in [1, autre]},
-\code{count(Q3) >= 2}); its keywords are matched whatever Word capitalized,
-and the case of a question or answer code is never changed.
+mini-language of \code{\link[=lss_spec]{lss_spec()}} (\code{Q1 = 1}, \code{Q1 != 2}, \verb{Q2 in [1, autre]},
+\code{count(Q3) >= 2}, \code{Q3[A] = Y}), a not-equal sign reading as \code{!=}; its
+keywords are matched whatever Word capitalized, and the case of a
+question or answer code is never changed.
 \item when the survey declares several languages, every localizable key is
 suffixed with a language code -- \code{Wording [fr]}, \code{Wording [en]} -- and
 every declared language must supply every text.

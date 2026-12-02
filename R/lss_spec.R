@@ -78,11 +78,13 @@
 #'   code).
 #' * `rows` / `columns` -- for `array`: the subquestions and the answer
 #'   scale, same shape as `options`.
-#' * `relevance` -- display condition in a minimal syntax:
-#'   `code = 1`, `code in [1, 2, autre]`, `count(code) >= 2` (at least n
-#'   boxes ticked in a multiple-choice question). The keyword `autre`
-#'   designates the native "other" option. Conditions may only reference
-#'   questions defined earlier in the survey.
+#' * `relevance` -- display condition in a minimal syntax. On a question
+#'   with one answer: `code = 1`, `code != 1` (also shown when `code` was
+#'   not answered) and `code in [1, 2, autre]`. On a multiple choice:
+#'   `count(code) >= 2` (at least n boxes ticked), `code[A] = Y` (the box
+#'   of option `A` ticked) and `code[A] != Y` (not ticked). The keyword
+#'   `autre` designates the native "other" option. Conditions may only
+#'   reference questions defined earlier in the survey.
 #' * `max_answers` -- cap for `multiple` (strictly below the number of
 #'   options) and `ranking` (at most the number of items).
 #' * `other_position` -- where the "other" option is displayed: `"end"`,
@@ -225,8 +227,8 @@ print.lss_spec <- function(x, ...) {
 #'   `options == "required"`.
 #' @param answers_from,subquestions_from Which spec field the emitter writes
 #'   as `<answers>` / `<subquestions>`, or `NA` for none.
-#' @param relevance_role `"scalar"` (a `=` / `in` target), `"count"` (a
-#'   `count()` target) or `"none"`.
+#' @param relevance_role `"scalar"` (a `=` / `!=` / `in` target), `"count"`
+#'   (a `count()` or `code[option]` target) or `"none"`.
 #' @param implicit_codes Fixed scale codes a relevance condition may cite.
 #' @param other_allowed,exclusive_allowed Whether options may carry
 #'   `other = TRUE` / `exclusive = TRUE`.
@@ -1040,25 +1042,34 @@ validate_caps <- function(q) {
 
 #' Parse the minimal relevance syntax and check its references
 #'
-#' Three forms: `code = value`, `code in [v1, v2, ...]`,
-#' `count(code) >= n` (any comparator). The keyword `autre` maps to the
-#' native other option. A condition may only cite questions defined
-#' EARLIER: LimeSurvey cannot filter on a question that has not been
-#' asked yet, and imports such an equation without complaint -- the
-#' question then simply never shows.
+#' Five forms. On a question with one answer: `code = value`,
+#' `code != value` (another answer, or none) and `code in [v1, v2, ...]`.
+#' On a multiple choice: `count(code) >= n` (any comparator), and
+#' `code[option] = Y` or `code[option] != Y`, the box of one option
+#' ticked or not. The keyword `autre` maps to the native other option in
+#' `=`, `!=` and `in`; it is no box, the other field of a multiple choice
+#' being a text. A condition may only cite questions defined EARLIER:
+#' LimeSurvey cannot filter on a question that has not been asked yet,
+#' and imports such an equation without complaint -- the question then
+#' simply never shows.
 #' @keywords internal
 #' @noRd
 validate_relevance <- function(code, expr, defined) {
   expr <- trimws(expr)
   ref_error <- function(...) spec_abort(code, ..., field = "relevance")
 
-  check_ref <- function(var, values, count = FALSE) {
+  target_of <- function(var) {
     target <- defined[[var]]
     if (is.null(target)) {
       ref_error("x" = paste0(
         "{.field relevance} cites {.val ", esc(var),
         "}, which is not defined earlier in the survey."))
     }
+    target
+  }
+
+  check_ref <- function(var, values, count = FALSE, op = "=") {
+    target <- target_of(var)
     role <- kind_field(target$kind, "relevance_role")
     if (count && !identical(role, "count")) {
       ref_error("x" = paste0("count() requires a {.val multiple} question, and {.val ",
@@ -1066,9 +1077,10 @@ validate_relevance <- function(code, expr, defined) {
     }
     if (!count && !identical(role, "scalar")) {
       ref_error("x" = paste0(
-        "{.field relevance} with = or in requires a single-valued question, and {.val ",
-        esc(var), "} is {.val ", target$kind,
-        "}. For a multiple-choice target, use count()."))
+        "{.field relevance} with =, != or in requires a single-valued ",
+        "question, and {.val ", esc(var), "} is {.val ", target$kind,
+        "}. For a multiple-choice target, use count() or a box, ",
+        esc(var), "[code] = Y."))
     }
     codes <- kind_implicit_codes(target$kind) %||% option_codes(target$options)
     has_other <- any(vapply(target$options %||% list(),
@@ -1080,9 +1092,37 @@ validate_relevance <- function(code, expr, defined) {
                                  var, "} has no other option."))
         }
       } else if (!v %in% codes) {
-        ref_error("x" = paste0("{.field relevance} cites {.val ", var, " = ", v,
+        ref_error("x" = paste0("{.field relevance} cites {.val ", var, " ", op,
+                               " ", v,
                                "}, but that option code does not exist."))
       }
+    }
+  }
+
+  # `var[option] op value`: the box of one option of a multiple choice
+  check_box <- function(var, option, op, value) {
+    target <- target_of(var)
+    box <- paste0(var, "[", option, "]")
+    if (!identical(kind_field(target$kind, "relevance_role"), "count")) {
+      ref_error("x" = paste0(
+        "{.field relevance} on a box, {.val ", esc(box), "}, requires a ",
+        "{.val multiple} question, and {.val ", esc(var), "} is {.val ",
+        target$kind, "}."))
+    }
+    if (tolower(option) == "autre") {
+      ref_error("x" = paste0(
+        "{.field relevance} cites {.val ", esc(box), "}, but the other ",
+        "option of a multiple choice is a text field, not a box."))
+    }
+    if (!option %in% option_codes(target$options)) {
+      ref_error("x" = paste0("{.field relevance} cites {.val ", esc(box),
+                             "}, but that option code does not exist."))
+    }
+    if (!identical(value, "Y")) {
+      ref_error("x" = paste0(
+        "{.field relevance} cites {.val ", esc(box), " ", op, " ", esc(value),
+        "}, but a box takes the value {.val Y}: ticked with =, not ticked ",
+        "with !=."))
     }
   }
 
@@ -1096,6 +1136,19 @@ validate_relevance <- function(code, expr, defined) {
     check_ref(m[2], trimws(strsplit(m[3], ",")[[1]]))
     return(invisible())
   }
+  m <- regmatches(expr, regexec(paste0(
+    "^([A-Za-z][A-Za-z0-9]*)\\[([A-Za-z0-9]+)\\]\\s*(!=|=)\\s*",
+    "([A-Za-z0-9-]+)$"), expr))[[1]]
+  if (length(m) == 5L) {
+    check_box(m[2], m[3], m[4], m[5])
+    return(invisible())
+  }
+  m <- regmatches(expr, regexec(
+    "^([A-Za-z][A-Za-z0-9]*)\\s*!=\\s*([A-Za-z0-9-]+)$", expr))[[1]]
+  if (length(m) == 3L) {
+    check_ref(m[2], m[3], op = "!=")
+    return(invisible())
+  }
   m <- regmatches(expr, regexec("^([A-Za-z][A-Za-z0-9]*)\\s*=\\s*([A-Za-z0-9-]+)$", expr))[[1]]
   if (length(m) == 3L) {
     check_ref(m[2], m[3])
@@ -1103,7 +1156,8 @@ validate_relevance <- function(code, expr, defined) {
   }
   spec_abort(code,
     "x" = paste0("Unrecognized {.field relevance} syntax: {.val ", esc(expr), "}."),
-    "i" = "Use code = 1, code in [1, 2, autre] or count(code) >= 2.",
+    "i" = paste0("Use code = 1, code != 1, code in [1, 2, autre], ",
+                 "count(code) >= 2, code[1] = Y or code[1] != Y."),
     field = "relevance")
 }
 

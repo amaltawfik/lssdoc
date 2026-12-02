@@ -324,7 +324,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Yes / No",
     form_hint_type        = "kind code or localized label",
     form_hint_languages   = "LimeSurvey codes, primary first",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, other] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, other] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "one per line, \"1 = Label\"; \"Other\" is reserved (\"9 = Other\" for a plain option)",
     form_hint_rows        = "one per line, \"1 = Label\"",
     form_hint_columns     = "one per line, \"1 = Label\"",
@@ -623,7 +624,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Oui / Non",
     form_hint_type        = "code ou libell\u00E9 du type",
     form_hint_languages   = "codes LimeSurvey, principale d'abord",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, autre] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, autre] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "une par ligne, \"1 = Libell\u00E9\" ; \"Autre\" est r\u00E9serv\u00E9 (\"9 = Autre\" pour une option ordinaire)",
     form_hint_rows        = "une par ligne, \"1 = Libell\u00E9\"",
     form_hint_columns     = "une par ligne, \"1 = Libell\u00E9\"",
@@ -915,7 +917,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "Ja / Nein",
     form_hint_type        = "Typcode oder Bezeichnung",
     form_hint_languages   = "LimeSurvey-Codes, Hauptsprache zuerst",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, sonstiges] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, sonstiges] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "eine pro Zeile, \"1 = Bezeichnung\"; \"Sonstiges\" ist reserviert (\"9 = Sonstiges\" f\u00FCr eine normale Option)",
     form_hint_rows        = "eine pro Zeile, \"1 = Bezeichnung\"",
     form_hint_columns     = "eine pro Zeile, \"1 = Bezeichnung\"",
@@ -1211,7 +1214,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "S\u00ED / No",
     form_hint_type        = "c\u00F3digo o etiqueta del tipo",
     form_hint_languages   = "c\u00F3digos LimeSurvey, principal primero",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, otro] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, otro] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "una por l\u00EDnea, \"1 = Etiqueta\"; \"Otro\" est\u00E1 reservado (\"9 = Otro\" para una opci\u00F3n normal)",
     form_hint_rows        = "una por l\u00EDnea, \"1 = Etiqueta\"",
     form_hint_columns     = "una por l\u00EDnea, \"1 = Etiqueta\"",
@@ -1503,7 +1507,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_yes_no_hint      = "S\u00EC / No",
     form_hint_type        = "codice o etichetta del tipo",
     form_hint_languages   = "codici LimeSurvey, principale per prima",
-    form_hint_filter      = "Q1 = 1 / Q2 in [1, altro] / count(Q3) >= 2",
+    form_hint_filter      =
+      "Q1 = 1 / Q1 != 2 / Q2 in [1, altro] / count(Q3) >= 2 / Q3[A] = Y",
     form_hint_options     = "una per riga, \"1 = Etichetta\"; \"Altro\" \u00E8 riservato (\"9 = Altro\" per un'opzione normale)",
     form_hint_rows        = "una per riga, \"1 = Etichetta\"",
     form_hint_columns     = "una per riga, \"1 = Etichetta\"",
