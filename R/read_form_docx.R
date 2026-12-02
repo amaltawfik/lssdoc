@@ -810,15 +810,17 @@ form_parse_integer <- function(text, ctx, field_label, min = 1L) {
 #' anchored patterns: a question code and an answer code are case-sensitive in
 #' LimeSurvey and are never touched. The localized other keyword is rewritten
 #' to the canonical `autre` the spec understands, in the `[...]` list and in
-#' the `code = value` form alike -- the English template's own hint documents
-#' `Other`, so `Q1 = Other` has to read as `Q1 = autre`. Every other value
-#' token is left exactly as typed.
+#' the `code = value` and `code != value` forms alike -- the English
+#' template's own hint documents `Other`, so `Q1 = Other` has to read as
+#' `Q1 = autre`. Every other value token is left exactly as typed. The
+#' signs `>=`, `<=` and `!=` may be typed as one character.
 #' @keywords internal
 #' @noRd
 form_canon_filter <- function(x) {
   x <- form_clean_line(x)
   x <- gsub("\u2265", ">=", x, fixed = TRUE)
   x <- gsub("\u2264", "<=", x, fixed = TRUE)
+  x <- gsub("\u2260", "!=", x, fixed = TRUE)
   x <- sub("^count\\s*\\(", "count(", x, ignore.case = TRUE, perl = TRUE)
   x <- sub("^([A-Za-z][A-Za-z0-9]*)\\s+in\\s+\\[", "\\1 in [", x,
            ignore.case = TRUE, perl = TRUE)
@@ -833,9 +835,10 @@ form_canon_filter <- function(x) {
     }
     return(x)
   }
-  m <- regmatches(x, regexec("^([A-Za-z][A-Za-z0-9]*)\\s*=\\s*(.+)$", x))[[1L]]
-  if (length(m) == 3L && form_norm(m[[3L]]) %in% lss_other_keywords()) {
-    x <- paste0(m[[2L]], " = autre")
+  m <- regmatches(x, regexec("^([A-Za-z][A-Za-z0-9]*)\\s*(!=|=)\\s*(.+)$",
+                             x))[[1L]]
+  if (length(m) == 4L && form_norm(m[[4L]]) %in% lss_other_keywords()) {
+    x <- paste0(m[[2L]], " ", m[[3L]], " autre")
   }
   x
 }
@@ -1975,9 +1978,10 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #'   localized type label is accepted only when it names exactly one kind.
 #' * `Mandatory` takes the yes/no words of any language (and `y`/`n`,
 #'   `true`/`false`, `1`/`0`); blank means no. The `Filter` cell takes the
-#'   mini-language of [lss_spec()] (`Q1 = 1`, `Q2 in [1, autre]`,
-#'   `count(Q3) >= 2`); its keywords are matched whatever Word capitalized,
-#'   and the case of a question or answer code is never changed.
+#'   mini-language of [lss_spec()] (`Q1 = 1`, `Q1 != 2`, `Q2 in [1, autre]`,
+#'   `count(Q3) >= 2`, `Q3[A] = Y`), a not-equal sign reading as `!=`; its
+#'   keywords are matched whatever Word capitalized, and the case of a
+#'   question or answer code is never changed.
 #' * when the survey declares several languages, every localizable key is
 #'   suffixed with a language code -- `Wording [fr]`, `Wording [en]` -- and
 #'   every declared language must supply every text.

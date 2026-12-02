@@ -403,6 +403,15 @@
   them. A condition on two questions, an inequality or an empty value is
   still refused.
 
+* The filters of a specification gain two forms (#3). `Q != v` shows the
+  question when `Q` was not answered or was answered with another code.
+  `Q[o] = Y` and `Q[o] != Y` test the box of option `o` of a multiple
+  choice, ticked or not, `o` written as in the variable names of the
+  documents. `write_lss()` writes them in ExpressionScript, and
+  `as_lss_spec()` reads them back from that form and from the spellings
+  of LimeSurvey's condition designer. The Word form takes them in its
+  Filter row, `≠` reading as `!=`.
+
 * `as_lss_spec()` now converts a single choice whose "Other" option has
   the position `"default"`, the one LimeSurvey gives a single choice: it
   refused it (#1). The spec leaves the position unset, and `write_lss()`
