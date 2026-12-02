@@ -535,6 +535,7 @@ lss_table_text_row <- function(lss, langs, field, kind) {
 #' `group_relevance`, `subq_relevance` (the condition of the
 #' subquestion(s) a row stands for), `array_filter` (the sources of the
 #' array filters of the question, `lss_array_filter_sources()`), `hidden`,
+#' `encrypted` (`lss_question_encrypted()`),
 #' plus pre-extracted texts per language (`parent_text`, `subq_text`,
 #' `help`) and the
 #' question/subquestion model objects so
@@ -628,6 +629,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
     list(
       kind = kind, no = no, variable = variable,
       hidden = lss_question_hidden(q$attributes),
+      encrypted = lss_question_encrypted(q$encrypted),
       type_label = if (identical(kind, "other")) chrome$type_text_other
                    else lss_localized_type_label(q, theme),
       mandatory_label = lss_yes_no(
@@ -1420,8 +1422,14 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
 
   # A question hidden from respondents says so on a last muted italic
   # line of the cell, in the chrome language, like the help line above.
+  # A question stored encrypted says so on a line of its own, the same,
+  # under the hidden one when it has both, as on the band of its card.
   if (isTRUE(row$hidden)) {
     add_line(lit(theme$chrome$item_hidden,
+                 plain(color = theme$color_muted, italic = TRUE)))
+  }
+  if (isTRUE(row$encrypted)) {
+    add_line(lit(theme$chrome$item_encrypted,
                  plain(color = theme$color_muted, italic = TRUE)))
   }
   do.call(flextable::as_paragraph, chunks)

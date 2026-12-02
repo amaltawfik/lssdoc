@@ -300,6 +300,8 @@ test_that("cards: lss_cards_label_width() counts labels, names and codes", {
   th2 <- th
   th2$chrome$item_hidden <- long
   expect_identical(w(theme = th2), base)
+  th2$chrome$item_encrypted <- long
+  expect_identical(w(theme = th2), base)
   th2$chrome$item_comment <- long
   expect_gt(w(theme = th2), base)
   # The estimate is used without the measure: a larger size needs more.

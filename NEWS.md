@@ -197,6 +197,10 @@
   now says so on its card or row. It used to be rendered like any other
   question.
 
+* A question whose answers LimeSurvey stores encrypted (`encrypted` at
+  `"Y"`) now says so on its card or row in `render_documentation()`
+  (#23).
+
 * `render_documentation()` now reads the exclusive options of a question
   (`exclude_all_others`) with the separator LimeSurvey uses, a semicolon.
   With two exclusive options, it read their codes as one. The note of a
@@ -425,6 +429,11 @@
 * The Word form now carries the template version 2, for the `Encrypted`
   row and the values added since 0.3.0. `read_form_docx()` reads the
   versions 1 and 2. lssdoc 0.3.0 refuses a form of version 2.
+
+* `lss_spec()` now refuses a `mandatory` that is not `TRUE` or `FALSE`,
+  such as `"yes"` or `1` (#24). It read such a value as `FALSE` without a
+  word, which left the question optional. The flags `other` and
+  `exclusive` of an option follow the same rule.
 
 * `as_lss_spec()` now converts a single choice whose "Other" option has
   the position `"default"`, the one LimeSurvey gives a single choice: it

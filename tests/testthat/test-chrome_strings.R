@@ -13,7 +13,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "meta_no", "meta_variable", "meta_type", "meta_mandatory", "meta_filter",
     "item_language", "item_question", "item_subquestion",
     "item_help", "item_value", "item_options", "item_value_scale_fmt",
-    "item_exclusive", "item_hidden", "attr_equation",
+    "item_exclusive", "item_hidden", "item_encrypted", "attr_equation",
     "mandatory_yes", "mandatory_no", "mandatory_soft",
     "filter_all", "filter_and", "filter_or", "filter_answered",
     "filter_empty", "filter_in", "filter_matches",
@@ -243,6 +243,23 @@ test_that("the Encrypted row is named as LimeSurvey names the setting", {
   expect_identical(unname(label), c(
     "Encrypted", "Chiffr\u00E9", "Verschl\u00FCsselt", "Encriptado",
     "Criptato"
+  ))
+})
+
+test_that("a question stored encrypted is named in five languages", {
+  # The mention under the band of a card and in the cells of a row, next
+  # to the one of a hidden question
+  mention <- vapply(
+    c("en", "fr", "de", "es", "it"),
+    function(lang) lss_chrome_strings(lang)$item_encrypted,
+    character(1)
+  )
+  expect_identical(unname(mention), c(
+    "Answers stored encrypted",
+    "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
+    "Antworten verschl\u00FCsselt gespeichert",
+    "Respuestas almacenadas encriptadas",
+    "Risposte memorizzate criptate"
   ))
 })
 

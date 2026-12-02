@@ -111,7 +111,9 @@ lss_table_polish <- function(ft, theme, lang_cols, meta_header = FALSE,
 #' `subq_relevance` (the row and the column for a cell of a
 #' two-dimensional array).
 #' `hidden = TRUE` adds a muted footer line under the band saying the
-#' question is hidden from respondents.
+#' question is hidden from respondents, and `encrypted = TRUE` one saying
+#' that its answers are stored encrypted; with both, one line each, the
+#' hidden one first.
 #'
 #' @keywords internal
 #' @noRd
@@ -124,6 +126,7 @@ lss_render_question_meta_table <- function(doc, theme,
                                            relevance,
                                            show_raw_filter = FALSE,
                                            hidden = FALSE,
+                                           encrypted = FALSE,
                                            group_relevance = NULL,
                                            subq_relevance = NULL,
                                            array_filter = NULL) {
@@ -285,9 +288,13 @@ lss_render_question_meta_table <- function(doc, theme,
   # A question hidden from respondents says so on a footer line of the
   # band: one cell spanning the five columns (their widths are unchanged),
   # on the band's cream tint, in the muted italic of the raw filter line,
-  # one point below the band body.
-  if (isTRUE(hidden)) {
-    ft <- flextable::add_footer_lines(ft, values = theme$chrome$item_hidden)
+  # one point below the band body. A question stored encrypted says so on
+  # a line of its own, the same, under the hidden one when it has both: the
+  # mentions stand one under the other, as the lines of the Filter cell do.
+  notes <- c(if (isTRUE(hidden)) theme$chrome$item_hidden,
+             if (isTRUE(encrypted)) theme$chrome$item_encrypted)
+  if (length(notes)) {
+    ft <- flextable::add_footer_lines(ft, values = notes)
     ft <- flextable::font(ft, fontname = theme$font_body, part = "footer")
     ft <- flextable::fontsize(ft, size = theme$size_question - 1L,
                               part = "footer")

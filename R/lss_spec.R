@@ -671,8 +671,9 @@ spec_normalize <- function(spec) {
                                    paste0("description of group ", gi))
     g$questions <- lapply(g$questions, function(q) {
       label <- paste0("question ", dQuote(esc(q$code %||% ""), FALSE))
-      q$mandatory <- isTRUE(q$mandatory %||% lss_spec_defaults$mandatory)
-      # kept as given: spec_validate() refuses anything but TRUE or FALSE
+      # flags kept as given: spec_validate() refuses anything but TRUE or
+      # FALSE, and a missing flag takes its default
+      q$mandatory <- q$mandatory %||% lss_spec_defaults$mandatory
       q$encrypted <- q$encrypted %||% lss_spec_defaults$encrypted
       q$text <- spec_localize(q$text, langs, paste0("text of ", label))
       q$help <- spec_localize(q$help, langs, paste0("help of ", label))
@@ -733,11 +734,13 @@ normalize_options <- function(options, languages, field) {
         class = "lssdoc_bad_spec"
       )
     }
-    o$other <- isTRUE(o$other %||% lss_spec_defaults$other)
-    o$exclusive <- isTRUE(o$exclusive %||% lss_spec_defaults$exclusive)
+    # kept as given, as the flags of a question are: spec_validate() refuses
+    # anything but TRUE or FALSE, so only a TRUE makes the option "other"
+    o$other <- o$other %||% lss_spec_defaults$other
+    o$exclusive <- o$exclusive %||% lss_spec_defaults$exclusive
     o$text <- spec_localize(o$text, languages,
                             paste0("text of item ", k, " in the ", field))
-    if (o$other) {
+    if (isTRUE(o$other)) {
       o$code <- NULL
     } else if (is.null(o$code)) {
       n <- n + 1L
@@ -826,6 +829,8 @@ spec_validate <- function(spec) {
         spec_abort(code, "x" = "The question {.field text} is empty.", field = "text")
       }
 
+      # before any rule reads a flag as TRUE or FALSE
+      validate_flags(q)
       validate_question_shape(q)
       validate_options(q)
       validate_other(q)
@@ -1048,23 +1053,67 @@ validate_caps <- function(q) {
   }
 }
 
-#' Check the storage flag of one question
+#' Refuse a flag that is not a single TRUE or FALSE
 #'
-#' A single `TRUE` or `FALSE`, never coerced: `"yes"`, `1` or `NA` is
-#' refused rather than guessed at. LimeSurvey stores every response column
-#' of a question encrypted when the question says so, and a kind that
-#' collects no response (`collects_response` in `lss_kinds`) has nothing
-#' to encrypt: the column of a text display stays empty. A missing flag
-#' (a spec built by hand) reads as the default.
+#' The one check behind the four flags of a spec: `mandatory` and
+#' `encrypted` on a question, `other` and `exclusive` on an option. A flag
+#' is never coerced: `"yes"`, `1`, `NA` or `c(TRUE, TRUE)` is refused
+#' rather than read as `FALSE`, which would make a mandatory question
+#' optional without a word. A missing flag (`NULL`, a spec built by hand)
+#' passes: it means the default (`lss_spec_defaults`).
+#'
+#' @param value The flag as given.
+#' @param code The question code, for the message.
+#' @param field The name of the flag, given to `spec_abort()` as the field.
+#' @param where Text placed after the field name, already cli-escaped:
+#'   which option of which list carries the flag.
+#' @keywords internal
+#' @noRd
+validate_flag <- function(value, code, field, where = "") {
+  if (is.null(value) ||
+      (is.logical(value) && length(value) == 1L && !is.na(value))) {
+    return(invisible())
+  }
+  spec_abort(code, "x" = paste0("{.field ", field, "}", where,
+                                " must be TRUE or FALSE."),
+             field = field)
+}
+
+#' Check the flags of one question and of its options
+#'
+#' Options are named as their neighbouring errors name them: the item
+#' number in its list (`item 2 in options`).
+#' @keywords internal
+#' @noRd
+validate_flags <- function(q) {
+  validate_flag(q$mandatory, q$code, "mandatory")
+  validate_flag(q$encrypted, q$code, "encrypted")
+  for (field in c("options", "rows", "columns")) {
+    items <- q[[field]]
+    for (k in seq_along(items)) {
+      if (!is.list(items[[k]])) next
+      for (flag in c("other", "exclusive")) {
+        validate_flag(items[[k]][[flag]], q$code, flag,
+                      where = paste0(" of item ", k, " in {.field ", field,
+                                     "}"))
+      }
+    }
+  }
+  invisible()
+}
+
+#' Check the storage flag of one question against its kind
+#'
+#' LimeSurvey stores every response column of a question encrypted when the
+#' question says so, and a kind that collects no response
+#' (`collects_response` in `lss_kinds`) has nothing to encrypt: the column of
+#' a text display stays empty. That the flag is a single `TRUE` or `FALSE`
+#' is `validate_flags()`'s to check; a missing flag reads as the default.
 #' @keywords internal
 #' @noRd
 validate_encrypted <- function(q) {
-  enc <- q$encrypted %||% lss_spec_defaults$encrypted
-  if (!is.logical(enc) || length(enc) != 1L || is.na(enc)) {
-    spec_abort(q$code, "x" = "{.field encrypted} must be TRUE or FALSE.",
-               field = "encrypted")
-  }
-  if (enc && !isTRUE(kind_field(q$kind, "collects_response"))) {
+  if (isTRUE(q$encrypted) &&
+      !isTRUE(kind_field(q$kind, "collects_response"))) {
     spec_abort(q$code, "x" = paste0(
       "{.val ", q$kind, "} questions store no answer: {.field encrypted} ",
       "must be FALSE."),

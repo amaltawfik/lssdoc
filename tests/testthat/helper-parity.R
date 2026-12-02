@@ -126,6 +126,40 @@ parity_card_rows <- function(doc, variable) {
   doc$tables[[hit[1] + 1L]]
 }
 
+# The lines under the meta band of each card (the mention of a hidden
+# question, of a question stored encrypted), by the variable the band
+# names: character(0) for a card without one. A band is a table headed
+# No, Variable, ...; each line under it is one cell across the band.
+parity_band_notes <- function(doc) {
+  out <- list()
+  for (t in doc$tables) {
+    if (length(t) < 2L || length(t[[1]]) < 2L ||
+        !identical(t[[1]][1:2], c("No", "Variable"))) next
+    out[[t[[2]][[2]]]] <- vapply(t[-(1:2)], function(r) r[[1]], "")
+  }
+  out
+}
+
+# The questions that a layout marks with `mention`: the variables of the
+# cards whose band carries it as a line, or of the rows of the table whose
+# language cells carry it as a line, their brackets dropped (a parent row
+# of the table names no variable and is left out).
+parity_marked <- function(doc, template, mention,
+                          languages = c("en", "fr")) {
+  vars <- if (identical(template, "cards")) {
+    notes <- parity_band_notes(doc)
+    names(notes)[vapply(notes, function(n) mention %in% n, logical(1))]
+  } else {
+    grid <- parity_table_grid(doc, languages)
+    has <- vapply(seq_len(nrow(grid)), function(i) {
+      cells <- grid[i, languages]
+      mention %in% unlist(strsplit(cells, "\n", fixed = TRUE))
+    }, logical(1))
+    grid[has, "Variable"]
+  }
+  sort(unique(sub("\\[.*$", "", vars[nzchar(vars)])))
+}
+
 # The rows of the table layout that belong to the row whose Variable is
 # `variable`: that row and the rows under it up to the next Question row
 # or group row.

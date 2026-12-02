@@ -228,6 +228,63 @@ test_that("max_answers applies to the kinds that have a cap, and is a count", {
   expect_error(spec_with(ranking), class = "lssdoc_bad_spec")
 })
 
+# ---- the flags ---------------------------------------------------------------
+
+# The smallest specification carrying one flag at `value` (`NULL`: the flag
+# left out), and the flag as the normalized specification holds it. A flag
+# of an option sits on the last item of the list: item 2 of a single choice
+# for `other`, item 3 of a multiple choice for `exclusive`.
+flag_spec <- function(flag, value) {
+  set <- function(x) {
+    x[[flag]] <- value
+    x
+  }
+  q <- switch(
+    flag,
+    mandatory = ,
+    encrypted = set(a_text()),
+    other = a_single(options = list(list(code = "1", text = "Oui"),
+                                    set(list(text = "Autre")))),
+    exclusive = list(code = "Q1", kind = "multiple", text = "Lesquels ?",
+                     options = list(list(code = "A", text = "Alpha"),
+                                    list(code = "B", text = "Beta"),
+                                    set(list(code = "C", text = "Aucun")))))
+  q <- spec_with(q)$groups[[1L]]$questions[[1L]]
+  if (flag %in% c("other", "exclusive")) {
+    q$options[[length(q$options)]][[flag]]
+  } else {
+    q[[flag]]
+  }
+}
+
+test_that("the four flags take TRUE or FALSE, and their default when missing", {
+  for (flag in c("mandatory", "encrypted", "other", "exclusive")) {
+    expect_identical(flag_spec(flag, TRUE), TRUE, info = flag)
+    expect_identical(flag_spec(flag, FALSE), FALSE, info = flag)
+    expect_identical(flag_spec(flag, NULL), lss_spec_defaults[[flag]],
+                     info = flag)
+  }
+})
+
+test_that("a flag that is not TRUE or FALSE is refused, naming the field", {
+  # never read as FALSE: a mandatory question would turn optional, and an
+  # "other" option into a plain one, without a word
+  where <- c(mandatory = "", encrypted = "",
+             other = " of item 2 in options",
+             exclusive = " of item 3 in options")
+  for (flag in names(where)) {
+    for (value in list("yes", 1, NA, c(TRUE, TRUE))) {
+      info <- paste(flag, deparse(value))
+      err <- expect_error(flag_spec(flag, value), class = "lssdoc_bad_spec")
+      expect_match(conditionMessage(err),
+                   paste0(flag, where[[flag]], " must be TRUE or FALSE."),
+                   fixed = TRUE, info = info)
+      expect_identical(err$spec_field, flag, info = info)
+      expect_identical(err$spec_code, "Q1", info = info)
+    }
+  }
+})
+
 # ---- the storage flag --------------------------------------------------------
 
 test_that("encrypted takes TRUE or FALSE, and is FALSE by default", {

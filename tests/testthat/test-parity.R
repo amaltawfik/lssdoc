@@ -135,3 +135,55 @@ test_that("the cards and the table print the same texts and variables", {
                      info = paste(s, "variable index"))
   }
 })
+
+# A small survey for the mentions under a band: a single choice and a
+# multiple choice stored encrypted, a short text hidden and stored
+# encrypted, a numeric input hidden, and an array whose first subquestion
+# alone carries the flag, which LimeSurvey never reads.
+parity_marks_lss <- function() {
+  hit <- lss_fixture_cache[["parity marks"]]
+  if (!is.null(hit)) return(hit)
+  spec <- lss_example_spec(
+    kinds = c("single", "multiple", "array", "shorttext", "numeric"),
+    languages = c("en", "fr"))
+  file <- tempfile(fileext = ".lss")
+  on.exit(unlink(file), add = TRUE)
+  suppressMessages(write_lss(spec, file))
+  lss <- read_lss(file)
+  qs <- lss$questions
+  qid <- function(codes) qs$qid[match(codes, qs$title)]
+  qs$encrypted[qs$title %in% c("Q01Single", "Q02Multiple", "Q04Shorttext")] <-
+    "Y"
+  lss$questions <- qs
+  sq <- lss$subquestions
+  sq$encrypted[which(sq$parent_qid == qid("Q03Array"))[1]] <- "Y"
+  lss$subquestions <- sq
+  hid <- data.frame(qid = qid(c("Q04Shorttext", "Q05Numeric")),
+                    attribute = "hidden", value = "1", language = "",
+                    stringsAsFactors = FALSE)
+  qa <- lss$question_attributes
+  lss$question_attributes <- rbind(qa, hid[, names(qa)])
+  lss_fixture_cache[["parity marks"]] <- lss
+  lss
+}
+
+test_that("the cards and the table mark the same questions", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- parity_marks_lss()
+  docs <- lapply(c(cards = "cards", table = "table"), function(tpl) {
+    parity_render(lss, tpl)
+  })
+  chrome <- lss_chrome_strings("en")
+  expected <- list(
+    item_hidden = c("Q04Shorttext", "Q05Numeric"),
+    item_encrypted = c("Q01Single", "Q02Multiple", "Q04Shorttext")
+  )
+  for (key in names(expected)) {
+    for (tpl in names(docs)) {
+      expect_identical(parity_marked(docs[[tpl]], tpl, chrome[[key]]),
+                       expected[[key]], info = paste(key, tpl))
+    }
+  }
+})

@@ -19,9 +19,10 @@
 #'   when the `groups` table has no such column), and `randomization_group`
 #'   (the name as stored; `NA_character_` without the column). Each
 #'   question has `qid`, `code`, `type`, `type_label`, `mandatory`,
-#'   `relevance`, `preg`, `same_default`, localized `texts` (each language a
-#'   list of `question` and `help`), `answers`, `subquestions` (each with its
-#'   own `relevance`), `scales`, `attributes`, `defaults` (the rows of
+#'   `relevance`, `preg`, `same_default`, `encrypted`, localized `texts`
+#'   (each language a list of `question` and `help`), `answers`,
+#'   `subquestions` (each with its own `relevance`), `scales`,
+#'   `attributes`, `defaults` (the rows of
 #'   `lss$defaultvalues` of the question and of its subquestions; `NULL`
 #'   when the object has no such table), and `group_relevance` (the
 #'   `relevance` of its group, so that a renderer finds the group's
@@ -427,6 +428,9 @@ lss_question_model <- function(lss, qrow, langs,
     # "1" when the value of the base language serves every language (NULL
     # when the file has no such column).
     same_default = qrow$same_default,
+    # "Y" when LimeSurvey stores the answers to the question encrypted (NULL
+    # when the file has no such column); see lss_question_encrypted().
+    encrypted = qrow$encrypted,
     texts = texts,
     answers = answers,
     scales = scales,

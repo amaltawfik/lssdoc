@@ -166,6 +166,8 @@ lss_chrome_strings <- function(lang = "en") {
     # Mention on the card and row of a question whose `hidden` attribute
     # is 1.
     item_hidden           = "Question hidden from respondents",
+    # Mention on the card and row of a question whose `encrypted` is Y.
+    item_encrypted        = "Answers stored encrypted",
     # ---- Table row labels ----
     item_group            = "Group",
     item_field            = "Field",
@@ -508,6 +510,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_unchecked = "Seulement si l'option n'est pas coch\u00E9e",
     # Same noun as quota_action_confirm ("le r\u00E9pondant").
     item_hidden           = "Question masqu\u00E9e aux r\u00E9pondant\u00B7es",
+    item_encrypted        = "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
     item_group            = "Groupe",
     item_field            = "Champ",
     mandatory_yes         = "Oui",
@@ -808,6 +811,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_checked = "Nur wenn die Option gew\u00E4hlt ist",
     attr_commented_checkbox_unchecked = "Nur wenn die Option nicht gew\u00E4hlt ist",
     item_hidden           = "Frage f\u00FCr Befragte versteckt",
+    item_encrypted        = "Antworten verschl\u00FCsselt gespeichert",
     item_group            = "Gruppe",
     item_field            = "Feld",
     mandatory_yes         = "Ja",
@@ -1106,6 +1110,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_checked = "Solo si la opci\u00F3n est\u00E1 marcada",
     attr_commented_checkbox_unchecked = "Solo si la opci\u00F3n no est\u00E1 marcada",
     item_hidden           = "Pregunta oculta para las personas encuestadas",
+    item_encrypted        = "Respuestas almacenadas encriptadas",
     item_group            = "Grupo",
     item_field            = "Campo",
     mandatory_yes         = "S\u00ED",
@@ -1400,6 +1405,7 @@ lss_chrome_strings <- function(lang = "en") {
     attr_commented_checkbox_checked = "Solo se l'opzione \u00E8 selezionata",
     attr_commented_checkbox_unchecked = "Solo se l'opzione non \u00E8 selezionata",
     item_hidden           = "Domanda nascosta ai rispondenti",
+    item_encrypted        = "Risposte memorizzate criptate",
     item_group            = "Gruppo",
     item_field            = "Campo",
     mandatory_yes         = "S\u00EC",

@@ -222,6 +222,30 @@ test_that("lss_question_hidden reads the hidden attribute only", {
   expect_false(lss_question_hidden(NULL))
 })
 
+test_that("lss_question_encrypted reads the flag of the question, trimmed", {
+  expect_true(lss_question_encrypted("Y"))
+  expect_true(lss_question_encrypted(" Y "))
+  for (v in list("N", "", " ", "y", "1", NA_character_, NA, character(0),
+                 NULL)) {
+    expect_false(lss_question_encrypted(v), info = deparse(v))
+  }
+  # The model carries the column as the file stores it, NULL without it:
+  # a file without the column marks no question.
+  lss <- numbering_lss()
+  lss$questions$encrypted[lss$questions$title == "Q01Single"] <- "Y"
+  qs <- unlist(lapply(lss_model(lss)$groups, `[[`, "questions"),
+               recursive = FALSE)
+  flags <- vapply(qs, function(q) lss_question_encrypted(q$encrypted),
+                  logical(1))
+  expect_identical(vapply(qs, `[[`, "", "code")[flags], "Q01Single")
+  lss$questions$encrypted <- NULL
+  qs <- unlist(lapply(lss_model(lss)$groups, `[[`, "questions"),
+               recursive = FALSE)
+  expect_true(all(vapply(qs, function(q) is.null(q$encrypted), logical(1))))
+  expect_false(any(vapply(qs, function(q) lss_question_encrypted(q$encrypted),
+                          logical(1))))
+})
+
 test_that("the demo survey's last number is its count of questions asked", {
   nums <- lss_item_numbers(lss_model(demo_lss()))
   expect_identical(sum(nums$status == "asked"), 45L)
@@ -695,4 +719,86 @@ test_that("the variable index leaves the No cell empty when there is no number",
   s <- officer::docx_summary(doc)
   cells <- lapply(Filter(function(r) !r$header, docx_rows(s)), `[[`, "cells")
   expect_identical(cells, list(c("a", ""), c("b", ""), c("c", "3")))
+})
+
+# ---- the mention of a question stored encrypted ------------------------------
+
+ENCRYPTED_EN <- "Answers stored encrypted"
+
+# numbering_lss() with the setting "Encrypted" of LimeSurvey on the multiple
+# choice Q03Multiple and on the hidden short text Q07Shorttext, and on the
+# first subquestion of the array Q04Array alone: LimeSurvey never reads the
+# flag of a subquestion, so that one gives no mention.
+encrypted_lss <- function() {
+  lss <- numbering_lss()
+  qs <- lss$questions
+  qs$encrypted[qs$title %in% c("Q03Multiple", "Q07Shorttext")] <- "Y"
+  lss$questions <- qs
+  sq <- lss$subquestions
+  arr <- qs$qid[qs$title == "Q04Array"]
+  sq$encrypted[which(sq$parent_qid == arr)[1]] <- "Y"
+  lss$subquestions <- sq
+  lss
+}
+
+test_that("cards: the band of a question stored encrypted says so", {
+  testthat::skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  notes <- parity_band_notes(parity_render(encrypted_lss(), "cards"))
+  with <- names(notes)[vapply(notes, function(n) ENCRYPTED_EN %in% n,
+                              logical(1))]
+  # Every card of the question, its "Other" included, and no other card:
+  # not the array whose first subquestion alone carries the flag.
+  expect_identical(with, c("Q03Multiple[*]", "Q03Multiple[other]",
+                           "Q07Shorttext"))
+  expect_identical(notes[["Q03Multiple[*]"]], ENCRYPTED_EN)
+  # Hidden and stored encrypted: one line each, the hidden one first.
+  expect_identical(notes[["Q07Shorttext"]], c(HIDDEN_EN, ENCRYPTED_EN))
+  expect_identical(notes[["Q09Date"]], HIDDEN_EN)
+  expect_identical(notes[["Q04Array[1]"]], character(0))
+})
+
+test_that("table: the rows of a question stored encrypted say so", {
+  testthat::skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  grid <- parity_table_grid(parity_render(encrypted_lss(), "table"))
+  lines_of <- function(cell) strsplit(cell, "\n", fixed = TRUE)[[1]]
+  # Rows whose two language cells end with the lines `want`.
+  ends_with <- function(...) {
+    want <- c(...)
+    vapply(seq_len(nrow(grid)), function(i) {
+      identical(utils::tail(lines_of(grid[i, "en"]), length(want)), want) &&
+        identical(utils::tail(lines_of(grid[i, "fr"]), length(want)), want)
+    }, logical(1))
+  }
+  marked <- vapply(seq_len(nrow(grid)), function(i) {
+    ENCRYPTED_EN %in% c(lines_of(grid[i, "en"]), lines_of(grid[i, "fr"]))
+  }, logical(1))
+  # The rows that carry the hidden mention of a hidden question: the parent
+  # row of the multiple choice (no variable) and its "Other" row, not the
+  # rows of its options; and the hidden short text. No row of the array.
+  expect_identical(unname(grid[marked, "Variable"]),
+                   c("", "Q03Multiple[other]", "Q07Shorttext"))
+  parent <- which(marked)[1]
+  expect_gt(parent, which(grid[, "Variable"] == "Q02Singlecomment[comment]"))
+  expect_lt(parent, which(grid[, "Variable"] == "Q03Multiple[1]"))
+  # The mention closes both language cells, under the hidden one when the
+  # question is both hidden and stored encrypted.
+  expect_true(all(ends_with(ENCRYPTED_EN)[marked]))
+  expect_true(ends_with(HIDDEN_EN, ENCRYPTED_EN)[
+    grid[, "Variable"] == "Q07Shorttext"])
+  expect_true(ends_with(HIDDEN_EN)[grid[, "Variable"] == "Q09Date"])
+})
+
+test_that("the mention reads in the five chrome languages", {
+  testthat::skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  for (lg in c("en", "fr", "de", "es", "it")) {
+    s <- render_summary(encrypted_lss(), template = "cards", chrome_lang = lg)
+    mention <- lss_chrome_strings(lg)$item_encrypted
+    expect_true(mention %in% s$text, info = lg)
+  }
 })

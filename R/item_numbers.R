@@ -1,5 +1,7 @@
 # Question numbers shared by every renderer: which questions are numbered,
-# their number, the label of a sub-item, and the hidden-question test.
+# their number, the label of a sub-item, and the hidden-question test; and
+# the test of a question stored encrypted, whose mention the cards and the
+# table print where they print the hidden one.
 
 #' Number the questions of a survey
 #'
@@ -122,6 +124,30 @@ lss_question_hidden <- function(attributes) {
   }
   v <- attributes$value[attributes$attribute %in% "hidden"]
   any(trimws(as.character(v)) %in% "1")
+}
+
+#' Whether a question stores its answers encrypted
+#'
+#' LimeSurvey stores the answers to a question encrypted when its
+#' `questions.encrypted` is `"Y"` (the setting "Encrypted"). LimeSurvey
+#' 7.12.1 gives every response column of the question that flag, those of
+#' its subquestions, of "Other" and of comments included, and never reads
+#' the flag stored on a subquestion (`createFieldMap()`,
+#' `application/helpers/common_helper.php`, l. 1845-2299). The mention
+#' therefore follows the question's own flag alone. The cards and the
+#' table print it where they print the hidden mention
+#' (`lss_question_hidden()`).
+#'
+#' @param encrypted The `encrypted` field of a model question: the value
+#'   of `questions.encrypted`, or `NULL` when the file has no such column.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+#' @noRd
+lss_question_encrypted <- function(encrypted) {
+  if (is.null(encrypted) || length(encrypted) == 0L) {
+    return(FALSE)
+  }
+  identical(trimws(as.character(encrypted[1])), "Y")
 }
 
 #' Item heading text: `"28. code"`, or the bare code when unnumbered
