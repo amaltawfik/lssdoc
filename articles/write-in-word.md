@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/Rtmpvpe105/file1ac379f042f7.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpT2ELn8/file1b957b2a4759.docx (21 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -223,22 +223,24 @@ seen in a real export). They are listed with their reason:
 
 ## 4. Filters
 
-A filter is a condition on an earlier question. Three forms are
-understood, and only these three, because they are the ones LimeSurvey
-handles without surprises:
+A filter is a condition on an earlier question. Five forms are
+understood, and only these five, because LimeSurvey handles them without
+surprises:
 
 | Form | Meaning |
 |----|----|
 | `Q1 = 2` | Q1 was answered with code 2 |
+| `Q1 != 2` | Q1 was not answered, or was answered with another code |
 | `Q1 in [1, 3, autre]` | Q1 was answered with code 1, code 3 or the “Other” option |
 | `count(Q4) >= 2` | at least two options of the multiple-choice question Q4 are ticked |
+| `Q4[A] = Y` | the box of option A of Q4 is ticked (`Q4[A] != Y`: it is not) |
 
 `autre` (in any of the five languages) is the only way to refer to the
 “Other” option; codes are compared exactly as written. The target must
 be defined **before** the question that uses it, and must be a
-single-choice question for `=` and `in`, a multiple-choice question for
-`count()` — anything else is reported. Quota conditions use the `=` form
-only.
+single-choice question for `=`, `!=` and `in`, a multiple-choice
+question for `count()` and for a box. Anything else is reported. Quota
+conditions use the `=` form only.
 
 ## 5. Check the form, then read it
 
@@ -253,7 +255,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpvpe105/file1ac379f042f7.docx
+#> File: /tmp/RtmpT2ELn8/file1b957b2a4759.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -288,7 +290,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/Rtmpvpe105/file1ac3713d6993.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpT2ELn8/file1b952aaddfbd.lss (20 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -310,7 +312,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpvpe105/file1ac3713d6993.lss
+#> File: /tmp/RtmpT2ELn8/file1b952aaddfbd.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -367,7 +369,7 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/Rtmpvpe105/file1ac3662c5885.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpT2ELn8/file1b9515e34692.docx (43 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does

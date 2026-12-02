@@ -121,11 +121,13 @@ Each question is a list with fields:
 - `rows` / `columns` – for `array`: the subquestions and the answer
   scale, same shape as `options`.
 
-- `relevance` – display condition in a minimal syntax: `code = 1`,
-  `code in [1, 2, autre]`, `count(code) >= 2` (at least n boxes ticked
-  in a multiple-choice question). The keyword `autre` designates the
-  native "other" option. Conditions may only reference questions defined
-  earlier in the survey.
+- `relevance` – display condition in a minimal syntax. On a question
+  with one answer: `code = 1`, `code != 1` (also shown when `code` was
+  not answered) and `code in [1, 2, autre]`. On a multiple choice:
+  `count(code) >= 2` (at least n boxes ticked), `code[A] = Y` (the box
+  of option `A` ticked) and `code[A] != Y` (not ticked). The keyword
+  `autre` designates the native "other" option. Conditions may only
+  reference questions defined earlier in the survey.
 
 - `max_answers` – cap for `multiple` (strictly below the number of
   options) and `ranking` (at most the number of items).

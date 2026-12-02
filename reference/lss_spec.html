@@ -164,11 +164,13 @@ options, and <code>array</code> and implicit-scale array rows –
 code).</p></li>
 <li><p><code>rows</code> / <code>columns</code> – for <code>array</code>: the subquestions and the answer
 scale, same shape as <code>options</code>.</p></li>
-<li><p><code>relevance</code> – display condition in a minimal syntax:
-<code>code = 1</code>, <code>code in [1, 2, autre]</code>, <code>count(code) &gt;= 2</code> (at least n
-boxes ticked in a multiple-choice question). The keyword <code>autre</code>
-designates the native "other" option. Conditions may only reference
-questions defined earlier in the survey.</p></li>
+<li><p><code>relevance</code> – display condition in a minimal syntax. On a question
+with one answer: <code>code = 1</code>, <code>code != 1</code> (also shown when <code>code</code> was
+not answered) and <code>code in [1, 2, autre]</code>. On a multiple choice:
+<code>count(code) &gt;= 2</code> (at least n boxes ticked), <code>code[A] = Y</code> (the box
+of option <code>A</code> ticked) and <code>code[A] != Y</code> (not ticked). The keyword
+<code>autre</code> designates the native "other" option. Conditions may only
+reference questions defined earlier in the survey.</p></li>
 <li><p><code>max_answers</code> – cap for <code>multiple</code> (strictly below the number of
 options) and <code>ranking</code> (at most the number of items).</p></li>
 <li><p><code>other_position</code> – where the "other" option is displayed: <code>"end"</code>,

@@ -65,7 +65,8 @@ and spelled out in the blank template's hints:
   `true`/`false`, `1`/`0`); blank means no. The `Filter` cell takes the
   mini-language of
   [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
-  (`Q1 = 1`, `Q2 in [1, autre]`, `count(Q3) >= 2`); its keywords are
+  (`Q1 = 1`, `Q1 != 2`, `Q2 in [1, autre]`, `count(Q3) >= 2`,
+  `Q3[A] = Y`), a not-equal sign reading as `!=`; its keywords are
   matched whatever Word capitalized, and the case of a question or
   answer code is never changed.
 
@@ -109,7 +110,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   spec <- read_form_docx(form)
   spec
 }
-#> ✔ Wrote /tmp/RtmpDDxyrB/file18e34dd008d5.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpoMOdmc/file19b2757cb000.docx (2 questions, 2 groups, 1 quota).
 #> <lss_spec> "Questionnaire d'exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```

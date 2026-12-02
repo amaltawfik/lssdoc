@@ -126,14 +126,18 @@ handed as <code>subquestion_order</code>, the attribute LimeSurvey 7.12.1 reads:
 <code>random</code> when <code>random_order</code> is 1, else the value of
 <code>subquestion_order</code>, or of <code>answer_order</code> in a file of an earlier
 version. <code>random_order</code> and <code>answer_order</code> are not passed on.</p></li>
-<li><p><strong>Filters</strong>: the three equations <code><a href="write_lss.html">write_lss()</a></code> emits – <code>Q.NAOK == "1"</code>,
-<code>(Q.NAOK == "1" or Q.NAOK == "-oth-")</code> and
-<code>count(Q_1.NAOK, ...) &gt;= n</code> – are translated back into <code>Q = 1</code>,
-<code>Q in [1, autre]</code> and <code>count(Q) &gt;= n</code>, with or without <code>.NAOK</code>. So
-are the spellings of LimeSurvey's condition designer that select the
-same respondents, such as <code>(((!is_empty(Q.NAOK) &amp;&amp; (Q.NAOK == 1))))</code>:
-a value quoted or bare, the guard <code>!is_empty()</code> on the same question,
-nested parentheses, <code>and</code> or <code>&amp;&amp;</code>, <code>or</code> or <code>||</code>.</p></li>
+<li><p><strong>Filters</strong>: the equations <code><a href="write_lss.html">write_lss()</a></code> emits are translated back
+into the five forms of the spec: <code>Q.NAOK == "1"</code> into <code>Q = 1</code>,
+<code>(is_empty(Q.NAOK) || Q.NAOK != "1")</code> into <code>Q != 1</code>,
+<code>(Q.NAOK == "1" or Q.NAOK == "-oth-")</code> into <code>Q in [1, autre]</code>,
+<code>count(Q_1.NAOK, ...) &gt;= n</code> into <code>count(Q) &gt;= n</code>, and
+<code>Q_A.NAOK == "Y"</code> into <code>Q[A] = Y</code> (with its <code>!=</code> form, <code>Q[A] != Y</code>).
+So are the spellings of LimeSurvey's condition designer that select
+the same respondents, such as
+<code>(((!is_empty(Q.NAOK) &amp;&amp; (Q.NAOK == 1))))</code>: a value quoted or bare,
+the guard <code>!is_empty()</code> or <code>is_empty()</code> on the same question, the
+"Not checked" of a box (<code>is_empty(Q_A.NAOK)</code>), nested parentheses,
+<code>and</code> or <code>&amp;&amp;</code>, <code>or</code> or <code>||</code>.</p></li>
 <li><p><strong>Quotas</strong>: a single-member quota with the terminate action becomes a
 <code>code = value</code> condition on its question – on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
@@ -151,8 +155,8 @@ types (<code>P</code>, <code>H</code>, <code>1</code>, <code>;</code>, <code>:</
 <code><a href="lss_spec.html">lss_spec()</a></code> validator refuses (too few options, an array without rows or
 columns, a cap larger than the option list);</p></li>
 <li><p>a display condition in any other form – a condition on two
-questions, an inequality, an empty value, another function: an
-equation is never guessed at;</p></li>
+questions, a comparison other than <code>==</code> and <code>!=</code>, an empty value,
+another function: an equation is never guessed at;</p></li>
 <li><p>a quota combining several questions, built on a question the spec cannot
 target, or carrying an action other than "terminate";</p></li>
 <li><p>a group with no title in the base language (its questions go with it),

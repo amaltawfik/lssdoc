@@ -94,15 +94,19 @@ is ever lost in silence.
   `subquestion_order`, or of `answer_order` in a file of an earlier
   version. `random_order` and `answer_order` are not passed on.
 
-- **Filters**: the three equations
+- **Filters**: the equations
   [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
-  emits – `Q.NAOK == "1"`, `(Q.NAOK == "1" or Q.NAOK == "-oth-")` and
-  `count(Q_1.NAOK, ...) >= n` – are translated back into `Q = 1`,
-  `Q in [1, autre]` and `count(Q) >= n`, with or without `.NAOK`. So are
-  the spellings of LimeSurvey's condition designer that select the same
-  respondents, such as `(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))`: a
-  value quoted or bare, the guard `!is_empty()` on the same question,
-  nested parentheses, `and` or `&&`, `or` or `||`.
+  emits are translated back into the five forms of the spec:
+  `Q.NAOK == "1"` into `Q = 1`, `(is_empty(Q.NAOK) || Q.NAOK != "1")`
+  into `Q != 1`, `(Q.NAOK == "1" or Q.NAOK == "-oth-")` into
+  `Q in [1, autre]`, `count(Q_1.NAOK, ...) >= n` into `count(Q) >= n`,
+  and `Q_A.NAOK == "Y"` into `Q[A] = Y` (with its `!=` form,
+  `Q[A] != Y`). So are the spellings of LimeSurvey's condition designer
+  that select the same respondents, such as
+  `(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))`: a value quoted or bare,
+  the guard `!is_empty()` or `is_empty()` on the same question, the "Not
+  checked" of a box (`is_empty(Q_A.NAOK)`), nested parentheses, `and` or
+  `&&`, `or` or `||`.
 
 - **Quotas**: a single-member quota with the terminate action becomes a
   `code = value` condition on its question – on any kind holding a
@@ -129,8 +133,8 @@ code, item, reason), and all of them are listed at once:
   a cap larger than the option list);
 
 - a display condition in any other form – a condition on two questions,
-  an inequality, an empty value, another function: an equation is never
-  guessed at;
+  a comparison other than `==` and `!=`, an empty value, another
+  function: an equation is never guessed at;
 
 - a quota combining several questions, built on a question the spec
   cannot target, or carrying an action other than "terminate";
