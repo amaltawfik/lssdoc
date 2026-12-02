@@ -71,7 +71,7 @@ block, in the order of the questionnaire:
 |---|---|
 | **Survey** (once, first) | Title, Languages, Welcome text, End text |
 | **Group** | Title, Description |
-| **Question** | Type, Mandatory, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of "Other" |
+| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of "Other" |
 | **Quota** | Name, Limit, Action, Condition, Message |
 
 The first row of every table names the block; for a question it also
@@ -125,6 +125,9 @@ reported.
 
 **Mandatory.** `yes` or `no` in any of the five label languages (also
 `y`/`n`, `true`/`false`, `1`/`0`). Empty means no.
+
+**Encrypted.** The same words as Mandatory. `yes` makes LimeSurvey store
+the answers to the question encrypted. Empty means no.
 
 **Filter.** When the question should be shown only in some cases, write
 the condition in the small language of section 4. Empty means always

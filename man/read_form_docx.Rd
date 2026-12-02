@@ -45,8 +45,10 @@ word (\code{Other}, \code{Autre}, \code{Sonstiges}, \code{Otro}, \code{Altro}) a
 left of \code{=} is the native other option.
 \item the Type cell carries the kind code (\code{single}, \code{array5}, ...); a
 localized type label is accepted only when it names exactly one kind.
-\item \code{Mandatory} takes the yes/no words of any language (and \code{y}/\code{n},
-\code{true}/\code{false}, \code{1}/\code{0}); blank means no. The \code{Filter} cell takes the
+\item \code{Mandatory} and \code{Encrypted} take the yes/no words of any language (and
+\code{y}/\code{n}, \code{true}/\code{false}, \code{1}/\code{0}); blank means no. A form written by
+an earlier version of lssdoc has no \code{Encrypted} row and reads as not
+encrypted. The \code{Filter} cell takes the
 mini-language of \code{\link[=lss_spec]{lss_spec()}} (\code{Q1 = 1}, \code{Q1 != 2}, \verb{Q2 in [1, autre]},
 \code{count(Q3) >= 2}, \code{Q3[A] = Y}), a not-equal sign reading as \code{!=}; its
 keywords are matched whatever Word capitalized, and the case of a
@@ -56,9 +58,11 @@ suffixed with a language code -- \code{Wording [fr]}, \code{Wording [en]} -- and
 every declared language must supply every text.
 \item the file must carry the custom document property
 \code{lssdoc-template-version}: it is the reader's proof that the document
-agreed to this contract. Tracked changes, content controls, merged cells,
-a third column, a nested table and Word's automatic list numbering are
-each refused with a classed error naming the block and the field.
+agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
+A later version is refused, with the advice to update lssdoc. Tracked
+changes, content controls, merged cells, a third column, a nested
+table and Word's automatic list numbering are each refused with a
+classed error naming the block and the field.
 }
 
 Errors carry the class \code{lssdoc_bad_form} plus one leaf class

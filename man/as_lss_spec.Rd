@@ -86,6 +86,11 @@ the guard \code{!is_empty()} or \code{is_empty()} on the same question, the
 \code{code = value} condition on its question -- on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
 question (\code{M} / \code{F}) converts like a quota on a declared option code.
+\item \strong{Encryption}: a question stored encrypted (\code{encrypted = "Y"}) gets
+\code{encrypted = TRUE}. LimeSurvey applies the flag of the question to
+every column of its answers and never reads the flag of a
+subquestion, so a subquestion flag other than \code{"N"} is noted. On a
+text display, which stores no answer, the flag is noted and dropped.
 }
 }
 
@@ -115,10 +120,10 @@ and \code{\link[=write_lss]{write_lss()}} would silently replace by its own cons
 changes what the respondent meets: a group display equation
 (\code{groups.grelevance}) or randomization, a per-subquestion relevance (an
 array filter), a validation regex (\code{preg}), per-question JavaScript
-(\code{question_l10ns.script}), encrypted storage (\code{encrypted}). The columns
-that change nothing a respondent sees -- assessment values,
-\code{same_default}, \code{modulename}, \code{same_script}, a quota URL description --
-are noted in the lossy warning instead;
+(\code{question_l10ns.script}). The columns that change nothing a
+respondent sees -- assessment values, \code{same_default}, \code{modulename},
+\code{same_script}, the flag \code{encrypted} of a subquestion, a quota URL
+description -- are noted in the lossy warning instead;
 \item the default values of the questions, where LimeSurvey applies them: a
 specification has no field for a default value and \code{\link[=write_lss]{write_lss()}}
 writes none, so the field a question fills in advance would be empty.

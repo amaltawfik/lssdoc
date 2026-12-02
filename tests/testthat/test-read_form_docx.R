@@ -260,6 +260,50 @@ test_that("a document of another contract version is refused", {
   form_fixture(path, form_blocks(), version = "99")
   expect_error(read_form_docx(path), class = "lssdoc_bad_form_marker")
   expect_error(read_form_docx(path), regexp = "99")
+  expect_error(read_form_docx(path), regexp = "update lssdoc to read it")
+})
+
+# The custom properties part of a form, carrying one template version.
+custom_part <- function(version) {
+  xml2::read_xml(paste0(
+    "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/",
+    "2006/custom-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/",
+    "officeDocument/2006/docPropsVTypes\"><property ",
+    "fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" ",
+    "name=\"lssdoc-template-version\"><vt:lpwstr>", version,
+    "</vt:lpwstr></property></Properties>"))
+}
+
+test_that("every version from 1 to the current one is read", {
+  for (v in seq_len(LSS_FORM_VERSION)) {
+    expect_identical(form_marker("form.docx", list(custom = custom_part(v))),
+                     v)
+  }
+})
+
+test_that("a later version says to update lssdoc, any other to regenerate", {
+  header <- paste0("this version of lssdoc reads versions 1 to ",
+                   LSS_FORM_VERSION, ")")
+  why <- function(version) {
+    err <- expect_error(
+      form_marker("form.docx", list(custom = custom_part(version))),
+      class = "lssdoc_bad_form_marker")
+    expect_s3_class(err, "lssdoc_bad_form")
+    msg <- conditionMessage(err)
+    expect_match(msg, paste0("version \"", version, "\" is not supported"),
+                 fixed = TRUE, info = version)
+    expect_match(msg, header, fixed = TRUE, info = version)
+    msg
+  }
+  later <- why(as.character(LSS_FORM_VERSION + 1L))
+  expect_match(later, "written by a later version of lssdoc: update lssdoc",
+               fixed = TRUE)
+  expect_false(grepl("Regenerate", later, fixed = TRUE))
+  for (version in c("0", "-1", "deux", "2.5", "1e0")) {
+    msg <- why(version)
+    expect_match(msg, "Regenerate the form", fixed = TRUE, info = version)
+    expect_false(grepl("update lssdoc", msg, fixed = TRUE), info = version)
+  }
 })
 
 test_that("form_marker() reads the property from a path alone", {
@@ -1112,6 +1156,136 @@ test_that("a curly-quoted label round-trips through a real document", {
 })
 
 
+# ---- the Encrypted row -------------------------------------------------------
+
+# Three questions: two that store their answers encrypted or not, and a text
+# display, which has no Encrypted row.
+encrypted_spec <- function() {
+  lss_spec(title = "Chiffrement", languages = "fr", groups = list(list(
+    title = "G", questions = list(
+      list(code = "q1", kind = "multiple", text = "Lesquels ?",
+           encrypted = TRUE, options = list("Un", "Deux")),
+      list(code = "q2", kind = "yesno", text = "Oui ?", encrypted = FALSE),
+      list(code = "q3", kind = "display", text = "Merci.")))))
+}
+
+flags_of <- function(spec) {
+  vapply(spec$groups[[1L]]$questions, `[[`, logical(1), "encrypted")
+}
+
+test_that("the storage flag goes through the form and back", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  spec <- encrypted_spec()
+  suppressMessages(write_form_docx(spec, path, lang = "fr"))
+  back <- read_form_docx(path)
+  expect_identical(flags_of(back), c(TRUE, FALSE, FALSE))
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+  expect_identical(nrow(check_form_docx(path)), 0L)
+})
+
+test_that("the Encrypted row reads in the five chrome languages", {
+  # the label and the yes / no words of every chrome language, whatever the
+  # language of the document
+  ctx <- form_test_ctx()
+  for (lang in FORM_CHROME_LANGS) {
+    chrome <- lss_chrome_strings(lang)
+    label <- chrome$form_encrypted
+    expect_identical(form_label_map("question", "fr")[[form_norm(label)]],
+                     "encrypted", info = lang)
+    expect_true(form_parse_mandatory(chrome$mandatory_yes, ctx, label,
+                                     soft = FALSE), info = lang)
+    expect_false(form_parse_mandatory(chrome$mandatory_no, ctx, label,
+                                      soft = FALSE), info = lang)
+  }
+  # and what an author types instead, as on the Mandatory row
+  for (yes in c("TRUE", "true", "1", "y", "x")) {
+    expect_true(form_parse_mandatory(yes, ctx, "Chiffr\u00E9", soft = FALSE),
+                info = yes)
+  }
+  for (no in c("FALSE", "false", "0", "n", "")) {
+    expect_false(form_parse_mandatory(no, ctx, "Chiffr\u00E9", soft = FALSE),
+                 info = no)
+  }
+  # LimeSurvey's third state belongs to Mandatory: here it is no value
+  err <- expect_error(
+    form_parse_mandatory("soft", ctx, "Chiffr\u00E9", soft = FALSE),
+    class = "lssdoc_bad_form_value")
+  expect_match(conditionMessage(err), "found \"soft\"", fixed = TRUE)
+  expect_false(grepl("soft mandatory", conditionMessage(err), fixed = TRUE))
+})
+
+test_that("a whole form in each chrome language keeps the storage flag", {
+  # Five Word documents written and read: local and CI keep it, the CRAN
+  # budget does not; the test above covers the words on CRAN.
+  skip_on_cran()
+  skip_if_no_docx()
+  spec <- encrypted_spec()
+  for (lang in FORM_CHROME_LANGS) {
+    path <- tempfile(fileext = ".docx")
+    suppressMessages(write_form_docx(spec, path, lang = lang))
+    expect_identical(flags_of(read_form_docx(path)), c(TRUE, FALSE, FALSE),
+                     info = lang)
+    unlink(path)
+  }
+})
+
+test_that("a form written before the Encrypted row reads as not encrypted", {
+  skip_if_no_docx()
+  chrome <- lss_chrome_strings("fr")
+  # `form_blocks()` has the rows of a form written before the Encrypted row,
+  # and lssdoc 0.3.0 wrote such a form as version 1
+  blocks <- form_blocks(chrome)
+  keys <- vapply(blocks[[3L]]$rows, `[[`, character(1), 1L)
+  expect_false(chrome$form_encrypted %in% keys)
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  form_fixture(path, blocks, version = "1")
+  expect_identical(form_marker(path), 1L)
+  expect_no_warning(spec <- read_form_docx(path))
+  expect_identical(flags_of(spec), FALSE)
+  expect_identical(nrow(check_form_docx(path)), 0L)
+
+  # with the row, a version-1 form reads too, and says what it holds
+  with_row <- tempfile(fileext = ".docx")
+  on.exit(unlink(with_row), add = TRUE)
+  form_fixture(with_row,
+               form_add_row(blocks, 3L, chrome$form_encrypted, "Oui"),
+               version = "1")
+  expect_identical(flags_of(read_form_docx(with_row)), TRUE)
+  expect_identical(nrow(check_form_docx(with_row)), 0L)
+})
+
+test_that("a bad Encrypted value is reported as a bad Mandatory value is", {
+  skip_if_no_docx()
+  chrome <- lss_chrome_strings("fr")
+  check_one <- function(blocks) {
+    path <- tempfile(fileext = ".docx")
+    on.exit(unlink(path), add = TRUE)
+    form_fixture(path, blocks)
+    err <- tryCatch(read_form_docx(path), lssdoc_bad_form = function(e) e)
+    list(check = check_form_docx(path), error = err)
+  }
+  encrypted <- check_one(form_add_row(form_blocks(chrome), 3L,
+                                      chrome$form_encrypted, "peut-\u00EAtre"))
+  mandatory <- check_one(form_set_row(form_blocks(chrome), 3L,
+                                      chrome$meta_mandatory, "peut-\u00EAtre"))
+  for (res in list(encrypted, mandatory)) {
+    expect_identical(nrow(res$check), 1L)
+    expect_s3_class(res$error, "lssdoc_bad_form_value")
+  }
+  same <- c("severity", "class", "block", "code")
+  expect_identical(as.data.frame(encrypted$check)[same],
+                   as.data.frame(mandatory$check)[same])
+  expect_identical(encrypted$check$code, "Q1")
+  expect_identical(encrypted$check$field, chrome$form_encrypted)
+  expect_identical(mandatory$check$field, chrome$meta_mandatory)
+  expect_match(encrypted$check$message, "peut-\u00EAtre", fixed = TRUE)
+  expect_identical(encrypted$error$form_field, chrome$form_encrypted)
+})
+
+
 # ---- the dictionaries cannot drift ---------------------------------------------
 
 test_that("no two fields of a block share a normalized label", {
@@ -1170,8 +1344,9 @@ test_that("canonical_spec() normalizes counts, defaults and field order", {
   # the position of the other option is written as a value by the form, so the
   # canonical form fills the default in
   expect_identical(q$other_position, "end")
-  expect_identical(names(q)[1:5],
-                   c("code", "kind", "text", "mandatory", "options"))
+  expect_identical(names(q)[1:6],
+                   c("code", "kind", "text", "mandatory", "encrypted",
+                     "options"))
   expect_null(q$relevance)
 
   # the lines of a multi-line text are joined the same way whether they arrive

@@ -8,13 +8,18 @@
 LSS_DBVERSION <- "722"
 LSS_LIMESURVEY_VERSION <- "7.12.1"
 
-# Version of the Word authoring form contract. `write_form_docx()` stores it
-# as the custom document property `lssdoc-template-version` and the reader
-# requires it: a document carrying another version is refused rather than
-# parsed against the wrong row labels. Bump this constant here -- and only
-# here -- whenever a row label, a reserved word, a value vocabulary or the
-# block layout changes incompatibly, and record the bump in NEWS.md.
-LSS_FORM_VERSION <- 1L
+# Version of the Word authoring form contract. `write_form_docx()` stores the
+# current version as the custom document property `lssdoc-template-version`,
+# and the reader reads every version from 1 to the current one. Version 2
+# only adds to version 1 (the Encrypted row, the caption of the default
+# position of "Other" on a single choice, two filter forms), so a version-1
+# form parses with the same labels. A later version is refused rather than
+# parsed against row labels this version does not know; a version that
+# changes a label instead of adding one would have to narrow that range.
+# Bump this constant here -- and only here -- whenever a row label, a
+# reserved word, a value vocabulary or the block layout changes
+# incompatibly, and record the bump in NEWS.md.
+LSS_FORM_VERSION <- 2L
 
 # Default values for the `surveys` and `surveys_languagesettings` sections
 # of an emitted `.lss` file.

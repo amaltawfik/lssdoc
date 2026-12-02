@@ -307,6 +307,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Action",
     form_message          = "Message",
     form_other_position   = "Position of \"Other\"",
+    # LimeSurvey's label of the setting `encrypted`, its msgid "Encrypted"
+    form_encrypted        = "Encrypted",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "End",
     form_other_position_beginning = "Beginning",
@@ -614,6 +616,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Action",
     form_message          = "Message",
     form_other_position   = "Position de \u00AB Autre \u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.12.1)
+    form_encrypted        = "Chiffr\u00E9",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fin",
     form_other_position_beginning = "D\u00E9but",
@@ -907,6 +911,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Aktion",
     form_message          = "Meldung",
     form_other_position   = "Position von \u201ESonstiges\u201C",
+    # LimeSurvey's label of the setting `encrypted` (locale/de/de.mo, 7.12.1)
+    form_encrypted        = "Verschl\u00FCsselt",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Ende",
     form_other_position_beginning = "Anfang",
@@ -1204,6 +1210,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Acci\u00F3n",
     form_message          = "Mensaje",
     form_other_position   = "Posici\u00F3n de \u00ABOtro\u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/es/es.mo, 7.12.1)
+    form_encrypted        = "Encriptado",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Final",
     form_other_position_beginning = "Inicio",
@@ -1497,6 +1505,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Azione",
     form_message          = "Messaggio",
     form_other_position   = "Posizione di \u00ABAltro\u00BB",
+    # LimeSurvey's label of the setting `encrypted` (locale/it/it.mo, 7.12.1)
+    form_encrypted        = "Criptato",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fine",
     form_other_position_beginning = "Inizio",

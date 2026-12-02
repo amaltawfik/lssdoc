@@ -52,7 +52,9 @@ one_lang_spec <- function(kinds) {
 expected_keys <- function(kind, chrome) {
   row <- lss_kinds[match(kind, lss_kinds$kind), , drop = FALSE]
   keys <- chrome$meta_type
-  if (isTRUE(row$collects_response)) keys <- c(keys, chrome$meta_mandatory)
+  if (isTRUE(row$collects_response)) {
+    keys <- c(keys, chrome$meta_mandatory, chrome$form_encrypted)
+  }
   keys <- c(keys, chrome$meta_filter, chrome$form_wording, chrome$item_help)
   if (row$options == "required") keys <- c(keys, chrome$item_options)
   if (isTRUE(row$exclusive_allowed)) keys <- c(keys, chrome$item_exclusive)
@@ -391,7 +393,7 @@ test_that("the template carries the lssdoc-template-version document property", 
 
   props <- officer::doc_properties(officer::read_docx(path))
   expect_true("lssdoc-template-version" %in% props$tag)
-  expect_identical(props$value[props$tag == "lssdoc-template-version"], "1")
+  expect_identical(props$value[props$tag == "lssdoc-template-version"], "2")
   expect_identical(props$value[props$tag == "lssdoc-template-version"],
                    as.character(LSS_FORM_VERSION))
   expect_identical(props$value[props$tag == "lssdoc-chrome-lang"], "fr")
@@ -647,6 +649,41 @@ test_that("no key row of a Question block repeats a block-title word", {
                   info = paste(lang, q$kind))
     }
   }
+})
+
+test_that("the Encrypted row follows Mandatory, on the kinds that have it", {
+  # Checked on the rows, as above: every kind in every chrome language
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    chrome <- lss_chrome_strings(lang)
+    for (kind in lss_kinds$kind) {
+      rows <- form_rows_for_question(list(code = "Q1", kind = kind),
+                                     lss_kinds, chrome, "fr", hints = TRUE)
+      keys <- vapply(rows, `[[`, character(1), "key")
+      mandatory <- match(chrome$meta_mandatory, keys)
+      encrypted <- match(chrome$form_encrypted, keys)
+      if (isTRUE(kind_field(kind, "collects_response"))) {
+        expect_identical(encrypted, mandatory + 1L, info = paste(lang, kind))
+        # the blank template gives it the yes / no hint of Mandatory
+        expect_identical(rows[[encrypted]]$hint, chrome$form_yes_no_hint,
+                         info = paste(lang, kind))
+      } else {
+        expect_true(is.na(mandatory) && is.na(encrypted),
+                    info = paste(lang, kind))
+      }
+    }
+  }
+  # the value is written with the yes / no words of Mandatory
+  chrome <- lss_chrome_strings("fr")
+  value <- function(flag) {
+    rows <- form_rows_for_question(
+      list(code = "Q1", kind = "text", encrypted = flag), lss_kinds, chrome,
+      "fr")
+    keys <- vapply(rows, `[[`, character(1), "key")
+    rows[[match(chrome$form_encrypted, keys)]]$lines
+  }
+  expect_identical(value(TRUE), chrome$mandatory_yes)
+  expect_identical(value(FALSE), chrome$mandatory_no)
+  expect_identical(value(NULL), chrome$mandatory_no)
 })
 
 test_that("an lss object goes through as_lss_spec(), an empty one is refused", {
