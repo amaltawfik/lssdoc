@@ -73,7 +73,11 @@ version. \code{random_order} and \code{answer_order} are not passed on.
 \item \strong{Filters}: the three equations \code{\link[=write_lss]{write_lss()}} emits -- \code{Q.NAOK == "1"},
 \verb{(Q.NAOK == "1" or Q.NAOK == "-oth-")} and
 \code{count(Q_1.NAOK, ...) >= n} -- are translated back into \code{Q = 1},
-\verb{Q in [1, autre]} and \code{count(Q) >= n}, with or without \code{.NAOK}.
+\verb{Q in [1, autre]} and \code{count(Q) >= n}, with or without \code{.NAOK}. So
+are the spellings of LimeSurvey's condition designer that select the
+same respondents, such as \code{(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))}:
+a value quoted or bare, the guard \code{!is_empty()} on the same question,
+nested parentheses, \code{and} or \code{&&}, \code{or} or \code{||}.
 \item \strong{Quotas}: a single-member quota with the terminate action becomes a
 \code{code = value} condition on its question -- on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
@@ -92,8 +96,9 @@ types (\code{P}, \code{H}, \code{1}, \verb{;}, \code{:}, \code{*}, \code{|}, \co
 \item a question or option with no wording in the base language, or a shape the
 \code{\link[=lss_spec]{lss_spec()}} validator refuses (too few options, an array without rows or
 columns, a cap larger than the option list);
-\item a display condition in any other form than the three above -- a
-hand-written equation is never guessed at;
+\item a display condition in any other form -- a condition on two
+questions, an inequality, an empty value, another function: an
+equation is never guessed at;
 \item a quota combining several questions, built on a question the spec cannot
 target, or carrying an action other than "terminate";
 \item a group with no title in the base language (its questions go with it),

@@ -108,12 +108,14 @@ designates the native "other" option. Conditions may only reference
 questions defined earlier in the survey.
 \item \code{max_answers} -- cap for \code{multiple} (strictly below the number of
 options) and \code{ranking} (at most the number of items).
-\item \code{other_position} -- where the "other" option is displayed:
-\code{"end"} (LimeSurvey default), \code{"beginning"}, or \code{"specific"}
-together with \code{other_position_code}, the code of the option AFTER
-which "other" appears. In practice "other" usually belongs before
-the "none of the above"-type exclusive options, which the default
-position puts it after.
+\item \code{other_position} -- where the "other" option is displayed: \code{"end"},
+\code{"beginning"}, or \code{"specific"} together with \code{other_position_code},
+the code of the option AFTER which "other" appears. Unset, LimeSurvey
+applies the default of the type: before the "No answer" option on a
+single choice (last when that option is not shown), at the end on a
+multiple choice. In practice "other" usually belongs before the "none
+of the above"-type exclusive options, which the end position puts it
+after.
 \item \code{attributes} -- optional named list of extra question attributes
 passed through verbatim (e.g. \code{display_columns}). A name LimeSurvey
 stores per language (\code{prefix}, \code{suffix}, \code{choice_title},

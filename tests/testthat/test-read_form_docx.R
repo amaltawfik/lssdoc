@@ -739,6 +739,27 @@ test_that("the position of Other, the caps and the quota fields are validated", 
                class = "lssdoc_bad_form_value")
 })
 
+test_that("LimeSurvey's caption of the default position reads as none", {
+  ctx <- form_test_ctx()
+  # the caption of any of the five packs, whatever the language of the form
+  for (lang in FORM_CHROME_LANGS) {
+    caption <- lss_chrome_strings(lang)$form_other_position_default
+    expect_null(form_parse_other_position(caption, ctx, "Position")$position,
+                info = lang)
+  }
+  # Word's curly quotes and capitals change nothing, and LimeSurvey's value
+  # word is read too
+  curly <- paste0("avant ", intToUtf8(0x2018), "SANS R", intToUtf8(0xC9),
+                  "PONSE", intToUtf8(0x2019))
+  expect_null(form_parse_other_position(curly, ctx, "Position")$position)
+  expect_null(form_parse_other_position("Default", ctx, "Position")$position)
+  # an unknown position lists the caption among the accepted ones
+  err <- expect_error(form_parse_other_position("au milieu", ctx, "Position"),
+                      class = "lssdoc_bad_form_value")
+  expect_match(gsub("\\s+", " ", conditionMessage(err)), "Avant 'Sans R",
+               fixed = TRUE)
+})
+
 test_that("what lss_spec() refuses comes back as a form error", {
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
@@ -1118,6 +1139,26 @@ test_that("canonical_spec() normalizes counts, defaults and field order", {
   expect_identical(vector_form$welcome$fr, "Un.\nDeux.")
   expect_identical(vector_form$groups[[1L]]$questions[[1L]]$text$fr,
                    "Deux\nlignes")
+})
+
+test_that("canonical_spec() keeps an unset position of a single choice unset", {
+  canon <- function(kind, pos = NULL) {
+    q <- list(code = "q1", kind = kind, text = "Choix ?",
+              options = list(list(text = "Un"), list(text = "Deux"),
+                             list(text = "Autre", other = TRUE)))
+    q$other_position <- pos
+    spec <- lss_spec(title = "Demo",
+                     groups = list(list(title = "G", questions = list(q))))
+    canonical_spec(spec)$groups[[1L]]$questions[[1L]]
+  }
+  # LimeSurvey puts "Other" before "No answer" there, which "end" does not
+  expect_null(canon("single")$other_position)
+  expect_null(canon("dropdown")$other_position)
+  expect_identical(canon("single", "end")$other_position, "end")
+  expect_false(identical(canon("single"), canon("single", "end")))
+  # on a multiple choice no position is "end", as LimeSurvey has it
+  expect_identical(canon("multiple")$other_position, "end")
+  expect_identical(canon("multiple"), canon("multiple", "end"))
 })
 
 # ---- the reader's remaining refusals -----------------------------------------

@@ -311,6 +311,14 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "End",
     form_other_position_beginning = "Beginning",
     form_other_position_after_fmt = "After %s",
+    # The position LimeSurvey 7.12.1 gives "Other" on a single choice whose
+    # position is unset, "default": before the "No answer" option. A pack
+    # takes LimeSurvey's caption of that value in its language, quotes and
+    # capitals included: the msgid "Before 'No Answer'" (listradio/
+    # config.xml, l. 157-160, and list_dropdown/config.xml, l. 179-182,
+    # under application/views/survey/questions/answer/), translated in
+    # locale/<lang>/<lang>.mo. English is the msgid itself.
+    form_other_position_default   = "Before 'No Answer'",
     form_other            = "Other",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Yes / No",
@@ -609,6 +617,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Fin",
     form_other_position_beginning = "D\u00E9but",
     form_other_position_after_fmt = "Apr\u00E8s %s",
+    form_other_position_default   = "Avant 'Sans R\u00E9ponse'",
     form_other            = "Autre",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Oui / Non",
@@ -900,6 +909,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Ende",
     form_other_position_beginning = "Anfang",
     form_other_position_after_fmt = "Nach %s",
+    form_other_position_default   = "Vor 'Keine Antwort'",
     form_other            = "Sonstiges",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Ja / Nein",
@@ -1195,6 +1205,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Final",
     form_other_position_beginning = "Inicio",
     form_other_position_after_fmt = "Despu\u00E9s de %s",
+    form_other_position_default   = "Antes de \"No hay respuesta\"",
     form_other            = "Otro",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "S\u00ED / No",
@@ -1486,6 +1497,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Fine",
     form_other_position_beginning = "Inizio",
     form_other_position_after_fmt = "Dopo %s",
+    form_other_position_default   = "Prima di 'Nessuna risposta'",
     form_other            = "Altro",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "S\u00EC / No",

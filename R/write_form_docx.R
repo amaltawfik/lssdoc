@@ -484,11 +484,34 @@ form_filter_value <- function(q) {
   as.character(rel)
 }
 
+#' The position LimeSurvey gives "Other" when the spec sets none
+#'
+#' `write_lss()` writes no `other_position` attribute for an unset position,
+#' and LimeSurvey 7.12.1 then applies the default of the type. A single
+#' choice, as a list or a dropdown, takes `"default"`: before the "No
+#' answer" option, or last when that option is not shown
+#' (application/views/survey/questions/answer/listradio/config.xml,
+#' l. 152-170, and list_dropdown/config.xml, l. 174-192; RenderListRadio.php,
+#' l. 51 and 97-108, and RenderListDropdown.php, l. 55, 107-108 and 204-207,
+#' under application/core/QuestionTypes/). A multiple choice takes `"end"`
+#' (multiplechoice/config.xml, l. 108-122; RenderMultipleChoice.php, l. 63).
+#' `"default"` is no value of the spec: it is what an unset position means.
+#' @param kind A spec kind.
+#' @return `"default"` or `"end"`.
+#' @keywords internal
+#' @noRd
+form_other_unset_position <- function(kind) {
+  if (isTRUE(kind_field(kind, "type") %in% c("L", "!"))) "default" else "end"
+}
+
 #' Value of the Position of "Other" row
 #'
-#' Written as a real value -- the LimeSurvey default `End` -- for every kind
-#' that takes an other option and actually has one, and left blank otherwise,
-#' so an author who adds an Other line never has to add a row.
+#' Written as a real value for every kind that takes an other option and
+#' actually has one, and left blank otherwise, so an author who adds an
+#' Other line never has to add a row. An unset position is written as the
+#' one LimeSurvey applies (`form_other_unset_position()`): `End` on a
+#' multiple choice, LimeSurvey's own caption of "default" on a single
+#' choice, which `read_form_docx()` reads back as no position.
 #' @keywords internal
 #' @noRd
 form_other_position_value <- function(q, chrome) {
@@ -496,10 +519,11 @@ form_other_position_value <- function(q, chrome) {
                           function(o) isTRUE(o$other), logical(1)))
   if (!has_other) return("")
   switch(
-    as.character(q$other_position %||% "end"),
+    as.character(q$other_position %||% form_other_unset_position(q$kind)),
     "beginning" = chrome$form_other_position_beginning,
     "specific" = sprintf(chrome$form_other_position_after_fmt,
                          as.character(q$other_position_code %||% "")),
+    "default" = chrome$form_other_position_default,
     chrome$form_other_position_end
   )
 }
@@ -799,8 +823,9 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
 #' The rows a Question block carries are decided by the question's kind, so
 #' the form shows exactly the fields that kind accepts and never a field the
 #' validator would refuse. Defaults are written as real values (Mandatory
-#' `No`, an empty Filter, the other option at the End) rather than as
-#' placeholders, because anything sitting in a value cell is content.
+#' `No`, an empty Filter, the position LimeSurvey gives the other option)
+#' rather than as placeholders, because anything sitting in a value cell
+#' is content.
 #'
 #' @param spec An [lss_spec()] object, or a plain list with the same structure
 #'   (it is then validated through `lss_spec()` first).

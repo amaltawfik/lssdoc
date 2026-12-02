@@ -209,18 +209,40 @@ conv_flat <- function(x) {
 
 #' Translate an ExpressionScript equation back into the spec mini-language
 #'
-#' The exact inverse of `translate_relevance()`, and nothing more: the three
-#' forms `write_lss()` emits, plus the same forms written without `.NAOK` and
-#' with different spacing, which is what a LimeSurvey re-export gives back.
-#' Any other equation -- a hand-written condition, an unquoted comparison, a
-#' conjunction -- is NOT translated: the spec has no syntax for it, and
-#' guessing would author a filter that differs from the one respondents met.
+#' Two readings, in this order: the exact inverse of `translate_relevance()`
+#' (`conv_relevance_emitted()`), so that the three forms `write_lss()` emits
+#' come back as they went out, then the spellings of LimeSurvey's condition
+#' designer that select the same respondents as one of those forms
+#' (`conv_relevance_designer()`). Any other equation -- a condition on two
+#' questions, an inequality, a function -- is NOT translated: the spec has
+#' no syntax for it, and guessing would author a filter that differs from
+#' the one respondents met.
 #'
 #' @return A length-one character (the spec condition), `NULL` for the
 #'   always-true equation, or `NA_character_` when the equation is foreign.
 #' @keywords internal
 #' @noRd
 conv_relevance <- function(eq) {
+  out <- conv_relevance_emitted(eq)
+  if (length(out) == 1L && is.na(out)) {
+    canon <- conv_relevance_designer(eq)
+    if (!is.na(canon)) out <- conv_relevance_emitted(canon)
+  }
+  out
+}
+
+#' The exact inverse of `translate_relevance()`
+#'
+#' The three forms `write_lss()` emits, plus the same forms written without
+#' `.NAOK` and with different spacing, which is what a LimeSurvey re-export
+#' gives back, and nothing more. A value is a code: letters, digits and the
+#' hyphens of `-oth-`, so that a value holding a comma cannot turn into two
+#' codes of an `in` list.
+#'
+#' @return As `conv_relevance()`.
+#' @keywords internal
+#' @noRd
+conv_relevance_emitted <- function(eq) {
   eq <- trimws(as.character(eq %||% ""))
   if (!nzchar(eq) || identical(eq, "1")) return(NULL)
   spec_code <- function(x) ifelse(x == "-oth-", "autre", x)
@@ -242,7 +264,8 @@ conv_relevance <- function(eq) {
   # (Q.NAOK == "1" or Q.NAOK == "-oth-")  ->  Q in [1, autre]
   eq_one <- function(x) {
     p <- regmatches(x, regexec(
-      "^([A-Za-z][A-Za-z0-9]*)(\\.NAOK)?\\s*==\\s*\"([^\"]*)\"$", x))[[1L]]
+      "^([A-Za-z][A-Za-z0-9]*)(\\.NAOK)?\\s*==\\s*\"([A-Za-z0-9-]+)\"$",
+      x))[[1L]]
     if (length(p) == 4L) c(p[2L], p[4L]) else NULL
   }
   m <- regmatches(eq, regexec("^\\(\\s*(.*\\S)\\s*\\)$", eq))[[1L]]
@@ -260,6 +283,170 @@ conv_relevance <- function(eq) {
   one <- eq_one(eq)
   if (!is.null(one)) return(sprintf("%s = %s", one[[1L]], spec_code(one[[2L]])))
   NA_character_
+}
+
+#' Rewrite a condition of LimeSurvey's condition designer as `write_lss()`
+#' writes it
+#'
+#' The condition designer stores its rows in the `conditions` table and
+#' compiles them into the relevance equation of the question
+#' (`LimeExpressionManager::ConvertConditionsToRelevance()`,
+#' `application/helpers/expressions/em_manager_helper.php`, l. 984-1175,
+#' in LimeSurvey 7.12.1):
+#' * the field of a single-valued question is its code with `.NAOK`
+#'   (l. 1076-1081);
+#' * a value that reads as a number is written bare, any other between
+#'   double quotes (l. 1098-1100);
+#' * an equality with a bare value is guarded,
+#'   `(!is_empty(Q.NAOK) && (Q.NAOK == 1))`, one with a quoted value is
+#'   not, `Q.NAOK == "A1"` (l. 1115-1121 and 1136-1137); an empty value
+#'   gives `is_empty(Q.NAOK)` (l. 1106-1108);
+#' * the conditions on one question are joined by `or` (l. 1039, 1156),
+#'   the questions of a scenario by `and` (l. 1031, 1159), the scenarios
+#'   by `or` (l. 1014, 1161), each list in parentheses, the conditions in
+#'   the order of their value (`getConditionsForEM()`, l. 9015-9020).
+#'
+#' One condition thus reads `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))`,
+#' two on the same question `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1)) or
+#' (!is_empty(Q1.NAOK) && (Q1.NAOK == 2))))`.
+#'
+#' Read, because they select the same respondents as a spec condition:
+#' * an equality `Q == v`, with or without `.NAOK`, its value a code
+#'   between double or single quotes, or bare as the designer writes a
+#'   whole number (`0`, or digits without a leading zero). The Expression
+#'   Manager compares with PHP's `==`, both sides as strings when one is
+#'   quoted (`application/helpers/expressions/em_core_helper.php`,
+#'   l. 411-421 and 433-435), and PHP compares two numeric strings as
+#'   numbers. The page hands `==` to JavaScript as it is
+#'   (`GetJavaScriptEquivalentOfExpression()`, l. 1393-1395), where
+#'   `LEMval()` turns a numeric answer without a leading zero into a
+#'   number (em_javascript.js, under assets/packages/expressions/,
+#'   l. 1315-1328). A question holding two codes of one value (`1` and
+#'   `01`) aside, a quoted and a bare value select the same answers;
+#' * the guard `!is_empty(Q)` joined by `and` to equalities on the same
+#'   question, which is dropped: `is_empty()` holds for an empty answer
+#'   only (em_core_helper.php, l. 3448-3454; em_javascript.js,
+#'   l. 928-934), and no equality with a non-empty value holds for one,
+#'   except a bare `0` in JavaScript, where `LEMval()` gives `''` for an
+#'   unanswered question (em_javascript.js, l. 1168-1171) and `'' == 0`
+#'   holds. A bare `0` is therefore read only behind its guard;
+#' * equalities on one question joined by `or`, which give `Q in [...]`
+#'   in their order, a repeated value once;
+#' * parentheses, nested or not, around any of these and around the
+#'   `count()` form, and the operators `and` / `&&` and `or` / `||` in any
+#'   case (em_core_helper.php, l. 141 and 197), `and` binding tighter than
+#'   `or` (l. 916-975).
+#'
+#' Anything else is refused: a condition naming two questions, an
+#' inequality, another function, a guard on another question or alone, an
+#' empty value, a value that is not a code, a bare `0` without its guard.
+#'
+#' @return The equation in the form `conv_relevance_emitted()` reads, or
+#'   `NA_character_`.
+#' @keywords internal
+#' @noRd
+conv_relevance_designer <- function(eq) {
+  eq <- trimws(as.character(eq %||% ""))
+  if (length(eq) != 1L || is.na(eq) || !nzchar(eq)) return(NA_character_)
+
+  # ---- tokens: anything outside these makes the equation foreign ----
+  name <- "([A-Za-z][A-Za-z0-9]*)(?:\\.NAOK)?(?![A-Za-z0-9_.:])"
+  pats <- c(
+    open = "^\\(",
+    close = "^\\)",
+    and = "^(?i:&&|and\\b)",
+    or = "^(?i:\\|\\||or\\b)",
+    guard = paste0("^!\\s*is_empty\\s*\\(\\s*", name, "\\s*\\)"),
+    count = paste0("^count\\s*\\(([^()]+)\\)\\s*(>=|>|==|<=|<)\\s*",
+                   "([0-9]+)(?![0-9.])"),
+    eq = paste0("^", name, "\\s*==\\s*(?:\"([A-Za-z0-9-]+)\"|",
+                "'([A-Za-z0-9-]+)'|(0|[1-9][0-9]*)(?![A-Za-z0-9_.]))")
+  )
+  toks <- list()
+  rest <- eq
+  repeat {
+    rest <- sub("^\\s+", "", rest, perl = TRUE)
+    if (!nzchar(rest)) break
+    tok <- NULL
+    for (type in names(pats)) {
+      m <- regmatches(rest, regexec(pats[[type]], rest, perl = TRUE))[[1L]]
+      if (length(m)) {
+        tok <- list(type = type, m = m)
+        break
+      }
+    }
+    if (is.null(tok)) return(NA_character_)
+    toks[[length(toks) + 1L]] <- tok
+    rest <- substring(rest, nchar(tok$m[[1L]]) + 1L)
+  }
+
+  # ---- the tree: or := and (or and)*; and := unit (and unit)*;
+  # unit := ( or ) | an equality, a guard or a count() form ----
+  pos <- 1L
+  next_is <- function(type) {
+    pos <= length(toks) && identical(toks[[pos]]$type, type)
+  }
+  parse <- function(level) {
+    if (identical(level, "unit")) {
+      if (pos > length(toks)) return(NULL)
+      tok <- toks[[pos]]
+      pos <<- pos + 1L
+      if (tok$type %in% c("eq", "guard", "count")) return(tok)
+      if (!identical(tok$type, "open")) return(NULL)
+      node <- parse("or")
+      if (is.null(node) || !next_is("close")) return(NULL)
+      pos <<- pos + 1L
+      return(node)
+    }
+    below <- if (identical(level, "or")) "and" else "unit"
+    kids <- list(parse(below))
+    while (!is.null(kids[[length(kids)]]) && next_is(level)) {
+      pos <<- pos + 1L
+      kids[[length(kids) + 1L]] <- parse(below)
+    }
+    if (any(vapply(kids, is.null, logical(1)))) return(NULL)
+    if (length(kids) == 1L) kids[[1L]] else list(type = level, kids = kids)
+  }
+  tree <- parse("or")
+  if (is.null(tree) || pos <= length(toks)) return(NA_character_)
+
+  # a count() form stands alone, in as many parentheses as it likes
+  if (identical(tree$type, "count")) {
+    m <- tree$m
+    return(sprintf("count(%s) %s %s", trimws(m[[2L]]), m[[3L]], m[[4L]]))
+  }
+
+  # What a node selects: the codes `values` of the question `var`, and
+  # `bare0` when a bare 0 stands outside any guard. A guard is a `var`
+  # without values. NULL for anything else.
+  set_of <- function(node) {
+    if (identical(node$type, "eq")) {
+      m <- node$m
+      return(list(var = m[[2L]], values = m[3:5][nzchar(m[3:5])][[1L]],
+                  bare0 = identical(m[[5L]], "0")))
+    }
+    if (identical(node$type, "guard")) return(list(var = node$m[[2L]]))
+    if (!node$type %in% c("and", "or")) return(NULL)
+    kids <- lapply(node$kids, set_of)
+    if (any(vapply(kids, is.null, logical(1)))) return(NULL)
+    var <- unique(vapply(kids, `[[`, character(1), "var"))
+    if (length(var) != 1L) return(NULL)
+    guard <- vapply(kids, function(k) is.null(k$values), logical(1))
+    if (identical(node$type, "or")) {
+      if (any(guard)) return(NULL)
+      return(list(var = var, values = unlist(lapply(kids, `[[`, "values")),
+                  bare0 = any(vapply(kids, `[[`, logical(1), "bare0"))))
+    }
+    if (sum(!guard) != 1L) return(NULL)
+    out <- kids[!guard][[1L]]
+    if (any(guard)) out$bare0 <- FALSE
+    out
+  }
+  s <- set_of(tree)
+  if (is.null(s) || is.null(s$values) || s$bare0) return(NA_character_)
+  terms <- sprintf("%s.NAOK == \"%s\"", s$var, unique(s$values))
+  if (length(terms) == 1L) return(terms)
+  paste0("(", paste(terms, collapse = " or "), ")")
 }
 
 # ---- the structural columns the spec model does not carry --------------------
@@ -939,6 +1126,23 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     }
     q$options <- c(q$options %||% list(), list(list(text = txt, other = TRUE)))
     pos <- global("other_position")
+    # A single choice, as a list or a dropdown, has a fourth position in
+    # LimeSurvey 7.12.1, "default": before the "No answer" option, or last
+    # when that option is not shown. It is their default value
+    # (application/views/survey/questions/answer/listradio/config.xml,
+    # l. 152-170, and list_dropdown/config.xml, l. 174-192), and the one
+    # they apply to an absent or blank attribute (RenderListRadio.php,
+    # l. 51 and 97-108; RenderListDropdown.php, l. 55 and 204-207, under
+    # application/core/QuestionTypes/; setDefaultIfEmpty(),
+    # application/models/QuestionBaseRenderer.php, l. 349-355). So it
+    # becomes no position: write_lss() writes no attribute, and LimeSurvey
+    # applies "default" again. "end" would put "Other" after "No answer".
+    # The multiple choices declare no "default" (multiplechoice/config.xml,
+    # l. 108-122; multiplechoice_with_comments/config.xml, l. 175-189).
+    if (identical(pos, "default") && map$type %in% c("L", "!")) {
+      used <- c(used, "other_position")
+      pos <- NULL
+    }
     if (!is.null(pos) && nzchar(pos)) {
       used <- c(used, "other_position")
       if (!pos %in% c("beginning", "end", "specific")) {
@@ -1242,7 +1446,11 @@ conv_warn_lossy <- function(res) {
 #' * **Filters**: the three equations [write_lss()] emits -- `Q.NAOK == "1"`,
 #'   `(Q.NAOK == "1" or Q.NAOK == "-oth-")` and
 #'   `count(Q_1.NAOK, ...) >= n` -- are translated back into `Q = 1`,
-#'   `Q in [1, autre]` and `count(Q) >= n`, with or without `.NAOK`.
+#'   `Q in [1, autre]` and `count(Q) >= n`, with or without `.NAOK`. So
+#'   are the spellings of LimeSurvey's condition designer that select the
+#'   same respondents, such as `(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))`:
+#'   a value quoted or bare, the guard `!is_empty()` on the same question,
+#'   nested parentheses, `and` or `&&`, `or` or `||`.
 #' * **Quotas**: a single-member quota with the terminate action becomes a
 #'   `code = value` condition on its question -- on any kind holding a single
 #'   coded answer, the implicit scales included, so a quota on the gender
@@ -1258,8 +1466,9 @@ conv_warn_lossy <- function(res) {
 #' * a question or option with no wording in the base language, or a shape the
 #'   [lss_spec()] validator refuses (too few options, an array without rows or
 #'   columns, a cap larger than the option list);
-#' * a display condition in any other form than the three above -- a
-#'   hand-written equation is never guessed at;
+#' * a display condition in any other form -- a condition on two
+#'   questions, an inequality, an empty value, another function: an
+#'   equation is never guessed at;
 #' * a quota combining several questions, built on a question the spec cannot
 #'   target, or carrying an action other than "terminate";
 #' * a group with no title in the base language (its questions go with it),

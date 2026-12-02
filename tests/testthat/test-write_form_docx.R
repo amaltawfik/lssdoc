@@ -225,6 +225,98 @@ test_that("option, exclusive, cap and other-position values follow the contract"
   expect_identical(length(strsplit(array[[chrome$form_columns]], "\n")[[1L]]), 4L)
 })
 
+# ---- the position of Other when the spec sets none ---------------------------
+#
+# write_lss() writes no position then, and LimeSurvey applies the default of
+# the type: "default" on a single choice (before "No answer"), "end" on a
+# multiple choice. The form shows that position, and reads it back as none.
+
+# A single choice, a dropdown and a multiple choice with an other option,
+# the position of Other set to `pos` on each (NULL: unset).
+pos_spec <- function(pos = NULL) {
+  question <- function(code, kind) {
+    q <- list(code = code, kind = kind, text = "Choix ?",
+              options = list(list(code = "1", text = "Un"),
+                             list(code = "2", text = "Deux"),
+                             list(text = "Autre", other = TRUE)))
+    q$other_position <- pos
+    q
+  }
+  lss_spec(title = "Autre", languages = "fr",
+           groups = list(list(title = "G", questions = list(
+             question("Q1", "single"), question("Q2", "dropdown"),
+             question("Q3", "multiple")))))
+}
+
+# The Position of "Other" cell of each Question block, in order.
+pos_cells <- function(path, chrome) {
+  cells <- form_cells(path)
+  tables <- sort(unique(cells$table_index))
+  q_tables <- tables[vapply(tables, function(ti) {
+    identical(form_keys(cells, ti)[[1L]], chrome$form_block_question)
+  }, logical(1))]
+  vapply(q_tables, function(ti) {
+    form_values(cells, ti)[form_keys(cells, ti) == chrome$form_other_position]
+  }, character(1))
+}
+
+# The other_position attributes write_lss() writes, named by question code.
+pos_written <- function(spec) {
+  file <- tempfile(fileext = ".lss")
+  on.exit(unlink(file))
+  suppressMessages(write_lss(spec, file))
+  lss <- read_lss(file)
+  qa <- lss$question_attributes
+  qa <- qa[qa$attribute == "other_position", , drop = FALSE]
+  stats::setNames(qa$value,
+                  lss$questions$title[match(qa$qid, lss$questions$qid)])
+}
+
+test_that("an unset position of Other is shown as LimeSurvey applies it", {
+  skip_if_no_docx()
+  spec <- pos_spec()
+  for (lang in c("en", "fr")) {
+    chrome <- lss_chrome_strings(lang)
+    path <- tempfile(fileext = ".docx")
+    suppressMessages(write_form_docx(spec, path, lang = lang))
+    expect_identical(unname(pos_cells(path, chrome)),
+                     c(chrome$form_other_position_default,
+                       chrome$form_other_position_default,
+                       chrome$form_other_position_end), info = lang)
+    # read back: no position on the single choices, End on the multiple
+    # choice, which is the same position there
+    back <- read_form_docx(path)
+    unlink(path)
+    qs <- back$groups[[1L]]$questions
+    expect_null(qs[[1L]]$other_position)
+    expect_null(qs[[2L]]$other_position)
+    expect_identical(qs[[3L]]$other_position, "end")
+    expect_identical(canonical_spec(back), canonical_spec(spec), info = lang)
+    # so write_lss() writes no position on the single choices
+    expect_identical(pos_written(back), c(Q3 = "end"), info = lang)
+  }
+  expect_identical(lss_chrome_strings("en")$form_other_position_default,
+                   "Before 'No Answer'")
+  expect_identical(lss_chrome_strings("fr")$form_other_position_default,
+                   "Avant 'Sans R\u00E9ponse'")
+})
+
+test_that("an explicit End stays End, read back and written", {
+  skip_if_no_docx()
+  chrome <- lss_chrome_strings("fr")
+  spec <- pos_spec("end")
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  suppressMessages(write_form_docx(spec, path, lang = "fr"))
+  expect_identical(unname(pos_cells(path, chrome)),
+                   rep(chrome$form_other_position_end, 3L))
+  back <- read_form_docx(path)
+  expect_identical(vapply(back$groups[[1L]]$questions, `[[`, character(1),
+                          "other_position"), rep("end", 3L))
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+  expect_identical(pos_written(back), c(Q1 = "end", Q2 = "end", Q3 = "end"))
+})
+
 test_that("no cell is ever merged and every table has two grid columns", {
   # Sweeps the whole kind table, or the five chrome languages, through a
   # real Word document. Exhaustive on purpose, and expensive: it runs
