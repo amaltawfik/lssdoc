@@ -38,6 +38,9 @@ of a table (pasting a block makes Word merge two tables).
 trailing colon, against the labels of all five chrome languages, so a
 French author can fill an English template. Only the first line of a key
 cell is read: the muted hints under the key are ignored.
+\item a no-break space reads as a space in a key, a code, a filter and a
+reserved word. In a text or a label it is kept as typed, so the
+spaces Word puts before \verb{?} and \code{:} in French reach the survey.
 \item a value cell holds one value per line, where a line is a paragraph or a
 soft return (Enter or Shift+Enter). Options, rows and columns are read as
 \code{code = label}, or as a bare label that gets auto-numbered; the reserved

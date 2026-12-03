@@ -14,5 +14,5 @@
       Exclusif
       Réponses min.
       Réponses max.
-      Position de « Autre »
+      Position de « Autre »
 

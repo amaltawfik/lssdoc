@@ -280,6 +280,27 @@
   the lists: the description of the survey or of a group, the welcome
   text and the end text.
 
+* The French labels of the documents and of the Word form now follow
+  French typography: the apostrophe `’` and a no-break space inside
+  guillemets and before `;` and `:` (`Constats d’audit`,
+  `« Sans réponse »`). The Italian labels take the apostrophe `’` too.
+  `render_questionnaire()` turns a straight apostrophe between two letters
+  of a French text into `’` (`l’avis`), as it already puts no-break spaces
+  before `?`, `!`, `;` and `:`. The French example of
+  `lss_template_docx()` is written with its accents. A Word form filled in
+  with the earlier spellings still reads.
+
+* `read_form_docx()` now keeps a no-break space typed in a text or a
+  label, such as the one Word puts before `?` and `:` in French. It read
+  it as a plain space. In a key, a code, a filter or a reserved word, a
+  no-break space still reads as a space.
+
+* In the table layout of `render_documentation()`, a help text now
+  stands between the quotation marks of its own language: `« »` with
+  no-break spaces in French, `„ “` in German, `« »` in Spanish and
+  Italian, `“ ”` in any other language. Every language had `« »` with
+  plain spaces.
+
 * `render_documentation()` now prints the name of a group as written in
   LimeSurvey. It removed a number typed in front of the name
   (`1. Studies` read `Studies`), and the table layout added a running
@@ -442,8 +463,9 @@
   answer" option. The Word form of `write_form_docx()` showed an unset
   position as "End" on every question, and `read_form_docx()` read it
   back as `"end"`, which moved "Other" after "No answer" on a single
-  choice. The form now shows LimeSurvey's own caption of that position on
-  a single choice, "Before 'No Answer'", and reads it back as unset.
+  choice. On a single choice the form now names that position after the
+  option LimeSurvey shows, `Before "No answer"` in English, and reads it
+  back as unset, as it reads LimeSurvey's own caption of the value.
 
 * `audit_lss()` no longer reports a forward reference by mistake when a
   subquestion has the code of an earlier question. The check now knows

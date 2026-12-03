@@ -371,9 +371,10 @@ test_that("table cell: a part one language lacks shows the empty marker", {
   )
   en <- ta_chunks(lss_table_question_paragraph(row, "en", th, show_help = TRUE))
   fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = TRUE))
-  # The guillemets are chunks of their own, around the chunks of the help.
-  expect_identical(en$txt, c("Stem", "\n", "Row", "\n", "\u00AB ", "Help",
-                             " \u00BB"))
+  # The quotation marks of the language are chunks of their own, around the
+  # chunks of the help.
+  expect_identical(en$txt, c("Stem", "\n", "Row", "\n", "\u201C", "Help",
+                             "\u201D"))
   expect_identical(fr$txt, c(mk, "\n", mk, "\n", mk))
   # Each marker in the style of its part, in the muted colour.
   expect_identical(fr$italic, c(FALSE, FALSE, TRUE, FALSE, TRUE))
@@ -383,8 +384,8 @@ test_that("table cell: a part one language lacks shows the empty marker", {
   row$parent_text$fr <- "Tige"
   row$help$fr <- "Aide"
   fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = TRUE))
-  expect_identical(fr$txt, c("Tige", "\n", mk, "\n", "\u00AB ", "Aide",
-                             " \u00BB"))
+  expect_identical(fr$txt, c("Tige", "\n", mk, "\n", "\u00AB\u00A0", "Aide",
+                             "\u00A0\u00BB"))
   # A part that no language has: no line and no marker.
   row$subq_text <- list(en = "", fr = "")
   row$help <- list(en = "", fr = NULL)
@@ -403,6 +404,53 @@ test_that("table cell: a part one language lacks shows the empty marker", {
   # The subquestion, the parentheses and the facet are chunks of their own.
   expect_identical(en$txt, c("Stem", "\n", "Row", " (", "Trust", ")"))
   expect_identical(fr$txt, c("Tige", "\n", "Confiance"))
+})
+
+test_that("lss_quote_marks(): the quotation marks of each language", {
+  fr <- c("\u00AB\u00A0", "\u00A0\u00BB")
+  de <- c("\u201E", "\u201C")
+  es <- c("\u00AB", "\u00BB")
+  en <- c("\u201C", "\u201D")
+  expect_identical(lss_quote_marks("fr"), fr)
+  expect_identical(lss_quote_marks("de"), de)
+  expect_identical(lss_quote_marks("es"), es)
+  expect_identical(lss_quote_marks("it"), es)
+  expect_identical(lss_quote_marks("en"), en)
+  # the primary subtag, whatever its case
+  expect_identical(lss_quote_marks("fr-CA"), fr)
+  expect_identical(lss_quote_marks("FR"), fr)
+  expect_identical(lss_quote_marks("de-informal"), de)
+  expect_identical(lss_quote_marks("de-CH"), de)
+  expect_identical(lss_quote_marks("es-MX"), es)
+  expect_identical(lss_quote_marks("it-informal"), es)
+  expect_identical(lss_quote_marks("en-GB"), en)
+  # any other language, and a missing code: the English marks
+  expect_identical(lss_quote_marks("pt-BR"), en)
+  expect_identical(lss_quote_marks("nl"), en)
+  expect_identical(lss_quote_marks("french"), en)
+  expect_identical(lss_quote_marks(NA_character_), en)
+  expect_identical(lss_quote_marks(""), en)
+  expect_identical(lss_quote_marks(NULL), en)
+})
+
+test_that("table cell: the help between the quotation marks of its column", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  th <- ta_theme()
+  langs <- c("fr", "de", "en", "es", "it")
+  help <- stats::setNames(as.list(paste("Help", langs)), langs)
+  row <- list(kind = "leaf",
+              parent_text = stats::setNames(as.list(rep("Stem", 5L)), langs),
+              help = help)
+  for (lg in langs) {
+    got <- ta_chunks(lss_table_question_paragraph(row, lg, th,
+                                                  show_help = TRUE))
+    marks <- lss_quote_marks(lg)
+    expect_identical(got$txt, c("Stem", "\n", marks[[1L]], help[[lg]],
+                                marks[[2L]]), info = lg)
+    # the marks in the muted italic of the help
+    expect_identical(got$italic, c(FALSE, FALSE, TRUE, TRUE, TRUE), info = lg)
+  }
 })
 
 test_that("table: the Other, comment and exclusive rows of the parity survey, cell by cell", {
@@ -449,7 +497,7 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
   expect_identical(unname(grid[k, "Field"]), "Question")
   fr_lines <- strsplit(grid[k, "fr"], "\n")[[1]]
   expect_identical(fr_lines, c(flat(qs$nationality$texts$fr$question), mk))
-  expect_match(grid[k, "en"], "\u00BB$")
+  expect_match(grid[k, "en"], "\u201D$")
 
   # The Exclusive row of the exclusive subquestion of dailyresources,
   # after its Question row and before its Value rows; none on the others.

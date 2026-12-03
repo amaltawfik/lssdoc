@@ -30,9 +30,18 @@ lss_q_clean <- function(html, french = FALSE) {
 
 #' French typography: a no-break space before `? ! ; :` and `right guillemet`, and
 #' after `the left guillemet`, so that a question mark never starts a line
+#'
+#' A straight apostrophe between two letters, accented ones included,
+#' becomes the typographic one, U+2019: `l'avis`, `aujourd'hui`. A straight
+#' quote with a space or the edge of the text on one side opens or closes a
+#' quotation and is left alone, as is one next to a digit. The rules apply
+#' to the French content of the readable questionnaire only (`lss_q_clean()`
+#' and `lss_q_html_paras()` with `french = TRUE`): a code, a formula and a
+#' filter are runs of their own, out of their reach.
 #' @keywords internal
 #' @noRd
 lss_q_french <- function(s) {
+  s <- gsub("(?<=\\p{L})'(?=\\p{L})", "\u2019", s, perl = TRUE)
   s <- gsub("[ \u00A0]+(?=[?!;:\u00BB])", "\u00A0", s, perl = TRUE)
   gsub("(?<=\u00AB)[ \u00A0]+", "\u00A0", s, perl = TRUE)
 }

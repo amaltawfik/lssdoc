@@ -14,6 +14,9 @@
 #   `.docx` and must be able to turn it into a `.lss` on a bare installation.
 # * a value cell is CONTENT and nothing else; hints live in the key cell after
 #   a soft return, and only the first line of a key cell is read.
+# * a text keeps its no-break spaces (U+00A0, U+202F) as typed: they are the
+#   French typography of its author. A key, a code and every other structural
+#   value reads them as plain spaces.
 # * a line is a paragraph OR a soft return (`w:br`): flextable can only emit
 #   soft returns, a Word author types either, and both must mean "next value".
 # * the case of a code is never changed (`A`, `Y`, `Q01Single` must survive).
@@ -46,26 +49,63 @@ FORM_ACCENTS_FROM <- paste0(
   "\u00F9\u00FA\u00FB\u00FC\u00FD\u00FF\u0161\u017E")
 FORM_ACCENTS_TO <- "aaaaaaceeeeiiiinooooouuuuyysz"
 
+# LimeSurvey's own caption of the position "default" of "Other" on a single
+# choice, which an author may copy from its question editor: the msgid
+# "Before 'No Answer'" (application/views/survey/questions/answer/listradio/
+# config.xml, l. 157-160, and list_dropdown/config.xml, l. 179-182) as the
+# locale/<lang>/<lang>.mo files of LimeSurvey 7.12.1 translate it; English
+# is the msgid itself. It is read besides the caption of the packs
+# (form_other_position_default), which names the option "No answer" as
+# respondents see it: the Spanish words differ ("No hay respuesta" here,
+# "Sin respuesta" there), the quotes and the capitals are folded away.
+FORM_LS_OTHER_DEFAULT <- c(
+  en = "Before 'No Answer'",
+  fr = "Avant 'Sans R\u00E9ponse'",
+  de = "Vor 'Keine Antwort'",
+  es = "Antes de \"No hay respuesta\"",
+  it = "Prima di 'Nessuna risposta'"
+)
+
 # ---- normalization -----------------------------------------------------------
 
 #' Tame what Word inserts into any line, key or value alike
 #'
 #' Word's French typography inserts U+00A0 / U+202F before `:` `;` `!` `?`, a
 #' Japanese keyboard produces the fullwidth `=`, and pasted text carries
-#' zero-width joiners. None of that is content: it would break `1 = Label` and
-#' `Title [fr]` while looking identical on screen. Everything else -- curly
-#' quotes, accents, capitals -- is left alone here, because in a VALUE it is
-#' content (`[form_norm()]` is the stricter sibling, for keys and vocabularies).
+#' zero-width joiners. In a key, a code or a closed vocabulary none of that
+#' is content: it would break `1 = Label` and `Title [fr]` while looking
+#' identical on screen. Everything else -- curly quotes, accents, capitals --
+#' is left alone here, because in a VALUE it is content (`[form_norm()]` is
+#' the stricter sibling, for keys and vocabularies).
+#'
+#' `keep_nbsp = TRUE` reads a value cell: its U+00A0 and U+202F stay, since
+#' in a text they are the typography of the author. Both ends are trimmed
+#' all the same (`form_trim()`). A structural value taken from such a line
+#' goes through this function again, with the default.
 #' @keywords internal
 #' @noRd
-form_clean_line <- function(x) {
+form_clean_line <- function(x, keep_nbsp = FALSE) {
   x <- enc2utf8(as.character(x))
   x <- gsub("[\u200B\u200C\u200D\u2060\uFEFF]", "", x)
-  x <- gsub("[\u00A0\u2007\u2009\u202F\u205F\u3000]", " ", x)
+  spaces <- if (isTRUE(keep_nbsp)) {
+    "[\u2007\u2009\u205F\u3000]"
+  } else {
+    "[\u00A0\u2007\u2009\u202F\u205F\u3000]"
+  }
+  x <- gsub(spaces, " ", x)
   x <- gsub("\uFF1D", "=", x, fixed = TRUE)
   x <- gsub("\uFF3B", "[", x, fixed = TRUE)
   x <- gsub("\uFF3D", "]", x, fixed = TRUE)
-  trimws(x)
+  form_trim(x)
+}
+
+#' Trim both ends of a line, a no-break space counting as white space
+#'
+#' A cell that holds only no-break spaces is therefore empty.
+#' @keywords internal
+#' @noRd
+form_trim <- function(x) {
+  trimws(x, whitespace = "[ \t\r\n\u00A0\u202F]")
 }
 
 #' Fold a line to its comparable letters, KEEPING its case
@@ -354,10 +394,10 @@ form_refuse_document_features <- function(doc, ctx) {
 #' A line is a paragraph OR a soft return: flextable writes a multi-valued
 #' cell with `w:br` (its model is one paragraph per cell), an author typing
 #' Enter creates `w:p` and Shift+Enter creates `w:br`, and all three must mean
-#' "next value".
+#' "next value". `keep_nbsp = TRUE` for a value cell (`form_clean_line()`).
 #' @keywords internal
 #' @noRd
-form_cell_lines <- function(tc) {
+form_cell_lines <- function(tc, keep_nbsp = FALSE) {
   paras <- xml2::xml_find_all(tc, "w:p", FORM_NS)
   lines <- character(0)
   numbered <- FALSE
@@ -369,7 +409,7 @@ form_cell_lines <- function(tc) {
     }
     lines <- c(lines, form_para_lines(p))
   }
-  list(lines = form_clean_line(lines), numbered = numbered)
+  list(lines = form_clean_line(lines, keep_nbsp), numbered = numbered)
 }
 
 #' The lines of one paragraph
@@ -442,7 +482,7 @@ form_table_row <- function(tr, n, i, where, ctx) {
                where = where)
   }
   key <- form_cell_lines(cells[[1L]])
-  value <- form_cell_lines(cells[[2L]])
+  value <- form_cell_lines(cells[[2L]], keep_nbsp = TRUE)
   list(table = n, row = i,
        key_lines = key$lines, value_lines = value$lines,
        numbered = value$numbered)
@@ -642,7 +682,9 @@ form_vocabulary <- function() {
       pos_end = unique(c(pick("form_other_position_end"), "end")),
       pos_beginning = unique(c(pick("form_other_position_beginning"),
                                "beginning")),
-      pos_default = unique(c(pick("form_other_position_default"), "default"))
+      pos_default = unique(c(pick("form_other_position_default"),
+                             unname(form_norm(FORM_LS_OTHER_DEFAULT)),
+                             "default"))
     )
   }
   form_dict_cache$vocab
@@ -720,7 +762,9 @@ form_is_other_word <- function(x) {
 #' `code = label` only when the left side is a single token: a label with a
 #' verb ("Le salaire est = au marche") is a label, not a code, and a bare label
 #' is auto-numbered by [lss_spec()] exactly as in R. The reserved word alone,
-#' or on the left of `=`, is the native other option.
+#' or on the left of `=`, is the native other option. The line comes from a
+#' value cell, its no-break spaces kept: the code side reads them as plain
+#' spaces, the label keeps them.
 #' @keywords internal
 #' @noRd
 form_parse_item <- function(line, k, ctx, field_label) {
@@ -732,8 +776,8 @@ form_parse_item <- function(line, k, ctx, field_label) {
   }
   pos <- regexpr("=", line, fixed = TRUE)
   if (pos > 0L) {
-    left <- trimws(substr(line, 1L, pos - 1L))
-    right <- trimws(substring(line, pos + 1L))
+    left <- form_clean_line(substr(line, 1L, pos - 1L))
+    right <- form_trim(substring(line, pos + 1L))
     if (!grepl("[[:space:]]", left)) {
       if (form_is_other_word(left)) {
         if (!nzchar(right)) bad(paste0("empty label after {.code =}."))
@@ -860,10 +904,12 @@ form_canon_filter <- function(x) {
 
 #' Position of the other option: `end`, `beginning` or `specific` + code
 #'
-#' LimeSurvey's caption of "default" (`form_other_position_default`, in any
-#' of the five languages) gives no position: it is what the writer shows for
-#' an unset position of a single choice (`form_other_unset_position()`). On
-#' a multiple choice no position means `end`, as LimeSurvey has it.
+#' A caption of "default" gives no position: the one of the packs
+#' (`form_other_position_default`, in any of the five languages), which the
+#' writer shows for an unset position of a single choice
+#' (`form_other_unset_position()`), and LimeSurvey's own
+#' (`FORM_LS_OTHER_DEFAULT`), which an author may copy from its editor. On a
+#' multiple choice no position means `end`, as LimeSurvey has it.
 #' @return A list: `position` (`NULL` for no position) and, for `specific`,
 #'   `code`.
 #' @keywords internal
@@ -1084,7 +1130,7 @@ form_set_languages <- function(raw, ctx) {
                  "i" = "List the LimeSurvey language codes, primary first: {.code fr, en}."),
                field = label)
   }
-  text <- hit[[1L]]$lines[[1L]]
+  text <- form_clean_line(hit[[1L]]$lines[[1L]])
   codes <- trimws(strsplit(text, "[,;[:space:]]+")[[1L]])
   codes <- codes[nzchar(codes)]
   codes <- vapply(codes, form_lang_code, character(1), USE.NAMES = FALSE)
@@ -1425,7 +1471,7 @@ form_apply_exclusive <- function(entries, options, ctx) {
   label <- ctx$chrome$item_exclusive
   lines <- form_lines_of(entries, "exclusive")
   if (is.null(lines) || !length(lines)) return(options)
-  tokens <- trimws(unlist(strsplit(lines, "[,;]")))
+  tokens <- trimws(unlist(strsplit(form_clean_line(lines), "[,;]")))
   tokens <- tokens[nzchar(tokens)]
   primary <- ctx$languages[[1L]]
   for (tk in tokens) {
@@ -1687,7 +1733,7 @@ form_where <- function(kind, n, code, chrome) {
 #' @noRd
 form_title_code <- function(block, n, ctx) {
   chrome <- ctx$chrome
-  code <- trimws(block$title_value)
+  code <- form_clean_line(block$title_value)
   if (!nzchar(code)) {
     form_abort(
       ctx, "lssdoc_bad_form_block",
@@ -1996,6 +2042,9 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #'   trailing colon, against the labels of all five chrome languages, so a
 #'   French author can fill an English template. Only the first line of a key
 #'   cell is read: the muted hints under the key are ignored.
+#' * a no-break space reads as a space in a key, a code, a filter and a
+#'   reserved word. In a text or a label it is kept as typed, so the
+#'   spaces Word puts before `?` and `:` in French reach the survey.
 #' * a value cell holds one value per line, where a line is a paragraph or a
 #'   soft return (Enter or Shift+Enter). Options, rows and columns are read as
 #'   `code = label`, or as a bare label that gets auto-numbered; the reserved
@@ -2186,7 +2235,8 @@ print.lss_form_check <- function(x, ..., n = 20L) {
 #'
 #' It does NOT sort anything: order is meaning here (options, rows, columns,
 #' questions and groups are ordered), and two specifications that differ in
-#' order must differ.
+#' order must differ. Nor does it touch the spaces of a text: a no-break
+#' space (U+00A0, U+202F) is part of it, and the form keeps it.
 #'
 #' @param spec An [lss_spec()] object.
 #' @return A plain nested list, with no class.

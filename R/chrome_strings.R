@@ -317,12 +317,14 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_after_fmt = "After %s",
     # The position LimeSurvey 7.12.1 gives "Other" on a single choice whose
     # position is unset, "default": before the "No answer" option. A pack
-    # takes LimeSurvey's caption of that value in its language, quotes and
-    # capitals included: the msgid "Before 'No Answer'" (listradio/
-    # config.xml, l. 157-160, and list_dropdown/config.xml, l. 179-182,
-    # under application/views/survey/questions/answer/), translated in
-    # locale/<lang>/<lang>.mo. English is the msgid itself.
-    form_other_position_default   = "Before 'No Answer'",
+    # names that option as LimeSurvey shows it to respondents in its
+    # language (msgid "No answer", translated in locale/<lang>/<lang>.mo),
+    # in the typography of the pack. LimeSurvey's own caption of the value,
+    # the msgid "Before 'No Answer'" (listradio/config.xml, l. 157-160, and
+    # list_dropdown/config.xml, l. 179-182, under
+    # application/views/survey/questions/answer/) and its translations, is
+    # read too (read_form_docx()).
+    form_other_position_default   = "Before \"No answer\"",
     form_other            = "Other",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Yes / No",
@@ -403,10 +405,10 @@ lss_chrome_strings <- function(lang = "en") {
 
   fr <- list(
     cover_subtitle_review = "Documentation du questionnaire",
-    cover_subtitle_audit  = "Rapport d'audit du questionnaire",
+    cover_subtitle_audit  = "Rapport d\u2019audit du questionnaire",
     questionnaire_title   = "Questionnaire",
     cover_source_file     = "Fichier source",
-    cover_survey_id       = "Identifiant de l'enqu\u00EAte",
+    cover_survey_id       = "Identifiant de l\u2019enqu\u00EAte",
     cover_languages       = "Langues",
     cover_groups          = "Groupes",
     cover_questions       = "Questions",
@@ -423,14 +425,14 @@ lss_chrome_strings <- function(lang = "en") {
     cover_referrer_recorded = "Referrer enregistr\u00E9",
     cover_alias             = "Alias",
     cover_end_url           = "URL de fin",
-    cover_end_url_description = "Description de l'URL de fin",
+    cover_end_url_description = "Description de l\u2019URL de fin",
     description_title       = "Description",
     toc_title             = "Table des mati\u00E8res",
-    welcome_text_title    = "Texte d'accueil",
+    welcome_text_title    = "Texte d\u2019accueil",
     end_text_title        = "Texte de fin",
     variable_index_title  = "Index des variables",
     consent_title         = "Protection des donn\u00e9es et consentement",
-    consent_error         = "Message si la case n'est pas coch\u00E9e",
+    consent_error         = "Message si la case n\u2019est pas coch\u00E9e",
     consent_default_label = "Texte par d\u00E9faut de LimeSurvey",
     quotas_title          = "Quotas",
     quota_limit           = "Limite",
@@ -488,26 +490,28 @@ lss_chrome_strings <- function(lang = "en") {
     attr_numbers_only     = "Nombres seulement",
     attr_min_answers      = "Nombre minimal de r\u00E9ponses",
     attr_max_answers      = "Nombre maximal de r\u00E9ponses",
-    attr_other_numbers_only = "\u00AB Autre \u00BB\u00A0: nombres seulement",
-    attr_other_comment_mandatory = "\u00AB Autre \u00BB\u00A0: texte obligatoire",
+    attr_other_numbers_only =
+      "\u00AB\u00A0Autre\u00A0\u00BB\u00A0: nombres seulement",
+    attr_other_comment_mandatory = "\u00AB\u00A0Autre\u00A0\u00BB\u00A0: texte obligatoire",
     attr_commented_checkbox = "Commentaire",
     attr_date_min         = "Date minimale",
     attr_date_max         = "Date maximale",
     attr_min_num_of_files = "Nombre minimal de fichiers",
     attr_max_num_of_files = "Nombre maximal de fichiers",
-    attr_max_filesize     = "Taille maximale d'un fichier (Ko)",
+    attr_max_filesize     = "Taille maximale d\u2019un fichier (Ko)",
     attr_allowed_filetypes = "Types de fichiers accept\u00E9s",
     attr_time_limit       = "Secondes",
-    attr_time_limit_action = "\u00C0 l'expiration du temps",
+    attr_time_limit_action = "\u00C0 l\u2019expiration du temps",
     attr_time_limit_countdown_message = "Message du compte \u00E0 rebours",
-    attr_time_limit_message = "Message \u00E0 l'expiration du temps",
+    attr_time_limit_message = "Message \u00E0 l\u2019expiration du temps",
     attr_time_limit_warning_message = "Premier avertissement",
     attr_time_limit_warning_2_message = "Second avertissement",
     attr_time_limit_action_1 = "Avertir puis passer \u00E0 la suite",
     attr_time_limit_action_2 = "Passer \u00E0 la suite sans avertir",
     attr_time_limit_action_3 = "D\u00E9sactiver seulement la saisie",
-    attr_commented_checkbox_checked = "Seulement si l'option est coch\u00E9e",
-    attr_commented_checkbox_unchecked = "Seulement si l'option n'est pas coch\u00E9e",
+    attr_commented_checkbox_checked =
+      "Seulement si l\u2019option est coch\u00E9e",
+    attr_commented_checkbox_unchecked = "Seulement si l\u2019option n\u2019est pas coch\u00E9e",
     # Same noun as quota_action_confirm ("le r\u00E9pondant").
     item_hidden           = "Question masqu\u00E9e aux r\u00E9pondant\u00B7es",
     item_encrypted        = "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
@@ -520,8 +524,8 @@ lss_chrome_strings <- function(lang = "en") {
     # "Non". "Souple" rather than "Doux": the requirement is softened (the
     # form asks once and then accepts the page), it is not "gentle".
     mandatory_soft        = "Souple",
-    note_no_answer        = "R\u00E9glage de l'enqu\u00EAte\u00A0: les questions facultatives \u00E0 choix unique proposent l'option \u00AB Sans r\u00E9ponse \u00BB.",
-    note_mandatory_soft_fmt = "%s \u00AB %s \u00BB\u00A0: un rappel invite \u00E0 r\u00E9pondre, mais la question peut rester sans r\u00E9ponse.",
+    note_no_answer        = "R\u00E9glage de l\u2019enqu\u00EAte\u00A0: les questions facultatives \u00E0 choix unique proposent l\u2019option \u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB.",
+    note_mandatory_soft_fmt = "%s \u00AB\u00A0%s\u00A0\u00BB\u00A0: un rappel invite \u00E0 r\u00E9pondre, mais la question peut rester sans r\u00E9ponse.",
     filter_all            = "Toutes",
     filter_and            = "ET",
     filter_or             = "OU",
@@ -567,12 +571,12 @@ lss_chrome_strings <- function(lang = "en") {
     value_order_random_alphabetical   = "Libell\u00e9s pr\u00e9sent\u00e9s par ordre alphab\u00e9tique, de A \u00e0 Z ou de Z \u00e0 A au hasard",
     # "Sous-question": LimeSurvey's French word for a subquestion.
     value_order_subquestions_random   = "Sous-questions pr\u00e9sent\u00e9es dans un ordre al\u00e9atoire",
-    value_order_keep_fmt              = "Codes conserv\u00e9s \u00e0 leur position d'origine\u00A0: %s",
+    value_order_keep_fmt              = "Codes conserv\u00e9s \u00e0 leur position d\u2019origine\u00A0: %s",
     # "groupe al\u00e9atoire": LimeSurvey's French caption of the attribute
     # random_group and of the setting of a group is "Nom de groupe
     # al\u00e9atoire"; "groupes de questions" is its "Groupe de questions".
-    value_order_random_group_fmt      = "M\u00e9lang\u00e9e avec les autres questions du groupe al\u00e9atoire \u00AB %s \u00BB",
-    group_random_fmt                  = "M\u00e9lang\u00e9 avec les autres groupes de questions du groupe al\u00e9atoire \u00AB %s \u00BB",
+    value_order_random_group_fmt      = "M\u00e9lang\u00e9e avec les autres questions du groupe al\u00e9atoire \u00AB\u00A0%s\u00A0\u00BB",
+    group_random_fmt                  = "M\u00e9lang\u00e9 avec les autres groupes de questions du groupe al\u00e9atoire \u00AB\u00A0%s\u00A0\u00BB",
     value_npoint_fmt                  = "\u00C9chelle \u00E0 %d points (1 \u00E0 %d)",
     value_number_range_fmt            = "Nombre de %s \u00E0 %s",
     value_number_step_fmt             = "Nombre de %s \u00E0 %s, par pas de %s",
@@ -591,9 +595,9 @@ lss_chrome_strings <- function(lang = "en") {
     # "V\u00e9rifi\u00e9", is a mistranslation: the pack keeps "coch\u00e9",
     # the word of its other strings.
     default_checked_fmt   = "%s\u00A0: coch\u00E9 par d\u00E9faut",
-    audit_findings_title  = "Constats d'audit",
+    audit_findings_title  = "Constats d\u2019audit",
     audit_no_anomalies    = "Aucune anomalie d\u00E9tect\u00E9e.",
-    audit_summary_fmt     = "%d constat(s) : %d erreur(s), %d avertissement(s), %d note(s).",
+    audit_summary_fmt     = "%d constat(s)\u00A0: %d erreur(s), %d avertissement(s), %d note(s).",
     audit_col_severity    = "Gravit\u00E9",
     audit_col_check       = "Contr\u00F4le",
     audit_col_location    = "Localisation",
@@ -618,24 +622,27 @@ lss_chrome_strings <- function(lang = "en") {
     form_max_answers      = "R\u00E9ponses max.",
     form_action           = "Action",
     form_message          = "Message",
-    form_other_position   = "Position de \u00AB Autre \u00BB",
+    form_other_position   = "Position de \u00AB\u00A0Autre\u00A0\u00BB",
     # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.12.1)
     form_encrypted        = "Chiffr\u00E9",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fin",
     form_other_position_beginning = "D\u00E9but",
     form_other_position_after_fmt = "Apr\u00E8s %s",
-    form_other_position_default   = "Avant 'Sans R\u00E9ponse'",
+    form_other_position_default =
+      "Avant \u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB",
     form_other            = "Autre",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Oui / Non",
     form_hint_type        = "code ou libell\u00E9 du type",
-    form_hint_languages   = "codes LimeSurvey, principale d'abord",
+    form_hint_languages   = "codes LimeSurvey, principale d\u2019abord",
     form_hint_filter      =
       "Q1 = 1 / Q1 != 2 / Q2 in [1, autre] / count(Q3) >= 2 / Q3[A] = Y",
-    form_hint_options     = "une par ligne, \"1 = Libell\u00E9\" ; \"Autre\" est r\u00E9serv\u00E9 (\"9 = Autre\" pour une option ordinaire)",
-    form_hint_rows        = "une par ligne, \"1 = Libell\u00E9\"",
-    form_hint_columns     = "une par ligne, \"1 = Libell\u00E9\"",
+    form_hint_options     = "une par ligne, \u00AB\u00A01 = Libell\u00E9\u00A0\u00BB\u00A0; \u00AB\u00A0Autre\u00A0\u00BB est r\u00E9serv\u00E9 (\u00AB\u00A09 = Autre\u00A0\u00BB pour une option ordinaire)",
+    form_hint_rows =
+      "une par ligne, \u00AB\u00A01 = Libell\u00E9\u00A0\u00BB",
+    form_hint_columns =
+      "une par ligne, \u00AB\u00A01 = Libell\u00E9\u00A0\u00BB",
     form_hint_exclusive   = "codes des options, un par ligne",
     form_hint_answers     = "nombre entier",
     form_hint_other_position = "Fin / D\u00E9but / Apr\u00E8s <code>",
@@ -656,7 +663,7 @@ lss_chrome_strings <- function(lang = "en") {
     q_n_hidden_n          = "questions masqu\u00E9es",
     q_legend_in_fmt       = "%s en %s",
     q_and                 = "et",
-    q_legend_codes        = "En gris\u00A0: les codes LimeSurvey des r\u00E9ponses et des questions (le code d'une question est le nom de sa variable).",
+    q_legend_codes        = "En gris\u00A0: les codes LimeSurvey des r\u00E9ponses et des questions (le code d\u2019une question est le nom de sa variable).",
     q_legend_mandatory    = "* question obligatoire.",
     q_legend_soft         = "(*) r\u00E9ponse demand\u00E9e, la question peut \u00EAtre pass\u00E9e.",
     q_legend_language_fmt = "Langue\u00A0: %s.",
@@ -921,7 +928,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Ende",
     form_other_position_beginning = "Anfang",
     form_other_position_after_fmt = "Nach %s",
-    form_other_position_default   = "Vor 'Keine Antwort'",
+    form_other_position_default   = "Vor \u201EKeine Antwort\u201C",
     form_other            = "Sonstiges",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "Ja / Nein",
@@ -929,9 +936,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_languages   = "LimeSurvey-Codes, Hauptsprache zuerst",
     form_hint_filter      =
       "Q1 = 1 / Q1 != 2 / Q2 in [1, sonstiges] / count(Q3) >= 2 / Q3[A] = Y",
-    form_hint_options     = "eine pro Zeile, \"1 = Bezeichnung\"; \"Sonstiges\" ist reserviert (\"9 = Sonstiges\" f\u00FCr eine normale Option)",
-    form_hint_rows        = "eine pro Zeile, \"1 = Bezeichnung\"",
-    form_hint_columns     = "eine pro Zeile, \"1 = Bezeichnung\"",
+    form_hint_options     = "eine pro Zeile, \u201E1 = Bezeichnung\u201C; \u201ESonstiges\u201C ist reserviert (\u201E9 = Sonstiges\u201C f\u00FCr eine normale Option)",
+    form_hint_rows        = "eine pro Zeile, \u201E1 = Bezeichnung\u201C",
+    form_hint_columns     = "eine pro Zeile, \u201E1 = Bezeichnung\u201C",
     form_hint_exclusive   = "Optionscodes, einer pro Zeile",
     form_hint_answers     = "ganze Zahl",
     form_hint_other_position = "Ende / Anfang / Nach <code>",
@@ -1221,7 +1228,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Final",
     form_other_position_beginning = "Inicio",
     form_other_position_after_fmt = "Despu\u00E9s de %s",
-    form_other_position_default   = "Antes de \"No hay respuesta\"",
+    form_other_position_default   = "Antes de \u00ABSin respuesta\u00BB",
     form_other            = "Otro",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "S\u00ED / No",
@@ -1229,9 +1236,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_languages   = "c\u00F3digos LimeSurvey, principal primero",
     form_hint_filter      =
       "Q1 = 1 / Q1 != 2 / Q2 in [1, otro] / count(Q3) >= 2 / Q3[A] = Y",
-    form_hint_options     = "una por l\u00EDnea, \"1 = Etiqueta\"; \"Otro\" est\u00E1 reservado (\"9 = Otro\" para una opci\u00F3n normal)",
-    form_hint_rows        = "una por l\u00EDnea, \"1 = Etiqueta\"",
-    form_hint_columns     = "una por l\u00EDnea, \"1 = Etiqueta\"",
+    form_hint_options     = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB; \u00ABOtro\u00BB est\u00E1 reservado (\u00AB9 = Otro\u00BB para una opci\u00F3n normal)",
+    form_hint_rows        = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB",
+    form_hint_columns     = "una por l\u00EDnea, \u00AB1 = Etiqueta\u00BB",
     form_hint_exclusive   = "c\u00F3digos de opci\u00F3n, uno por l\u00EDnea",
     form_hint_answers     = "n\u00FAmero entero",
     form_hint_other_position = "Final / Inicio / Despu\u00E9s de <code>",
@@ -1302,7 +1309,7 @@ lss_chrome_strings <- function(lang = "en") {
     cover_subtitle_audit  = "Rapporto di audit del questionario",
     questionnaire_title   = "Questionario",
     cover_source_file     = "File sorgente",
-    cover_survey_id       = "Identificativo dell'indagine",
+    cover_survey_id       = "Identificativo dell\u2019indagine",
     cover_languages       = "Lingue",
     cover_groups          = "Gruppi",
     cover_questions       = "Domande",
@@ -1319,7 +1326,7 @@ lss_chrome_strings <- function(lang = "en") {
     cover_referrer_recorded = "Referrer registrato",
     cover_alias             = "Alias",
     cover_end_url           = "URL finale",
-    cover_end_url_description = "Descrizione dell'URL finale",
+    cover_end_url_description = "Descrizione dell\u2019URL finale",
     description_title       = "Descrizione",
     toc_title             = "Indice",
     welcome_text_title    = "Testo di benvenuto",
@@ -1401,9 +1408,10 @@ lss_chrome_strings <- function(lang = "en") {
     attr_time_limit_warning_2_message = "Secondo avviso",
     attr_time_limit_action_1 = "Avvisare e proseguire",
     attr_time_limit_action_2 = "Proseguire senza avvisare",
-    attr_time_limit_action_3 = "Solo disattivare l'inserimento",
-    attr_commented_checkbox_checked = "Solo se l'opzione \u00E8 selezionata",
-    attr_commented_checkbox_unchecked = "Solo se l'opzione non \u00E8 selezionata",
+    attr_time_limit_action_3 = "Solo disattivare l\u2019inserimento",
+    attr_commented_checkbox_checked =
+      "Solo se l\u2019opzione \u00E8 selezionata",
+    attr_commented_checkbox_unchecked = "Solo se l\u2019opzione non \u00E8 selezionata",
     item_hidden           = "Domanda nascosta ai rispondenti",
     item_encrypted        = "Risposte memorizzate criptate",
     item_group            = "Gruppo",
@@ -1411,7 +1419,7 @@ lss_chrome_strings <- function(lang = "en") {
     mandatory_yes         = "S\u00EC",
     mandatory_no          = "No",
     mandatory_soft        = "Soft",
-    note_no_answer        = "Impostazione dell'indagine: le domande facoltative a scelta singola mostrano l'opzione \u00ABNessuna risposta\u00BB.",
+    note_no_answer        = "Impostazione dell\u2019indagine: le domande facoltative a scelta singola mostrano l\u2019opzione \u00ABNessuna risposta\u00BB.",
     note_mandatory_soft_fmt = "%s \u00AB%s\u00BB: un avviso invita a rispondere, ma la domanda pu\u00F2 restare senza risposta.",
     filter_all            = "Tutte",
     filter_and            = "E",
@@ -1483,7 +1491,7 @@ lss_chrome_strings <- function(lang = "en") {
     # "Checked" is "Selezionato"; the feminine agrees with "opzione", as
     # in exclusive_options_fmt.
     default_checked_fmt   = "%s: selezionata di default",
-    audit_findings_title  = "Risultati dell'audit",
+    audit_findings_title  = "Risultati dell\u2019audit",
     audit_no_anomalies    = "Nessuna anomalia rilevata.",
     audit_summary_fmt     = "%d risultato(i): %d errore(i), %d avvertimento(i), %d nota(e).",
     audit_col_severity    = "Gravit\u00E0",
@@ -1517,7 +1525,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "Fine",
     form_other_position_beginning = "Inizio",
     form_other_position_after_fmt = "Dopo %s",
-    form_other_position_default   = "Prima di 'Nessuna risposta'",
+    form_other_position_default   = "Prima di \u00ABNessuna risposta\u00BB",
     form_other            = "Altro",
     # ---- Form template: hints shown in a blank template ----
     form_yes_no_hint      = "S\u00EC / No",
@@ -1525,9 +1533,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_languages   = "codici LimeSurvey, principale per prima",
     form_hint_filter      =
       "Q1 = 1 / Q1 != 2 / Q2 in [1, altro] / count(Q3) >= 2 / Q3[A] = Y",
-    form_hint_options     = "una per riga, \"1 = Etichetta\"; \"Altro\" \u00E8 riservato (\"9 = Altro\" per un'opzione normale)",
-    form_hint_rows        = "una per riga, \"1 = Etichetta\"",
-    form_hint_columns     = "una per riga, \"1 = Etichetta\"",
+    form_hint_options     = "una per riga, \u00AB1 = Etichetta\u00BB; \u00ABAltro\u00BB \u00E8 riservato (\u00AB9 = Altro\u00BB per un\u2019opzione normale)",
+    form_hint_rows        = "una per riga, \u00AB1 = Etichetta\u00BB",
+    form_hint_columns     = "una per riga, \u00AB1 = Etichetta\u00BB",
     form_hint_exclusive   = "codici delle opzioni, uno per riga",
     form_hint_answers     = "numero intero",
     form_hint_other_position = "Fine / Inizio / Dopo <code>",

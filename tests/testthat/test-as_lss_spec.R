@@ -210,8 +210,16 @@ test_that("bench: the bilingual validation file converts whole", {
   expect_identical(b$strict, "converted")
   expect_identical(nrow(b$items), 0L)
   expect_identical(b$spec$languages, c("fr", "en"))
-  expect_identical(canonical_spec(b$spec),
-                   canonical_spec(lss_example_spec(languages = c("fr", "en"))))
+  # The file holds the French of the example as 0.3.0 wrote it: without
+  # accents, with straight apostrophes and plain spaces.
+  as_030 <- function(s) {
+    s <- gsub("\u00A0", " ", s, fixed = TRUE)
+    s <- gsub("\u2019", "'", s, fixed = TRUE)
+    chartr("\u00E0\u00E7\u00E8\u00E9\u00EA\u00F4", "aceeeo", s)
+  }
+  example <- rapply(lss_example_spec(languages = c("fr", "en")), as_030,
+                    classes = "character", how = "replace")
+  expect_identical(canonical_spec(b$spec), canonical_spec(example))
 })
 
 # ---- (d) strict mode lists every item at once --------------------------------

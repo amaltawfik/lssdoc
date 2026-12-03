@@ -294,7 +294,7 @@ test_that("the example spec can be built in several languages", {
                            languages = c("fr", "en"))
   expect_identical(spec$languages, c("fr", "en"))
   expect_identical(spec$title,
-                   list(fr = "Questionnaire d'exemple lssdoc",
+                   list(fr = "Questionnaire d\u2019exemple lssdoc",
                         en = "lssdoc example questionnaire"))
   expect_identical(names(spec$welcome), c("fr", "en"))
   expect_length(spec$welcome$fr, 2L)
@@ -309,7 +309,8 @@ test_that("the example spec can be built in several languages", {
   # the monolingual generator is untouched
   mono <- lss_example_spec(kinds = "single", lang = "fr")
   expect_identical(mono$languages, "fr")
-  expect_identical(mono$title, list(fr = "Questionnaire d'exemple lssdoc"))
+  expect_identical(mono$title,
+                   list(fr = "Questionnaire d\u2019exemple lssdoc"))
 })
 
 test_that("a bilingual spec survives the Word form round trip", {

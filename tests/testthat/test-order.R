@@ -235,21 +235,21 @@ test_that("the strings of the order are those of the five packs", {
     ),
     value_order_keep_fmt = c(
       en = "Codes kept at their original position: %s",
-      fr = "Codes conserv\u00E9s \u00E0 leur position d'origine\u00A0: %s",
+      fr = "Codes conserv\u00E9s \u00E0 leur position d\u2019origine\u00A0: %s",
       de = "Codes, die ihre urspr\u00FCngliche Position behalten: %s",
       es = "C\u00F3digos que mantienen su posici\u00F3n original: %s",
       it = "Codici mantenuti nella posizione originale: %s"
     ),
     value_order_random_group_fmt = c(
       en = "Shuffled with the other questions of the randomization group \"%s\"",
-      fr = "M\u00E9lang\u00E9e avec les autres questions du groupe al\u00E9atoire \u00AB %s \u00BB",
+      fr = "M\u00E9lang\u00E9e avec les autres questions du groupe al\u00E9atoire \u00AB\u00A0%s\u00A0\u00BB",
       de = "Wird mit den anderen Fragen der Randomisierungsgruppe \u201E%s\u201C gemischt",
       es = "Se mezcla con las dem\u00E1s preguntas del grupo de aleatorizaci\u00F3n \u00AB%s\u00BB",
       it = "Mescolata con le altre domande del gruppo di randomizzazione \u00AB%s\u00BB"
     ),
     group_random_fmt = c(
       en = "Shuffled with the other question groups of the randomization group \"%s\"",
-      fr = "M\u00E9lang\u00E9 avec les autres groupes de questions du groupe al\u00E9atoire \u00AB %s \u00BB",
+      fr = "M\u00E9lang\u00E9 avec les autres groupes de questions du groupe al\u00E9atoire \u00AB\u00A0%s\u00A0\u00BB",
       de = "Wird mit den anderen Fragengruppen der Randomisierungsgruppe \u201E%s\u201C gemischt",
       es = "Se mezcla con los dem\u00E1s grupos de preguntas del grupo de aleatorizaci\u00F3n \u00AB%s\u00BB",
       it = "Mescolato con gli altri gruppi di domande del gruppo di randomizzazione \u00AB%s\u00BB"

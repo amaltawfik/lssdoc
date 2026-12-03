@@ -137,13 +137,13 @@ AR_CHROME <- list(
     it = "Numero massimo di risposte"),
   attr_other_numbers_only = c(
     en = "\"Other\": numbers only",
-    fr = "\u00AB Autre \u00BB\u00A0: nombres seulement",
+    fr = "\u00AB\u00A0Autre\u00A0\u00BB\u00A0: nombres seulement",
     de = "\u201ESonstiges\u201C: nur Zahlen",
     es = "\u00ABOtro\u00BB: solo n\u00FAmeros",
     it = "\u00ABAltro\u00BB: solo numeri"),
   attr_other_comment_mandatory = c(
     en = "\"Other\": text required",
-    fr = "\u00AB Autre \u00BB\u00A0: texte obligatoire",
+    fr = "\u00AB\u00A0Autre\u00A0\u00BB\u00A0: texte obligatoire",
     de = "\u201ESonstiges\u201C: Text erforderlich",
     es = "\u00ABOtro\u00BB: texto obligatorio",
     it = "\u00ABAltro\u00BB: testo obbligatorio"),
@@ -179,7 +179,7 @@ AR_CHROME <- list(
     it = "Numero massimo di file"),
   attr_max_filesize = c(
     en = "Maximum file size (KB)",
-    fr = "Taille maximale d'un fichier (Ko)",
+    fr = "Taille maximale d\u2019un fichier (Ko)",
     de = "Maximale Dateigr\u00F6\u00DFe (KB)",
     es = "Tama\u00F1o m\u00E1ximo de archivo (KB)",
     it = "Dimensione massima del file (KB)"),
@@ -197,7 +197,7 @@ AR_CHROME <- list(
     it = "Secondi"),
   attr_time_limit_action = c(
     en = "When time is up",
-    fr = "\u00C0 l'expiration du temps",
+    fr = "\u00C0 l\u2019expiration du temps",
     de = "Nach Ablauf der Zeit",
     es = "Al agotarse el tiempo",
     it = "Allo scadere del tempo"),
@@ -209,7 +209,7 @@ AR_CHROME <- list(
     it = "Messaggio del conto alla rovescia"),
   attr_time_limit_message = c(
     en = "Message when time is up",
-    fr = "Message \u00E0 l'expiration du temps",
+    fr = "Message \u00E0 l\u2019expiration du temps",
     de = "Meldung nach Ablauf der Zeit",
     es = "Mensaje al agotarse el tiempo",
     it = "Messaggio allo scadere del tempo"),
@@ -242,19 +242,19 @@ AR_CHROME <- list(
     fr = "D\u00E9sactiver seulement la saisie",
     de = "Nur die Eingabe sperren",
     es = "Solo desactivar la entrada",
-    it = "Solo disattivare l'inserimento"),
+    it = "Solo disattivare l\u2019inserimento"),
   attr_commented_checkbox_checked = c(
     en = "Only when the option is selected",
-    fr = "Seulement si l'option est coch\u00E9e",
+    fr = "Seulement si l\u2019option est coch\u00E9e",
     de = "Nur wenn die Option gew\u00E4hlt ist",
     es = "Solo si la opci\u00F3n est\u00E1 marcada",
-    it = "Solo se l'opzione \u00E8 selezionata"),
+    it = "Solo se l\u2019opzione \u00E8 selezionata"),
   attr_commented_checkbox_unchecked = c(
     en = "Only when the option is not selected",
-    fr = "Seulement si l'option n'est pas coch\u00E9e",
+    fr = "Seulement si l\u2019option n\u2019est pas coch\u00E9e",
     de = "Nur wenn die Option nicht gew\u00E4hlt ist",
     es = "Solo si la opci\u00F3n no est\u00E1 marcada",
-    it = "Solo se l'opzione non \u00E8 selezionata")
+    it = "Solo se l\u2019opzione non \u00E8 selezionata")
 )
 
 AR_VALIDATION <- c(
@@ -985,7 +985,7 @@ test_that("both layouts print the rules in the chrome language", {
     expect_true(rules %in% doc$content, info = tpl)
     expect_true("Validation" %in% doc$content, info = tpl)
     expect_true("Message de validation" %in% doc$content, info = tpl)
-    expect_true(paste0("Secondes\u00A0: 30\n\u00C0 l'expiration du temps",
+    expect_true(paste0("Secondes\u00A0: 30\n\u00C0 l\u2019expiration du temps",
                        "\u00A0: Passer \u00E0 la suite sans avertir") %in%
                   doc$content, info = tpl)
     doc <- render(tpl, "de")

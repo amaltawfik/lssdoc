@@ -161,8 +161,8 @@ test_that("a soft mandatory question prints the soft word and its note, five chr
   expect_identical(
     sprintf(lss_chrome_strings("fr")$note_mandatory_soft_fmt,
             lss_chrome_strings("fr")$meta_mandatory, "Souple"),
-    paste0("Obligatoire \u00AB Souple \u00BB\u00A0: un rappel invite ",
-           "\u00E0 r\u00E9pondre, mais la question peut rester sans ",
+    paste0("Obligatoire \u00AB\u00A0Souple\u00A0\u00BB\u00A0: un rappel ",
+           "invite \u00E0 r\u00E9pondre, mais la question peut rester sans ",
            "r\u00E9ponse.")
   )
   expect_identical(
@@ -223,9 +223,9 @@ test_that("shownoanswer = Y prints the No answer note under the heading, once, b
   )
   expect_identical(
     lss_chrome_strings("fr")$note_no_answer,
-    paste0("R\u00E9glage de l'enqu\u00EAte\u00A0: les questions facultatives ",
-           "\u00E0 choix unique proposent l'option \u00AB Sans r\u00E9ponse ",
-           "\u00BB.")
+    paste0("R\u00E9glage de l\u2019enqu\u00EAte\u00A0: les questions ",
+           "facultatives \u00E0 choix unique proposent l\u2019option ",
+           "\u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB.")
   )
   lss <- sn_lss(mandatory = "Y", noanswer = "Y")
   for (tpl in c("cards", "table")) {
