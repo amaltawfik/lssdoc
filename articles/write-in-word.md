@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/Rtmp2QLQbu/file1c2f77b7277c.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmp2rcQaM/file1db476fddf37.docx (21 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -259,7 +259,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp2QLQbu/file1c2f77b7277c.docx
+#> File: /tmp/Rtmp2rcQaM/file1db476fddf37.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -294,7 +294,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/Rtmp2QLQbu/file1c2fb0bc6f4.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmp2rcQaM/file1db475dea9a6.lss (20 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -316,7 +316,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp2QLQbu/file1c2fb0bc6f4.lss
+#> File: /tmp/Rtmp2rcQaM/file1db475dea9a6.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -373,7 +373,7 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/Rtmp2QLQbu/file1c2f12fb5fe0.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmp2rcQaM/file1db4d596f23.docx (43 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does

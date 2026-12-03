@@ -52,6 +52,10 @@ and spelled out in the blank template's hints:
   French author can fill an English template. Only the first line of a
   key cell is read: the muted hints under the key are ignored.
 
+- a no-break space reads as a space in a key, a code, a filter and a
+  reserved word. In a text or a label it is kept as typed, so the spaces
+  Word puts before `?` and `:` in French reach the survey.
+
 - a value cell holds one value per line, where a line is a paragraph or
   a soft return (Enter or Shift+Enter). Options, rows and columns are
   read as `code = label`, or as a bare label that gets auto-numbered;
@@ -112,7 +116,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   spec <- read_form_docx(form)
   spec
 }
-#> ✔ Wrote /tmp/RtmpOna8ro/file1a4d6840ed07.docx (2 questions, 2 groups, 1 quota).
-#> <lss_spec> "Questionnaire d'exemple lssdoc" (fr)
+#> ✔ Wrote /tmp/RtmpSDbKg9/file1bd07c2b8c96.docx (2 questions, 2 groups, 1 quota).
+#> <lss_spec> "Questionnaire d’exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```
