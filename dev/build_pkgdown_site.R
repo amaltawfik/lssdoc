@@ -20,7 +20,13 @@ for (pkg in c("pkgdown", "jsonlite")) {
   }
 }
 
-docs_dir <- "docs"
+# `development: mode: auto` (_pkgdown.yml) builds a development version
+# (x.y.z.9000) under docs/dev/ and a release at the root of docs/. Every
+# file this script adds or cleans goes where pkgdown writes the site, so
+# the forms offered on each site are the ones its own reader expects: a
+# user of the CRAN release must never download a form of a later version.
+site_root <- "docs"
+docs_dir <- pkgdown::as_pkgdown(".")$dst_path
 
 internal_pages <- c("AGENTS", "CLAUDE", "SPEC")
 legacy_pages <- character(0)
@@ -150,7 +156,9 @@ pkgdown::build_site()
 # output and crashes on literal `{{ ... }}` sequences -- e.g. the BibTeX form
 # of the citation, which contains `{{lssdoc}`. pkgdown normally writes this
 # file; we force it so the deployed site always serves as-is.
-nojekyll <- file.path(docs_dir, ".nojekyll")
+# The marker belongs at the root of the published branch, whichever
+# site this build writes.
+nojekyll <- file.path(site_root, ".nojekyll")
 if (!file.exists(nojekyll)) {
   file.create(nojekyll)
 }
@@ -241,7 +249,7 @@ report <- function(label, files) {
   if (!length(files)) {
     return(invisible())
   }
-  message(label, ": ", paste(basename(files), collapse = ", "))
+  message(label, " in ", docs_dir, ": ", paste(basename(files), collapse = ", "))
 }
 
 report("Removed internal pkgdown pages", removed_internal)
