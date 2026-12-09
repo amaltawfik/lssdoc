@@ -390,6 +390,42 @@ test_that("French gets its apostrophes, a quotation keeps its quotes", {
   )
 })
 
+test_that("French keeps an amount and a percentage on one line", {
+  # Between the groups of three digits of a number, before %, and between
+  # an amount and a currency code on either side.
+  expect_identical(lss_q_french("Plus de 10 500 CHF"),
+                   "Plus de 10\u00A0500\u00A0CHF")
+  expect_identical(lss_q_french("1 234 567 EUR"),
+                   "1\u00A0234\u00A0567\u00A0EUR")
+  expect_identical(lss_q_french("USD 1,50 ou 1,50 USD"),
+                   "USD\u00A01,50 ou 1,50\u00A0USD")
+  expect_identical(lss_q_french("CHF 1 000"), "CHF\u00A01\u00A0000")
+  # The Swiss mark of a round sum ends the amount.
+  expect_identical(lss_q_french("CHF 2'500.\u2013 ou 2500.- CHF"),
+                   "CHF\u00A02'500.\u2013 ou 2500.-\u00A0CHF")
+  expect_identical(lss_q_french("50 % et 12,5 %"),
+                   "50\u00A0% et 12,5\u00A0%")
+  # Only a space already there becomes a no-break one.
+  expect_identical(lss_q_french("50%"), "50%")
+  # A code inside a word, in lower case or without an amount, and digits
+  # that do not form groups of three are left alone.
+  for (s in c("CHFX 10", "ABCHF 5", "10 CHFX", "10 chf", "le CHF est fort",
+              "en 2024 500 personnes", "Q1 2024", "Entre 18 et 25 ans")) {
+    expect_identical(lss_q_french(s), s, info = s)
+  }
+  # The no-break space of the author, a plain one once the text is cleaned,
+  # comes back in French only.
+  expect_identical(lss_q_clean("CHF\u00A02'500", french = TRUE),
+                   "CHF\u00A02'500")
+  expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>", french = TRUE),
+                   "CHF\u00A02'500")
+  expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>"), "CHF 2'500")
+  expect_identical(
+    lss_q_html_paras("<p>Plus de 10 500 CHF</p>", french = TRUE)[[1]]$text,
+    "Plus de 10\u00A0500\u00A0CHF"
+  )
+})
+
 test_that("old arguments name render_documentation(), others are refused", {
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".docx")
@@ -664,6 +700,43 @@ test_that("the positions of an N-point choice read the same with and without cod
   }
 })
 
+test_that("a label that is its own code is printed once, with the codes", {
+  skip_if_not_installed("officer")
+  lss <- q_fixture_lss()
+  tx <- function(fr, en = fr) list(fr = list(question = fr, help = NA),
+                                   en = list(question = en, help = NA))
+  q <- function(type, ...) {
+    utils::modifyList(list(qid = "0", code = "QX", type = type, other = "N",
+                           mandatory = "N", relevance = "1", texts = tx("Q ?"),
+                           answers = NULL, subquestions = NULL,
+                           attributes = NULL), list(...))
+  }
+  opt <- function(code, fr, en = fr) {
+    list(code = code, scale_id = "0", labels = list(fr = fr, en = en))
+  }
+  # A scale whose ends alone are named, as in the surveys of the FSO.
+  scale <- list(opt("1", "Pas du tout"), opt("2", "2"), opt("3", "3"),
+                opt("4", "4"), opt("5", "Enti\u00E8rement"))
+  codes <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)
+  expect_identical(plan_text(lss_q_body(codes, q("L", answers = scale))),
+                   c("1\tPas du tout", "2", "3", "4", "5\tEnti\u00E8rement"))
+  # Without the codes, the label.
+  labels <- lss_q_context(lss, "fr", chrome_lang = "fr", show_codes = FALSE,
+                          measure = FALSE)
+  expect_identical(plan_text(lss_q_body(labels, q("L", answers = scale))),
+                   c("Pas du tout", "2", "3", "4", "Enti\u00E8rement"))
+  # A label that only looks like its code is printed in full. The mark of a
+  # label printed in the base language follows the code.
+  odd <- list(opt("2", "02"), opt("3", "", "3"))
+  expect_identical(plan_text(lss_q_body(codes, q("L", answers = odd))),
+                   c("2\t02", "3 (non traduit)"))
+  # The items of a multiple choice too.
+  item <- list(code = "5", scale_id = NA, texts = tx("5"))
+  expect_identical(
+    plan_text(lss_q_body(codes, q("M", subquestions = list(item)))), "5"
+  )
+})
+
 test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rule", {
   skip_if_not_installed("officer")
   ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr",
@@ -845,6 +918,10 @@ test_that("the quotas close the questionnaire, with the codes", {
       "\tSorry your responses have exceeded a quota on this survey.")
   )
   fr <- q_paras(q_parts(q_render(lss, language = "fr"))$doc)
+  # The same French render: an amount of the income question keeps
+  # together in the Word file.
+  expect_true(any(grepl("\tPlus de 10\u00A0500\u00A0CHF$", fr)))
+  expect_true(any(grepl("\t3\u00A0300 .* 5\u00A0500\u00A0CHF$", fr)))
   k <- which(fr == "Quotas")
   expect_length(k, 2L)
   expect_identical(

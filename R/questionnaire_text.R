@@ -34,16 +34,39 @@ lss_q_clean <- function(html, french = FALSE) {
 #' A straight apostrophe between two letters, accented ones included,
 #' becomes the typographic one, U+2019: `l'avis`, `aujourd'hui`. A straight
 #' quote with a space or the edge of the text on one side opens or closes a
-#' quotation and is left alone, as is one next to a digit. The rules apply
-#' to the French content of the readable questionnaire only (`lss_q_clean()`
-#' and `lss_q_html_paras()` with `french = TRUE`): a code, a formula and a
-#' filter are runs of their own, out of their reach.
+#' quotation and is left alone, as is one next to a digit.
+#'
+#' The numbers keep together too, since `lss_q_clean()` turns the no-break
+#' spaces of the author into plain ones. A no-break space goes between the
+#' groups of three digits of a number (`10 500`), between a number and `%`,
+#' and between an amount and the currency code `CHF`, `EUR` or `USD` on
+#' either side (`CHF 2'500`, `2'500.- CHF`, `3 300 CHF`). As for the
+#' punctuation, only a space already there becomes a no-break one: `50%`
+#' stays as written.
+#'
+#' The rules apply to the French content of the readable questionnaire only
+#' (`lss_q_clean()` and `lss_q_html_paras()` with `french = TRUE`): a code,
+#' a formula and a filter are runs of their own, out of their reach.
 #' @keywords internal
 #' @noRd
 lss_q_french <- function(s) {
   s <- gsub("(?<=\\p{L})'(?=\\p{L})", "\u2019", s, perl = TRUE)
   s <- gsub("[ \u00A0]+(?=[?!;:\u00BB])", "\u00A0", s, perl = TRUE)
-  gsub("(?<=\u00AB)[ \u00A0]+", "\u00A0", s, perl = TRUE)
+  s <- gsub("(?<=\u00AB)[ \u00A0]+", "\u00A0", s, perl = TRUE)
+  # A number written in groups of three digits: 1 to 3 digits, then groups
+  # of exactly 3, not inside a longer run of digits ("en 2024 500" is left).
+  groups <- gregexpr("(?<![0-9])[0-9]{1,3}(?:[ \u00A0][0-9]{3})+(?![0-9])",
+                     s, perl = TRUE)
+  regmatches(s, groups) <- lapply(regmatches(s, groups), function(m) {
+    gsub(" ", "\u00A0", m, fixed = TRUE)
+  })
+  s <- gsub("(?<=[0-9])[ \u00A0]+(?=%)", "\u00A0", s, perl = TRUE)
+  # A currency code as a word of its own, before or after an amount. An
+  # amount may end with the Swiss mark of a round sum, ".-" or ".\u2013".
+  code <- "(?<![\\p{L}\\p{N}])(CHF|EUR|USD)(?![\\p{L}\\p{N}])"
+  s <- gsub(paste0(code, "[ \u00A0]+(?=[0-9])"), "\\1\u00A0", s, perl = TRUE)
+  gsub(paste0("(?<=[0-9]|[0-9]\\.[-\u2013\u2014])[ \u00A0]+(?=", code, ")"),
+       "\u00A0", s, perl = TRUE)
 }
 
 #' The paragraphs of an HTML text, for the front and end matter
@@ -92,7 +115,8 @@ lss_q_html_paras <- function(html, french = FALSE) {
 #'
 #' Only a code made of digits is dropped: a label that ends with a code of
 #' letters ("Smart TV" with the code `TV`) is a word of the label, kept. A
-#' label that is its code alone is kept too.
+#' label that is its code alone is kept too: with the codes shown,
+#' `lss_q_item_runs()` prints it once, as the code.
 #' @keywords internal
 #' @noRd
 lss_q_strip_code <- function(label, code) {

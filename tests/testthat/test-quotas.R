@@ -110,6 +110,15 @@ test_that("the condition of a quota: questions joined by AND, answers as a set",
   odd$answers <- NULL
   expect_identical(lss_quota_condition(odd, "1", en, label_lang = "en"),
                    "99 = X AND gender = Z")
+  # A label that is its own code adds nothing to it. A label is read as
+  # plain text.
+  own <- quota_lss("10", "M")
+  own$answer_l10ns$answer[2] <- "M"
+  expect_identical(lss_quota_condition(own, "1", en, label_lang = "en"),
+                   "gender = M")
+  own$answer_l10ns$answer[2] <- "<p><b>Male</b> &amp; more</p>"
+  expect_identical(lss_quota_condition(own, "1", en, label_lang = "en"),
+                   "gender = M (Male & more)")
   # No member, no member table; the English AND without a theme.
   expect_identical(lss_quota_condition(one, "2", en), "")
   expect_identical(lss_quota_condition(list(), "1", en), "")
