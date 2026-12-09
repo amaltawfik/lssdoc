@@ -162,13 +162,46 @@ lss_proofing_mark <- function(ft, theme, body, header = body,
   ft
 }
 
+#' Mark a table with the language of each of its cells, row by row
+#'
+#' For a table whose language changes from row to row within a column, as
+#' the blocks of the Word form (`write_form_docx()`), where the value cell
+#' of a row holds one content language, a code or a word of the chrome.
+#' `roles` is a list with one element per row of the table, header rows
+#' first, each a vector giving the role of each column (see
+#' `lss_proofing_mark()`: a language code, `"chrome"`, `"code"` or `""`).
+#' The resolved tags go into the alternative text of the table with the
+#' prefix `lssdoc-lang-rows`, which `lss_apply_proofing()` reads. A table
+#' that needs no tag is left unmarked.
+#'
+#' @keywords internal
+#' @noRd
+lss_proofing_mark_rows <- function(ft, theme, roles) {
+  if (is.null(theme$lang_tags)) return(ft)
+  rows <- vapply(roles, function(row) {
+    tags <- vapply(row, function(role) {
+      if (identical(role, "code")) return("!")
+      tag <- lss_proofing_tag(theme, role)
+      if (is.null(tag)) "-" else tag
+    }, character(1), USE.NAMES = FALSE)
+    paste(tags, collapse = ",")
+  }, character(1))
+  if (all(grepl("^[-,]*$", rows))) return(ft)
+  ft$properties$word_description <- paste0(
+    "lssdoc-lang-rows|", paste(rows, collapse = "/")
+  )
+  ft
+}
+
 #' Declare the languages of the document on the runs of its body
 #'
 #' Reads the mark of each table (`lss_proofing_mark()`). Every run of a
 #' cell takes the tag of the column where the cell starts: a cell that
 #' spans several columns (`w:gridSpan`) takes the tag of its first column.
 #' The cells of a chrome row take the tag of the chrome, and a column of
-#' codes gets `w:noProof`. The mark is then removed. Last, every run of the
+#' codes gets `w:noProof`. A table marked row by row
+#' (`lss_proofing_mark_rows()`) gives the tags of each row itself. The mark
+#' is then removed. Last, every run of the
 #' body set in the code font (`theme$font_code`: the variable names, the
 #' expressions) gets `w:noProof`, so that Word checks it in no language,
 #' unless the code font is the body font. The body is changed in place.
@@ -182,19 +215,27 @@ lss_apply_proofing <- function(doc, theme) {
   marks <- xml2::xml_find_all(body, "//w:tbl/w:tblPr/w:tblDescription", ns)
   for (mark in marks) {
     value <- xml2::xml_attr(mark, "w:val", ns)
-    if (is.na(value) || !startsWith(value, "lssdoc-lang|")) next
+    if (is.na(value)) next
+    by_row <- startsWith(value, "lssdoc-lang-rows|")
+    if (!by_row && !startsWith(value, "lssdoc-lang|")) next
     f <- strsplit(value, "|", fixed = TRUE)[[1]]
-    n_head <- as.integer(f[2])
-    head_tags <- split(f[3])
-    body_tags <- split(f[4])
-    chrome_rows <- if (identical(f[5], "-")) integer(0) else {
-      as.integer(split(f[5]))
+    if (by_row) {
+      row_tags <- lapply(strsplit(f[2], "/", fixed = TRUE)[[1]], split)
+    } else {
+      n_head <- as.integer(f[2])
+      head_tags <- split(f[3])
+      body_tags <- split(f[4])
+      chrome_rows <- if (identical(f[5], "-")) integer(0) else {
+        as.integer(split(f[5]))
+      }
+      chrome_tags <- rep(f[6], length(body_tags))
     }
-    chrome_tags <- rep(f[6], length(body_tags))
     trs <- xml2::xml_find_all(xml2::xml_parent(xml2::xml_parent(mark)),
                               "w:tr", ns)
     for (r in seq_along(trs)) {
-      tags <- if (r <= n_head) {
+      tags <- if (by_row) {
+        if (r <= length(row_tags)) row_tags[[r]] else character(0)
+      } else if (r <= n_head) {
         head_tags
       } else if ((r - n_head) %in% chrome_rows) {
         chrome_tags
