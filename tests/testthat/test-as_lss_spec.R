@@ -243,8 +243,13 @@ test_that("bench: the bilingual validation file converts whole", {
     s <- gsub("\u2019", "'", s, fixed = TRUE)
     chartr("\u00E0\u00E7\u00E8\u00E9\u00EA\u00F4", "aceeeo", s)
   }
-  example <- rapply(lss_example_spec(languages = c("fr", "en")), as_030,
-                    classes = "character", how = "replace")
+  # It holds the kinds 0.3.0 had: the example leaves out the three added
+  # since.
+  kinds_030 <- setdiff(lss_kinds$kind,
+                       c("arraytext", "arraynumeric", "equation"))
+  example <- rapply(lss_example_spec(kinds = kinds_030,
+                                     languages = c("fr", "en")),
+                    as_030, classes = "character", how = "replace")
   expect_identical(canonical_spec(b$spec), canonical_spec(example))
 })
 

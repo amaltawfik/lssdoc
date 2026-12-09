@@ -95,7 +95,10 @@ The section is left out when the audit finds nothing. \code{FALSE} skips
 the audit.}
 
 \item{show_help}{Logical. If \code{TRUE} (default), include question
-help texts under the question text.}
+help texts under the question text. A help text stored on a
+subquestion is not printed: LimeSurvey 7.14.0 has no field for it
+in its question editor and does not show it to the respondent. It
+stays in the \code{question_l10ns} table of the \code{lss} object.}
 
 \item{show_attrs}{Character vector: the question attributes to print
 under the question text, for the questions that have them. A name is

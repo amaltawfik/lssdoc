@@ -2,7 +2,7 @@
 #
 # Extracted from R/render_lss_docx.R. Contains the editorial petrol-blue
 # theme used by the cards and table templates, plus the validators for
-# the user-facing colors, ont, ont_code, logo, uthors and
+# the user-facing colors, font, font_code, logo, authors and
 # description arguments. The validators emit classed errors so the
 # rendering pipeline can be programmed against them.
 
