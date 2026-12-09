@@ -70,7 +70,15 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "type_map", "value_map", "q_open_map",
     # The cells of an array of numbers (0.4.0)
     "value_number_range_fmt", "value_number_step_fmt",
-    "value_number_checkbox"
+    "value_number_checkbox",
+    # The section Assessments and the parts of a map answer
+    "assess_title", "assess_note_on", "assess_note_off",
+    "assess_note_inherit", "assess_rule", "assess_scope", "assess_total",
+    "assess_message", "assess_scope_total", "assess_scope_group_fmt",
+    "assess_range_fmt", "assess_question", "assess_scores",
+    "assess_scale_fmt", "value_map_google_fmt", "map_part_latitude",
+    "map_part_longitude", "map_part_city", "map_part_state",
+    "map_part_country", "map_part_postal"
   )
   for (lang in c("en", "fr", "de", "es", "it")) {
     pack <- lss_chrome_strings(lang)

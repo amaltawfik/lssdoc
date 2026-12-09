@@ -37,9 +37,9 @@ parity_table_rows <- function(tbl) {
 # - `tables`: every top-level table of the body, in order, as its rows;
 # - `content`: the texts of the questionnaire section, one entry per body
 #   paragraph and per table cell, from the heading "Questionnaire" to the
-#   next section (quotas or variable index). The cover, the table of
-#   contents, the consent and the back matter are left out, so that a text
-#   they print is not taken for a text of the questionnaire;
+#   next section (quotas, assessments or variable index). The cover, the
+#   table of contents, the consent and the back matter are left out, so that
+#   a text they print is not taken for a text of the questionnaire;
 # - `consent`: the texts of the consent block, in the same form, from its
 #   heading to the heading "Questionnaire" (empty without the block);
 # - `xml`: the body of the document (word/document.xml), for a test that
@@ -55,7 +55,8 @@ parity_read_docx <- function(path) {
     if (inherits(b, "xml_missing")) NA_character_ else xml2::xml_attr(b, "name")
   }, character(1))
   start <- which(marks %in% lss_section_bookmark("questionnaire"))[1]
-  end <- which(marks %in% lss_section_bookmark(c("quotas", "index")))
+  end <- which(marks %in% lss_section_bookmark(c("quotas", "assessments",
+                                                  "index")))
   end <- end[end > start]
   end <- if (length(end)) end[1] - 1L else length(kids)
   texts_of <- function(ks) unlist(lapply(ks, function(k) {

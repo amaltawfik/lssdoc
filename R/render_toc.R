@@ -648,6 +648,10 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
     doc <- entry(doc, chrome$quotas_title,
                  lss_section_bookmark("quotas"), top_props)
   }
+  if (isTRUE(sections$assessments)) {
+    doc <- entry(doc, chrome$assess_title,
+                 lss_section_bookmark("assessments"), top_props)
+  }
   if (isTRUE(sections$index)) {
     doc <- entry(doc, chrome$variable_index_title,
                  lss_section_bookmark("index"), top_props)

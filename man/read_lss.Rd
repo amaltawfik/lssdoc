@@ -24,6 +24,10 @@ the questions, one row per value and language, with the columns
 \code{qid}, \code{sqid}, \code{scale_id}, \code{specialtype}, \code{language} and \code{value}. It
 joins the sections \code{defaultvalues} and \code{defaultvalue_l10ns} of the
 file, and has no row when the file holds no default value.
+The element \code{assessments} holds the assessment rules of the survey, one
+row per rule and language, with the columns of the section of the file
+(\code{id}, \code{sid}, \code{scope}, \code{gid}, \code{name}, \code{minimum}, \code{maximum}, \code{message},
+\code{language}). It has no row when the file holds no rule.
 }
 \description{
 Read a LimeSurvey survey structure export (\code{.lss}, an XML file) and turn
