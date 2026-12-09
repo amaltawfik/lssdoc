@@ -341,6 +341,25 @@
   is written with its accents. A Word form filled in with the earlier
   spellings still reads.
 
+- In French,
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_questionnaire.md)
+  now keeps an amount or a percentage on one line. A no-break space goes
+  between the groups of three digits of a number (`10 500`), before `%`
+  and between an amount and the currency code `CHF`, `EUR` or `USD`
+  before or after it. A no-break space typed in LimeSurvey came out as a
+  plain space, so that `CHF` could end a line and `2'500` start the next
+  one. `50%` stays as written.
+
+- [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_questionnaire.md)
+  now prints a label that is its own code once, in the column of the
+  codes. A scale whose ends alone are named (`Not at all`, `2`, `3`,
+  `4`, `Completely`) read `2 2`, `3 3` and `4 4`. With
+  `show_codes = FALSE`, the label is printed as before. The table of
+  quotas of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
+  likewise reads `Q = 2` where it read `Q = 2 (2)`, and gives the label
+  of an answer without its HTML.
+
 - [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_form_docx.md)
   now keeps a no-break space typed in a text or a label, such as the one
   Word puts before `?` and `:` in French. It read it as a plain space.
