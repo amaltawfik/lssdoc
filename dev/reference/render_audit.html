@@ -80,7 +80,8 @@ distributing the full questionnaire.</p>
 <span>  colors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  authors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -151,6 +152,17 @@ for both. Same shapes as in <code><a href="render_documentation.html">render_doc
 headers, row labels, audit section). One of <code>"en"</code>, <code>"fr"</code>,
 <code>"de"</code>, <code>"es"</code>, <code>"it"</code>. <code>NULL</code> (default) follows <code>languages[1]</code>
 when supported, otherwise falls back to <code>"en"</code>.</p></dd>
+
+
+<dt id="arg-proofing-lang">proofing_lang<a class="anchor" aria-label="anchor" href="#arg-proofing-lang"></a></dt>
+<dd><p><code>NULL</code>, or the language tags that the languages of
+the report declare to Word, so that its spelling checker follows each
+text: a vector named by language code, <code>c(fr = "fr-CH", de = "de-CH")</code>,
+or a single tag for a survey in one language. The first language goes
+to the whole report, the labels to the language of <code>chrome_lang</code>. A
+language without a tag of its own derives it from its code (<code>"fr"</code>
+gives <code>"fr-FR"</code>, <code>"de-CH"</code> stays as it is). Word does not check the
+codes and the expressions.</p></dd>
 
 </dl></div>
     <div class="section level2">

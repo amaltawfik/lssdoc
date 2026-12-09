@@ -5,7 +5,14 @@
 ## Usage
 
 ``` r
-write_form_docx(spec, path, lang = NULL, hints = FALSE, strict = TRUE)
+write_form_docx(
+  spec,
+  path,
+  lang = NULL,
+  hints = FALSE,
+  strict = TRUE,
+  proofing_lang = NULL
+)
 ```
 
 ## Arguments
@@ -46,6 +53,17 @@ write_form_docx(spec, path, lang = NULL, hints = FALSE, strict = TRUE)
   and `strict` is passed to it. `TRUE` (default) refuses a survey
   carrying anything the specification cannot express; `FALSE` renders
   the rest of it and warns.
+
+- proofing_lang:
+
+  `NULL`, or the language tags that the languages of the questionnaire
+  declare to Word, so that its spelling checker follows the text of each
+  language: a vector named by language code,
+  `c(fr = "fr-CH", de = "de-CH")`, or a single tag for a questionnaire
+  in one language. The first language goes to the whole form, the labels
+  to the language of `lang`. A language without a tag of its own derives
+  it from its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is).
+  Word does not check the codes and the expressions.
 
 ## Value
 
@@ -127,6 +145,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpWQQowQ/file1cb2eddb816.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpBUVEYF/file1cd55b6cc12d.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

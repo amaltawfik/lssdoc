@@ -5,7 +5,13 @@
 ## Usage
 
 ``` r
-lss_template_docx(path, lang = "fr", kinds = lss_kinds$kind, languages = lang)
+lss_template_docx(
+  path,
+  lang = "fr",
+  kinds = lss_kinds$kind,
+  languages = lang,
+  proofing_lang = NULL
+)
 ```
 
 ## Arguments
@@ -35,6 +41,11 @@ lss_template_docx(path, lang = "fr", kinds = lss_kinds$kind, languages = lang)
   [`audit_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/audit_lss.md)
   exists to catch. Independent of `lang`, which only sets the language
   of the form's own labels.
+
+- proofing_lang:
+
+  `NULL`, or the language tags of the form, as in
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_form_docx.md).
 
 ## Value
 
@@ -91,7 +102,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
                     kinds = "single")
   file.exists(both)
 }
-#> ✔ Wrote /tmp/RtmpWQQowQ/file1cb26ce530dd.docx (2 questions, 1 group, 1 quota).
-#> ✔ Wrote /tmp/RtmpWQQowQ/file1cb250fc2f1d.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpBUVEYF/file1cd548e653c.docx (2 questions, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpBUVEYF/file1cd548e4189c.docx (1 question, 1 group, 1 quota).
 #> [1] TRUE
 ```
