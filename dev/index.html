@@ -83,12 +83,12 @@
 
 <p><strong>lssdoc</strong> turns a LimeSurvey <code>.lss</code> export into Word (<code>.docx</code>) or PDF documents. It is meant for the researchers and survey methodologists who build questionnaires. The documents it produces can go as they are to ethics committees, translators and reviewers. There are two of them.</p>
 <p>The <strong>questionnaire</strong> shows the survey as a respondent reads it, in one language: each question with its number, its text and its answer options, one per line.</p>
-<p><img src="reference/figures/questionnaire.png" alt="Questionnaire layout: the title, the legend and the first questions of the demo survey, each with its number, its text, its answer options and the LimeSurvey codes in small gray type" width="100%"></p>
+<p><img src="reference/figures/questionnaire.png" alt="Questionnaire layout: the first page of the demo survey, with the title, the legend, the table of contents, the welcome text and the consent, then the first questions, each with its number, its text, its answer options and the LimeSurvey codes in small gray type" width="100%"></p>
 <p>The <strong>documentation</strong> gives every question in full, in up to four languages side by side: its variable, its type, its filter, its validation rules, its default value and its attributes. It also runs an automated integrity audit. It comes in two templates:</p>
 <ul>
 <li>
 <p><strong><code>"cards"</code></strong> – one detached block per item (meta table + question table), stacked vertically.</p>
-<p><img src="reference/figures/template_cards.png" alt="Cards layout: one card per question, stacked, with English and French side by side. The page shows a row of an array and a yes/no question with their answer codes, the heading of a group with the condition set on the group and its name in both languages, then the first question of the group, whose Filter cell repeats that condition" width="100%"></p>
+<p><img src="reference/figures/template_cards.png" alt="Cards layout: one card per question, stacked, with English and French side by side. The page opens on the heading of a group, with the condition set on the group and its name in both languages. Two single-choice questions follow with their answer codes, each with a Filter cell that repeats that condition, then the start of a row of an array" width="100%"></p>
 </li>
 <li>
 <p><strong><code>"table"</code></strong> – one dense table covering the whole document: every variable is one tinted <em>Question</em> row carrying its metadata, followed by white rows that give its settings (a suffix, a validation rule, the order of the answers, a default value) and its answer codes with their labels per language. Group banners (with their description, when present), welcome text, survey description and end text become labelled rows of the same table so the document reads as a single artifact.</p>

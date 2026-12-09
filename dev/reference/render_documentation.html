@@ -186,7 +186,10 @@ the audit.</p></dd>
 
 <dt id="arg-show-help">show_help<a class="anchor" aria-label="anchor" href="#arg-show-help"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> (default), include question
-help texts under the question text.</p></dd>
+help texts under the question text. A help text stored on a
+subquestion is not printed: LimeSurvey 7.14.0 has no field for it
+in its question editor and does not show it to the respondent. It
+stays in the <code>question_l10ns</code> table of the <code>lss</code> object.</p></dd>
 
 
 <dt id="arg-show-attrs">show_attrs<a class="anchor" aria-label="anchor" href="#arg-show-attrs"></a></dt>

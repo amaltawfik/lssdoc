@@ -9,9 +9,10 @@ The **questionnaire** shows the survey as a respondent reads it, in one
 language: each question with its number, its text and its answer
 options, one per line.
 
-![Questionnaire layout: the title, the legend and the first questions of
-the demo survey, each with its number, its text, its answer options and
-the LimeSurvey codes in small gray
+![Questionnaire layout: the first page of the demo survey, with the
+title, the legend, the table of contents, the welcome text and the
+consent, then the first questions, each with its number, its text, its
+answer options and the LimeSurvey codes in small gray
 type](reference/figures/questionnaire.png)
 
 The **documentation** gives every question in full, in up to four
@@ -23,11 +24,11 @@ automated integrity audit. It comes in two templates:
   table), stacked vertically.
 
   ![Cards layout: one card per question, stacked, with English and
-  French side by side. The page shows a row of an array and a yes/no
-  question with their answer codes, the heading of a group with the
-  condition set on the group and its name in both languages, then the
-  first question of the group, whose Filter cell repeats that
-  condition](reference/figures/template_cards.png)
+  French side by side. The page opens on the heading of a group, with
+  the condition set on the group and its name in both languages. Two
+  single-choice questions follow with their answer codes, each with a
+  Filter cell that repeats that condition, then the start of a row of an
+  array](reference/figures/template_cards.png)
 
 - **`"table"`** – one dense table covering the whole document: every
   variable is one tinted *Question* row carrying its metadata, followed

@@ -121,7 +121,10 @@ render_documentation(
 - show_help:
 
   Logical. If `TRUE` (default), include question help texts under the
-  question text.
+  question text. A help text stored on a subquestion is not printed:
+  LimeSurvey 7.14.0 has no field for it in its question editor and does
+  not show it to the respondent. It stays in the `question_l10ns` table
+  of the `lss` object.
 
 - show_attrs:
 
