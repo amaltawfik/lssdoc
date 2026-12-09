@@ -11,6 +11,10 @@
 #'
 #' Recognized patterns:
 #' * `is_empty(X.NAOK)` -> "X is empty"
+#' * `is_noanswer(X.NAOK, X.sgqa)` -> "X is empty" (the condition "No
+#'   answer" on a list, gender, yes/no or five-point question, as
+#'   LimeSurvey 7.14.0 compiles it where earlier releases wrote
+#'   `is_empty(X.NAOK)`)
 #' * `!is_empty(X.NAOK)` -> "X is answered"
 #' * `strlen(X.NAOK) == 0` -> "X is empty"; `strlen(X.NAOK) > 0` ->
 #'   "X is answered" (the same predicates written via string length)
@@ -116,7 +120,16 @@ lss_humanize_relevance <- function(x, theme = NULL) {
   # "a \u2264 X \u2264 b" (and the strict variants).
   s <- lss_collapse_range(s)
 
-  # Step 4: predicate forms.
+  # Step 4: predicate forms. The condition designer of LimeSurvey 7.14.0
+  # writes the condition "No answer" on a question of type L, O, G, Y or 5
+  # as `is_noanswer(X.NAOK, X.sgqa)` (`ConvertConditionsToRelevance()`,
+  # em_manager_helper.php, l. 1124-1127), where earlier releases wrote
+  # `is_empty(X.NAOK)`: it reads as the same predicate. The two differ
+  # only when X is on the same page, where an untouched question does not
+  # count and the "No answer" option must be ticked.
+  s <- gsub(paste0("(?<!!)\\bis_noanswer\\(\\s*([A-Za-z0-9_]+)\\.NAOK\\s*,",
+                   "\\s*\\1\\.sgqa\\s*\\)"),
+            paste0("\\1 ", chrome$empty), s, perl = TRUE)
   s <- gsub("!\\s*is_empty\\(([A-Za-z0-9_]+)\\.NAOK\\)",
             paste0("\\1 ", chrome$answered), s, perl = TRUE)
   s <- gsub("\\bis_empty\\(([A-Za-z0-9_]+)\\.NAOK\\)",

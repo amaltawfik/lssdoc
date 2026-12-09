@@ -815,7 +815,7 @@ test_that("LimeSurvey's caption of the default position reads as none", {
     expect_null(form_parse_other_position(caption, ctx, "Position")$position,
                 info = lang)
   }
-  # LimeSurvey's own caption of the value, as its 7.12.1 .mo files give it,
+  # LimeSurvey's own caption of the value, as its 7.14.0 .mo files give it,
   # in a French form and in a Spanish one
   expect_identical(unname(FORM_LS_OTHER_DEFAULT), c(
     "Before 'No Answer'", "Avant 'Sans R\u00E9ponse'", "Vor 'Keine Antwort'",

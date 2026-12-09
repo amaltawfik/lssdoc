@@ -70,7 +70,7 @@ Other things lssdoc takes care of for you:
   vice versa) with a single argument.
 - **Variable-centric compound rendering, matching the data file.** Every
   response variable is documented under the column name of the
-  LimeSurvey 7.12.1 **CSV / Excel export**, so the variable index lines
+  LimeSurvey 7.14.0 **CSV / Excel export**, so the variable index lines
   up with the raw data file column for column: arrays and multiple
   choice as `parent[subq]` / `parent[other]`, dual-scale arrays split
   into one block per scale (`parent[subq][1]`), two-dimensional arrays

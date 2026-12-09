@@ -2,7 +2,7 @@
 # one of the forms a file can hold a ranking in, and read back:
 # - "answers": the items as answer options (LimeSurvey 6 and the versions
 #   before it, the first beta of 7.0.0);
-# - "R": the items as subquestions of type R (LimeSurvey 7.12.1);
+# - "R": the items as subquestions of type R (LimeSurvey 7.14.0);
 # - "T": the items as subquestions of type T (the form of a file with
 #   DBVersion 703 that ships with LimeSurvey);
 # - "both": the first items as subquestions of type R, the others as answer

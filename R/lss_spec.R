@@ -278,7 +278,7 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
 # One row per kind lssdoc can author. Every type letter and theme name
 # below is attested by the reference corpus of real exports (where each
 # type's options live -- answers, subquestions, or neither). The items of a
-# ranking are subquestions of type R, as LimeSurvey 7.12.1 stores and
+# ranking are subquestions of type R, as LimeSurvey 7.14.0 stores and
 # exports them. Types needing an unproven mechanism (dual-scale
 # subquestions for array texts/numbers, theme names no real export
 # attests) are deliberately absent:

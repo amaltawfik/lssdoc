@@ -20,7 +20,7 @@
   count the cover prints under "Questions". A document rendered with an
   earlier version carries other numbers.
 
-* The names of the response columns now follow LimeSurvey 7.12.1. Four
+* The names of the response columns now follow LimeSurvey 7.14.0. Four
   of them change with `variable_names = "brackets"`, the default. The
   "Other" field of a list is `Q[other]`, where it was `Q[_Cother]`. The
   comment of a list with comment is `Q[comment]`, where it was
@@ -34,17 +34,18 @@
   has as many rank columns as items, or fewer when `max_subquestions`
   sets a lower number.
 
-* `write_lss()` now writes the structure of LimeSurvey 7.12.1 (DBVersion
-  722), where it wrote that of the first beta of 7.0.0 (DBVersion 700).
+* `write_lss()` now writes the structure of LimeSurvey 7.14.0 (DBVersion
+  724), where it wrote that of the first beta of 7.0.0 (DBVersion 700).
   The items of a ranking are written as subquestions, where LimeSurvey
   has stored them since 7.0.0. LimeSurvey 6 looks for them among the
   answer options, so a file that holds a ranking is no longer for that
   version. The code of an item of a ranking can have 20 characters,
   where it was limited to 5. The `surveys` section loses two fields
-  LimeSurvey 7.12.1 does not have, `nokeyboard` and `othersettings`,
-  which `settings` now refuses. It gains four: `showregisterpolicy`,
-  `showtokenpolicy`, `preselectnoanswer` and `savequotaexit`. These
-  changes follow the source code of 7.12.1. They have not been checked
+  LimeSurvey 7.14.0 does not have, `nokeyboard` and `othersettings`,
+  which `settings` now refuses. It gains five: `showregisterpolicy`,
+  `showtokenpolicy`, `preselectnoanswer`, `savequotaexit` and `code`,
+  the internal title of the survey, which `settings` can set. These
+  changes follow the source code of 7.14.0. They have not been checked
   by an import into that version.
 
 * The argument `show_technical_attrs` of `render_documentation()` is
@@ -120,7 +121,7 @@
   The alphabetical order whose direction is drawn at random
   (`random_alphabetical`) was printed as a random order and now has its
   own sentence. A list in a file of an earlier version of LimeSurvey,
-  which holds `random_order` and `alphasort` where LimeSurvey 7.12.1
+  which holds `random_order` and `alphasort` where LimeSurvey 7.14.0
   holds `answer_order`, printed no order. It now prints the one these
   attributes give. On a multiple choice and a ranking, `random_order`
   set to 1 now gives a random order whatever `subquestion_order` says.
@@ -130,7 +131,7 @@
   printed as the file stores it, on the question, on the "Other" field of
   a list or on the subquestion it fills. A multiple choice has one row
   that names the options checked by default. A default stored where
-  LimeSurvey 7.12.1 applies none prints nothing. `read_lss()` reads the
+  LimeSurvey 7.14.0 applies none prints nothing. `read_lss()` reads the
   default values into a new element of the `lss` object, `defaultvalues`.
 
 ## Minor improvements and bug fixes
@@ -257,7 +258,7 @@
   `J`), and was printed as "Unknown type (J / map)". In a file written
   before that version it is a short text with the map option, and was
   printed as a short text. Both forms are now read as a map question, as
-  the import of LimeSurvey 7.12.1 does.
+  the import of LimeSurvey 7.14.0 does.
 
 * A gender question now lists Female before Male, the order LimeSurvey
   shows.
@@ -411,14 +412,22 @@
   was printed "Smart". A number a label repeats at its end is still
   dropped ("Very satisfied 10" with the code `10`).
 
-* `read_lss()` now reads a file of LimeSurvey 7.12.1 (DBVersion 722)
+* `read_lss()` now reads a file of LimeSurvey 7.14.0 (DBVersion 724)
   without a warning. It warned on any file above DBVersion 700. The
-  warning on a newer file names LimeSurvey 7.12.1, and the error on a file
+  warning on a newer file names LimeSurvey 7.14.0, and the error on a file
   below DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+
+* `render_documentation()` and `render_questionnaire()` now print the
+  condition "No answer" as written by LimeSurvey 7.14.0. On a list, a
+  gender, a yes/no or a five-point question, the condition designer of
+  7.14.0 turns it into `is_noanswer(Q1.NAOK, Q1.sgqa)`, where earlier
+  releases wrote `is_empty(Q1.NAOK)`. Both documents printed the new
+  form as an expression. They now print it as the earlier one: "Q1 is
+  empty".
 
 * `as_lss_spec()` now converts a ranking exported by LimeSurvey 7, whose
   items are subquestions. It refused such a ranking. The order of the
-  items is handed as `subquestion_order`, the attribute LimeSurvey 7.12.1
+  items is handed as `subquestion_order`, the attribute LimeSurvey 7.14.0
   reads, whatever the attribute that held it in the file.
 
 * `as_lss_spec()` now reads the conditions of LimeSurvey's condition

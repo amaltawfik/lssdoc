@@ -1,12 +1,12 @@
 # The LimeSurvey release the package follows, and its schema version.
 # `write_lss()` emits `LSS_DBVERSION` as `<DBVersion>`, `read_lss()` compares
 # the file it reads against it, and the messages of `read_lss()` name the
-# release. The two change together: LimeSurvey 7.12.1 has DBVersion 722
+# release. The two change together: LimeSurvey 7.14.0 has DBVersion 724
 # (`application/config/version.php` of the release). Bump them here -- and
 # only here -- when the package follows a newer LimeSurvey, and record the
 # bump in NEWS.md.
-LSS_DBVERSION <- "722"
-LSS_LIMESURVEY_VERSION <- "7.12.1"
+LSS_DBVERSION <- "724"
+LSS_LIMESURVEY_VERSION <- "7.14.0"
 
 # Version of the Word authoring form contract. `write_form_docx()` stores the
 # current version as the custom document property `lssdoc-template-version`,
@@ -32,13 +32,17 @@ LSS_FORM_VERSION <- 2L
 # real export is the surest way to produce an import that LimeSurvey
 # accepts in appearance and silently amputates.
 #
-# The fields follow the `surveys` table of LimeSurvey 7.12.1
+# The fields follow the `surveys` table of LimeSurvey 7.14.0
 # (`installer/create-database.php`): `nokeyboard` and `othersettings`,
 # which that table does not have, are left out; `savequotaexit`,
-# `showregisterpolicy`, `showtokenpolicy` and `preselectnoanswer`, which the
-# beta did not have, take the defaults of a fresh 7.12.1 installation and
-# sit where that table has them among their neighbours. `welcome_image` is
-# not written: an export writes nothing for an empty value.
+# `showregisterpolicy`, `showtokenpolicy`, `preselectnoanswer` and `code`,
+# which the beta did not have, take the defaults of a fresh 7.14.0
+# installation and sit where that table has them among their neighbours.
+# `code`, the "Internal title" of the survey (7.14.0, `Update_723`), is a
+# NULL column like `expires` and `startdate` and is written empty as they
+# are.
+# `welcome_image` is not written: an export writes nothing for an empty
+# value.
 #
 # Runtime fields (survey id, language, title, welcome and end texts) are
 # not listed here: `write_lss()` sets them from the spec.
@@ -105,6 +109,7 @@ lss_default_surveys_fields <- list(
   ipanonymize = "Y",
   access_mode = "O",
   lastmodified = "",
+  code = "",
   startdate = ""
 )
 

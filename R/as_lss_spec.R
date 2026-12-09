@@ -314,28 +314,31 @@ conv_relevance_emitted <- function(eq) {
 #' The condition designer stores its rows in the `conditions` table and
 #' compiles them into the relevance equation of the question
 #' (`LimeExpressionManager::ConvertConditionsToRelevance()`,
-#' `application/helpers/expressions/em_manager_helper.php`, l. 984-1175,
-#' in LimeSurvey 7.12.1):
+#' `application/helpers/expressions/em_manager_helper.php`, l. 998-1196,
+#' in LimeSurvey 7.14.0):
 #' * the field of a single-valued question is its code with `.NAOK`
-#'   (l. 1076-1081); the field of one box of a multiple choice, which the
+#'   (l. 1091-1096); the field of one box of a multiple choice, which the
 #'   designer offers as a "Single checkbox" with the values `Y`
 #'   ("Checked") and `""` ("Not checked")
 #'   (`application/models/services/SurveyCondition.php`, l. 927-936), is
-#'   the name of the box with `.NAOK`, `Q_o.NAOK` (l. 1052-1060);
+#'   the name of the box with `.NAOK`, `Q_o.NAOK` (l. 1067-1075);
 #' * a value that reads as a number is written bare, any other between
-#'   double quotes (l. 1098-1100);
+#'   double quotes (l. 1116-1118);
 #' * an equality with a bare value is guarded,
 #'   `(!is_empty(Q.NAOK) && (Q.NAOK == 1))`, one with a quoted value is
-#'   not, `Q.NAOK == "A1"` (l. 1115-1121 and 1136-1137); an empty value
-#'   gives `is_empty(Q.NAOK)` (l. 1106-1108);
+#'   not, `Q.NAOK == "A1"` (l. 1136-1142 and 1157-1158); an empty value
+#'   gives `is_empty(Q.NAOK)` (l. 1124-1129), and on a question of type
+#'   `L`, `O`, `G`, `Y` or `5`, which has a "No answer" option,
+#'   `is_noanswer(Q.NAOK, Q.sgqa)` (l. 1124-1127; earlier releases wrote
+#'   `is_empty(Q.NAOK)` there too);
 #' * an inequality with a bare value is guarded the other way,
-#'   `(is_empty(Q.NAOK) || (Q.NAOK != 1))` (l. 1123-1125), one with a
-#'   quoted value is not, `Q.NAOK != "A1"` (l. 1136-1137); an empty value
-#'   gives `!is_empty(Q.NAOK)` (l. 1109-1110);
-#' * the conditions on one question are joined by `or` (l. 1039, 1156),
-#'   the questions of a scenario by `and` (l. 1031, 1159), the scenarios
-#'   by `or` (l. 1014, 1161), each list in parentheses, the conditions in
-#'   the order of their value (`getConditionsForEM()`, l. 9015-9020).
+#'   `(is_empty(Q.NAOK) || (Q.NAOK != 1))` (l. 1144-1146), one with a
+#'   quoted value is not, `Q.NAOK != "A1"` (l. 1157-1158); an empty value
+#'   gives `!is_empty(Q.NAOK)` (l. 1130-1131);
+#' * the conditions on one question are joined by `or` (l. 1053, 1177),
+#'   the questions of a scenario by `and` (l. 1045, 1180), the scenarios
+#'   by `or` (l. 1028, 1182), each list in parentheses, the conditions in
+#'   the order of their value (`getConditionsForEM()`, l. 9043-9048).
 #'
 #' One condition thus reads `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1))))`,
 #' two on the same question `(((!is_empty(Q1.NAOK) && (Q1.NAOK == 1)) or
@@ -348,52 +351,52 @@ conv_relevance_emitted <- function(eq) {
 #'   whole number (`0`, or digits without a leading zero). The Expression
 #'   Manager compares with PHP's `==`, both sides as strings when one is
 #'   quoted (`application/helpers/expressions/em_core_helper.php`,
-#'   l. 411-421 and 433-435), and PHP compares two numeric strings as
+#'   l. 412-422 and 434-436), and PHP compares two numeric strings as
 #'   numbers. The page hands `==` to JavaScript as it is
-#'   (`GetJavaScriptEquivalentOfExpression()`, l. 1393-1395), where
+#'   (`GetJavaScriptEquivalentOfExpression()`, l. 1394-1396), where
 #'   `LEMval()` turns a numeric answer without a leading zero into a
 #'   number (em_javascript.js, under assets/packages/expressions/,
-#'   l. 1315-1328). A question holding two codes of one value (`1` and
+#'   l. 1340-1353). A question holding two codes of one value (`1` and
 #'   `01`) aside, a quoted and a bare value select the same answers;
 #' * the guard `!is_empty(Q)` joined by `and` to equalities on the same
 #'   question, which is dropped: `is_empty()` holds for an empty answer
-#'   only (em_core_helper.php, l. 3448-3454; em_javascript.js,
-#'   l. 928-934), and no equality with a non-empty value holds for one,
+#'   only (em_core_helper.php, l. 3484-3490; em_javascript.js,
+#'   l. 930-936), and no equality with a non-empty value holds for one,
 #'   except a bare `0` in JavaScript, where `LEMval()` gives `''` for an
-#'   unanswered question (em_javascript.js, l. 1168-1171) and `'' == 0`
+#'   unanswered question (em_javascript.js, l. 1193-1196) and `'' == 0`
 #'   holds. A bare `0` is therefore read only behind its guard;
 #' * equalities on one question joined by `or`, which give `Q in [...]`
 #'   in their order, a repeated value once;
 #' * an inequality `Q.NAOK != v`, its value as in an equality, alone or
 #'   joined by `or` to the guard `is_empty(Q.NAOK)`, which is dropped. An
-#'   unanswered question reads as `''` (em_javascript.js, l. 1168-1171),
+#'   unanswered question reads as `''` (em_javascript.js, l. 1193-1196),
 #'   and so does, with `.NAOK`, a question its own filter hides
-#'   (em_manager_helper.php, l. 9524-9530 and 9737-9739; em_javascript.js,
-#'   l. 1003-1007): `''` differs from every code, `Q != v` holds for it as
+#'   (em_manager_helper.php, l. 9611-9617 and 9824-9826; em_javascript.js,
+#'   l. 1028-1032): `''` differs from every code, `Q != v` holds for it as
 #'   the spec's `!=` does, except a bare `0` in JavaScript, where
 #'   `'' != 0` is false. A bare `0` is therefore read only behind its
 #'   guard. Every name of an inequality needs its `.NAOK`: without it, a
 #'   hidden question makes the whole equation false
-#'   (`ProcessBooleanExpression()`, em_core_helper.php, l. 1986-1995; in
-#'   the page, `LEManyNA()`, l. 1412-1433, and em_javascript.js,
-#'   l. 1438-1460), where the spec's `!=` shows the question;
+#'   (`ProcessBooleanExpression()`, em_core_helper.php, l. 2001-2010; in
+#'   the page, `LEManyNA()`, l. 1413-1434, and em_javascript.js,
+#'   l. 1463-1485), where the spec's `!=` shows the question;
 #' * the field of one box `Q_o`, in an equality or an inequality with the
 #'   value `Y`: `conv_relevance_emitted()` reads it as `Q[o] = Y` or
-#'   `Q[o] != Y`. The field splits at its underscore: LimeSurvey 7.12.1
+#'   `Q[o] != Y`. The field splits at its underscore: LimeSurvey 7.14.0
 #'   allows none in a question code nor in a subquestion code
 #'   (`application/models/Question.php`, l. 289-295 and 331-337);
 #' * the guard of one box alone, with `.NAOK`: the designer's "Not
 #'   checked", the value `""` of a "Single checkbox" (SurveyCondition.php,
 #'   l. 927-936), gives `is_empty(Q_o.NAOK)` with `==` and
 #'   `!is_empty(Q_o.NAOK)` with `!=` (em_manager_helper.php,
-#'   l. 1105-1110). A box holds `Y` or nothing, so the two read as
+#'   l. 1123-1131). A box holds `Y` or nothing, so the two read as
 #'   `Q[o] != Y` and `Q[o] = Y`. On a question code, a guard alone stays
 #'   refused: it asks whether the question was answered, which the spec
 #'   cannot say;
 #' * parentheses, nested or not, around any of these and around the
 #'   `count()` form, and the operators `and` / `&&` and `or` / `||` in any
 #'   case (em_core_helper.php, l. 141 and 197), `and` binding tighter than
-#'   `or` (l. 916-975).
+#'   `or` (l. 917-976).
 #'
 #' Anything else is refused: a condition naming two questions or two
 #' boxes, a comparison by order, another function, a guard on another
@@ -535,7 +538,7 @@ conv_relevance_designer <- function(eq) {
   if (is.null(s)) return(NA_character_)
   # The guard of one box alone is the designer's "Not checked", with == or
   # with != (SurveyCondition.php, l. 927-936; em_manager_helper.php,
-  # l. 1105-1110). A box holds Y or nothing: `is_empty()` is "not ticked",
+  # l. 1123-1131). A box holds Y or nothing: `is_empty()` is "not ticked",
   # `!is_empty()` "ticked". On a question code it stays refused, and
   # without .NAOK a hidden question would make `is_empty()` false.
   if (s$op %in% c("set", "unset")) {
@@ -569,7 +572,7 @@ conv_relevance_designer <- function(eq) {
 # a constant on a subquestion: LimeSurvey gives every response column of a
 # question the flag of the question and never reads the one of a subquestion
 # (`createFieldMap()`, application/helpers/common_helper.php, l. 1845-2299,
-# in LimeSurvey 7.12.1).
+# in LimeSurvey 7.14.0).
 lss_structural_constants <- list(
   groups = list(grelevance = "1", randomization_group = ""),
   questions = list(preg = "", same_default = "0", modulename = "",
@@ -810,7 +813,7 @@ lss_convert_spec <- function(lss) {
     )
   }
   # The items of a ranking stored as answer options become subquestions,
-  # where LimeSurvey 7.12.1 stores them and the kind table reads them, and
+  # where LimeSurvey 7.14.0 stores them and the kind table reads them, and
   # the answer_order of such a ranking becomes its subquestion_order. A
   # short text with the map option is not turned into a map question: the
   # spec carries it as a short text, its attributes pass through, and
@@ -1248,14 +1251,14 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     q$options <- c(q$options %||% list(), list(list(text = txt, other = TRUE)))
     pos <- global("other_position")
     # A single choice, as a list or a dropdown, has a fourth position in
-    # LimeSurvey 7.12.1, "default": before the "No answer" option, or last
+    # LimeSurvey 7.14.0, "default": before the "No answer" option, or last
     # when that option is not shown. It is their default value
     # (application/views/survey/questions/answer/listradio/config.xml,
     # l. 152-170, and list_dropdown/config.xml, l. 174-192), and the one
     # they apply to an absent or blank attribute (RenderListRadio.php,
     # l. 51 and 97-108; RenderListDropdown.php, l. 55 and 204-207, under
     # application/core/QuestionTypes/; setDefaultIfEmpty(),
-    # application/models/QuestionBaseRenderer.php, l. 349-355). So it
+    # application/models/QuestionBaseRenderer.php, l. 368-374). So it
     # becomes no position: write_lss() writes no attribute, and LimeSurvey
     # applies "default" again. "end" would put "Other" after "No answer".
     # The multiple choices declare no "default" (multiplechoice/config.xml,
@@ -1305,7 +1308,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
   }
 
   # ---- the order of a ranking ----
-  # LimeSurvey 7.12.1 orders the items of a ranking at random when
+  # LimeSurvey 7.14.0 orders the items of a ranking at random when
   # random_order is 1, whatever subquestion_order says, else by
   # subquestion_order (SortingStrategy::shouldOrderRandomly(),
   # application/models/services/QuestionOrderingService/). Its import
@@ -1560,7 +1563,7 @@ conv_warn_lossy <- function(res) {
 #' * **Rankings**: the items of a ranking are read from the subquestions,
 #'   where LimeSurvey has stored them since 7.0.0, and from the answer
 #'   options in a file of an earlier version. The order of the items is
-#'   handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
+#'   handed as `subquestion_order`, the attribute LimeSurvey 7.14.0 reads:
 #'   `random` when `random_order` is 1, else the value of
 #'   `subquestion_order`, or of `answer_order` in a file of an earlier
 #'   version. `random_order` and `answer_order` are not passed on.

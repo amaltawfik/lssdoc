@@ -4,7 +4,7 @@
 # - "two_tables" (LimeSurvey 4 and later): `defaultvalues` (dvid, qid,
 #   scale_id, sqid, specialtype) and `defaultvalue_l10ns` (id, dvid,
 #   language, defaultvalue);
-# - "one_table" (LimeSurvey 3, a form the importer of LimeSurvey 7.12.1
+# - "one_table" (LimeSurvey 3, a form the importer of LimeSurvey 7.14.0
 #   still reads): `defaultvalues` (qid, scale_id, sqid, language,
 #   specialtype, defaultvalue);
 # - "none": no default value, and no section for them.

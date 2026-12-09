@@ -611,7 +611,7 @@ test_that("write_lss() emits the DBVersion the package targets", {
   write_lss(minimal(code = "q1", kind = "text", text = "Votre avis ?"), out)
 
   xml <- rawToChar(readBin(out, "raw", file.size(out)))
-  expect_true(grepl("<DBVersion>722</DBVersion>", xml, fixed = TRUE,
+  expect_true(grepl("<DBVersion>724</DBVersion>", xml, fixed = TRUE,
                     useBytes = TRUE))
   expect_true(grepl(paste0("<DBVersion>", LSS_DBVERSION, "</DBVersion>"),
                     xml, fixed = TRUE, useBytes = TRUE))

@@ -315,7 +315,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position_end       = "End",
     form_other_position_beginning = "Beginning",
     form_other_position_after_fmt = "After %s",
-    # The position LimeSurvey 7.12.1 gives "Other" on a single choice whose
+    # The position LimeSurvey 7.14.0 gives "Other" on a single choice whose
     # position is unset, "default": before the "No answer" option. A pack
     # names that option as LimeSurvey shows it to respondents in its
     # language (msgid "No answer", translated in locale/<lang>/<lang>.mo),
@@ -623,7 +623,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Action",
     form_message          = "Message",
     form_other_position   = "Position de \u00AB\u00A0Autre\u00A0\u00BB",
-    # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.12.1)
+    # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.14.0)
     form_encrypted        = "Chiffr\u00E9",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fin",
@@ -922,7 +922,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Aktion",
     form_message          = "Meldung",
     form_other_position   = "Position von \u201ESonstiges\u201C",
-    # LimeSurvey's label of the setting `encrypted` (locale/de/de.mo, 7.12.1)
+    # LimeSurvey's label of the setting `encrypted` (locale/de/de.mo, 7.14.0)
     form_encrypted        = "Verschl\u00FCsselt",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Ende",
@@ -1222,7 +1222,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Acci\u00F3n",
     form_message          = "Mensaje",
     form_other_position   = "Posici\u00F3n de \u00ABOtro\u00BB",
-    # LimeSurvey's label of the setting `encrypted` (locale/es/es.mo, 7.12.1)
+    # LimeSurvey's label of the setting `encrypted` (locale/es/es.mo, 7.14.0)
     form_encrypted        = "Encriptado",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Final",
@@ -1519,7 +1519,7 @@ lss_chrome_strings <- function(lang = "en") {
     form_action           = "Azione",
     form_message          = "Messaggio",
     form_other_position   = "Posizione di \u00ABAltro\u00BB",
-    # LimeSurvey's label of the setting `encrypted` (locale/it/it.mo, 7.12.1)
+    # LimeSurvey's label of the setting `encrypted` (locale/it/it.mo, 7.14.0)
     form_encrypted        = "Criptato",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fine",

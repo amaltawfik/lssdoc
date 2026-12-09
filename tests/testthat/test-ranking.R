@@ -1,4 +1,4 @@
-# The ranking question (type R) in the form LimeSurvey 7.12.1 gives it: its
+# The ranking question (type R) in the form LimeSurvey 7.14.0 gives it: its
 # items are subquestions, its data has one column per rank, `Q[1]`, `Q[2]`
 # and so on, as many as the items and at most `max_subquestions`. A file that
 # holds the items as answer options is brought to that form in the model
@@ -145,7 +145,7 @@ test_that("an object without a ranking in the old form comes back identical", {
 
 test_that("the demo survey comes back identical from lss_current_form()", {
   lss <- demo_lss()
-  # The demo holds its ranking in the form of LimeSurvey 7.12.1, and no
+  # The demo holds its ranking in the form of LimeSurvey 7.14.0, and no
   # short text with the map option: nothing to convert.
   expect_identical(lss_current_form(lss), lss)
   rk <- lss$questions$qid[lss$questions$title == "devicerank"]

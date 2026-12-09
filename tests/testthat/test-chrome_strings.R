@@ -216,7 +216,7 @@ test_that("form_other_position_after_fmt carries exactly one %s", {
 })
 
 test_that("the default position of Other names LimeSurvey's No answer option", {
-  # The option as LimeSurvey 7.12.1 shows it to respondents, msgid "No
+  # The option as LimeSurvey 7.14.0 shows it to respondents, msgid "No
   # answer" in its locale/<lang>/<lang>.mo, in the typography of each pack
   caption <- vapply(
     c("en", "fr", "de", "es", "it"),
@@ -260,7 +260,7 @@ test_that("only the English pack quotes with straight double quotes", {
 })
 
 test_that("the Encrypted row is named as LimeSurvey names the setting", {
-  # LimeSurvey 7.12.1's label of the setting `encrypted`, msgid
+  # LimeSurvey 7.14.0's label of the setting `encrypted`, msgid
   # "Encrypted", as its locale/<lang>/<lang>.mo translate it
   label <- vapply(
     c("en", "fr", "de", "es", "it"),

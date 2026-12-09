@@ -5,7 +5,7 @@
 # descriptor in the cards, the token [lat;lng] in the table, its answer line
 # in the readable questionnaire. A short text with the map option, the form
 # of the question in a file written before LimeSurvey 7.12.0, is read as a
-# map question, as the import of LimeSurvey 7.12.1 does. The writer has no
+# map question, as the import of LimeSurvey 7.14.0 does. The writer has no
 # kind for it. Also the names of the fallback table of themes.
 
 mt_theme <- function(lang = "en") {
@@ -143,7 +143,7 @@ test_that("questionnaire: the answer line of a Map question", {
 
 # ---- the theme names --------------------------------------------------------
 
-test_that("the fallback table uses the theme names of LimeSurvey 7.12.1", {
+test_that("the fallback table uses the theme names of LimeSurvey 7.14.0", {
   th <- lss_core_themes()
   expect_identical(unname(th[c("file_upload", "arrays/multiflexi",
                                "arrays/texts", "map", "5pointchoice")]),

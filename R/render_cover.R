@@ -23,7 +23,7 @@ lss_render_cover <- function(doc, lss, model, theme,
                              titles = NULL,
                              authors = NULL,
                              description = NULL) {
-  # The survey in the form of LimeSurvey 7.12.1: the items of a ranking
+  # The survey in the form of LimeSurvey 7.14.0: the items of a ranking
   # count as subquestions and a short text with the map option as a map
   # question, in every form of the file.
   lss <- lss_current_form(lss)

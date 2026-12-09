@@ -358,11 +358,11 @@ lss_audit_whitespace_codes <- function(findings, lss) {
 
 #' The names of a question that a condition can use
 #'
-#' The variables the Expression Manager of LimeSurvey 7.12.1 knows for a
+#' The variables the Expression Manager of LimeSurvey 7.14.0 knows for a
 #' question: one per field of `createFieldMap()`
 #' (`application/helpers/common_helper.php`), named `$varName`, the code of
 #' the question followed by `_` and the `aid` of the field
-#' (`application/helpers/expressions/em_manager_helper.php`, l. 3650-3750).
+#' (`application/helpers/expressions/em_manager_helper.php`, l. 3671-3771).
 #' By type:
 #' * every question: `Q` itself. It is the field without `aid` of a
 #'   question without subquestions, of a file upload and of a ranking (the
@@ -384,7 +384,7 @@ lss_audit_whitespace_codes <- function(findings, lss) {
 #' A bare subquestion code is never a name, nor is the code of an item of
 #' a ranking (a value of a rank). The field of the box of
 #' "Other" of a multiple choice (`otherchecked`) is skipped by the
-#' Expression Manager (em_manager_helper.php, l. 3506-3509).
+#' Expression Manager (em_manager_helper.php, l. 3527-3530).
 #'
 #' @return A character vector of names, in the underscore style of
 #'   `lss_variable_name()`.
@@ -431,7 +431,7 @@ lss_condition_names <- function(q) {
 #' The variables a condition names, whatever its form: written by the
 #' condition editor (`Q.NAOK == "1"`) or typed by hand
 #' (`Q == 1 and is_empty(R)`, `count(Q, R) > 1`). The rules follow the
-#' tokenizer of the Expression Manager of LimeSurvey 7.12.1
+#' tokenizer of the Expression Manager of LimeSurvey 7.14.0
 #' (`application/helpers/expressions/em_core_helper.php`, l. 121-139):
 #' * The strings are set aside first, so that nothing inside one is read:
 #'   between double or between single quotes, a backslash escaping the
@@ -482,7 +482,7 @@ lss_condition_refs <- function(expr) {
   words <- sub("\\..*$", "", hits)
   # The part after the last dot is the attribute read. LimeSurvey knows
   # these before the question is asked: they read no answer
-  # (_GetVarAttribute(), em_manager_helper.php, l. 9496-9768).
+  # (_GetVarAttribute(), em_manager_helper.php, l. 9583-9855).
   attr <- ifelse(grepl(".", hits, fixed = TRUE), sub("^.*\\.", "", hits), "")
   static <- c("sgqa", "mandatory", "qid", "gid", "grelevance", "question",
               "readWrite", "relevance", "rowdivid", "type", "qcode", "gseq",

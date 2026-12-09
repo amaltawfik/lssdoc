@@ -510,7 +510,7 @@ form_filter_value <- function(q) {
 #' The position LimeSurvey gives "Other" when the spec sets none
 #'
 #' `write_lss()` writes no `other_position` attribute for an unset position,
-#' and LimeSurvey 7.12.1 then applies the default of the type. A single
+#' and LimeSurvey 7.14.0 then applies the default of the type. A single
 #' choice, as a list or a dropdown, takes `"default"`: before the "No
 #' answer" option, or last when that option is not shown
 #' (application/views/survey/questions/answer/listradio/config.xml,

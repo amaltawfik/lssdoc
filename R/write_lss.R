@@ -5,7 +5,7 @@
 #' \strong{Experimental.} Turn an [lss_spec()] specification into a
 #' LimeSurvey structure file (`.lss`) that imports directly through
 #' *Create survey -> Import*. The file has the structure LimeSurvey
-#' 7.12.1 exports (DBVersion 722). The emitted file can be
+#' 7.14.0 exports (DBVersion 724). The emitted file can be
 #' read back with [read_lss()], checked with [audit_lss()] and rendered
 #' with [render_documentation()] -- so the document reviewers read is
 #' produced from the very file LimeSurvey receives.
@@ -26,10 +26,13 @@
 #'   language code -- see the *Languages* section. The defaults ship with
 #'   the package. They come from a real export of LimeSurvey
 #'   7.0.0-beta1, scrubbed, and from the defaults of a fresh LimeSurvey
-#'   7.12.1 installation for the four fields added since -- see
-#'   `lss_default_surveys_fields` in the sources for the rationale. The
-#'   name of a field LimeSurvey 7.12.1 no longer has (`nokeyboard`,
-#'   `othersettings`) is refused like any unknown name.
+#'   7.14.0 installation for the five fields added since -- see
+#'   `lss_default_surveys_fields` in the sources for the rationale. One of
+#'   these five is `code`, the "Internal title" of the survey (one value,
+#'   not translated, of at most 128 characters in LimeSurvey), written
+#'   empty unless `settings` gives it. The name of a field LimeSurvey
+#'   7.14.0 no longer has (`nokeyboard`, `othersettings`) is refused like
+#'   any unknown name.
 #'
 #' @return Invisibly, the path to the written file.
 #'
@@ -60,14 +63,14 @@
 #'   overridable through the question's `attributes`.
 #'
 #' @section LimeSurvey version:
-#' The file follows the structure of LimeSurvey 7.12.1. The items of a
+#' The file follows the structure of LimeSurvey 7.14.0. The items of a
 #' ranking are written as subquestions, where LimeSurvey has stored them
 #' since 7.0.0. LimeSurvey 6 and the versions before it look for them
 #' among the answer options, so a file that holds a ranking is not for
 #' those versions.
 #'
 #' The output of lssdoc 0.3.0 was checked by importing it into
-#' LimeSurvey 7.0.0-beta1. What changed since to follow 7.12.1 (the form
+#' LimeSurvey 7.0.0-beta1. What changed since to follow 7.14.0 (the form
 #' of a ranking, the fields of the `surveys` section) comes from the
 #' source code of that version and has not been checked by an import.
 #'

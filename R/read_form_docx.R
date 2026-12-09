@@ -53,7 +53,7 @@ FORM_ACCENTS_TO <- "aaaaaaceeeeiiiinooooouuuuyysz"
 # choice, which an author may copy from its question editor: the msgid
 # "Before 'No Answer'" (application/views/survey/questions/answer/listradio/
 # config.xml, l. 157-160, and list_dropdown/config.xml, l. 179-182) as the
-# locale/<lang>/<lang>.mo files of LimeSurvey 7.12.1 translate it; English
+# locale/<lang>/<lang>.mo files of LimeSurvey 7.14.0 translate it; English
 # is the msgid itself. It is read besides the caption of the packs
 # (form_other_position_default), which names the option "No answer" as
 # respondents see it: the Spanish words differ ("No hay respuesta" here,

@@ -1579,7 +1579,7 @@ lss_value_implicit_row <- function(q, langs, theme) {
 
 #' What a cell of an array of numbers takes
 #'
-#' LimeSurvey 7.12.1's rule
+#' LimeSurvey 7.14.0's rule
 #' (`application/core/QuestionTypes/ArrayMultiFlexNumbers/RenderArrayMultiFlexNumbers.php`,
 #' `setLayout()` and `setMinMaxStep()`): a checkbox when
 #' `multiflexible_checkbox` is set, else a number field when `input_boxes`
@@ -1827,7 +1827,7 @@ lss_question_attr_value <- function(q, attr_name) {
 
 #' The order in which the items of a question are presented
 #'
-#' The one reader of the order attributes, as LimeSurvey 7.12.1 applies
+#' The one reader of the order attributes, as LimeSurvey 7.14.0 applies
 #' them. Each type has one order attribute (its `config.xml` under
 #' `application/views/survey/questions/answer/`), and LimeSurvey still
 #' honours the older ones a file of an earlier version holds. Another
@@ -2228,7 +2228,7 @@ lss_render_lang_block <- function(doc, texts_by_lang, langs, theme,
 #'   list, which the Value row gives.
 #'
 #' The kinds, the "off" values and the dependencies follow LimeSurvey
-#' 7.12.1, `application/helpers/expressions/em_manager_helper.php`: `0` and
+#' 7.14.0, `application/helpers/expressions/em_manager_helper.php`: `0` and
 #' `N` for a switch, `0` for `min_answers` and `min_num_of_files`,
 #' `allways` for `commented_checkbox`; `max_answers` is a limit whenever it
 #' is not empty; the message of a validation is set only when its
@@ -2651,7 +2651,7 @@ lss_exclusive_row <- function(q, sq, langs, theme) {
 
 #' The default value of an item, per language
 #'
-#' LimeSurvey 7.12.1 gives a field its default in three places only
+#' LimeSurvey 7.14.0 gives a field its default in three places only
 #' (`createFieldMap()`, `application/helpers/common_helper.php`): a question
 #' without subquestions, the ranking and the file upload apart, takes the
 #' row of `q$defaults` with `sqid` 0 and no special type; the "Other" text
