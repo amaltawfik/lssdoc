@@ -42,6 +42,14 @@
 #'   headers, row labels, audit section). One of `"en"`, `"fr"`,
 #'   `"de"`, `"es"`, `"it"`. `NULL` (default) follows `languages[1]`
 #'   when supported, otherwise falls back to `"en"`.
+#' @param proofing_lang `NULL`, or the language tags that the languages of
+#'   the report declare to Word, so that its spelling checker follows each
+#'   text: a vector named by language code, `c(fr = "fr-CH", de = "de-CH")`,
+#'   or a single tag for a survey in one language. The first language goes
+#'   to the whole report, the labels to the language of `chrome_lang`. A
+#'   language without a tag of its own derives it from its code (`"fr"`
+#'   gives `"fr-FR"`, `"de-CH"` stays as it is). Word does not check the
+#'   codes and the expressions.
 #'
 #' @return The `output` path, invisibly.
 #'
@@ -74,7 +82,8 @@ render_audit <- function(
   colors = NULL,
   authors = NULL,
   description = NULL,
-  chrome_lang = NULL
+  chrome_lang = NULL,
+  proofing_lang = NULL
 ) {
   lss <- lss_resolve_input(input)
   if (!is.character(output) || length(output) != 1L || is.na(output)) {

@@ -156,6 +156,13 @@
   `proofing_lang = c(fr = "fr-CH")`. Word no longer checks the codes and
   the expressions.
 
+* `render_audit()`, `write_form_docx()` and `lss_template_docx()` now
+  declare their languages to Word as well, with the same argument
+  `proofing_lang`. Word checked a French audit report or Word form as
+  English. In the form, each value takes the language of its row, the
+  labels and the hints the language of `lang`, and Word no longer checks
+  the codes and the filters.
+
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the
   item of a ranking). It printed the condition of the question only, so a

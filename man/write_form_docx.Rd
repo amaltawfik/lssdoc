@@ -4,7 +4,14 @@
 \alias{write_form_docx}
 \title{Render a survey specification as a Word authoring form}
 \usage{
-write_form_docx(spec, path, lang = NULL, hints = FALSE, strict = TRUE)
+write_form_docx(
+  spec,
+  path,
+  lang = NULL,
+  hints = FALSE,
+  strict = TRUE,
+  proofing_lang = NULL
+)
 }
 \arguments{
 \item{spec}{An \code{\link[=lss_spec]{lss_spec()}} object, or a plain list with the same structure
@@ -25,6 +32,15 @@ is independent of the survey's content languages.}
 \code{\link[=read_lss]{read_lss()}}: it is converted with \code{\link[=as_lss_spec]{as_lss_spec()}}, and \code{strict} is passed
 to it. \code{TRUE} (default) refuses a survey carrying anything the
 specification cannot express; \code{FALSE} renders the rest of it and warns.}
+
+\item{proofing_lang}{\code{NULL}, or the language tags that the languages of
+the questionnaire declare to Word, so that its spelling checker follows
+the text of each language: a vector named by language code,
+\code{c(fr = "fr-CH", de = "de-CH")}, or a single tag for a questionnaire in
+one language. The first language goes to the whole form, the labels to
+the language of \code{lang}. A language without a tag of its own derives it
+from its code (\code{"fr"} gives \code{"fr-FR"}, \code{"de-CH"} stays as it is). Word
+does not check the codes and the expressions.}
 }
 \value{
 Invisibly, the path to the written file.

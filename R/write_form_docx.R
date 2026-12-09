@@ -424,10 +424,15 @@ form_key_label <- function(label, code, multi) {
 # ---- row builders --------------------------------------------------------------
 
 #' One key/value row of a block
+#'
+#' `lang` is the content language of the value, for a row of one language
+#' (`form_localized_rows()`); `NULL` for a value lssdoc writes in the
+#' chrome, a number, or a code (`mono`).
 #' @keywords internal
 #' @noRd
-form_row <- function(key, lines, hint = NULL, mono = FALSE) {
-  list(key = key, lines = lines, hint = hint, mono = isTRUE(mono))
+form_row <- function(key, lines, hint = NULL, mono = FALSE, lang = NULL) {
+  list(key = key, lines = lines, hint = hint, mono = isTRUE(mono),
+       lang = lang)
 }
 
 #' One row per declared language for a localizable field
@@ -446,7 +451,7 @@ form_localized_rows <- function(label, value, languages, hint = NULL,
     } else {
       form_text_lines(raw)
     }
-    form_row(form_key_label(label, lg, multi), lines, hint = hint)
+    form_row(form_key_label(label, lg, multi), lines, hint = hint, lang = lg)
   })
 }
 
@@ -799,6 +804,17 @@ form_block_table <- function(theme, rows, title_key, title_value = "") {
   ft <- flextable::width(ft, j = "value",
                          width = theme$content_width_in - key_width,
                          unit = "in")
+  # The languages for Word's spelling checker: the keys, their hints and
+  # the block word are chrome, the code of the title row and the values in
+  # the code font are left out of proofing, and a value takes the language
+  # of its row, or the chrome (yes / no, the action of a quota).
+  roles <- c(
+    list(c("chrome", "code")),
+    lapply(rows, function(r) {
+      c("chrome", if (isTRUE(r$mono)) "code" else r$lang %||% "chrome")
+    })
+  )
+  ft <- lss_proofing_mark_rows(ft, theme, roles)
   flextable::keep_with_next(ft, part = "body")
 }
 
@@ -871,6 +887,14 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
 #'   [read_lss()]: it is converted with [as_lss_spec()], and `strict` is passed
 #'   to it. `TRUE` (default) refuses a survey carrying anything the
 #'   specification cannot express; `FALSE` renders the rest of it and warns.
+#' @param proofing_lang `NULL`, or the language tags that the languages of
+#'   the questionnaire declare to Word, so that its spelling checker follows
+#'   the text of each language: a vector named by language code,
+#'   `c(fr = "fr-CH", de = "de-CH")`, or a single tag for a questionnaire in
+#'   one language. The first language goes to the whole form, the labels to
+#'   the language of `lang`. A language without a tag of its own derives it
+#'   from its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is). Word
+#'   does not check the codes and the expressions.
 #'
 #' @return Invisibly, the path to the written file.
 #'
@@ -919,7 +943,7 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
 #'   [write_lss()], [render_documentation()].
 #' @export
 write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
-                            strict = TRUE) {
+                            strict = TRUE, proofing_lang = NULL) {
   for (pkg in c("officer", "flextable")) {
     if (!requireNamespace(pkg, quietly = TRUE)) {
       lssdoc_abort(                                     # nocov start
@@ -975,16 +999,23 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
   theme$content_width_in <- lss_content_width_in("A4-portrait")
   theme$chrome <- chrome
   theme$chrome_lang <- lang
+  # The language tag of each content language, for Word's spelling checker:
+  # the first goes to styles.xml, the others to the rows of their language
+  # (form_block_table(), lss_apply_proofing()).
+  theme$lang_tags <- stats::setNames(
+    lss_proofing_tags(proofing_lang, languages), languages
+  )
 
   doc <- officer::read_docx()
   survey_title <- loc_text(spec$title, languages[[1L]])
   doc <- officer::body_add_fpar(
     doc,
-    officer::fpar(officer::ftext(
+    officer::fpar(lss_proofing_run(officer::ftext(
       survey_title,
       prop = officer::fp_text(font.family = theme$font_body,
                               font.size = theme$size_heading1,
-                              bold = TRUE, color = theme$color_primary))))
+                              bold = TRUE, color = theme$color_primary)),
+      theme, languages[[1L]])))
   doc <- officer::body_add_par(doc, "")
 
   doc <- form_add_block(doc, theme,
@@ -1022,6 +1053,10 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
     doc,
     lss_render_section_props("A4-portrait", 1L, theme = theme,
                              header_titles = character(0)))
+  # The officer template declares en-US for the whole document: the first
+  # language takes its place, the marked blocks declare the others.
+  lss_q_set_styles_lang(doc, theme$lang_tags[[1]])
+  lss_apply_proofing(doc, theme)
   print(doc, target = path)
 
   n_q <- sum(vapply(spec$groups, function(g) length(g$questions), integer(1)))
@@ -1058,6 +1093,8 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
 #'   then requires each of them: a questionnaire with a missing translation
 #'   is what [audit_lss()] exists to catch. Independent of `lang`, which only
 #'   sets the language of the form's own labels.
+#' @param proofing_lang `NULL`, or the language tags of the form, as in
+#'   [write_form_docx()].
 #'
 #' @return Invisibly, the path to the written file.
 #'
@@ -1091,8 +1128,8 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
 #'   [lss_spec()], [write_lss()].
 #' @export
 lss_template_docx <- function(path, lang = "fr", kinds = lss_kinds$kind,
-                              languages = lang) {
+                              languages = lang, proofing_lang = NULL) {
   lang <- lss_resolve_chrome_lang(lang, character(0))
   write_form_docx(lss_example_spec(kinds, lang, languages), path, lang = lang,
-                  hints = TRUE)
+                  hints = TRUE, proofing_lang = proofing_lang)
 }
