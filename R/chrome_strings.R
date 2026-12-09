@@ -311,6 +311,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position   = "Position of \"Other\"",
     # LimeSurvey's label of the setting `encrypted`, its msgid "Encrypted"
     form_encrypted        = "Encrypted",
+    # The question attributes no other row holds, one per line (no
+    # caption of LimeSurvey's question editor names them all)
+    form_settings         = "Settings",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "End",
     form_other_position_beginning = "Beginning",
@@ -342,6 +345,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_condition   = "code = value",
     form_hint_code        =
       "question code: a letter, then letters or digits (20 at most)",
+    form_hint_settings    =
+      "LimeSurvey settings, one per line: name = value; name[fr] = value for a text in one language",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Welcome",
     q_section_end         = "End of the questionnaire",
@@ -627,6 +632,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position   = "Position de \u00AB\u00A0Autre\u00A0\u00BB",
     # LimeSurvey's label of the setting `encrypted` (locale/fr/fr.mo, 7.14.0)
     form_encrypted        = "Chiffr\u00E9",
+    # The question attributes no other row holds, one per line (no
+    # caption of LimeSurvey's question editor names them all)
+    form_settings         = "R\u00E9glages",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fin",
     form_other_position_beginning = "D\u00E9but",
@@ -652,6 +660,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_condition   = "code = valeur",
     form_hint_code        =
       "code de la question\u00A0: une lettre, puis lettres ou chiffres (20 au plus)",
+    form_hint_settings    =
+      "r\u00E9glages LimeSurvey, un par ligne\u00A0: nom = valeur\u00A0; nom[fr] = valeur pour un texte dans une langue",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Accueil",
     q_section_end         = "Fin du questionnaire",
@@ -928,6 +938,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position   = "Position von \u201ESonstiges\u201C",
     # LimeSurvey's label of the setting `encrypted` (locale/de/de.mo, 7.14.0)
     form_encrypted        = "Verschl\u00FCsselt",
+    # The question attributes no other row holds, one per line (no
+    # caption of LimeSurvey's question editor names them all)
+    form_settings         = "Einstellungen",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Ende",
     form_other_position_beginning = "Anfang",
@@ -950,6 +963,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_condition   = "Code = Wert",
     form_hint_code        =
       "Fragecode: ein Buchstabe, dann Buchstaben oder Ziffern (h\u00F6chstens 20)",
+    form_hint_settings    =
+      "LimeSurvey-Einstellungen, eine pro Zeile: Name = Wert; Name[fr] = Wert f\u00FCr einen Text in einer Sprache",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Begr\u00FC\u00DFung",
     q_section_end         = "Ende des Fragebogens",
@@ -1230,6 +1245,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position   = "Posici\u00F3n de \u00ABOtro\u00BB",
     # LimeSurvey's label of the setting `encrypted` (locale/es/es.mo, 7.14.0)
     form_encrypted        = "Encriptado",
+    # The question attributes no other row holds, one per line (no
+    # caption of LimeSurvey's question editor names them all)
+    form_settings         = "Ajustes",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Final",
     form_other_position_beginning = "Inicio",
@@ -1252,6 +1270,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_condition   = "c\u00F3digo = valor",
     form_hint_code        =
       "c\u00F3digo de la pregunta: una letra, luego letras o cifras (20 como m\u00E1ximo)",
+    form_hint_settings    =
+      "ajustes de LimeSurvey, uno por l\u00EDnea: nombre = valor; nombre[fr] = valor para un texto en un idioma",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Bienvenida",
     q_section_end         = "Fin del cuestionario",
@@ -1529,6 +1549,9 @@ lss_chrome_strings <- function(lang = "en") {
     form_other_position   = "Posizione di \u00ABAltro\u00BB",
     # LimeSurvey's label of the setting `encrypted` (locale/it/it.mo, 7.14.0)
     form_encrypted        = "Criptato",
+    # The question attributes no other row holds, one per line (no
+    # caption of LimeSurvey's question editor names them all)
+    form_settings         = "Impostazioni",
     # ---- Form template: accepted field values ----
     form_other_position_end       = "Fine",
     form_other_position_beginning = "Inizio",
@@ -1551,6 +1574,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_condition   = "codice = valore",
     form_hint_code        =
       "codice della domanda: una lettera, poi lettere o cifre (al massimo 20)",
+    form_hint_settings    =
+      "impostazioni di LimeSurvey, una per riga: nome = valore; nome[fr] = valore per un testo in una lingua",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Benvenuto",
     q_section_end         = "Fine del questionario",

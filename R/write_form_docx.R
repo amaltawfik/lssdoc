@@ -660,8 +660,77 @@ form_rows_for_question <- function(q, kinds_table, chrome, languages,
                  form_other_position_value(q, chrome),
                  hint = hint("form_hint_other_position")))
   }
+  # Last: the attributes no row above holds. Written when the question has
+  # some, and in the blank template, empty under its hint, as the Filter row
+  # is, so that an author sees where a setting goes.
+  settings <- form_settings_lines(q, shape, languages)
+  if (length(settings) || isTRUE(hints)) {
+    add(form_row(chrome$form_settings,
+                 if (length(settings)) settings else "",
+                 hint = hint("form_hint_settings"), mono = TRUE))
+  }
   rows
 }
+
+#' The attributes of a question that the Settings row holds
+#'
+#' Every attribute of `q$attributes` but those a row of their own holds
+#' (`min_answers`, on a kind with the two answer caps), in the order of their
+#' names: `name = value`, or, for an attribute LimeSurvey stores per language
+#' (`lss_i18n_attributes`), one `name[lang] = value` line per declared
+#' language. A plain value of such an attribute is repeated in every language,
+#' as [write_lss()] does. A value that runs over several lines cannot sit on
+#' one: its line breaks become spaces, with a warning of class
+#' `lssdoc_form_setting_newline` naming the question and the attribute.
+#'
+#' @param q A normalized question of an `lss_spec`.
+#' @param shape The question's row of `lss_kinds`.
+#' @param languages The declared content languages, primary first.
+#' @return A character vector, empty when there is nothing to write.
+#' @keywords internal
+#' @noRd
+form_settings_lines <- function(q, shape, languages) {
+  attrs <- q$attributes %||% list()
+  if (!length(attrs)) return(character(0))
+  held <- if (!identical(shape$max_answers_rule, "none")) "min_answers"
+  names_ <- sort(setdiff(names(attrs), c(held, "")), method = "radix")
+  where <- paste0("question ", q$code %||% "")
+  value_of <- function(nm, v) {
+    v <- as.character(unlist(v, use.names = FALSE))
+    v[is.na(v)] <- ""
+    v <- paste(v, collapse = "\n")
+    if (grepl("[\r\n]", v)) {
+      lssdoc_warn(
+        c(paste0("In ", esc(where), ", setting {.field ", esc(nm),
+                 "}: a line break cannot be written in the Settings row of the form; it becomes a space."),
+          "i" = "Read the form back and check the value, or keep the value on one line."),
+        class = "lssdoc_form_setting_newline")
+      v <- gsub("\r\n|\r|\n", " ", v)
+    }
+    v
+  }
+  unlist(lapply(names_, function(nm) {
+    if (!grepl(FORM_SETTING_NAME, nm)) {
+      lssdoc_abort(
+        c(paste0("In ", esc(where), ", attribute {.val ", esc(nm),
+                 "}: not a name the Settings row of the form can carry."),
+          "i" = "An attribute name is a letter or an underscore, then letters, digits or underscores."),
+        class = c("lssdoc_bad_form_value", "lssdoc_bad_form"))
+    }
+    v <- attrs[[nm]]
+    if (nm %in% lss_i18n_attributes) {
+      vapply(languages, function(lg) {
+        paste0(nm, "[", lg, "] = ", value_of(nm, loc_strict(
+          v, lg, paste0("attribute ", esc(nm), " of ", where))))
+      }, character(1), USE.NAMES = FALSE)
+    } else {
+      paste0(nm, " = ", value_of(nm, v))
+    }
+  }), use.names = FALSE)
+}
+
+# The name of a question attribute, as the Settings row of the form takes it
+FORM_SETTING_NAME <- "^[A-Za-z_][A-Za-z0-9_]*$"
 
 #' The ordered rows of the Survey block
 #' @keywords internal
@@ -933,6 +1002,13 @@ form_add_block <- function(doc, theme, rows, title_key, title_value = "",
 #'   written once per language and suffixed with the language code -- `Question
 #'   [fr]`, `Question [en]` -- primary language first, the primary one
 #'   suffixed as well.
+#' * The last row of a Question block, `Settings`, holds the question
+#'   attributes no other row holds (`hidden`, `em_validation_q`,
+#'   `array_filter`, ...), one per line in the order of their names:
+#'   `name = value`, and `name[fr] = value` once per language for an
+#'   attribute LimeSurvey stores per language (`prefix`, `suffix`, ...). It is
+#'   written when the question has such attributes, and empty in a blank
+#'   template. A line break inside a value becomes a space, with a warning.
 #' * The file carries the custom document property `lssdoc-template-version`,
 #'   the version of this contract: 2 since lssdoc 0.4.0, which added the
 #'   Encrypted row. lssdoc 0.3.0 reads version 1 only.

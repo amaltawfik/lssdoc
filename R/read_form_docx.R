@@ -573,7 +573,8 @@ form_field_defs <- list(
     columns        = list(key = "form_columns",        loc = TRUE,  lines = "list"),
     min_answers    = list(key = "form_min_answers",    loc = FALSE, lines = "one"),
     max_answers    = list(key = "form_max_answers",    loc = FALSE, lines = "one"),
-    other_position = list(key = "form_other_position", loc = FALSE, lines = "one")
+    other_position = list(key = "form_other_position", loc = FALSE, lines = "one"),
+    settings       = list(key = "form_settings",       loc = FALSE, lines = "list")
   ),
   quota = list(
     name      = list(key = "form_name",       loc = TRUE,  lines = "one"),
@@ -1447,7 +1448,111 @@ form_build_question <- function(entries, code, ctx) {
       }
     }
   }
+  settings_lines <- form_lines_of(entries, "settings")
+  if (length(settings_lines)) {
+    extra <- form_parse_settings(settings_lines, ctx,
+                                 held = "min_answers" %in% allowed)
+    if (length(extra)) q$attributes <- c(q$attributes %||% list(), extra)
+  }
   q
+}
+
+#' Read the Settings row of a question into its attributes
+#'
+#' One setting per line, `name = value` or `name[lang] = value`, split at the
+#' first `=`: the value is what follows, the spaces around the sign trimmed,
+#' and may be empty. The name is that of a LimeSurvey attribute, kept as
+#' written but for its first letter, which Word may have capitalized and
+#' which is small in every attribute of LimeSurvey. lssdoc holds no list of
+#' every attribute a question type takes, so any well-formed name is
+#' accepted. An attribute LimeSurvey stores per
+#' language (`lss_i18n_attributes`) takes one line per declared language, or
+#' none, as every localized field of the form; without a suffix, a line is
+#' the primary language's. It comes back as a list named by language, the
+#' shape [as_lss_spec()] gives it. Any other attribute takes no suffix.
+#'
+#' @param lines The non-empty lines of the cell.
+#' @param held `TRUE` when the kind has a Min. answers row, which then is the
+#'   only place for `min_answers`.
+#' @return A named list of attributes, in the order of the lines.
+#' @keywords internal
+#' @noRd
+form_parse_settings <- function(lines, ctx, held = FALSE) {
+  label <- ctx$chrome$form_settings
+  langs <- ctx$languages
+  bad <- function(k, detail, hint = NULL) {
+    form_abort(ctx, "lssdoc_bad_form_value",
+               c(paste0(ctx$where, ", field {.field ", esc(label), "}, line ",
+                        k, ": ", detail), hint),
+               field = label)
+  }
+  seen <- list()
+  values <- list()
+  for (k in seq_along(lines)) {
+    line <- lines[[k]]
+    pos <- regexpr("=", line, fixed = TRUE)
+    if (pos < 1L) {
+      bad(k, paste0("expected {.code name = value}, found {.val ",
+                    esc(line), "}."),
+          c("i" = "One setting per line: {.code name = value}, or {.code name[fr] = value} for a text in one language."))
+    }
+    left <- form_clean_line(substr(line, 1L, pos - 1L))
+    value <- form_trim(substring(line, pos + 1L))
+    m <- regmatches(left, regexec(
+      "^([^[[:space:]]*)\\s*(?:\\[\\s*([^]]*?)\\s*\\])?$", left, perl = TRUE))[[1L]]
+    name <- if (length(m)) m[[2L]] else left
+    # Word capitalizes the first letter of a cell, and every attribute of
+    # LimeSurvey starts with a small letter: `Hidden` is `hidden`
+    name <- paste0(tolower(substr(name, 1L, 1L)), substring(name, 2L))
+    if (!length(m) || !grepl(FORM_SETTING_NAME, name)) {
+      bad(k, paste0("{.val ", esc(left), "} is not a setting name."),
+          c("i" = "A name is a letter or an underscore, then letters, digits or underscores, as LimeSurvey stores it: {.code hidden}, {.code em_validation_q}."))
+    }
+    lang <- if (nzchar(m[[3L]])) form_lang_code(m[[3L]]) else NA_character_
+    localized <- name %in% lss_i18n_attributes
+    if (held && identical(name, "min_answers")) {
+      bad(k, paste0("{.code min_answers} has a row of its own."),
+          c("i" = paste0("Give the value in the {.field ",
+                         esc(ctx$chrome$form_min_answers), "} row.")))
+    }
+    if (!is.na(lang) && !localized) {
+      bad(k, paste0("{.code ", esc(name),
+                    "} is the same in every language; it takes no language suffix."),
+          c("i" = paste0("Write {.code ", esc(name), " = <value>}.")))
+    }
+    if (localized && is.na(lang)) lang <- langs[[1L]]
+    if (!is.na(lang) && !lang %in% langs) {
+      bad(k, paste0("language {.val ", esc(lang), "} is not declared."),
+          c("i" = paste0("Declared languages: ",
+                         paste0("{.val ", esc(langs), "}", collapse = ", "),
+                         ".")))
+    }
+    id <- if (is.na(lang)) name else paste0(name, "[", lang, "]")
+    if (!is.null(seen[[id]])) {
+      bad(k, paste0("{.code ", esc(id), "} is given twice (lines ",
+                    seen[[id]], " and ", k, ")."))
+    }
+    seen[[id]] <- k
+    if (localized) {
+      if (is.null(values[[name]])) values[[name]] <- list()
+      values[[name]][[lang]] <- value
+    } else {
+      values[[name]] <- value
+    }
+  }
+  for (name in intersect(names(values), lss_i18n_attributes)) {
+    absent <- setdiff(langs, names(values[[name]]))
+    if (length(absent)) {
+      first <- seen[[paste0(name, "[", setdiff(langs, absent)[[1L]], "]")]]
+      bad(first, paste0("{.code ", esc(name), "} has no value for language {.val ",
+                        esc(absent[[1L]]), "}."),
+          c("i" = paste0("A text setting takes one line per declared language: ",
+                         paste0("{.code ", esc(name), "[", esc(langs), "]}",
+                                collapse = ", "), ".")))
+    }
+    values[[name]] <- values[[name]][langs]
+  }
+  values
 }
 
 #' Refuse a list shorter than the kind's minimum
@@ -1597,7 +1702,7 @@ form_kind_fields <- function(kind) {
     fields <- c(fields, "min_answers", "max_answers")
   }
   if (isTRUE(r$other_allowed)) fields <- c(fields, "other_position")
-  fields
+  c(fields, "settings")
 }
 
 # ---- 7. the engine -----------------------------------------------------------
@@ -2063,6 +2168,13 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #' * when the survey declares several languages, every localizable key is
 #'   suffixed with a language code -- `Wording [fr]`, `Wording [en]` -- and
 #'   every declared language must supply every text.
+#' * the `Settings` cell of a question holds its other LimeSurvey attributes,
+#'   one per line: `name = value`, or `name[fr] = value` for an attribute
+#'   LimeSurvey stores per language, which then needs a line per declared
+#'   language. The value is read as written, the spaces around `=` trimmed,
+#'   and may be empty. A name given twice, a language suffix on an attribute
+#'   that takes none and `min_answers` where the question has a row for it
+#'   are refused. Any well-formed name is accepted.
 #' * the file must carry the custom document property
 #'   `lssdoc-template-version`: it is the reader's proof that the document
 #'   agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
@@ -2216,7 +2328,8 @@ print.lss_form_check <- function(x, ..., n = 20L) {
 #'   each language a single string, the lines of a multi-line text joined with
 #'   `"\n"` (the form writes and reads back lines, and `c("a", "b")` and
 #'   `"a\nb"` describe the same text). Empty texts become `NULL`.
-#' * **counts**: `max_answers`, `attributes$min_answers` and a quota's `limit`
+#' * **counts**: `max_answers`, `attributes$min_answers` (dropped when empty)
+#'   and a quota's `limit`
 #'   are coerced to integer; an absent limit becomes `0L`, the value
 #'   [write_lss()] emits for it.
 #' * **defaults written as values**: `mandatory` and `encrypted` become
@@ -2228,6 +2341,11 @@ print.lss_form_check <- function(x, ..., n = 20L) {
 #'   where LimeSurvey's `"default"` is no value of the spec and differs from
 #'   `"end"`; `other_position` is dropped when the question has no other
 #'   option; `other_position_code` is kept only for `"specific"`.
+#' * **settings**: the other attributes are sorted by name, each value a
+#'   string; one LimeSurvey stores per language becomes a named list over
+#'   the declared languages, a plain value repeated in each, as
+#'   [write_lss()] writes it. `min_answers` stays among them on a kind that
+#'   has no Min. answers row.
 #' * **option items**: reduced to `code` (character, `NA` for the other
 #'   option), `text`, `other` and `exclusive` (logical scalars).
 #' * **kind applicability**: a question keeps only the fields its kind
@@ -2261,6 +2379,21 @@ canonical_spec <- function(spec) {
     if (is.null(x)) return(default)
     as.integer(x)
   }
+  # A setting as write_lss() writes it: one string, or for an attribute
+  # LimeSurvey stores per language a string per declared language, a plain
+  # value standing for every one of them
+  setting <- function(name, x) {
+    if (!name %in% lss_i18n_attributes) {
+      return(paste(as.character(unlist(x, use.names = FALSE)), collapse = "\n"))
+    }
+    named <- !is.null(names(x))
+    out <- lapply(langs, function(lg) {
+      v <- if (named) x[[lg]] else x[[1L]]
+      if (is.null(v)) NULL else paste(as.character(v), collapse = "\n")
+    })
+    names(out) <- langs
+    out[!vapply(out, is.null, logical(1))]
+  }
   items <- function(x) {
     if (is.null(x)) return(NULL)
     lapply(x, function(o) list(
@@ -2286,15 +2419,24 @@ canonical_spec <- function(spec) {
     if ("columns" %in% fields) out$columns <- items(q[["columns"]])
     if ("max_answers" %in% fields) {
       out$max_answers <- int(q$max_answers)
+      # an empty value sets no minimum, as no value does: the row writes both
+      # as an empty cell
       min_answers <- (q$attributes %||% list())[["min_answers"]]
-      if (!is.null(min_answers)) out$attributes <- list(min_answers = int(min_answers))
+      if (!is.null(min_answers) &&
+          nzchar(trimws(paste(as.character(min_answers), collapse = "")))) {
+        out$attributes <- list(min_answers = int(min_answers))
+      }
     }
     extra <- (q$attributes %||% list())
-    extra <- extra[setdiff(names(extra), "min_answers")]
+    # min_answers has a row of its own only where the kind has the two caps;
+    # elsewhere it is one more setting
+    if ("max_answers" %in% fields) {
+      extra <- extra[setdiff(names(extra), "min_answers")]
+    }
     if (length(extra)) {
-      extra <- extra[order(names(extra))]
+      extra <- extra[order(names(extra), method = "radix")]
       out$attributes <- c(out$attributes %||% list(),
-                          lapply(extra, as.character))
+                          Map(setting, names(extra), extra))
     }
     if ("other_position" %in% fields) {
       has_other <- any(vapply(q[["options"]] %||% list(),

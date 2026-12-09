@@ -852,3 +852,114 @@ test_that("write_form_docx accepts a plain list specification", {
   write_form_docx(plain, out, lang = "fr")
   expect_true(file.exists(out))
 })
+
+# ---- the Settings row --------------------------------------------------------
+
+settings_row <- function(q, languages = "fr", hints = FALSE, lang = "fr") {
+  chrome <- lss_chrome_strings(lang)
+  rows <- form_rows_for_question(q, lss_kinds, chrome, languages, hints = hints)
+  keys <- vapply(rows, `[[`, character(1), "key")
+  hit <- match(chrome$form_settings, keys)
+  if (is.na(hit)) return(NULL)
+  # always the last row of the block
+  expect_identical(hit, length(rows))
+  rows[[hit]]
+}
+
+test_that("the Settings row holds the other attributes, sorted, one per line", {
+  q <- list(code = "Q1", kind = "multiple", max_answers = 2L,
+            attributes = list(zeta = 1L, hidden = "1", min_answers = "2",
+                              prefix = list(fr = "CHF", en = "Fr."),
+                              em_validation_q = "Q1 = 2"))
+  row <- settings_row(q, c("fr", "en"))
+  expect_identical(row$lines, c("em_validation_q = Q1 = 2", "hidden = 1",
+                                "prefix[fr] = CHF", "prefix[en] = Fr.",
+                                "zeta = 1"))
+  expect_true(row$mono)
+  expect_null(row$hint)
+  # a plain value of a text setting stands for every language
+  q$attributes <- list(suffix = "kg")
+  expect_identical(settings_row(q, c("fr", "en"))$lines,
+                   c("suffix[fr] = kg", "suffix[en] = kg"))
+  # min_answers goes to the row only where the kind has no row for it
+  text <- list(code = "Q1", kind = "text", attributes = list(min_answers = "2"))
+  expect_identical(settings_row(text)$lines, "min_answers = 2")
+})
+
+test_that("no Settings row for a question without other attributes", {
+  expect_null(settings_row(list(code = "Q1", kind = "text")))
+  # its min_answers in its own row, and nothing else
+  expect_null(settings_row(list(code = "Q1", kind = "ranking",
+                                attributes = list(min_answers = "1"))))
+})
+
+test_that("the blank template shows an empty Settings row under its hint", {
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    chrome <- lss_chrome_strings(lang)
+    for (kind in lss_kinds$kind) {
+      row <- settings_row(list(code = "Q1", kind = kind), hints = TRUE,
+                          lang = lang)
+      expect_identical(row$lines, "", info = paste(lang, kind))
+      expect_identical(row$hint, chrome$form_hint_settings,
+                       info = paste(lang, kind))
+    }
+  }
+})
+
+test_that("a line break in a setting becomes a space, with a warning", {
+  q <- list(code = "Q7", kind = "text",
+            attributes = list(em_validation_q = "Q1 > 0\nand Q2 > 0"))
+  expect_warning(row <- settings_row(q),
+                 class = "lssdoc_form_setting_newline")
+  expect_identical(row$lines, "em_validation_q = Q1 > 0 and Q2 > 0")
+  cnd <- tryCatch(settings_row(q), warning = function(w) w)
+  expect_match(conditionMessage(cnd), "Q7", fixed = TRUE)
+  expect_match(conditionMessage(cnd), "em_validation_q", fixed = TRUE)
+  # a name the reader could not read back is refused at once
+  bad <- list(code = "Q1", kind = "text", attributes = list(`a b` = "1"))
+  expect_error(settings_row(bad), class = "lssdoc_bad_form_value")
+})
+
+test_that("the Settings row is written in the code font, out of proofing", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  spec <- lss_spec(
+    title = "Demo",
+    groups = list(list(title = "G", questions = list(
+      list(code = "q1", kind = "text", text = "Un commentaire ?",
+           attributes = list(hidden = "1", maximum_chars = "200"))))))
+  write_form_docx(spec, path, lang = "fr")
+  cells <- form_cells(path)
+  chrome <- lss_chrome_strings("fr")
+  tables <- sort(unique(cells$table_index))
+  ti <- tables[[length(tables)]]
+  keys <- form_keys(cells, ti)
+  expect_identical(keys[[length(keys)]], chrome$form_settings)
+  values <- form_values(cells, ti)
+  expect_identical(values[[length(values)]], "hidden = 1\nmaximum_chars = 200")
+
+  doc <- form_document_xml(path)
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+  runs <- xml2::xml_find_all(doc, "//w:r[w:t = 'hidden = 1']", ns)
+  expect_length(runs, 1L)
+  font <- xml2::xml_attr(xml2::xml_find_first(runs, "w:rPr/w:rFonts", ns),
+                         "w:ascii", ns)
+  expect_identical(font, lss_render_theme()$font_code)
+  expect_false(inherits(xml2::xml_find_first(runs, "w:rPr/w:noProof", ns),
+                        "xml_missing"))
+})
+
+test_that("the blank template's question blocks end with the Settings row", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  lss_template_docx(path, lang = "fr", kinds = c("single", "text"))
+  cells <- form_cells(path)
+  chrome <- lss_chrome_strings("fr")
+  raw <- cells$text[cells$cell_id == 1L]
+  expect_identical(
+    sum(raw == paste0(chrome$form_settings, "\n", chrome$form_hint_settings)),
+    2L)
+  expect_identical(nrow(check_form_docx(path)), 0L)
+})

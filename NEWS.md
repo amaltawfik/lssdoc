@@ -176,6 +176,16 @@
   the other keys have: what a question code may hold. The form reads as
   before.
 
+* The Word form now keeps the settings of a question. A new row,
+  "Settings", holds every LimeSurvey setting of the question that no
+  other row of the form holds, one per line: `hidden = 1`, or
+  `prefix[fr] = CHF` for a setting written in each language. A survey
+  written to a form with `write_form_docx()` and read back with
+  `read_form_docx()` lost these settings without a word: hidden
+  questions, validation rules, array filters, random order and the
+  others. `read_form_docx()` and `check_form_docx()` report a line of
+  the row they cannot read, with its number.
+
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the
   item of a ranking). It printed the condition of the question only, so a

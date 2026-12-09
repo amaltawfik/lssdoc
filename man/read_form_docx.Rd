@@ -59,6 +59,13 @@ question or answer code is never changed.
 \item when the survey declares several languages, every localizable key is
 suffixed with a language code -- \code{Wording [fr]}, \code{Wording [en]} -- and
 every declared language must supply every text.
+\item the \code{Settings} cell of a question holds its other LimeSurvey attributes,
+one per line: \code{name = value}, or \code{name[fr] = value} for an attribute
+LimeSurvey stores per language, which then needs a line per declared
+language. The value is read as written, the spaces around \code{=} trimmed,
+and may be empty. A name given twice, a language suffix on an attribute
+that takes none and \code{min_answers} where the question has a row for it
+are refused. Any well-formed name is accepted.
 \item the file must carry the custom document property
 \code{lssdoc-template-version}: it is the reader's proof that the document
 agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.

@@ -82,6 +82,13 @@ has no label and as \code{Other = Label} as soon as it has one.
 \item When the spec declares several languages, every localizable key is
 written once per language and suffixed with the language code -- \code{Question [fr]}, \code{Question [en]} -- primary language first, the primary one
 suffixed as well.
+\item The last row of a Question block, \code{Settings}, holds the question
+attributes no other row holds (\code{hidden}, \code{em_validation_q},
+\code{array_filter}, ...), one per line in the order of their names:
+\code{name = value}, and \code{name[fr] = value} once per language for an
+attribute LimeSurvey stores per language (\code{prefix}, \code{suffix}, ...). It is
+written when the question has such attributes, and empty in a blank
+template. A line break inside a value becomes a space, with a warning.
 \item The file carries the custom document property \code{lssdoc-template-version},
 the version of this contract: 2 since lssdoc 0.4.0, which added the
 Encrypted row. lssdoc 0.3.0 reads version 1 only.
