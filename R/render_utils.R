@@ -496,3 +496,126 @@ lss_strip_outer_braces <- function(s) {
   trimws(substr(s, 2L, n - 1L))
 }
 
+#' Mark a table whose short rows must not break across pages
+#'
+#' Word breaks a row across two pages unless the row carries
+#' `w:cantSplit`, and flextable sets it on every row of a table or on none.
+#' A row that cannot break and is taller than a page loses, in Word, the
+#' text that does not fit, so only the short rows get it. The mark goes
+#' into the title of the table (`w:tblCaption`), which
+#' `lss_apply_cant_split()` reads, applies and removes before the file is
+#' written. The property is set directly, since
+#' `flextable::set_table_properties()` would reset the others.
+#'
+#' @keywords internal
+#' @noRd
+lss_cant_split_mark <- function(ft) {
+  ft$properties$word_title <- "lssdoc-cantsplit"
+  ft
+}
+
+#' Keep the short rows of the marked tables on one page
+#'
+#' Every row of a table marked by `lss_cant_split_mark()` whose content is
+#' short gets `w:cantSplit`; the mark is then removed. A row is short when
+#' its tallest cell holds at most `max_lines` lines by the estimate of
+#' `lss_row_lines()`. The estimate is generous, so that a row it calls
+#' short stays far below the height of a page: a long question text, a
+#' long help or a long welcome text keeps its row breakable. The body is
+#' changed in place.
+#'
+#' @param max_lines The most lines a row may hold and stay on one page.
+#' @keywords internal
+#' @noRd
+lss_apply_cant_split <- function(doc, max_lines = 10L) {
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+  body <- officer::docx_body_xml(doc)
+  marks <- xml2::xml_find_all(
+    body, "//w:tbl/w:tblPr/w:tblCaption[@w:val = 'lssdoc-cantsplit']", ns
+  )
+  node <- function(x) {
+    xml2::read_xml(sprintf("<w:%s xmlns:w=\"%s\"/>", x, ns[["w"]]))
+  }
+  for (mark in marks) {
+    tbl <- xml2::xml_parent(xml2::xml_parent(mark))
+    grid <- as.numeric(xml2::xml_attr(
+      xml2::xml_find_all(tbl, "w:tblGrid/w:gridCol", ns), "w:w", ns
+    ))
+    grid[is.na(grid)] <- 0
+    for (tr in xml2::xml_find_all(tbl, "w:tr", ns)) {
+      if (lss_row_lines(tr, grid, ns) > max_lines) next
+      trpr <- xml2::xml_find_first(tr, "w:trPr", ns)
+      if (inherits(trpr, "xml_missing")) {
+        xml2::xml_add_child(tr, node("trPr"), .where = 0L)
+        trpr <- xml2::xml_find_first(tr, "w:trPr", ns)
+      }
+      if (inherits(xml2::xml_find_first(trpr, "w:cantSplit", ns),
+                   "xml_missing")) {
+        xml2::xml_add_child(trpr, node("cantSplit"), .where = 0L)
+      }
+    }
+    xml2::xml_remove(mark)
+  }
+  invisible(doc)
+}
+
+#' Estimate the number of lines of the tallest cell of a table row
+#'
+#' A cell is as wide as the grid columns it spans (`grid`, in twips, and
+#' `w:gridSpan`), less its left and right margins (`w:tcMar`). Each of its
+#' paragraphs, cut at its line breaks (`w:br`), takes at least one line,
+#' and as many as its characters need at 0.6 em each in the largest size
+#' of its runs (`w:sz`, 11 pt without one). 0.6 em is wider than the
+#' average character of the body and code fonts (about 0.5 em), so the
+#' estimate errs towards more lines.
+#'
+#' @param tr A `w:tr` node.
+#' @param grid The widths of the grid columns of the table, in twips.
+#' @return The number of lines, a whole number.
+#' @keywords internal
+#' @noRd
+lss_row_lines <- function(tr, grid, ns) {
+  tcs <- xml2::xml_find_all(tr, "w:tc", ns)
+  if (length(tcs) == 0L) return(0)
+  before <- xml2::xml_attr(
+    xml2::xml_find_first(tr, "w:trPr/w:gridBefore", ns), "w:val", ns
+  )
+  span <- suppressWarnings(as.integer(xml2::xml_attr(
+    xml2::xml_find_first(tcs, "w:tcPr/w:gridSpan", ns), "w:val", ns
+  )))
+  span[is.na(span)] <- 1L
+  start <- 1L + (if (is.na(before)) 0L else as.integer(before)) +
+    cumsum(c(0L, span[-length(span)]))
+  margin <- function(tc, side) {
+    v <- suppressWarnings(as.numeric(xml2::xml_attr(
+      xml2::xml_find_first(tc, sprintf("w:tcPr/w:tcMar/w:%s", side), ns),
+      "w:w", ns
+    )))
+    if (is.na(v)) 0 else v
+  }
+  lines <- vapply(seq_along(tcs), function(k) {
+    cols <- seq.int(start[k], length.out = span[k])
+    cols <- cols[cols <= length(grid)]
+    tc <- tcs[[k]]
+    # The width of the text, in points (20 twips each).
+    width <- (sum(grid[cols]) - margin(tc, "left") - margin(tc, "right") -
+                margin(tc, "start") - margin(tc, "end")) / 20
+    width <- max(width, 18)
+    paras <- xml2::xml_find_all(tc, ".//w:p", ns)
+    sum(vapply(paras, function(p) {
+      sz <- suppressWarnings(as.numeric(xml2::xml_attr(
+        xml2::xml_find_all(p, ".//w:r/w:rPr/w:sz", ns), "w:val", ns
+      )))
+      size <- if (any(!is.na(sz))) max(sz, na.rm = TRUE) / 2 else 11
+      # The text of the paragraph, with a mark at each line break.
+      bits <- xml2::xml_find_all(p, ".//w:r/w:t | .//w:r/w:br", ns)
+      text <- paste(ifelse(xml2::xml_name(bits) == "br", "\n",
+                           xml2::xml_text(bits)), collapse = "")
+      parts <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+      if (length(parts) == 0L) parts <- ""
+      if (endsWith(text, "\n")) parts <- c(parts, "")
+      sum(pmax(1, ceiling(nchar(parts) * 0.6 * size / width)))
+    }, numeric(1)))
+  }, numeric(1))
+  max(lines)
+}

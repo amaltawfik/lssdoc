@@ -1496,7 +1496,34 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
   }, logical(1))
   ft <- lss_proofing_mark(ft, theme, c("chrome", langs),
                           chrome_rows = which(note))
+  # The row that opens a section (Value, Value (scale 1), Options) is kept
+  # with the first row under it (lss_card_keep_rows()), and a short row is
+  # not broken across two pages (lss_apply_cant_split()).
+  keep <- which(lss_card_keep_rows(rows))
+  if (length(keep) > 0L) {
+    ft <- flextable::keep_with_next(ft, i = keep, value = TRUE, part = "body")
+  }
+  ft <- lss_cant_split_mark(ft)
   flextable::body_add_flextable(doc, ft, align = "left")
+}
+
+#' The rows of an item table kept with the row under them
+#'
+#' A row that opens a section of the card (`section_header`: "Value",
+#' "Value (scale 1)" of a dual-scale array, "Options") heads the rows under
+#' it. It is kept with the next row, so that it does not end a page away
+#' from them, unless the next row opens a section too or it is the last row
+#' of the table: then nothing stands under it.
+#'
+#' @param rows The rows of the item table, in order.
+#' @return A logical vector, one value per row.
+#' @keywords internal
+#' @noRd
+lss_card_keep_rows <- function(rows) {
+  n <- length(rows)
+  if (n == 0L) return(logical(0))
+  section <- vapply(rows, function(r) isTRUE(r$section_header), logical(1L))
+  section & c(!section[-1L], FALSE)
 }
 
 #' Build a single-row "Value" section header carrying the response
