@@ -1474,7 +1474,9 @@ test_that("the reader's question fields are exactly the writer's rows", {
   chrome <- lss_chrome_strings("fr")
   for (kind in lss_kinds$kind) {
     q <- list(code = "Q1", kind = kind)
-    rows <- form_rows_for_question(q, lss_kinds, chrome, "fr")
+    # with the hints of the blank template, which write the Settings row of a
+    # question that has none
+    rows <- form_rows_for_question(q, lss_kinds, chrome, "fr", hints = TRUE)
     written <- vapply(rows, function(r) r$key, character(1))
     fields <- form_kind_fields(kind)
     labels <- vapply(fields, function(f) chrome[[form_field_defs$question[[f]]$key]],
@@ -1929,4 +1931,195 @@ test_that("check_form_docx reads every block past a block-level problem", {
   expect_true(any(grepl("duplicate question code", out_c$message, fixed = TRUE)))
   expect_true(any(grepl("second", out_c$message, fixed = TRUE)))
   expect_s3_class(out_c, "lss_form_check")
+})
+
+# ---- the Settings row: the attributes no other row holds ----------------------
+
+# The attributes of every question of a spec, keyed by question code, without
+# min_answers where the kind gives it a row of its own (that row writes an
+# empty value as no value, see canonical_spec()). A plain value of an
+# attribute LimeSurvey stores per language -- as_lss_spec() gives one that
+# is empty in every language as a single "" -- is spread over the languages,
+# as write_lss() writes it and the form reads it back.
+settings_of <- function(spec) {
+  langs <- spec$languages
+  qs <- unlist(lapply(spec$groups, `[[`, "questions"), recursive = FALSE)
+  out <- lapply(qs, function(q) {
+    a <- q$attributes %||% list()
+    if ("min_answers" %in% form_kind_fields(q$kind)) {
+      a <- a[setdiff(names(a), "min_answers")]
+    }
+    for (nm in intersect(names(a), lss_i18n_attributes)) {
+      if (is.null(names(a[[nm]]))) {
+        a[[nm]] <- stats::setNames(as.list(rep(a[[nm]][[1L]], length(langs))),
+                                   langs)
+      }
+    }
+    if (!length(a)) return(list())
+    a[order(names(a), method = "radix")]
+  })
+  names(out) <- vapply(qs, `[[`, character(1), "code")
+  out
+}
+
+settings_ctx <- function(languages = "fr") {
+  ctx <- form_test_ctx()
+  ctx$languages <- languages
+  ctx
+}
+
+test_that("a survey read from a .lss keeps every setting through the form", {
+  skip_on_cran()
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
+  spec <- suppressWarnings(as_lss_spec(lss, strict = FALSE))
+  expect_identical(spec$languages, c("fr", "en", "de", "es"))
+  expect_no_warning(write_form_docx(spec, path))
+  back <- read_form_docx(path)
+
+  # every attribute of every question, as as_lss_spec() gave it: a string, or
+  # a list named by language for one LimeSurvey stores per language
+  before <- settings_of(spec)
+  after <- settings_of(back)
+  expect_gt(sum(lengths(before)), 100L)
+  expect_identical(after, before)
+  expect_identical(after$age$suffix,
+                   list(fr = "ans", en = "years", de = "Jahre",
+                        es = "a\u00F1os"))
+
+  # then the whole survey; the welcome and end texts aside, whose empty
+  # paragraphs the form does not keep (a separate matter: the reader drops
+  # every empty line of a cell)
+  a <- canonical_spec(spec)
+  b <- canonical_spec(back)
+  keep <- setdiff(names(a), c("welcome", "end_text"))
+  expect_identical(b[keep], a[keep])
+})
+
+test_that("a one-language survey keeps its settings through the form", {
+  skip_if_no_docx()
+  lss_path <- tempfile(fileext = ".lss")
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(c(lss_path, path)), add = TRUE)
+  written <- lss_spec(
+    title = "Enqu\u00EAte", languages = "fr",
+    groups = list(list(title = "G", questions = list(
+      list(code = "age", kind = "numeric", text = "Votre \u00E2ge ?",
+           attributes = list(suffix = "ans", hidden = "1",
+                             em_validation_q = "age >= 18 && age < 120",
+                             em_validation_q_tip = "Entre 18 et 119 ans.")),
+      list(code = "aides", kind = "multiple", text = "Quelles aides ?",
+           max_answers = 2,
+           attributes = list(min_answers = "1", display_columns = "2",
+                             array_filter = ""),
+           options = list(list(text = "Un"), list(text = "Deux"),
+                          list(text = "Trois")))))))
+  suppressMessages(write_lss(written, lss_path))
+  spec <- suppressWarnings(as_lss_spec(read_lss(lss_path), strict = FALSE))
+  write_form_docx(spec, path, lang = "fr")
+  back <- read_form_docx(path)
+
+  expect_identical(settings_of(back), settings_of(spec))
+  expect_identical(settings_of(back)$age$suffix, list(fr = "ans"))
+  expect_identical(back$groups[[1L]]$questions[[2L]]$attributes$min_answers, 1L)
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+})
+
+test_that("write_lss() writes the settings read back from a form", {
+  skip_on_cran()
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  a <- tempfile(fileext = ".lss")
+  b <- tempfile(fileext = ".lss")
+  on.exit(unlink(c(path, a, b)), add = TRUE)
+  lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
+  spec <- suppressWarnings(as_lss_spec(lss, strict = FALSE))
+  write_form_docx(spec, path)
+  back <- read_form_docx(path)
+  suppressMessages(write_lss(spec, a, sid = 100001L))
+  suppressMessages(write_lss(back, b, sid = 100001L))
+  rows <- function(file) {
+    at <- as.data.frame(read_lss(file)$question_attributes)
+    # an empty min_answers on a kind with the row reads back as none
+    at <- at[!(at$attribute == "min_answers" & !nzchar(at$value)), , drop = FALSE]
+    # and the unset position of Other on a multiple choice reads back as
+    # "end", the position LimeSurvey gives it (canonical_spec())
+    at <- at[!(at$attribute == "other_position" & at$value == "end"), ,
+             drop = FALSE]
+    at <- at[c("qid", "attribute", "value", "language")]
+    at <- at[do.call(order, unname(as.list(at))), , drop = FALSE]
+    row.names(at) <- NULL
+    at
+  }
+  ra <- rows(a)
+  rb <- rows(b)
+  expect_gt(nrow(rb), 200L)
+  expect_identical(rb, ra)
+  expect_true(any(rb$attribute == "hidden"))
+  expect_identical(sort(rb$language[rb$attribute == "suffix" &
+                                      rb$value == "Jahre"]), "de")
+})
+
+test_that("the Settings row reads name = value and name[lang] = value", {
+  ctx <- settings_ctx(c("fr", "en"))
+  out <- form_parse_settings(
+    c("Hidden = 1", "prefix[fr] = CHF", "prefix [En]=Fr.",
+      "em_validation_q = Q1 == 2 && Q2 = 3", "cssclass ="),
+    ctx)
+  expect_identical(out, list(
+    hidden = "1", prefix = list(fr = "CHF", en = "Fr."),
+    em_validation_q = "Q1 == 2 && Q2 = 3", cssclass = ""))
+  # without a suffix, a text setting is the primary language's
+  one <- form_parse_settings("suffix = ans", settings_ctx("fr"))
+  expect_identical(one, list(suffix = list(fr = "ans")))
+  # min_answers is a setting like another on a kind without its row
+  expect_identical(form_parse_settings("min_answers = 2", ctx),
+                   list(min_answers = "2"))
+})
+
+test_that("a malformed Settings line is refused, naming the row", {
+  chrome <- lss_chrome_strings("fr")
+  refuse <- function(lines, languages = c("fr", "en"), held = FALSE, regexp) {
+    cnd <- expect_error(
+      form_parse_settings(lines, settings_ctx(languages), held = held),
+      class = "lssdoc_bad_form_value", regexp = regexp)
+    expect_identical(cnd$form_field, chrome$form_settings)
+    expect_identical(cnd$form_code, "Q1")
+    invisible(cnd)
+  }
+  refuse("hidden", regexp = "name = value")
+  refuse("my setting = 1", regexp = "not a setting name")
+  refuse("1abc = x", regexp = "not a setting name")
+  refuse("prefix[de] = x", regexp = "not declared")
+  refuse("hidden[fr] = 1", regexp = "no language suffix")
+  refuse(c("hidden = 1", "hidden = 0"), regexp = "given twice")
+  refuse(c("prefix = a", "prefix[fr] = b"), regexp = "given twice")
+  refuse("prefix[fr] = CHF", regexp = "no value for language")
+  refuse("min_answers = 2", held = TRUE, regexp = "row of its own")
+})
+
+test_that("a refused Settings line takes its place in the check report", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  chrome <- lss_chrome_strings("fr")
+  blocks <- form_add_row(form_blocks(chrome), 3L, chrome$form_settings,
+                         c("hidden = 1", "hidden[fr] = 0"))
+  form_fixture(path, blocks)
+  out <- check_form_docx(path)
+  expect_identical(nrow(out), 1L)
+  expect_identical(out$class, "lssdoc_bad_form_value")
+  expect_identical(out$code, "Q1")
+  expect_identical(out$field, chrome$form_settings)
+  expect_match(out$block, "Q1", fixed = TRUE)
+  expect_match(out$message, "line 2", fixed = TRUE)
+
+  # a good row reads into the attributes, on any kind
+  good <- form_add_row(form_blocks(chrome), 3L, chrome$form_settings,
+                       c("hidden = 1", "random_order = 1"))
+  form_fixture(path, good)
+  q <- read_form_docx(path)$groups[[1L]]$questions[[1L]]
+  expect_identical(q$attributes, list(hidden = "1", random_order = "1"))
 })
