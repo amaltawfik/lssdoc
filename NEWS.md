@@ -58,6 +58,13 @@
   dropped and listed in the warning. Such a survey converted without a
   word.
 
+* `lss_spec()` now refuses a field that the kind of a question does not
+  use: rows given to a single choice, a multiple choice, a ranking or a
+  battery, options given to an array, columns given to any kind but
+  `array`. Such a field was accepted and dropped without a word, so
+  `write_lss()` wrote a question other than the one described. The error
+  names the field and has the class `lssdoc_bad_spec`.
+
 ## New features
 
 * `render_questionnaire()` now renders the questionnaire as it reads, in
@@ -162,6 +169,11 @@
   English. In the form, each value takes the language of its row, the
   labels and the hints the language of `lang`, and Word no longer checks
   the codes and the filters.
+
+* In a blank Word form (`lss_template_docx()`, or `write_form_docx()` with
+  `hints = TRUE`), the title row of a question block now has a hint, as
+  the other keys have: what a question code may hold. The form reads as
+  before.
 
 * `render_documentation()` now prints the conditions set on a group and on
   a subquestion (the row of an array, the option of a multiple choice, the

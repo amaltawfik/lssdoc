@@ -821,7 +821,8 @@ test_that("the accessors reproduce the former per-kind vectors", {
 
   # kinds carrying no options and no rows (formerly no_option_kinds)
   expect_identical(
-    kinds_where("options", "forbidden"),
+    intersect(kinds_where("options", "forbidden"),
+              kinds_where("rows", "forbidden")),
     c("text", "shorttext", "hugetext", "numeric", "date",
       "yesno", "gender", "fivepoint", "display")
   )

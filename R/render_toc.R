@@ -635,7 +635,7 @@ lss_render_welcome <- function(doc, lss, langs, theme) {
 #' Side-by-side localized survey description (the short multilingual
 #' "what this survey is about" intro that LimeSurvey shows above the
 #' welcome text on the landing page). Same rendering shape as
-#' [lss_render_welcome()], just keyed on `surveyls_description`.
+#' `lss_render_welcome()`, just keyed on `surveyls_description`.
 #' @keywords internal
 #' @noRd
 lss_render_description <- function(doc, lss, langs, theme) {

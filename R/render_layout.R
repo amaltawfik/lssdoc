@@ -148,7 +148,7 @@ lss_margin_side_in <- 0.98
 #' empty band. It depends ONLY on the page orientation (never on the
 #' language count): portrait fits 6.30 in, A4 landscape 9.72 in, A3
 #' landscape 14.56 in. `"auto"` resolves to portrait, matching
-#' [lss_render_section_props()].
+#' `lss_render_section_props()`.
 #'
 #' Anchored on the canonical 6.30 in portrait width (the theme default)
 #' plus the page-width delta of the wider format, so the portrait number
