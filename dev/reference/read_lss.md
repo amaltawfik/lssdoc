@@ -35,7 +35,11 @@ texts. All values are read verbatim as character. The element
 value and language, with the columns `qid`, `sqid`, `scale_id`,
 `specialtype`, `language` and `value`. It joins the sections
 `defaultvalues` and `defaultvalue_l10ns` of the file, and has no row
-when the file holds no default value.
+when the file holds no default value. The element `assessments` holds
+the assessment rules of the survey, one row per rule and language, with
+the columns of the section of the file (`id`, `sid`, `scope`, `gid`,
+`name`, `minimum`, `maximum`, `message`, `language`). It has no row when
+the file holds no rule.
 
 ## Details
 

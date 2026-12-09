@@ -120,7 +120,8 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span><span class="op">)</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
-<span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  show_assessments <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -530,6 +531,13 @@ contents ends with its page number, after a dot leader. Word fills
 in the numbers when it updates the fields of the document, which it
 offers to do on opening. LibreOffice computes them when it lays out
 the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-show-assessments">show_assessments<a class="anchor" aria-label="anchor" href="#arg-show-assessments"></a></dt>
+<dd><p>Logical. If <code>TRUE</code> (default), a survey with
+at least one assessment rule gets a section after the quotas, with
+the rules and the scores of the answer options. <code>FALSE</code> leaves the
+section out.</p></dd>
 
 </dl></div>
     <div class="section level2">

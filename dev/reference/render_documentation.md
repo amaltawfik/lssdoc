@@ -54,7 +54,8 @@ render_documentation(
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L,
-  toc_page_numbers = FALSE
+  toc_page_numbers = FALSE,
+  show_assessments = TRUE
 )
 ```
 
@@ -457,6 +458,12 @@ render_documentation(
   updates the fields of the document, which it offers to do on opening.
   LibreOffice computes them when it lays out the document, so a PDF has
   them. Default `FALSE`.
+
+- show_assessments:
+
+  Logical. If `TRUE` (default), a survey with at least one assessment
+  rule gets a section after the quotas, with the rules and the scores of
+  the answer options. `FALSE` leaves the section out.
 
 ## Value
 

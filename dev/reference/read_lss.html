@@ -91,7 +91,11 @@ character. The element <code>defaultvalues</code> holds the default values of
 the questions, one row per value and language, with the columns
 <code>qid</code>, <code>sqid</code>, <code>scale_id</code>, <code>specialtype</code>, <code>language</code> and <code>value</code>. It
 joins the sections <code>defaultvalues</code> and <code>defaultvalue_l10ns</code> of the
-file, and has no row when the file holds no default value.</p>
+file, and has no row when the file holds no default value.
+The element <code>assessments</code> holds the assessment rules of the survey, one
+row per rule and language, with the columns of the section of the file
+(<code>id</code>, <code>sid</code>, <code>scope</code>, <code>gid</code>, <code>name</code>, <code>minimum</code>, <code>maximum</code>, <code>message</code>,
+<code>language</code>). It has no row when the file holds no rule.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
