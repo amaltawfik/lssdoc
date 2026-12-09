@@ -37,7 +37,7 @@ lss_model <- function(lss, languages = NULL) {
       class = "lssdoc_bad_lss"
     )
   }
-  # The survey in the form of LimeSurvey 7.12.1 before anything reads the
+  # The survey in the form of LimeSurvey 7.14.0 before anything reads the
   # tables, the indexes of the texts included: the items of a ranking
   # stored as answer options become subquestions, and a short text with the
   # map option becomes a map question.
@@ -107,11 +107,11 @@ lss_model <- function(lss, languages = NULL) {
   )
 }
 
-#' The items of a ranking as subquestions, the form of LimeSurvey 7.12.1
+#' The items of a ranking as subquestions, the form of LimeSurvey 7.14.0
 #'
-#' LimeSurvey 7.12.1 stores the items of a ranking (type `R`) as
+#' LimeSurvey 7.14.0 stores the items of a ranking (type `R`) as
 #' subquestions. LimeSurvey 6, the versions before it and the first beta of
-#' 7.0.0 stored them as answer options, and the import of 7.12.1 converts
+#' 7.0.0 stored them as answer options, and the import of 7.14.0 converts
 #' that form, whatever the DBVersion of the file
 #' (`handleLegacyRankingAnswers()`). This function does the same on an `lss`
 #' object. For each answer row of a ranking it adds
@@ -130,7 +130,7 @@ lss_model <- function(lss, languages = NULL) {
 #'
 #' The order of the items goes with them. A ranking stored as answer
 #' options holds it in `answer_order`, a ranking stored as subquestions in
-#' `subquestion_order`, the only one LimeSurvey 7.12.1 reads for a ranking.
+#' `subquestion_order`, the only one LimeSurvey 7.14.0 reads for a ranking.
 #' The `answer_order` rows of a converted ranking are renamed
 #' `subquestion_order`, as the database upgrade of LimeSurvey 7 does
 #' (`updateRankingAnswerOrderAttribute()`), unless the question already
@@ -146,7 +146,7 @@ lss_model <- function(lss, languages = NULL) {
 #' nothing.
 #'
 #' @param lss An `lss` object from [read_lss()].
-#' @return The `lss` object, its rankings in the form of LimeSurvey 7.12.1.
+#' @return The `lss` object, its rankings in the form of LimeSurvey 7.14.0.
 #' @keywords internal
 #' @noRd
 lss_ranking_as_subquestions <- function(lss) {
@@ -210,7 +210,7 @@ lss_ranking_as_subquestions <- function(lss) {
 #'
 #' In a file written before LimeSurvey 7.12.0 a map question is a short
 #' text (type `S`) with the attribute `location_mapservice`. LimeSurvey
-#' 7.12.1 turns it into a question of type `J` on the theme `map` at the
+#' 7.14.0 turns it into a question of type `J` on the theme `map` at the
 #' import of any file (`convertLegacyMapQuestions()`,
 #' `application/helpers/admin/import_helper.php` l. 5604-5642) and at the
 #' database upgrade (`Update_720.php`); the column of the answers holds the
@@ -274,7 +274,7 @@ lss_map_as_question_type <- function(lss) {
   lss
 }
 
-#' The survey in the form of LimeSurvey 7.12.1
+#' The survey in the form of LimeSurvey 7.14.0
 #'
 #' The one entry point of the readers of an `lss` object (the model, the
 #' audit, the cover): the items of a ranking stored as answer options
@@ -283,7 +283,7 @@ lss_map_as_question_type <- function(lss) {
 #' (`lss_map_as_question_type()`). `read_lss()` keeps the file as written.
 #'
 #' @param lss An `lss` object from [read_lss()].
-#' @return The `lss` object in the form of LimeSurvey 7.12.1.
+#' @return The `lss` object in the form of LimeSurvey 7.14.0.
 #' @keywords internal
 #' @noRd
 lss_current_form <- function(lss) {
@@ -313,7 +313,7 @@ lss_bind_rows <- function(old, new) {
 #' The number of rank columns of a ranking
 #'
 #' One column per item, at most `max_subquestions` when that attribute is a
-#' whole number above 0, as LimeSurvey 7.12.1 builds the columns of a
+#' whole number above 0, as LimeSurvey 7.14.0 builds the columns of a
 #' ranking (`createFieldMap()`) and shows its ranks (`RenderRanking`). Both
 #' layouts of the documentation, their numbers and their variable indexes
 #' read it here.

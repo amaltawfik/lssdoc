@@ -1,8 +1,9 @@
-# The writer, the converter and the version follow LimeSurvey 7.12.1
-# (DBVersion 722), as read in its source: write_lss() stores the items of a
-# ranking as subquestions of type R, writes the fields of the `surveys` table
-# of 7.12.1 and the DBVersion 722; read_lss() warns from 723 on;
-# as_lss_spec() converts a ranking from every form a file can hold it in.
+# The writer, the converter and the version follow the LimeSurvey release
+# the package follows, 7.14.0 (DBVersion 724), as read in its source:
+# write_lss() stores the items of a ranking as subquestions of type R, writes
+# the fields of the `surveys` table of 7.14.0 and the DBVersion 724;
+# read_lss() warns from 725 on; as_lss_spec() converts a ranking from every
+# form a file can hold it in.
 
 w7_langs <- c("en", "fr")
 w7_txt <- function(en, fr = en) c(en = en, fr = fr)
@@ -48,28 +49,28 @@ w7_msg <- function(cnd) gsub("[[:space:]]+", " ", conditionMessage(cnd))
 
 # ---- the version -------------------------------------------------------------
 
-test_that("the package follows LimeSurvey 7.12.1, DBVersion 722", {
-  expect_identical(LSS_DBVERSION, "722")
-  expect_identical(LSS_LIMESURVEY_VERSION, "7.12.1")
+test_that("the package follows LimeSurvey 7.14.0, DBVersion 724", {
+  expect_identical(LSS_DBVERSION, "724")
+  expect_identical(LSS_LIMESURVEY_VERSION, "7.14.0")
   file <- w7_write(w7_spec())
   on.exit(unlink(file), add = TRUE)
   xml <- rawToChar(readBin(file, "raw", file.size(file)))
-  expect_true(grepl("<DBVersion>722</DBVersion>", xml, fixed = TRUE,
+  expect_true(grepl("<DBVersion>724</DBVersion>", xml, fixed = TRUE,
                     useBytes = TRUE))
 })
 
-test_that("read_lss() is quiet up to 722, warns from 723, and more from 800", {
-  for (v in c("400", "700", "721", "722")) {
+test_that("read_lss() is quiet up to 724, warns from 725, and more from 800", {
+  for (v in c("400", "700", "721", "722", "723", "724")) {
     f <- w7_version_file(v)
     expect_no_warning(read_lss(f))
     unlink(f)
   }
-  f <- w7_version_file("723")
+  f <- w7_version_file("725")
   w <- expect_warning(read_lss(f), class = "lssdoc_newer_dbversion")
   unlink(f)
   expect_false(inherits(w, "lssdoc_untested_db_version"))
   expect_match(w7_msg(w), paste0(
-    "lssdoc follows LimeSurvey 7.12.1 (DBVersion 722). It may not read ",
+    "lssdoc follows LimeSurvey 7.14.0 (DBVersion 724). It may not read ",
     "everything a newer file holds."), fixed = TRUE)
   expect_false(grepl("Please report", w7_msg(w), fixed = TRUE))
   f <- w7_version_file("800")
@@ -81,15 +82,15 @@ test_that("read_lss() is quiet up to 722, warns from 723, and more from 800", {
 
 test_that("the release the messages name is the constant", {
   testthat::local_mocked_bindings(LSS_LIMESURVEY_VERSION = "9.9.9")
-  f <- w7_version_file("723")
+  f <- w7_version_file("725")
   on.exit(unlink(f), add = TRUE)
   w <- expect_warning(read_lss(f), class = "lssdoc_newer_dbversion")
-  expect_match(w7_msg(w), "lssdoc follows LimeSurvey 9.9.9 (DBVersion 722)",
+  expect_match(w7_msg(w), "lssdoc follows LimeSurvey 9.9.9 (DBVersion 724)",
                fixed = TRUE)
   f2 <- w7_version_file(NULL)
   on.exit(unlink(f2), add = TRUE)
   w <- expect_warning(read_lss(f2), class = "lssdoc_unknown_db_version")
-  expect_match(w7_msg(w), "to 722 (LimeSurvey 9.9.9)", fixed = TRUE)
+  expect_match(w7_msg(w), "to 724 (LimeSurvey 9.9.9)", fixed = TRUE)
 })
 
 test_that("the messages below 400 and without a DBVersion", {
@@ -97,8 +98,8 @@ test_that("the messages below 400 and without a DBVersion", {
   on.exit(unlink(f), add = TRUE)
   w <- expect_warning(read_lss(f), class = "lssdoc_unknown_db_version")
   expect_match(w7_msg(w), paste0(
-    "lssdoc expects a DBVersion from 400 (LimeSurvey 4.0) to 722 ",
-    "(LimeSurvey 7.12.1). The result may be incomplete."), fixed = TRUE)
+    "lssdoc expects a DBVersion from 400 (LimeSurvey 4.0) to 724 ",
+    "(LimeSurvey 7.14.0). The result may be incomplete."), fixed = TRUE)
   f2 <- w7_version_file("350")
   on.exit(unlink(f2), add = TRUE)
   e <- expect_error(read_lss(f2), class = "lssdoc_unsupported_db_version")
@@ -146,7 +147,7 @@ test_that("a written ranking stores its items as subquestions of type R", {
                    c("1", "2", "3"))
 })
 
-test_that("the surveys row has the fields of LimeSurvey 7.12.1", {
+test_that("the surveys row has the fields of LimeSurvey 7.14.0", {
   file <- w7_write(w7_spec())
   on.exit(unlink(file), add = TRUE)
   sv <- read_lss(file)$surveys
@@ -154,10 +155,10 @@ test_that("the surveys row has the fields of LimeSurvey 7.12.1", {
   expect_false(any(c("nokeyboard", "othersettings", "welcome_image") %in% n))
   expect_identical(
     unname(unlist(sv[1, c("showregisterpolicy", "showtokenpolicy",
-                          "preselectnoanswer", "savequotaexit")])),
-    c("I", "I", "I", "N")
+                          "preselectnoanswer", "savequotaexit", "code")])),
+    c("I", "I", "I", "N", "")
   )
-  # Each new field sits among its neighbours of the 7.12.1 table.
+  # Each new field sits among its neighbours of the 7.14.0 table.
   at <- function(x) match(x, n)
   expect_identical(at("savequotaexit"), at("refurl") + 1L)
   expect_identical(at("showsurveypolicynotice"), at("savequotaexit") + 1L)
@@ -166,9 +167,31 @@ test_that("the surveys row has the fields of LimeSurvey 7.12.1", {
   expect_identical(at("publicstatistics"), at("showtokenpolicy") + 1L)
   expect_identical(at("preselectnoanswer"), at("shownoanswer") + 1L)
   expect_identical(at("showqnumcode"), at("preselectnoanswer") + 1L)
+  expect_identical(at("code"), at("lastmodified") + 1L)
+  expect_identical(at("startdate"), at("code") + 1L)
 })
 
-test_that("a field 7.12.1 dropped is an unknown setting", {
+test_that("the internal title (code) is written and read back", {
+  # Without it, the field is listed and its cell holds no value, as the
+  # other NULL columns of the table (`expires`, `startdate`).
+  file <- w7_write(w7_spec())
+  on.exit(unlink(file), add = TRUE)
+  doc <- xml2::read_xml(file)
+  cell <- xml2::xml_find_all(doc, "/document/surveys/rows/row/code")
+  expect_length(cell, 1L)
+  expect_identical(xml2::xml_text(cell), "")
+  expect_identical(read_lss(file)$surveys$code, "")
+  # With it, the value is written once, in the surveys row.
+  file2 <- w7_write(w7_spec(), settings = list(code = "INT-01"))
+  on.exit(unlink(file2), add = TRUE)
+  doc2 <- xml2::read_xml(file2)
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_all(doc2, "/document/surveys/rows/row/code")),
+    "INT-01")
+  expect_identical(read_lss(file2)$surveys$code, "INT-01")
+})
+
+test_that("a field 7.14.0 does not have is an unknown setting", {
   expect_error(write_lss(w7_spec(), tempfile(fileext = ".lss"),
                          settings = list(nokeyboard = "Y")),
                class = "lssdoc_bad_settings")
@@ -227,7 +250,7 @@ test_that("the order of a converted ranking is handed as subquestion_order", {
     expect_null(attrs_of(w7_rk_spec(form, list(c("random_order", "0")))),
                 info = form)
     # random_order 1 wins over a subquestion_order, as in the
-    # SortingStrategy of LimeSurvey 7.12.1. random_order 0 leaves it.
+    # SortingStrategy of LimeSurvey 7.14.0. random_order 0 leaves it.
     expect_identical(attrs_of(w7_rk_spec(form, list(
       c("subquestion_order", "alphabetical"), c("random_order", "1")))),
       ord("random"), info = form)
@@ -239,7 +262,7 @@ test_that("the order of a converted ranking is handed as subquestion_order", {
       c("subquestion_order", "")))), info = form)
   }
   # An answer_order left on a ranking stored as subquestions is not passed
-  # on: LimeSurvey 7.12.1 does not read it.
+  # on: LimeSurvey 7.14.0 does not read it.
   for (form in c("R", "T")) {
     expect_null(attrs_of(w7_rk_spec(form, list(
       c("answer_order", "alphabetical")))), info = form)

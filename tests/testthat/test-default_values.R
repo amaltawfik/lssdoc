@@ -1,7 +1,7 @@
 # The default values of the questions: read by read_lss() from the two forms
 # a file can hold them in, kept on the questions of the model, and printed
 # by both layouts of render_documentation() in a "Default value" row, where
-# LimeSurvey 7.12.1 applies them (createFieldMap(),
+# LimeSurvey 7.14.0 applies them (createFieldMap(),
 # application/helpers/common_helper.php): a question without subquestions
 # (the ranking and the file upload apart), the "Other" text of a list, a
 # subquestion of the types with one answer per subquestion. A text display,

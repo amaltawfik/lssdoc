@@ -183,6 +183,24 @@ test_that("what a survey carries outside the spec model is reported once", {
   expect_identical(own$notes, character(0))
 })
 
+test_that("the internal title of a survey (code) is a setting outside the spec", {
+  spec <- lss_example_spec(lang = "fr")
+  file <- tempfile(fileext = ".lss")
+  on.exit(unlink(file), add = TRUE)
+  suppressMessages(write_lss(spec, file, settings = list(code = "INT-01")))
+  lss <- read_lss(file)
+  res <- lss_convert_spec(lss)
+  note <- grep("^survey setting", res$notes, value = TRUE)
+  expect_length(note, 1L)
+  expect_match(note, "code", fixed = TRUE)
+  # Empty, or absent from the row as LimeSurvey 7.14.0 exports a NULL code:
+  # nothing to report.
+  for (v in c("", NA_character_)) {
+    lss$surveys$code <- v
+    expect_identical(lss_convert_spec(lss)$notes, character(0), info = v)
+  }
+})
+
 test_that("bench: audit_demo.lss keeps only what the spec can express", {
   b <- bench_one(system.file("extdata", "audit_demo.lss", package = "lssdoc"))
   expect_identical(b$strict, "refused")

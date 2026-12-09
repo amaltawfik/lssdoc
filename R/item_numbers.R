@@ -130,7 +130,7 @@ lss_question_hidden <- function(attributes) {
 #'
 #' LimeSurvey stores the answers to a question encrypted when its
 #' `questions.encrypted` is `"Y"` (the setting "Encrypted"). LimeSurvey
-#' 7.12.1 gives every response column of the question that flag, those of
+#' 7.14.0 gives every response column of the question that flag, those of
 #' its subquestions, of "Other" and of comments included, and never reads
 #' the flag stored on a subquestion (`createFieldMap()`,
 #' `application/helpers/common_helper.php`, l. 1845-2299). The mention

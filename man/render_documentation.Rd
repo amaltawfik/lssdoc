@@ -345,7 +345,7 @@ not check the codes and the expressions.}
 document matches the data file the reader holds. One of:
 \itemize{
 \item \code{"brackets"} (default) -- the column names of the \strong{CSV / Excel
-data export} of LimeSurvey 7.12.1, so the variable index
+data export} of LimeSurvey 7.14.0, so the variable index
 reproduces the raw data file column for column: \code{parent[subq]},
 \code{parent[subq][1]} (dual scale), \code{parent[CH]} / \code{parent[other]}
 (multiple choice), \code{parent[CHcomment]} / \code{parent[othercomment]}
@@ -481,7 +481,7 @@ has a line under its heading, or a row under the group row in the
 \code{"table"} template. A name held by one question or by one group alone
 moves nothing and is not printed.
 
-The order is read from the attribute LimeSurvey 7.12.1 gives each type:
+The order is read from the attribute LimeSurvey 7.14.0 gives each type:
 \code{answer_order} for the lists, \code{subquestion_order} for the multiple
 choice and the ranking, \code{random_order} for the arrays and the multiple
 numerical and multiple short text questions. The older attributes of a
@@ -502,7 +502,7 @@ option, a number, a text or an expression. When every language of the
 document has the same value, the row spans the language columns. A
 language without a value shows the empty marker.
 
-The row is printed where LimeSurvey 7.12.1 applies a default: on a
+The row is printed where LimeSurvey 7.14.0 applies a default: on a
 question without subquestions, on the "Other" field of a list, and on
 each subquestion of a multiple numerical question, of a multiple short
 text question and of an array with one answer per subquestion. A

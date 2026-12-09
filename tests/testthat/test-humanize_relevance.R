@@ -16,6 +16,41 @@ test_that("LimeSurvey is_empty / !is_empty idioms become plain text", {
   )
 })
 
+test_that("is_noanswer(X.NAOK, X.sgqa) reads like is_empty(X.NAOK)", {
+  # LimeSurvey 7.14.0 compiles the condition "No answer" on a question of
+  # type L, O, G, Y or 5 to is_noanswer(); earlier releases wrote
+  # is_empty(). Both get the same wording, in every chrome language.
+  expect_identical(
+    lssdoc:::lss_humanize_relevance("((is_noanswer(Q1.NAOK, Q1.sgqa)))"),
+    "Q1 is empty"
+  )
+  for (lg in c("en", "fr", "de", "es", "it")) {
+    th <- list(chrome = lssdoc:::lss_chrome_strings(lg))
+    expect_identical(
+      lssdoc:::lss_humanize_relevance(
+        "is_noanswer(Q1.NAOK, Q1.sgqa) || Q2.NAOK == 1", theme = th),
+      lssdoc:::lss_humanize_relevance(
+        "is_empty(Q1.NAOK) || Q2.NAOK == 1", theme = th)
+    )
+    # The readable questionnaire prints it simplified, not as "filtered".
+    expect_identical(
+      lssdoc:::lss_q_filter("((is_noanswer(Q1.NAOK, Q1.sgqa)))", th),
+      lssdoc:::lss_q_filter("((is_empty(Q1.NAOK)))", th)
+    )
+  }
+  expect_false(lssdoc:::lss_q_filter_unsimplified(
+    lssdoc:::lss_humanize_relevance("is_noanswer(Q1.NAOK, Q1.sgqa)")))
+  # The negated form and a call on two different questions stay raw.
+  expect_match(
+    lssdoc:::lss_humanize_relevance("!is_noanswer(Q1.NAOK, Q1.sgqa)"),
+    "is_noanswer(", fixed = TRUE
+  )
+  expect_match(
+    lssdoc:::lss_humanize_relevance("is_noanswer(Q1.NAOK, Q2.sgqa)"),
+    "is_noanswer(", fixed = TRUE
+  )
+})
+
 test_that("the !is_empty(X.NAOK) && (X.NAOK == N) idiom is collapsed", {
   # The exact pattern the LimeSurvey conditional designer emits.
   expect_identical(

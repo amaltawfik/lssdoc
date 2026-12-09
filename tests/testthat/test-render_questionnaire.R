@@ -62,7 +62,7 @@ q_fixture_lss <- function() {
     lss
   }
   # The items of a ranking are subquestions: write_lss() stores them so,
-  # as LimeSurvey 7.12.1 does.
+  # as LimeSurvey 7.14.0 does.
   items_of <- function(lss, code, n) {
     id <- qid(code)
     s <- lss$subquestions

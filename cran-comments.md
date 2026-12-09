@@ -125,14 +125,14 @@ before.
   takes a while and the PDF variant needs a local LibreOffice install;
   the authoring examples do run on check, guarded by
   `requireNamespace()`, and write only to `tempfile()`.
-* The `.lss` output follows the structure of LimeSurvey 7.12.1. The
+* The `.lss` output follows the structure of LimeSurvey 7.14.0. The
   output of version 0.3.0 was validated against a real LimeSurvey
   instance (7.0.0-beta1): a generated survey covering every supported
   question type, and a bilingual one, both imported without a warning
   and re-exported with every question, localised attribute and display
   condition intact, one row per language in each translation table. The
   changes made since (the items of a ranking written as subquestions,
-  the fields of the `surveys` section) follow the source code of 7.12.1.
+  the fields of the `surveys` section) follow the source code of 7.14.0.
 * All processing is local: the package makes no network calls and never
   uploads questionnaire content to a third-party service.
 

@@ -32,7 +32,7 @@ lss_render_state <- function(model) {
 #' Assembles the name of a response column from its parts, in one of two
 #' styles:
 #' * `"brackets"` (default) -- the heading of the column in the CSV and
-#'   Excel export of LimeSurvey 7.12.1, "question code" style:
+#'   Excel export of LimeSurvey 7.14.0, "question code" style:
 #'   `parent[part]`, `parent[part][scale]` (e.g. `sleephours[WEEK]`,
 #'   `trustinstitutions[PARL][1]`, `devicerank[1]`).
 #' * `"underscore"` -- `parent_part`, `parent_part_scale`: the name of the

@@ -1,5 +1,5 @@
 # The names of the response columns. With variable_names = "brackets" they
-# are the headings of the CSV and Excel export of LimeSurvey 7.12.1 in its
+# are the headings of the CSV and Excel export of LimeSurvey 7.14.0 in its
 # "question code" style, as its source code builds them (no real export
 # was at hand). With "underscore" the same parts are joined by an
 # underscore. These are the names of the Expression Manager, with two
