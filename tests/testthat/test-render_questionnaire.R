@@ -390,6 +390,42 @@ test_that("French gets its apostrophes, a quotation keeps its quotes", {
   )
 })
 
+test_that("French keeps an amount and a percentage on one line", {
+  # Between the groups of three digits of a number, before %, and between
+  # an amount and a currency code on either side.
+  expect_identical(lss_q_french("Plus de 10 500 CHF"),
+                   "Plus de 10\u00A0500\u00A0CHF")
+  expect_identical(lss_q_french("1 234 567 EUR"),
+                   "1\u00A0234\u00A0567\u00A0EUR")
+  expect_identical(lss_q_french("USD 1,50 ou 1,50 USD"),
+                   "USD\u00A01,50 ou 1,50\u00A0USD")
+  expect_identical(lss_q_french("CHF 1 000"), "CHF\u00A01\u00A0000")
+  # The Swiss mark of a round sum ends the amount.
+  expect_identical(lss_q_french("CHF 2'500.\u2013 ou 2500.- CHF"),
+                   "CHF\u00A02'500.\u2013 ou 2500.-\u00A0CHF")
+  expect_identical(lss_q_french("50 % et 12,5 %"),
+                   "50\u00A0% et 12,5\u00A0%")
+  # Only a space already there becomes a no-break one.
+  expect_identical(lss_q_french("50%"), "50%")
+  # A code inside a word, in lower case or without an amount, and digits
+  # that do not form groups of three are left alone.
+  for (s in c("CHFX 10", "ABCHF 5", "10 CHFX", "10 chf", "le CHF est fort",
+              "en 2024 500 personnes", "Q1 2024", "Entre 18 et 25 ans")) {
+    expect_identical(lss_q_french(s), s, info = s)
+  }
+  # The no-break space of the author, a plain one once the text is cleaned,
+  # comes back in French only.
+  expect_identical(lss_q_clean("CHF\u00A02'500", french = TRUE),
+                   "CHF\u00A02'500")
+  expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>", french = TRUE),
+                   "CHF\u00A02'500")
+  expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>"), "CHF 2'500")
+  expect_identical(
+    lss_q_html_paras("<p>Plus de 10 500 CHF</p>", french = TRUE)[[1]]$text,
+    "Plus de 10\u00A0500\u00A0CHF"
+  )
+})
+
 test_that("old arguments name render_documentation(), others are refused", {
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".docx")
@@ -845,6 +881,10 @@ test_that("the quotas close the questionnaire, with the codes", {
       "\tSorry your responses have exceeded a quota on this survey.")
   )
   fr <- q_paras(q_parts(q_render(lss, language = "fr"))$doc)
+  # The same French render: an amount of the income question keeps
+  # together in the Word file.
+  expect_true(any(grepl("\tPlus de 10\u00A0500\u00A0CHF$", fr)))
+  expect_true(any(grepl("\t3\u00A0300 .* 5\u00A0500\u00A0CHF$", fr)))
   k <- which(fr == "Quotas")
   expect_length(k, 2L)
   expect_identical(

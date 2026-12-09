@@ -290,6 +290,13 @@
   `lss_template_docx()` is written with its accents. A Word form filled in
   with the earlier spellings still reads.
 
+* In French, `render_questionnaire()` now keeps an amount or a percentage
+  on one line. A no-break space goes between the groups of three digits
+  of a number (`10 500`), before `%` and between an amount and the
+  currency code `CHF`, `EUR` or `USD` before or after it. A no-break space
+  typed in LimeSurvey came out as a plain space, so that `CHF` could end
+  a line and `2'500` start the next one. `50%` stays as written.
+
 * `read_form_docx()` now keeps a no-break space typed in a text or a
   label, such as the one Word puts before `?` and `:` in French. It read
   it as a plain space. In a key, a code, a filter or a reserved word, a
