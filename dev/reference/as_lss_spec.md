@@ -63,7 +63,7 @@ is ever lost in silence.
   per language from the `*_l10ns` tables. HTML is flattened to plain
   text – paragraphs and `<br>` become line breaks, inline marks are
   dropped – and every field that really carried markup is named in the
-  lossy warning.
+  lossy warning. The text of an equation is kept as the file has it.
 
 - **Languages**: all the survey's languages, the base language
   (`surveys.language`) first, as
@@ -79,12 +79,13 @@ is ever lost in silence.
   drafted in another language already has are never thrown away.
 
 - **Structure**: options, rows and columns from `answers` and
-  `subquestions`; the native "other" option from `other = "Y"` and
-  `other_replace_text`; exclusive options from `exclude_all_others`; the
-  cap from `max_answers`; the "other" position from `other_position` and
-  `other_position_code`. Every other question attribute passes through
-  unchanged into the question's `attributes`, except the order of a
-  ranking, described next.
+  `subquestions`, the columns of an array of texts or of numbers from
+  the subquestions of scale 1; the native "other" option from
+  `other = "Y"` and `other_replace_text`; exclusive options from
+  `exclude_all_others`; the cap from `max_answers`; the "other" position
+  from `other_position` and `other_position_code`. Every other question
+  attribute passes through unchanged into the question's `attributes`,
+  except the order of a ranking, described next.
 
 - **Rankings**: the items of a ranking are read from the subquestions,
   where LimeSurvey has stored them since 7.0.0, and from the answer
@@ -93,6 +94,13 @@ is ever lost in silence.
   `random` when `random_order` is 1, else the value of
   `subquestion_order`, or of `answer_order` in a file of an earlier
   version. `random_order` and `answer_order` are not passed on.
+
+- **Equations**: the expression of an equation stays where the file has
+  it, in the question text or in the attribute `equation`. LimeSurvey
+  never enforces mandatory on an equation and
+  [`lss_spec()`](https://amaltawfik.github.io/lssdoc/dev/reference/lss_spec.md)
+  refuses it, so a file that sets it is converted without it, with a
+  note in the lossy warning.
 
 - **Filters**: the equations
   [`write_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_lss.md)
@@ -125,9 +133,8 @@ is ever lost in silence.
 Each of the following is one row of the unconvertible report (question
 code, item, reason), and all of them are listed at once:
 
-- a question whose type is not authorable – the nine deferred LimeSurvey
-  types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown
-  one;
+- a question whose type is not authorable – the six deferred LimeSurvey
+  types (`P`, `H`, `1`, `|`, `I`, `J`) and any unknown one;
 
 - a question code that is not a spec code, or a duplicate of an earlier
   one;

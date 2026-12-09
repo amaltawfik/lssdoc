@@ -134,18 +134,26 @@ import and only surface once respondents hit them.</p>
 in the data and are pinned once fieldwork starts.</p></li>
 <li><p><code>kind</code> – the question type. Choice kinds: <code>"single"</code> (radio list),
 <code>"dropdown"</code>, <code>"singlecomment"</code> (list with comment), <code>"multiple"</code>,
-<code>"ranking"</code>. Array kinds: <code>"array"</code> (rows and columns),
-<code>"array5"</code>, <code>"array10"</code>, <code>"arrayyesno"</code>, <code>"arraytrend"</code> (rows only,
-the scale is implicit). Item batteries: <code>"multitext"</code>,
-<code>"multinumeric"</code> (one field per option). Scalar kinds:
-<code>"text"</code>, <code>"shorttext"</code>, <code>"hugetext"</code>, <code>"numeric"</code>, <code>"date"</code>,
-<code>"yesno"</code> (implicit Y/N), <code>"gender"</code> (implicit M/F), <code>"fivepoint"</code>
-(implicit 1-5). Plus <code>"display"</code> (text shown without input). Every
-kind maps to a LimeSurvey type attested by real exports; nine
+<code>"ranking"</code>. Array kinds: <code>"array"</code> (rows and columns, one answer
+per row), <code>"arraytext"</code> and <code>"arraynumeric"</code> (rows and columns, a
+text or a number in each cell), <code>"array5"</code>, <code>"array10"</code>,
+<code>"arrayyesno"</code>, <code>"arraytrend"</code> (rows only, the scale is implicit).
+Item batteries: <code>"multitext"</code>, <code>"multinumeric"</code> (one field per
+option). Scalar kinds: <code>"text"</code>, <code>"shorttext"</code>, <code>"hugetext"</code>,
+<code>"numeric"</code>, <code>"date"</code>, <code>"yesno"</code> (implicit Y/N), <code>"gender"</code>
+(implicit M/F), <code>"fivepoint"</code> (implicit 1-5). Two kinds ask nothing:
+<code>"display"</code> (text shown without input) and <code>"equation"</code> (a value
+LimeSurvey computes from an expression and stores with the answers).
+Every kind maps to a LimeSurvey type attested by real exports; six
 further LimeSurvey types are deferred, each with its own reason, in
 <code>lss_kinds_deferred</code> in the sources.</p></li>
-<li><p><code>text</code> – the question wording. <code>mandatory</code> – logical, default
-<code>FALSE</code>. <code>help</code> – optional help text shown under the wording.</p></li>
+<li><p><code>text</code> – the question wording. On an <code>equation</code> it is the
+expression LimeSurvey evaluates, in braces (<code>"{Q1 + Q2}"</code>). It may
+be left out there when the attribute <code>equation</code> holds the
+expression: LimeSurvey then evaluates the attribute.</p></li>
+<li><p><code>mandatory</code> – logical, default <code>FALSE</code>. Refused on an <code>equation</code>,
+which LimeSurvey computes and on which it never enforces mandatory.</p></li>
+<li><p><code>help</code> – optional help text shown under the wording.</p></li>
 <li><p><code>encrypted</code> – logical, default <code>FALSE</code>. <code>TRUE</code> makes LimeSurvey store
 the answers to the question encrypted, in every column the question
 has: its rows, its "other" text and its comments included. Refused on
@@ -163,11 +171,14 @@ the list in: <strong>5 characters</strong> for a list emitted as answers (<code>
 <code>dropdown</code>, <code>singlecomment</code> options, and <code>array</code> columns –
 <code>answers.code</code> is a <code>varchar(5)</code>), <strong>20 characters</strong> for a list emitted
 as subquestions (<code>multiple</code>, <code>ranking</code>, <code>multitext</code>, <code>multinumeric</code>
-options, and <code>array</code> and implicit-scale array rows –
-<code>questions.title</code> is a <code>varchar(20)</code>, the same column as a question
-code).</p></li>
+options, the rows of every array kind, and the columns of
+<code>arraytext</code> and <code>arraynumeric</code> – <code>questions.title</code> is a
+<code>varchar(20)</code>, the same column as a question code).</p></li>
 <li><p><code>rows</code> / <code>columns</code> – for <code>array</code>: the subquestions and the answer
-scale, same shape as <code>options</code>.</p></li>
+scale, same shape as <code>options</code>. For <code>arraytext</code> and <code>arraynumeric</code>:
+the rows and the columns of the grid, which LimeSurvey stores as two
+sets of subquestions, so a row and a column may share a code. The
+arrays with an implicit scale take <code>rows</code> only.</p></li>
 <li><p><code>relevance</code> – display condition in a minimal syntax. On a question
 with one answer: <code>code = 1</code>, <code>code != 1</code> (also shown when <code>code</code> was
 not answered) and <code>code in [1, 2, autre]</code>. On a multiple choice:

@@ -71,10 +71,12 @@ Mapping choices:
 
 - Each kind maps to a LimeSurvey type and theme attested by a corpus of
   real exports (see `lss_kinds` in the sources). Options of
-  single-choice lists and array columns are emitted as `answers`;
-  options of multiple-choice questions, rankings, item batteries and
-  array rows as `subquestions`; scalar kinds and implicit scales
-  (yes/no, gender, five-point, 5/10-point arrays) emit none.
+  single-choice lists and the columns of an `array` are emitted as
+  `answers`; options of multiple-choice questions, rankings, item
+  batteries and array rows as `subquestions`; scalar kinds, equations
+  and implicit scales (yes/no, gender, five-point, 5/10-point arrays)
+  emit none. The columns of `arraytext` and `arraynumeric` are
+  subquestions too, on a second scale (`scale_id` 1), after the rows.
 
 - The native `other` option is emitted as `other = "Y"` plus the
   localized attribute `other_replace_text`. Localized attributes MUST
@@ -173,11 +175,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpPFUkcJ/file1bed73a01d3a.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpTNhgdi/file1cc32a8ede49.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpPFUkcJ/file1bed73a01d3a.lss
+#> File: /tmp/RtmpTNhgdi/file1cc32a8ede49.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

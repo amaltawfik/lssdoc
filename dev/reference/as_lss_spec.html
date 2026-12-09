@@ -102,7 +102,8 @@ descriptions, question wordings and help, option, row and column labels,
 the "other" label and the quota name and message, each taken per language
 from the <code>*_l10ns</code> tables. HTML is flattened to plain text – paragraphs
 and <code>&lt;br&gt;</code> become line breaks, inline marks are dropped – and every field
-that really carried markup is named in the lossy warning.</p></li>
+that really carried markup is named in the lossy warning. The text of
+an equation is kept as the file has it.</p></li>
 <li><p><strong>Languages</strong>: all the survey's languages, the base language
 (<code>surveys.language</code>) first, as <code><a href="lss_spec.html">lss_spec()</a></code> requires. A text missing in a
 language is filled from the base language and reported: real exports do
@@ -113,7 +114,9 @@ the direction (<code>"help of question Q1 [fr, from en]"</code>), so the
 translations a survey drafted in another language already has are never
 thrown away.</p></li>
 <li><p><strong>Structure</strong>: options, rows and columns from <code>answers</code> and
-<code>subquestions</code>; the native "other" option from <code>other = "Y"</code> and
+<code>subquestions</code>, the columns of an array of texts or of numbers from
+the subquestions of scale 1; the native "other" option from
+<code>other = "Y"</code> and
 <code>other_replace_text</code>; exclusive options from <code>exclude_all_others</code>; the cap
 from <code>max_answers</code>; the "other" position from <code>other_position</code> and
 <code>other_position_code</code>. Every other question attribute passes through
@@ -126,6 +129,11 @@ handed as <code>subquestion_order</code>, the attribute LimeSurvey 7.14.0 reads:
 <code>random</code> when <code>random_order</code> is 1, else the value of
 <code>subquestion_order</code>, or of <code>answer_order</code> in a file of an earlier
 version. <code>random_order</code> and <code>answer_order</code> are not passed on.</p></li>
+<li><p><strong>Equations</strong>: the expression of an equation stays where the file has
+it, in the question text or in the attribute <code>equation</code>. LimeSurvey
+never enforces mandatory on an equation and <code><a href="lss_spec.html">lss_spec()</a></code> refuses it,
+so a file that sets it is converted without it, with a note in the
+lossy warning.</p></li>
 <li><p><strong>Filters</strong>: the equations <code><a href="write_lss.html">write_lss()</a></code> emits are translated back
 into the five forms of the spec: <code>Q.NAOK == "1"</code> into <code>Q = 1</code>,
 <code>(is_empty(Q.NAOK) || Q.NAOK != "1")</code> into <code>Q != 1</code>,
@@ -153,8 +161,8 @@ text display, which stores no answer, the flag is noted and dropped.</p></li>
 
 
 <p>Each of the following is one row of the unconvertible report (question
-code, item, reason), and all of them are listed at once:</p><ul><li><p>a question whose type is not authorable – the nine deferred LimeSurvey
-types (<code>P</code>, <code>H</code>, <code>1</code>, <code>;</code>, <code>:</code>, <code>*</code>, <code>|</code>, <code>I</code>, <code>J</code>) and any unknown one;</p></li>
+code, item, reason), and all of them are listed at once:</p><ul><li><p>a question whose type is not authorable – the six deferred LimeSurvey
+types (<code>P</code>, <code>H</code>, <code>1</code>, <code>|</code>, <code>I</code>, <code>J</code>) and any unknown one;</p></li>
 <li><p>a question code that is not a spec code, or a duplicate of an earlier one;</p></li>
 <li><p>a question or option with no wording in the base language, or a shape the
 <code><a href="lss_spec.html">lss_spec()</a></code> validator refuses (too few options, an array without rows or

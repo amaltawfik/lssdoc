@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/Rtmp76X0Ee/file1dc31b51460b.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmpm1iBD1/file1e98519082c3.docx (24 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -194,6 +194,9 @@ blank form will not show it in the first place.
 | gender | Gender |  |  |  |  |  |  | M, F |
 | fivepoint | Five-point choice |  |  |  |  |  |  | 1, 2, 3, 4, 5 |
 | display | Text display |  |  |  |  |  |  |  |
+| arraytext | Array (texts) |  | yes | yes |  |  |  |  |
+| arraynumeric | Array (numbers) |  | yes | yes |  |  |  |  |
+| equation | Equation |  |  |  |  |  |  |  |
 
 Internally, LimeSurvey identifies a question type by a **single
 character** stored in the survey file, and several of those characters
@@ -202,6 +205,17 @@ array of numbers, `;` an array of texts. You never type those in the
 form — the package translates them — but they appear in the table
 returned by `lssdoc:::lss_kinds_reference()`, alongside the LimeSurvey
 theme name, for anyone comparing a form with a raw export.
+
+Two array types let the respondent fill each cell: `arraytext` takes a
+text and `arraynumeric` a number. Both need Rows and Columns, as `array`
+does.
+
+An `equation` asks nothing. LimeSurvey computes its value from the
+expression written in the Wording row, in braces: `{Q1 + Q2}`. Its block
+has no Mandatory row, since a computed value cannot be left unanswered.
+Word curls the quotes of an expression as you type, and
+[`read_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_form_docx.md)
+reads them back straight.
 
 Defaults shared by all types:
 
@@ -225,9 +239,6 @@ seen in a real export). They are listed with their reason:
 | P | Multiple choice with comments | Subquestion mechanism identical to `multiple`, but its theme name is not attested by a real export. |
 | H | Array by column | Rows-and-columns shape identical to `array` (F), but its theme name is not attested by a real export. |
 | 1 | Array (dual scale) | Needs two answer scales (scale_id 0 and 1), which the emitter does not write. |
-| ; | Array (texts) | Needs dual-scale subquestions (the text columns live on scale_id 1): unproven mechanism. |
-| : | Array (numbers) | Same unproven dual-scale subquestion mechanism as `;`. |
-| \* | Equation | Collects no response and carries its formula in an attribute whose theme name is not attested by a real export. |
 | \| | File upload | Needs the file-upload attribute family (max size, allowed types), none of it attested. |
 | I | Language switch | Not a question: a language selector, with no theme name attested by a real export. |
 | J | Map | A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export. |
@@ -266,7 +277,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp76X0Ee/file1dc31b51460b.docx
+#> File: /tmp/Rtmpm1iBD1/file1e98519082c3.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -292,7 +303,7 @@ clean it returns the specification:
 spec <- read_form_docx(template)
 spec
 #> <lss_spec> "lssdoc example questionnaire" (en)
-#> 2 groups, 20 questions, 1 quota
+#> 2 groups, 22 questions, 1 quota
 ```
 
 ## 6. Write the LimeSurvey file
@@ -301,7 +312,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/Rtmp76X0Ee/file1dc33aeeaee6.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmpm1iBD1/file1e985330c35.lss (22 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -323,7 +334,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp76X0Ee/file1dc33aeeaee6.lss
+#> File: /tmp/Rtmpm1iBD1/file1e985330c35.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -342,17 +353,9 @@ it, read it, convert it, render the form:
 lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
 form <- tempfile(fileext = ".docx")
 write_form_docx(lss, form, lang = "en", strict = FALSE)
-#> Warning: Dropped 9 items `lss_spec()` cannot express.
-#> ✖ imc -- type: Equation (type "*") is not authorable: Collects no response and
-#>   carries its formula in an attribute whose theme name is not attested by a
-#>   real export.
-#> ✖ adaptability -- type: Array (numbers) (type ":") is not authorable: Same
-#>   unproven dual-scale subquestion mechanism as `;`.
+#> Warning: Dropped 6 items `lss_spec()` cannot express.
 #> ✖ trustinstitutions -- type: Array (dual scale) (type "1") is not authorable:
 #>   Needs two answer scales (scale_id 0 and 1), which the emitter does not write.
-#> ✖ mediaquality -- type: Array (texts) (type ";") is not authorable: Needs
-#>   dual-scale subquestions (the text columns live on scale_id 1): unproven
-#>   mechanism.
 #> ✖ eservices -- type: Multiple choice with comments (type "P") is not
 #>   authorable: Subquestion mechanism identical to `multiple`, but its theme name
 #>   is not attested by a real export.
@@ -380,7 +383,7 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/Rtmp76X0Ee/file1dc35e1a7bcd.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmpm1iBD1/file1e985b451c71.docx (46 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does
