@@ -155,6 +155,13 @@
   each language with its code, `Français (fr)`, where it gave the codes
   alone.
 
+* `render_documentation()` and `render_questionnaire()` gain
+  `toc_page_numbers`. `TRUE` ends each entry of the table of contents
+  with its page number, after a dot leader. LibreOffice computes the
+  numbers, so a PDF has them. In a `.docx`, Word fills them in when it
+  updates the fields, which it offers to do on opening the document. The
+  default, `FALSE`, leaves the table of contents as it was.
+
 * `render_documentation()` now declares the languages of the document to
   Word. Word took every document for English and flagged every word of a
   French or German one (#11). The first language goes to the whole

@@ -3,16 +3,17 @@
 
 toc_w <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
 
-# Render quietly and return the body XML of the document. officer writes an
+# Render quietly (render_documentation() unless `fun` says otherwise) and
+# return the body XML of the document. officer writes an
 # internal link as a relationship whose target is "#<bookmark>": the target
 # is copied onto the link as w:anchor, the attribute Word itself uses, so the
 # checks below read one attribute.
-toc_render <- function(lss, ...) {
+toc_render <- function(lss, ..., fun = render_documentation) {
   out <- tempfile(fileext = ".docx")
   dir <- tempfile()
   on.exit(unlink(c(out, dir), recursive = TRUE), add = TRUE)
   suppressMessages(suppressWarnings(
-    render_documentation(lss, out, chrome_lang = "en", ...)
+    fun(lss, out, chrome_lang = "en", ...)
   ))
   utils::unzip(out, exdir = dir)
   doc <- xml2::read_xml(file.path(dir, "word", "document.xml"))
@@ -205,4 +206,143 @@ test_that("lss_render_toc() computes the numbers when none are given", {
     lss_render_toc(officer::read_docx(), model, theme, show_groups = FALSE)
   )
   expect_length(xml2::xml_find_all(body, "//w:p[w:hyperlink]", toc_w), 1L)
+})
+
+# Each entry of the table of contents that ends with a page number: the
+# anchor of its link, the bookmark of its PAGEREF field, whether the field
+# follows a tab, whether its runs are out of proofing, and the right tab
+# stops of the paragraph with their leader.
+toc_pages <- function(doc) {
+  instr <- xml2::xml_find_all(
+    doc, "//w:instrText[starts-with(normalize-space(.), 'PAGEREF')]", toc_w
+  )
+  do.call(rbind, lapply(instr, function(it) {
+    r <- xml2::xml_parent(it)
+    p <- xml2::xml_parent(r)
+    begin <- xml2::xml_find_first(r, "preceding-sibling::w:r[1]", toc_w)
+    end <- xml2::xml_find_first(r, "following-sibling::w:r[1]", toc_w)
+    runs <- list(begin, r, end)
+    right <- xml2::xml_find_all(p, "w:pPr/w:tabs/w:tab[@w:val='right']", toc_w)
+    data.frame(
+      anchor = xml2::xml_attr(
+        xml2::xml_find_first(p, "w:hyperlink", toc_w), "w:anchor", toc_w
+      ),
+      bookmark = sub("^\\s*PAGEREF (\\S+) \\\\h\\s*$", "\\1",
+                     xml2::xml_text(it)),
+      after_tab = !inherits(xml2::xml_find_first(
+        begin, "preceding-sibling::w:r[1]/w:tab", toc_w
+      ), "xml_missing"),
+      field = identical(
+        vapply(runs, function(x) {
+          xml2::xml_attr(xml2::xml_find_first(x, "w:fldChar", toc_w),
+                         "w:fldCharType", toc_w)
+        }, ""),
+        c("begin", NA, "end")
+      ),
+      noproof = all(vapply(runs, function(x) {
+        !inherits(xml2::xml_find_first(x, "w:rPr/w:noProof", toc_w),
+                  "xml_missing")
+      }, NA)),
+      right_tabs = length(right),
+      leader = paste(xml2::xml_attr(right, "w:leader", toc_w), collapse = ","),
+      pos = paste(xml2::xml_attr(right, "w:pos", toc_w), collapse = ","),
+      stringsAsFactors = FALSE
+    )
+  }))
+}
+
+# The width of the text block, in twips, from the section of the body.
+toc_text_width <- function(doc) {
+  attr <- function(x, a) {
+    as.numeric(xml2::xml_attr(xml2::xml_find_first(
+      doc, paste0("//w:body/w:sectPr/", x), toc_w
+    ), a, toc_w))
+  }
+  attr("w:pgSz", "w:w") - attr("w:pgMar", "w:left") - attr("w:pgMar", "w:right")
+}
+
+test_that("toc_page_numbers ends every entry with its page number", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- demo_lss()
+  check <- function(doc, info) {
+    pages <- toc_pages(doc)
+    # One field per entry of the table of contents, which is every
+    # paragraph with an internal link.
+    entries <- xml2::xml_find_all(doc, "//w:p[w:hyperlink[@w:anchor]]", toc_w)
+    expect_identical(nrow(pages), length(entries), info = info)
+    expect_gt(nrow(pages), 6L)
+    expect_identical(pages$bookmark, pages$anchor, info = info)
+    marks <- xml2::xml_attr(
+      xml2::xml_find_all(doc, "//w:bookmarkStart", toc_w), "w:name", toc_w
+    )
+    expect_true(all(pages$bookmark %in% marks), info = info)
+    expect_true(all(pages$after_tab), info = info)
+    expect_true(all(pages$field), info = info)
+    expect_true(all(pages$noproof), info = info)
+    expect_true(all(pages$right_tabs == 1L), info = info)
+    expect_true(all(pages$leader == "dot"), info = info)
+    # At the right edge of the text block: the theme's content width, which
+    # rounds the page down by a few twips, as the right tab of the footer.
+    gap <- toc_text_width(doc) - as.numeric(pages$pos)
+    expect_true(all(gap >= 0 & gap <= 30), info = info)
+    pages
+  }
+  for (tpl in c("cards", "table")) {
+    doc <- toc_render(lss, template = tpl, toc_page_numbers = TRUE)
+    pages <- check(doc, tpl)
+    expect_true("lssdoc_group_1" %in% pages$bookmark, info = tpl)
+    # The question numbers stay where they are, before the page number.
+    expect_identical(toc_groups(doc)$range[1], "questions 1 to 10", info = tpl)
+  }
+  doc <- toc_render(lss, toc_page_numbers = TRUE, fun = render_questionnaire)
+  check(doc, "questionnaire")
+  # Without the option, no page number.
+  for (fun in list(render_documentation, render_questionnaire)) {
+    doc <- toc_render(lss, fun = fun)
+    expect_length(xml2::xml_find_all(doc, "//w:instrText[contains(., 'PAGEREF')]",
+                                     toc_w), 0L)
+    expect_length(xml2::xml_find_all(doc, "//w:tab[@w:leader='dot']", toc_w),
+                  0L)
+  }
+})
+
+test_that("toc_page_numbers takes TRUE or FALSE", {
+  lss <- small_lss("en")
+  for (bad in list("yes", NA, c(TRUE, FALSE), 1L)) {
+    expect_error(
+      render_documentation(lss, tempfile(fileext = ".docx"),
+                           toc_page_numbers = bad),
+      class = "lssdoc_bad_flag"
+    )
+    expect_error(
+      suppressMessages(render_questionnaire(
+        lss, tempfile(fileext = ".docx"), toc_page_numbers = bad
+      )),
+      class = "lssdoc_bad_flag"
+    )
+  }
+})
+
+test_that("toc_page_numbers asks Word to update the fields on opening", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- demo_lss()
+  settings <- function(fun, ...) {
+    out <- tempfile(fileext = ".docx")
+    dir <- tempfile()
+    on.exit(unlink(c(out, dir), recursive = TRUE), add = TRUE)
+    suppressMessages(suppressWarnings(fun(lss, out, ...)))
+    utils::unzip(out, files = "word/settings.xml", exdir = dir)
+    paste(readLines(file.path(dir, "word", "settings.xml"), warn = FALSE),
+          collapse = "")
+  }
+  asked <- "<w:updateFields w:val=\"true\"/>"
+  for (fun in list(render_documentation, render_questionnaire)) {
+    expect_match(settings(fun, toc_page_numbers = TRUE), asked, fixed = TRUE)
+  }
+  # The questionnaire has no field in its body without the option.
+  expect_no_match(settings(render_questionnaire), "updateFields", fixed = TRUE)
 })

@@ -297,6 +297,11 @@
 #'   offsets. Useful for a roomier single-language render (e.g. `12`). The
 #'   cover title and subtitle keep their fixed title-page sizes. Accepted
 #'   range: 7 to 16.
+#' @param toc_page_numbers Logical. If `TRUE`, each entry of the table of
+#'   contents ends with its page number, after a dot leader. Word fills
+#'   in the numbers when it updates the fields of the document, which it
+#'   offers to do on opening. LibreOffice computes them when it lays out
+#'   the document, so a PDF has them. Default `FALSE`.
 #'
 #' @section Question numbers:
 #' LimeSurvey stores no question numbers, only the order of the groups and
@@ -589,7 +594,8 @@ render_documentation <- function(
   chrome_lang = NULL,
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
-  base_size = 10L
+  base_size = 10L,
+  toc_page_numbers = FALSE
 ) {
   lss <- lss_resolve_input(input)
   if (!is.character(output) || length(output) != 1L || is.na(output)) {

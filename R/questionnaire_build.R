@@ -31,7 +31,8 @@
                                        font = NULL, font_code = NULL,
                                        colors = NULL, chrome_lang = "en",
                                        proofing_lang = NULL,
-                                       base_size = 10L) {
+                                       base_size = 10L,
+                                       toc_page_numbers = FALSE) {
   ctx <- lss_q_context(
     lss, language, chrome_lang = chrome_lang, proofing_lang = proofing_lang,
     base_size = base_size, font = font, font_code = font_code,
@@ -48,7 +49,8 @@
   doc_title <- lss_q_title(ctx, title)
   top <- lss_q_plan_top(
     ctx, body, title = doc_title, subtitle = subtitle, logo = logo,
-    logo_width = logo_width, logo_height = logo_height, show_toc = show_toc
+    logo_width = logo_width, logo_height = logo_height, show_toc = show_toc,
+    page_numbers = toc_page_numbers
   )
 
   missing <- unique(ctx$missing)
@@ -65,6 +67,10 @@
 
   doc <- lss_q_emit(ctx, c(top, body$paras), title = doc_title)
   print(doc, target = output)
+  # Word fills in a PAGEREF field only when it updates the fields: ask it
+  # to offer that on opening, as the documentation does. Without the
+  # option the file stays as officer wrote it.
+  if (isTRUE(toc_page_numbers)) lss_inject_update_fields(output)
 
   abs_path <- tryCatch(
     normalizePath(output, winslash = "/", mustWork = TRUE),
@@ -1124,7 +1130,7 @@ lss_q_body <- function(ctx, q) {
 #' @noRd
 lss_q_plan_top <- function(ctx, body, title, subtitle = NULL, logo = NULL,
                            logo_width = 1.5, logo_height = 0.75,
-                           show_toc = TRUE) {
+                           show_toc = TRUE, page_numbers = FALSE) {
   ch <- ctx$chrome
   P <- ctx$props
   out <- list()
@@ -1170,6 +1176,29 @@ lss_q_plan_top <- function(ctx, body, title, subtitle = NULL, logo = NULL,
       if (isTRUE(e$chrome) && !is.null(ctx$chrome_tag)) {
         link$lang <- ctx$chrome_tag
         class(link) <- c("lssdoc_lang_run", class(link))
+      }
+      if (isTRUE(page_numbers)) {
+        # The page number at the right edge of the text block, after a dot
+        # leader, in the style of the question numbers.
+        tabs <- list(lss_toc_page_tab(ctx$theme$content_width_in))
+        if (nzchar(e$range)) {
+          tabs <- c(list(officer::fp_tab(pos = col, style = "left")), tabs)
+        }
+        out[[length(out) + 1L]] <- lss_q_para(
+          c(list(link),
+            if (nzchar(e$range)) {
+              list(officer::run_tab(),
+                   lss_q_run(ctx, e$range, P$running, chrome = TRUE))
+            },
+            list(officer::run_tab(),
+                 lss_toc_page_field(e$bookmark, P$running))),
+          "free",
+          fp = officer::fp_par(
+            padding.top = 1, padding.bottom = 1,
+            tabs = do.call(officer::fp_tabs, tabs)
+          )
+        )
+        next
       }
       out[[length(out) + 1L]] <- lss_q_para(
         c(list(link),
@@ -1261,6 +1290,7 @@ lss_q_emit <- function(ctx, paras, title) {
     }
   }
   lss_q_finish_paragraphs(officer::docx_body_xml(doc))
+  lss_toc_page_noproof(officer::docx_body_xml(doc))
 
   width <- theme$content_width_in
   footer <- officer::block_list(officer::fpar(

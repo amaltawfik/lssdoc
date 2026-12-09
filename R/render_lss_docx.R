@@ -45,7 +45,8 @@
   chrome_lang = NULL,
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
-  base_size = 10L
+  base_size = 10L,
+  toc_page_numbers = FALSE
 ) {
   if (!inherits(lss, "lss")) {
     lssdoc_abort(
@@ -70,6 +71,13 @@
     lssdoc_abort(
       paste("{.arg show_language_header} must be {.code NULL}, {.code TRUE}",
             "or {.code FALSE}."),
+      class = "lssdoc_bad_flag"
+    )
+  }
+  if (!is.logical(toc_page_numbers) || length(toc_page_numbers) != 1L ||
+      is.na(toc_page_numbers)) {
+    lssdoc_abort(
+      "{.arg toc_page_numbers} must be {.code TRUE} or {.code FALSE}.",
       class = "lssdoc_bad_flag"
     )
   }
@@ -220,7 +228,8 @@
   )
   if (isTRUE(show_toc) && length(model$groups) >= 2L) {
     doc <- lss_render_toc(doc, model, theme, sections = toc_sections,
-                          numbers = state$numbers, show_groups = show_groups)
+                          numbers = state$numbers, show_groups = show_groups,
+                          page_numbers = toc_page_numbers)
     doc <- officer::body_add_break(doc)
   }
   if (isTRUE(show_audit) && !is.null(audit) && nrow(audit$findings) > 0) {
@@ -346,6 +355,7 @@
   # others, and the code is left out of proofing.
   lss_q_set_styles_lang(doc, theme$lang_tags[[1]])
   lss_apply_proofing(doc, theme)
+  lss_toc_page_noproof(officer::docx_body_xml(doc))
   lss_apply_cant_split(doc)
   print(doc, target = output)
   # Make Word and LibreOffice refresh fields (TOC, PAGE, NUMPAGES) when

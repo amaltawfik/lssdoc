@@ -43,7 +43,8 @@ render_documentation(
   chrome_lang = NULL,
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
-  base_size = 10L
+  base_size = 10L,
+  toc_page_numbers = FALSE
 )
 }
 \arguments{
@@ -376,6 +377,12 @@ answer/help text keep their relative
 offsets. Useful for a roomier single-language render (e.g. \code{12}). The
 cover title and subtitle keep their fixed title-page sizes. Accepted
 range: 7 to 16.}
+
+\item{toc_page_numbers}{Logical. If \code{TRUE}, each entry of the table of
+contents ends with its page number, after a dot leader. Word fills
+in the numbers when it updates the fields of the document, which it
+offers to do on opening. LibreOffice computes them when it lays out
+the document, so a PDF has them. Default \code{FALSE}.}
 }
 \value{
 The \code{output} path, invisibly.
