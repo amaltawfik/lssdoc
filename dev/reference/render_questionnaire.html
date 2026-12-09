@@ -109,6 +109,7 @@ to align the codes. Without it the widths are estimated.</p>
 <span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -253,6 +254,14 @@ and its hyphenation, as a tag such as <code>"fr-CH"</code> or <code>"de-CH"</cod
 Every other size follows from it. Accepted range: 7 to 16.</p></dd>
 
 
+<dt id="arg-toc-page-numbers">toc_page_numbers<a class="anchor" aria-label="anchor" href="#arg-toc-page-numbers"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, each entry of the table of
+contents ends with its page number, after a dot leader. Word fills
+in the numbers when it updates the fields of the document, which it
+offers to do on opening. LibreOffice computes them when it lays out
+the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Not used. It catches the arguments of the function that
 carried this name before lssdoc 0.4.0, now <code><a href="render_documentation.html">render_documentation()</a></code>,
@@ -339,8 +348,8 @@ a survey once and render it several times.</p></div>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpEXRqvW/file1c952ec49195.docx</span> (28 KB)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpEXRqvW/file1c9524d39345.docx</span> (26 KB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp6Wlcon/file1c98319fbae0.docx</span> (28 KB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp6Wlcon/file1c98db8cf5b.docx</span> (26 KB)</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

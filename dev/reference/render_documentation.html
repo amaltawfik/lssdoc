@@ -119,7 +119,8 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span><span class="op">)</span>,</span>
-<span>  base_size <span class="op">=</span> <span class="fl">10L</span></span>
+<span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -521,6 +522,14 @@ answer/help text keep their relative
 offsets. Useful for a roomier single-language render (e.g. <code>12</code>). The
 cover title and subtitle keep their fixed title-page sizes. Accepted
 range: 7 to 16.</p></dd>
+
+
+<dt id="arg-toc-page-numbers">toc_page_numbers<a class="anchor" aria-label="anchor" href="#arg-toc-page-numbers"></a></dt>
+<dd><p>Logical. If <code>TRUE</code>, each entry of the table of
+contents ends with its page number, after a dot leader. Word fills
+in the numbers when it updates the fields of the document, which it
+offers to do on opening. LibreOffice computes them when it lays out
+the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

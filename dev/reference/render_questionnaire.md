@@ -42,6 +42,7 @@ render_questionnaire(
   chrome_lang = NULL,
   proofing_lang = NULL,
   base_size = 10L,
+  toc_page_numbers = FALSE,
   ...
 )
 ```
@@ -183,6 +184,14 @@ render_questionnaire(
   Size of the question text in points, `10` by default. Every other size
   follows from it. Accepted range: 7 to 16.
 
+- toc_page_numbers:
+
+  Logical. If `TRUE`, each entry of the table of contents ends with its
+  page number, after a dot leader. Word fills in the numbers when it
+  updates the fields of the document, which it offers to do on opening.
+  LibreOffice computes them when it lays out the document, so a PDF has
+  them. Default `FALSE`.
+
 - ...:
 
   Not used. It catches the arguments of the function that carried this
@@ -278,7 +287,7 @@ if (requireNamespace("officer", quietly = TRUE)) {
 }
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/RtmpEXRqvW/file1c952ec49195.docx (28 KB)
-#> ✔ Saved /tmp/RtmpEXRqvW/file1c9524d39345.docx (26 KB)
+#> ✔ Saved /tmp/Rtmp6Wlcon/file1c98319fbae0.docx (28 KB)
+#> ✔ Saved /tmp/Rtmp6Wlcon/file1c98db8cf5b.docx (26 KB)
 # }
 ```
