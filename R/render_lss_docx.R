@@ -346,6 +346,7 @@
   # others, and the code is left out of proofing.
   lss_q_set_styles_lang(doc, theme$lang_tags[[1]])
   lss_apply_proofing(doc, theme)
+  lss_apply_cant_split(doc)
   print(doc, target = output)
   # Make Word and LibreOffice refresh fields (TOC, PAGE, NUMPAGES) when
   # the document is opened, so the reader does not need to press F9 and

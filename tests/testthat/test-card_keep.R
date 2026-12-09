@@ -1,8 +1,10 @@
 # The cards keep the variable bar of a card with its item table, so that a
 # page break does not leave the bar alone at the foot of a page: every
 # paragraph of the bar carries w:keepNext, and so does the gap paragraph
-# under it, down to the first row of the item table. The item table itself
-# carries none: a long card may break across pages inside it. The heading of
+# under it, down to the first row of the item table. In the item table only
+# the row that opens a section (Value, Options) carries it, so that it stays
+# with the first row under it: a long card may break across pages between
+# its other rows. The heading of
 # a group and what follows it (its condition, its randomization line, the
 # table of its names, its description) carry it too, down to the bar of its
 # first card.
@@ -56,13 +58,51 @@ test_that("cards: the bar of a card is kept with the first row of its table", {
   gap <- bars + 1L
   expect_true(all(b$kind[gap] == "p"))
   expect_identical(b$kept[gap], rep(1L, length(gap)))
-  # The item table, opened by its row of language names, carries none: a
-  # long card may break between any two of its rows.
+  # The item table, opened by its row of language names: a long card may
+  # break between two of its rows, except under the row that opens a section
+  # (Value, Options), which is kept with the first row under it.
   item <- bars + 2L
   expect_true(all(b$kind[item] == "tbl"))
   expect_true(all(startsWith(b$first[item], "Language | English")))
   expect_true(all(b$rows[item] >= 2L))
-  expect_identical(b$kept[item], rep(0L, length(item)))
+  expect_true(any(b$kept[item] > 0L))
+})
+
+test_that("cards: a section row of an item table is kept with the next row", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  doc <- parity_render(demo_lss(), "cards", key = "demo")
+  band <- toupper(sub("^#", "", lss_render_theme()$color_band))
+  kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
+  items <- kids[vapply(kids, function(k) {
+    startsWith(paste(parity_table_rows(k)[[1]], collapse = " | "),
+               "Language | English")
+  }, NA)]
+  expect_gt(length(items), 40L)
+  n_kept <- 0L
+  for (tbl in items) {
+    trs <- xml2::xml_find_all(tbl, "w:tr", parity_w)
+    # A row opens a section when its first cell is shaded with the band.
+    fill <- vapply(trs, function(tr) {
+      toupper(xml2::xml_attr(xml2::xml_find_first(
+        tr, "w:tc/w:tcPr/w:shd", parity_w
+      ), "fill"))
+    }, "")
+    section <- fill %in% band
+    section[1] <- FALSE
+    kept <- vapply(trs, function(tr) {
+      n <- length(xml2::xml_find_all(tr, ".//w:p", parity_w))
+      k <- length(xml2::xml_find_all(tr, ".//w:p/w:pPr/w:keepNext", parity_w))
+      if (k == 0L) "none" else if (k == n) "all" else "some"
+    }, "")
+    n <- length(trs)
+    want <- section & c(!section[-1L], FALSE)
+    expect_identical(kept == "all", want)
+    expect_false("some" %in% kept)
+    n_kept <- n_kept + sum(want)
+  }
+  expect_gt(n_kept, 20L)
 })
 
 test_that("cards: a group heading is kept with the bar of its first card", {
@@ -117,4 +157,36 @@ test_that("cards: what a group prints before its first card is kept with it", {
       expect_identical(r$kept, r$paras, info = lab)
     }
   }
+})
+
+test_that("cards: a short row is kept on one page, a long one is not", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- small_lss(c("fr", "de"))
+  ql <- lss$question_l10ns
+  first <- ql$qid == ql$qid[1]
+  ql$question[first] <- paste(rep("Une phrase longue de la question.", 120L),
+                              collapse = " ")
+  lss$question_l10ns <- ql
+  doc <- parity_render(lss, "cards", languages = c("fr", "de"))
+  kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
+  items <- kids[vapply(kids, function(k) {
+    startsWith(paste(parity_table_rows(k)[[1]], collapse = " | "),
+               "Language | ")
+  }, NA)]
+  expect_gt(length(items), 1L)
+  trs <- unlist(lapply(items, function(k) {
+    as.list(xml2::xml_find_all(k, "w:tr", parity_w))
+  }), recursive = FALSE)
+  text <- vapply(trs, parity_node_text, "")
+  whole <- vapply(trs, function(tr) {
+    !inherits(xml2::xml_find_first(tr, "w:trPr/w:cantSplit", parity_w),
+              "xml_missing")
+  }, NA)
+  long <- grepl("Une phrase longue", text, fixed = TRUE)
+  expect_identical(sum(long), 1L)
+  expect_false(whole[long])
+  expect_true(all(whole[!long]))
+  expect_length(xml2::xml_find_all(doc$xml, "//w:tblCaption", parity_w), 0L)
 })

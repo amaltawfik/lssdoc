@@ -188,7 +188,8 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
     cond <- lss_quota_condition(lss, qid_q, theme, label_lang = langs[1])
     cond_v[qi] <- if (nzchar(cond)) cond else theme$empty_marker
 
-    # Message cell: one line per language that carries a message.
+    # Message cell: one line per language that carries a message, each
+    # opened by the name of its language when the document has several.
     chunks <- list()
     for (lg in langs) {
       m <- qls_field(qid_q, lg, "quotals_message")
@@ -197,8 +198,10 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
       if (length(chunks) > 0L) {
         chunks[[length(chunks) + 1L]] <- flextable::as_chunk("\n", props = cell_props)
       }
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
-        sprintf("%s  ", lss_language_label(lg)), props = lang_props)
+      if (length(langs) > 1L) {
+        chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
+          sprintf("%s  ", lss_language_label(lg)), props = lang_props)
+      }
       chunks[[length(chunks) + 1L]] <- flextable::as_chunk(m, props = cell_props)
     }
     msg_cells[[qi]] <- if (length(chunks)) {

@@ -461,6 +461,8 @@ lss_render_table_template <- function(doc, rows, langs, theme,
     header = c(rep("chrome", 7L), langs),
     chrome_rows = which(note)
   )
+  # A short row is not broken across two pages (lss_apply_cant_split()).
+  ft <- lss_cant_split_mark(ft)
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   lss_table_bookmark_groups(doc, rows)
 }
@@ -1802,7 +1804,10 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
 #' * the row above the last row of a block, so that the last row does not
 #'   open a page alone;
 #' * the row above the row of a comment or of a file count: the option of
-#'   a multiple choice with comments stays with its comment.
+#'   a multiple choice with comments stays with its comment;
+#' * the row of a scale (kind `scale_header`, "Value (scale 1)" of a
+#'   dual-scale array), with the first value under it, so that it does not
+#'   end a page away from the values it heads.
 #'
 #' Two blocks are never kept together: each row of an array without values
 #' is a block, and a page break may fall between any two of them. The
@@ -1838,7 +1843,8 @@ lss_table_keep_rows <- function(rows) {
   next_is_last <- c(!same_next[-1L], FALSE)
   next_comment <- c(comment[-1L], FALSE)
   keep <- kinds %in% group_kinds |
-    (same_next & (first | next_is_last | next_comment))
+    (same_next & (first | next_is_last | next_comment |
+                    kinds == "scale_header"))
   keep[n] <- FALSE
   keep
 }

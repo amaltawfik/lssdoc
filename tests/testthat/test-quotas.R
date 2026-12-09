@@ -141,3 +141,32 @@ test_that("the quotas table of the documentation reads two answers as a set", {
   doc <- lss_render_quotas(officer::read_docx(), lss, "en", th)
   expect_true(th$empty_marker %in% officer::docx_summary(doc)$text)
 })
+
+test_that("the message of a quota names its language only among several", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  lss <- lss_cached(system.file("extdata", "demo_survey.lss",
+                                package = "lssdoc"))
+  th <- lss_render_theme()
+  th$chrome <- lss_chrome_strings("en")
+  # The cells of the message column, one per quota.
+  messages <- function(langs) {
+    doc <- lss_render_quotas(officer::read_docx(), lss, langs, th)
+    ft <- officer::docx_summary(doc)
+    cells <- ft[ft$content_type %in% "table cell" & ft$is_header %in% FALSE &
+                  ft$cell_id == 5L, , drop = FALSE]
+    cells$text
+  }
+  one <- messages("en")
+  expect_true(length(one) >= 1L)
+  expect_true(any(grepl("exceeded a quota", one, fixed = TRUE)))
+  expect_false(any(grepl("English", one, fixed = TRUE)))
+  several <- messages(c("en", "fr"))
+  with_text <- several[grepl("exceeded a quota", several, fixed = TRUE)]
+  expect_true(length(with_text) >= 1L)
+  for (m in with_text) {
+    expect_identical(lengths(regmatches(m, gregexpr("English", m))), 1L)
+    expect_identical(lengths(regmatches(m, gregexpr("Fran\u00e7ais", m))), 1L)
+  }
+})
