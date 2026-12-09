@@ -46,7 +46,8 @@
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L,
-  toc_page_numbers = FALSE
+  toc_page_numbers = FALSE,
+  show_assessments = TRUE
 ) {
   if (!inherits(lss, "lss")) {
     lssdoc_abort(
@@ -223,6 +224,7 @@
     consent = isTRUE(show_consent) && lss_consent_present(lss, langs),
     quotas = isTRUE(show_quotas) && !is.null(lss$quotas) &&
       nrow(lss$quotas) > 0,
+    assessments = isTRUE(show_assessments) && lss_assessments_present(model),
     index = isTRUE(show_index) &&
       any(vapply(model$groups, function(g) length(g$questions) > 0L, logical(1)))
   )
@@ -335,11 +337,14 @@
   if (!identical(template, "table") && isTRUE(show_endtext)) {
     doc <- lss_render_endtext(doc, lss, langs, theme)
   }
-  # Back matter: quotas (sampling caps) then the variable index. Both are
-  # reference material about the survey structure, not part of the
-  # respondent flow, so they follow the end text.
+  # Back matter: quotas (sampling caps), the assessments, then the variable
+  # index. All are reference material about the survey structure, not part
+  # of the respondent flow, so they follow the end text.
   if (isTRUE(show_quotas)) {
     doc <- lss_render_quotas(doc, lss, langs, theme)
+  }
+  if (isTRUE(show_assessments)) {
+    doc <- lss_render_assessments(doc, lss, model, langs, theme)
   }
   if (isTRUE(show_index) && length(state$index_entries) > 0L) {
     doc <- lss_render_index(doc, state$index_entries, theme)

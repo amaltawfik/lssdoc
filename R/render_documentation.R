@@ -302,6 +302,10 @@
 #'   in the numbers when it updates the fields of the document, which it
 #'   offers to do on opening. LibreOffice computes them when it lays out
 #'   the document, so a PDF has them. Default `FALSE`.
+#' @param show_assessments Logical. If `TRUE` (default), a survey with
+#'   at least one assessment rule gets a section after the quotas, with
+#'   the rules and the scores of the answer options. `FALSE` leaves the
+#'   section out.
 #'
 #' @section Question numbers:
 #' LimeSurvey stores no question numbers, only the order of the groups and
@@ -595,7 +599,8 @@ render_documentation <- function(
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L,
-  toc_page_numbers = FALSE
+  toc_page_numbers = FALSE,
+  show_assessments = TRUE
 ) {
   lss <- lss_resolve_input(input)
   if (!is.character(output) || length(output) != 1L || is.na(output)) {

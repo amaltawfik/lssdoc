@@ -1581,12 +1581,9 @@ lss_value_implicit_row <- function(q, langs, theme) {
     "R" = chrome$value_ranking,
     # File upload.
     "|" = chrome$value_file_upload,
-    # Map: a position the respondent chose on a map. The column begins with
-    # latitude;longitude, which is all it holds with OpenStreetMap, the
-    # default service; with Google Maps four parts follow
-    # (;city;state;country;postal), each empty unless its location_*
-    # attribute is set.
-    "J" = chrome$value_map,
+    # Map: a position the respondent chose on a map, its parts by the map
+    # service (lss_map_value()).
+    "J" = lss_map_value(q, chrome),
     # Anything else (including X = boilerplate / display-only) gets no
     # Value section, since the variable carries no response in the data.
     NULL
@@ -1602,6 +1599,73 @@ lss_value_implicit_row <- function(q, langs, theme) {
     # the renderer spans it once across the language columns.
     span_note = TRUE
   )
+}
+
+#' The parts of a map answer that a question asks for
+#'
+#' With OpenStreetMap (`location_mapservice` not 1; 100 is the default)
+#' the answer is latitude;longitude and this returns `NULL`. With Google
+#' Maps (`location_mapservice` 1) the answer has six parts,
+#' latitude;longitude;city;state;country;postal code, and each of the last
+#' four is empty unless its attribute (`location_city`, `location_state`,
+#' `location_country`, `location_postal`) is 1: this returns a logical
+#' vector named `city`, `state`, `country`, `postal`, TRUE for a part
+#' asked for. The Value descriptor of the cards (`lss_map_value()`) and the
+#' token of the table (`lss_map_token()`) both read it.
+#'
+#' @param q A question of `lss_model()`.
+#' @return `NULL`, or a named logical vector of length 4.
+#' @keywords internal
+#' @noRd
+lss_map_parts <- function(q) {
+  is_one <- function(name) {
+    v <- lss_question_attr_value(q, name)
+    !is.null(v) && identical(trimws(v), "1")
+  }
+  if (!is_one("location_mapservice")) return(NULL)
+  vapply(c(city = "location_city", state = "location_state",
+           country = "location_country", postal = "location_postal"),
+         is_one, logical(1))
+}
+
+#' The Value descriptor of a map question
+#'
+#' `value_map` with OpenStreetMap; with Google Maps,
+#' `value_map_google_fmt` with the six parts joined by ";", a part not
+#' asked for written empty (`lss_map_parts()`).
+#'
+#' @param q A question of `lss_model()`.
+#' @param chrome The chrome strings of the document.
+#' @return A string.
+#' @keywords internal
+#' @noRd
+lss_map_value <- function(q, chrome) {
+  asked <- lss_map_parts(q)
+  if (is.null(asked)) return(chrome$value_map)
+  names4 <- c(chrome$map_part_city, chrome$map_part_state,
+              chrome$map_part_country, chrome$map_part_postal)
+  parts <- c(chrome$map_part_latitude, chrome$map_part_longitude,
+             ifelse(asked, names4, ""))
+  sprintf(chrome$value_map_google_fmt, paste(parts, collapse = ";"))
+}
+
+#' The token of a map question in the table layout
+#'
+#' `[lat;lng]` with OpenStreetMap; with Google Maps the six parts joined by
+#' ";" with their short English names, a part not asked for left empty
+#' (`[lat;lng;city;;country;]`). Like the other tokens it is not
+#' translated.
+#'
+#' @param q A question of `lss_model()`.
+#' @return A string.
+#' @keywords internal
+#' @noRd
+lss_map_token <- function(q) {
+  asked <- lss_map_parts(q)
+  if (is.null(asked)) return("[lat;lng]")
+  parts <- c("lat", "lng",
+             ifelse(asked, c("city", "state", "country", "postal"), ""))
+  sprintf("[%s]", paste(parts, collapse = ";"))
 }
 
 #' What a cell of an array of numbers takes

@@ -44,7 +44,8 @@ render_documentation(
   proofing_lang = NULL,
   variable_names = c("brackets", "underscore"),
   base_size = 10L,
-  toc_page_numbers = FALSE
+  toc_page_numbers = FALSE,
+  show_assessments = TRUE
 )
 }
 \arguments{
@@ -383,6 +384,11 @@ contents ends with its page number, after a dot leader. Word fills
 in the numbers when it updates the fields of the document, which it
 offers to do on opening. LibreOffice computes them when it lays out
 the document, so a PDF has them. Default \code{FALSE}.}
+
+\item{show_assessments}{Logical. If \code{TRUE} (default), a survey with
+at least one assessment rule gets a section after the quotas, with
+the rules and the scores of the answer options. \code{FALSE} leaves the
+section out.}
 }
 \value{
 The \code{output} path, invisibly.

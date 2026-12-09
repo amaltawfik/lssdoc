@@ -22,6 +22,10 @@
 #'   `qid`, `sqid`, `scale_id`, `specialtype`, `language` and `value`. It
 #'   joins the sections `defaultvalues` and `defaultvalue_l10ns` of the
 #'   file, and has no row when the file holds no default value.
+#'   The element `assessments` holds the assessment rules of the survey, one
+#'   row per rule and language, with the columns of the section of the file
+#'   (`id`, `sid`, `scope`, `gid`, `name`, `minimum`, `maximum`, `message`,
+#'   `language`). It has no row when the file holds no rule.
 #'
 #' @details
 #' The `.lss` format is a LimeSurvey XML export. Since LimeSurvey 4.0
@@ -255,7 +259,8 @@ read_lss <- function(file) {
       quotas = lss_section(doc, "quota"),
       quota_members = lss_section(doc, "quota_members"),
       quota_languagesettings = lss_section(doc, "quota_languagesettings"),
-      defaultvalues = lss_default_values(doc)
+      defaultvalues = lss_default_values(doc),
+      assessments = lss_assessments(doc)
     ),
     class = "lss"
   )

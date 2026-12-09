@@ -26,7 +26,10 @@
 #'   `lss$defaultvalues` of the question and of its subquestions; `NULL`
 #'   when the object has no such table), and `group_relevance` (the
 #'   `relevance` of its group, so that a renderer finds the group's
-#'   condition on the question).
+#'   condition on the question). An answer option has its score,
+#'   `assessment_value`, and so has a subquestion of a multiple choice
+#'   (`lss_option_score()`). The element `assessments` holds the assessment
+#'   rules (`lss_assessment_rules()`).
 #'
 #' @keywords internal
 #' @noRd
@@ -101,7 +104,9 @@ lss_model <- function(lss, languages = NULL) {
       file = lss$file,
       languages = langs,
       base_language = lss$base_language,
-      groups = group_models
+      groups = group_models,
+      # The assessment rules, one per id (lss_assessment_rules()).
+      assessments = lss_assessment_rules(lss$assessments, langs)
     ),
     class = "lss_model"
   )
@@ -394,6 +399,13 @@ lss_question_model <- function(lss, qrow, langs,
   subquestions <- NULL
   if (isTRUE(info$has_subquestions) && !is.null(lss$subquestions)) {
     subquestions <- lss_subquestion_models(lss, qid, langs, q_idx = q_idx)
+    # The score of each option of a multiple choice (lss_option_score()).
+    if (qrow$type %in% c("M", "P")) {
+      subquestions <- lapply(subquestions, function(s) {
+        s$assessment_value <- lss_option_score(s$attributes)
+        s
+      })
+    }
   }
 
   attrs <- NULL
@@ -462,6 +474,12 @@ lss_answer_models <- function(lss, qid, langs, a_idx = NULL) {
       code = ans$code[i],
       scale_id = ans$scale_id[i],
       sortorder = ans$sortorder[i],
+      # The score of the option, as stored (NA without the column).
+      assessment_value = if ("assessment_value" %in% names(ans)) {
+        ans$assessment_value[i]
+      } else {
+        NA_character_
+      },
       labels = lapply(labels, function(x) x$answer)
     )
   })

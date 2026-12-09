@@ -1180,8 +1180,10 @@ lss_table_filter_paragraph <- function(relevance, theme,
 #'   token of `lss_number_token()` in the same face ("0-10",
 #'   "0, 5, ..., 20", "1/blank"); a number field takes `[num]` below.
 #' * Open-ended types -> descriptor in italic muted (`[num]`,
-#'   `[text]`, `[date]`, `[file]`, `[calc]`, `[rank]`, `[lat;lng]` for a
-#'   map question, whose column begins with latitude;longitude).
+#'   `[text]`, `[date]`, `[file]`, `[calc]`, `[rank]`, and for a map
+#'   question the token of `lss_map_token()`: `[lat;lng]` with
+#'   OpenStreetMap, the six parts with Google Maps, a part not asked for
+#'   left empty, as `[lat;lng;city;;country;]`).
 #' * The "Other" field -> the descriptor of a short free text ("[text]"),
 #'   whatever the type of its question.
 #'
@@ -1247,7 +1249,7 @@ lss_table_value_paragraph <- function(row, theme, code_props, descriptor_props) 
     "U" = "[text]",
     ";" = "[text]",
     "Q" = "[text]",
-    "J" = "[lat;lng]",
+    "J" = lss_map_token(q),
     "D" = "[date]",
     "*" = "[calc]",
     "R" = "[rank]",

@@ -2,10 +2,11 @@
 # text column, which begins with latitude;longitude (four more parts,
 # ;city;state;country;postal, follow with Google Maps). Every renderer
 # documents it as a question with one column: its type label, its value
-# descriptor in the cards, the token [lat;lng] in the table, its answer line
-# in the readable questionnaire. A short text with the map option, the form
-# of the question in a file written before LimeSurvey 7.12.0, is read as a
-# map question, as the import of LimeSurvey 7.14.0 does. The writer has no
+# descriptor in the cards, the token [lat;lng] in the table (six parts with
+# Google Maps), its answer line in the readable questionnaire. A short text
+# with the map option, the form of the question in a file written before
+# LimeSurvey 7.12.0, is read as a map question, as the import of LimeSurvey
+# 7.14.0 does. The writer has no
 # kind for it. Also the names of the fallback table of themes.
 
 mt_theme <- function(lang = "en") {
@@ -133,6 +134,92 @@ test_that("cards: the Value row of a Map question", {
     row$texts$en,
     "Auf einer Karte gew\u00E4hlte Position (Breitengrad;L\u00E4ngengrad)"
   )
+})
+
+test_that("the parts of a map answer follow the map service", {
+  q <- function(attrs) {
+    list(type = "J", attributes = data.frame(
+      attribute = names(attrs), value = unname(attrs), language = "",
+      stringsAsFactors = FALSE
+    ))
+  }
+  value <- function(attrs, lang = "en") {
+    lss_value_implicit_row(q(attrs), "en", mt_theme(lang))$texts$en
+  }
+  # OpenStreetMap, the default.
+  expect_identical(value(c(location_mapservice = "100")),
+                   "Position chosen on a map (latitude;longitude)")
+  expect_identical(lss_map_value(list(type = "J"), lss_chrome_strings("en")),
+                   "Position chosen on a map (latitude;longitude)")
+  # Google Maps without a part asked for.
+  expect_identical(
+    value(c(location_mapservice = "1", location_city = "0")),
+    "Position chosen on a Google map (latitude;longitude;;;;)"
+  )
+  # Google Maps with the city and the country.
+  both <- c(location_mapservice = "1", location_city = "1",
+            location_country = "1")
+  expect_identical(
+    value(both),
+    "Position chosen on a Google map (latitude;longitude;city;;country;)"
+  )
+  expect_identical(
+    value(both, "fr"),
+    "Position choisie sur une carte Google (latitude;longitude;ville;;pays;)"
+  )
+})
+
+test_that("table: the token of a map answer follows the map service", {
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  q <- function(attrs) {
+    list(type = "J", attributes = data.frame(
+      attribute = names(attrs), value = unname(attrs), language = "",
+      stringsAsFactors = FALSE
+    ))
+  }
+  token <- function(attrs) {
+    p <- lss_table_value_paragraph(list(kind = "question", q = q(attrs)),
+                                   mt_theme(), officer::fp_text(),
+                                   officer::fp_text())
+    paste(p[[1]]$txt, collapse = "")
+  }
+  # OpenStreetMap.
+  expect_identical(token(c(location_mapservice = "100")), "[lat;lng]")
+  expect_identical(lss_map_token(list(type = "J")), "[lat;lng]")
+  # Google Maps without a part, with the city and the country, with all.
+  expect_identical(token(c(location_mapservice = "1")), "[lat;lng;;;;]")
+  expect_identical(
+    token(c(location_mapservice = "1", location_city = "1",
+            location_country = "1")),
+    "[lat;lng;city;;country;]"
+  )
+  expect_identical(
+    token(c(location_mapservice = "1", location_city = "1",
+            location_state = "1", location_country = "1",
+            location_postal = "1")),
+    "[lat;lng;city;state;country;postal]"
+  )
+})
+
+test_that("the two layouts name the same parts of a map answer", {
+  ch <- lss_chrome_strings("en")
+  names4 <- c(city = "location_city", state = "location_state",
+              country = "location_country", postal = "location_postal")
+  for (k in 0:15) {
+    on <- bitwAnd(k, c(1L, 2L, 4L, 8L)) > 0L
+    attrs <- c(location_mapservice = "1",
+               stats::setNames(ifelse(on, "1", "0"), names4))
+    q <- list(type = "J", attributes = data.frame(
+      attribute = names(attrs), value = unname(attrs), language = "",
+      stringsAsFactors = FALSE
+    ))
+    card <- sub("^Position chosen on a Google map \\((.*)\\)$", "\\1",
+                lss_map_value(q, ch))
+    card <- sub("postal code", "postal",
+                sub("^latitude;longitude", "lat;lng", card))
+    expect_identical(sprintf("[%s]", card), lss_map_token(q), info = k)
+  }
 })
 
 test_that("questionnaire: the answer line of a Map question", {

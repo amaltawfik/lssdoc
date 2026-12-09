@@ -141,6 +141,17 @@
   LimeSurvey 7.14.0 applies none prints nothing. `read_lss()` reads the
   default values into a new element of the `lss` object, `defaultvalues`.
 
+* `render_documentation()` now prints the assessments of a survey that
+  has at least one rule, in a section of their own after the quotas. A
+  note under the heading says whether assessments are on in the survey.
+  A first table gives the rules: the name, the scope (the whole survey or
+  a group), the range of the total and the message in each language. A
+  second table gives the score of each answer option, for the questions
+  that have scores. An option of a multiple choice counts 1 unless the
+  survey gives it another score. `show_assessments = FALSE` leaves the
+  section out. `read_lss()` reads the rules into a new element of the
+  `lss` object, `assessments`.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()` gains `show_group_description`. `FALSE` leaves
@@ -290,6 +301,11 @@
   question, where the respondent chooses a position on a map. Its type
   reads "Map". Its value is a position stored as `latitude;longitude`:
   the cards say so in words and the table with the token `[lat;lng]`.
+  With a Google map the value has six parts: latitude, longitude, city,
+  state, country and postal code, the last four empty unless the
+  question asks for them. The cards name the parts and the table shows
+  them in its token, `[lat;lng;city;;country;]` when the question asks
+  for the city and the country.
   The map is a question type of its own since LimeSurvey 7.12.0 (type
   `J`), and was printed as "Unknown type (J / map)". In a file written
   before that version it is a short text with the map option, and was
