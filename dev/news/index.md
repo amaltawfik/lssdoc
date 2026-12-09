@@ -410,6 +410,11 @@
   joined two answers of the same question with `AND`. They are
   alternatives and now read `Q1 ∈ {1, 2}`.
 
+- In the quotas table of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md),
+  the message of a quota now names its language only when the document
+  has several.
+
 - The data protection and consent block of
   [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
   now prints the message shown when the box is not ticked
@@ -499,6 +504,15 @@
   option it used wrote nothing in the document. The heading of a group,
   its condition and the names of the group also stay with its first
   card.
+
+- A short row of a table in
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
+  no longer breaks across two pages, in either layout. A row of more
+  than about ten lines can still break, since Word cuts the text of an
+  unbreakable row taller than a page. In the cards layout, the row that
+  opens a section of a card (`Value`, `Options`) now stays with the row
+  under it, as does the row of a scale in the table layout
+  (`Value (scale 1)`).
 
 - [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_questionnaire.md)
   no longer cuts a label that ends with its code when the code is a
