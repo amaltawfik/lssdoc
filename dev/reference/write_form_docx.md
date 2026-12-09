@@ -114,6 +114,14 @@ Conventions the document obeys, and the companion reader relies on:
   `Question [fr]`, `Question [en]` – primary language first, the primary
   one suffixed as well.
 
+- The last row of a Question block, `Settings`, holds the question
+  attributes no other row holds (`hidden`, `em_validation_q`,
+  `array_filter`, ...), one per line in the order of their names:
+  `name = value`, and `name[fr] = value` once per language for an
+  attribute LimeSurvey stores per language (`prefix`, `suffix`, ...). It
+  is written when the question has such attributes, and empty in a blank
+  template. A line break inside a value becomes a space, with a warning.
+
 - The file carries the custom document property
   `lssdoc-template-version`, the version of this contract: 2 since
   lssdoc 0.4.0, which added the Encrypted row. lssdoc 0.3.0 reads
@@ -145,6 +153,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpeJcFed/file1cda4bd5cabe.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpEXRqvW/file1c956c026a2d.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

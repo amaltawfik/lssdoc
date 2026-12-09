@@ -80,7 +80,7 @@ demo <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(demo)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpwlyukt/temp_libpath1c8434903bbd/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/Rtmpd8Q2xG/temp_libpath1c4065ec0732/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.

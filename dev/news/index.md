@@ -29,7 +29,7 @@
   asked, which is the count the cover prints under “Questions”. A
   document rendered with an earlier version carries other numbers.
 
-- The names of the response columns now follow LimeSurvey 7.12.1. Four
+- The names of the response columns now follow LimeSurvey 7.14.0. Four
   of them change with `variable_names = "brackets"`, the default. The
   “Other” field of a list is `Q[other]`, where it was `Q[_Cother]`. The
   comment of a list with comment is `Q[comment]`, where it was
@@ -44,18 +44,19 @@
   sets a lower number.
 
 - [`write_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_lss.md)
-  now writes the structure of LimeSurvey 7.12.1 (DBVersion 722), where
+  now writes the structure of LimeSurvey 7.14.0 (DBVersion 724), where
   it wrote that of the first beta of 7.0.0 (DBVersion 700). The items of
   a ranking are written as subquestions, where LimeSurvey has stored
   them since 7.0.0. LimeSurvey 6 looks for them among the answer
   options, so a file that holds a ranking is no longer for that version.
   The code of an item of a ranking can have 20 characters, where it was
-  limited to 5. The `surveys` section loses two fields LimeSurvey 7.12.1
+  limited to 5. The `surveys` section loses two fields LimeSurvey 7.14.0
   does not have, `nokeyboard` and `othersettings`, which `settings` now
-  refuses. It gains four: `showregisterpolicy`, `showtokenpolicy`,
-  `preselectnoanswer` and `savequotaexit`. These changes follow the
-  source code of 7.12.1. They have not been checked by an import into
-  that version.
+  refuses. It gains five: `showregisterpolicy`, `showtokenpolicy`,
+  `preselectnoanswer`, `savequotaexit` and `code`, the internal title of
+  the survey, which `settings` can set. These changes follow the source
+  code of 7.14.0. They have not been checked by an import into that
+  version.
 
 - The argument `show_technical_attrs` of
   [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
@@ -149,7 +150,7 @@
   The alphabetical order whose direction is drawn at random
   (`random_alphabetical`) was printed as a random order and now has its
   own sentence. A list in a file of an earlier version of LimeSurvey,
-  which holds `random_order` and `alphasort` where LimeSurvey 7.12.1
+  which holds `random_order` and `alphasort` where LimeSurvey 7.14.0
   holds `answer_order`, printed no order. It now prints the one these
   attributes give. On a multiple choice and a ranking, `random_order`
   set to 1 now gives a random order whatever `subquestion_order` says.
@@ -159,7 +160,7 @@
   row of both layouts. The value is printed as the file stores it, on
   the question, on the “Other” field of a list or on the subquestion it
   fills. A multiple choice has one row that names the options checked by
-  default. A default stored where LimeSurvey 7.12.1 applies none prints
+  default. A default stored where LimeSurvey 7.14.0 applies none prints
   nothing.
   [`read_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_lss.md)
   reads the default values into a new element of the `lss` object,
@@ -207,6 +208,21 @@
   with `hints = TRUE`), the title row of a question block now has a
   hint, as the other keys have: what a question code may hold. The form
   reads as before.
+
+- The Word form now keeps the settings of a question. A new row,
+  “Settings”, holds every LimeSurvey setting of the question that no
+  other row of the form holds, one per line: `hidden = 1`, or
+  `prefix[fr] = CHF` for a setting written in each language. A survey
+  written to a form with
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_form_docx.md)
+  and read back with
+  [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_form_docx.md)
+  lost these settings without a word: hidden questions, validation
+  rules, array filters, random order and the others.
+  [`read_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_form_docx.md)
+  and
+  [`check_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/check_form_docx.md)
+  report a line of the row they cannot read, with its number.
 
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
   now prints the conditions set on a group and on a subquestion (the row
@@ -320,7 +336,7 @@
   LimeSurvey 7.12.0 (type `J`), and was printed as “Unknown type (J /
   map)”. In a file written before that version it is a short text with
   the map option, and was printed as a short text. Both forms are now
-  read as a map question, as the import of LimeSurvey 7.12.1 does.
+  read as a map question, as the import of LimeSurvey 7.14.0 does.
 
 - A gender question now lists Female before Male, the order LimeSurvey
   shows.
@@ -538,15 +554,25 @@
   10” with the code `10`).
 
 - [`read_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/read_lss.md)
-  now reads a file of LimeSurvey 7.12.1 (DBVersion 722) without a
+  now reads a file of LimeSurvey 7.14.0 (DBVersion 724) without a
   warning. It warned on any file above DBVersion 700. The warning on a
-  newer file names LimeSurvey 7.12.1, and the error on a file below
+  newer file names LimeSurvey 7.14.0, and the error on a file below
   DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
+  and
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_questionnaire.md)
+  now print the condition “No answer” as written by LimeSurvey 7.14.0.
+  On a list, a gender, a yes/no or a five-point question, the condition
+  designer of 7.14.0 turns it into `is_noanswer(Q1.NAOK, Q1.sgqa)`,
+  where earlier releases wrote `is_empty(Q1.NAOK)`. Both documents
+  printed the new form as an expression. They now print it as the
+  earlier one: “Q1 is empty”.
 
 - [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/dev/reference/as_lss_spec.md)
   now converts a ranking exported by LimeSurvey 7, whose items are
   subquestions. It refused such a ranking. The order of the items is
-  handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads,
+  handed as `subquestion_order`, the attribute LimeSurvey 7.14.0 reads,
   whatever the attribute that held it in the file.
 
 - [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/dev/reference/as_lss_spec.md)

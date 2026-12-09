@@ -54,7 +54,7 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpwlyukt/temp_libpath1c8434903bbd/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/Rtmpd8Q2xG/temp_libpath1c4065ec0732/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
@@ -159,7 +159,7 @@ render_documentation(lss, "documentation.docx", template = "table")
   labels, type labels), independent of the content languages.
 - `template` – `"cards"` (default) or `"table"`.
 - `variable_names` – `"brackets"` (default) reproduces the column names
-  of the LimeSurvey 7.12.1 CSV/Excel export, so the variable index
+  of the LimeSurvey 7.14.0 CSV/Excel export, so the variable index
   matches the raw data file; `"underscore"` uses the SPSS/Stata code
   form.
 - `base_size` – body type size in points (default `10`); raise it

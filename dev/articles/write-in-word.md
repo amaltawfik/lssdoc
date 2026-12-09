@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/Rtmp5Pyqso/file1eae5a68a63.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpgPpdSG/file1e6a6ac6ad05.docx (21 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -67,7 +67,7 @@ block, in the order of the questionnaire:
 |----|----|
 | **Survey** (once, first) | Title, Languages, Welcome text, End text |
 | **Group** | Title, Description |
-| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other” |
+| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other”, Settings |
 | **Quota** | Name, Limit, Action, Condition, Message |
 
 The first row of every table names the block; for a question it also
@@ -126,6 +126,13 @@ the answers to the question encrypted. Empty means no.
 **Filter.** When the question should be shown only in some cases, write
 the condition in the small language of section 4. Empty means always
 shown.
+
+**Settings.** Any other LimeSurvey setting of the question, one per
+line: `name = value`, as in `hidden = 1` or `numbers_only = 1`, with the
+name LimeSurvey gives it in its export. A setting LimeSurvey translates
+takes one line per language, the language in brackets:
+`prefix[fr] = CHF`. Empty means none. A form written from an existing
+survey fills this row, so that its settings come back in the `.lss`.
 
 **Several languages.** Declare them in the Survey block,
 comma-separated, primary language first: `fr, en`. Every text field is
@@ -259,7 +266,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp5Pyqso/file1eae5a68a63.docx
+#> File: /tmp/RtmpgPpdSG/file1e6a6ac6ad05.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -294,7 +301,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/Rtmp5Pyqso/file1eae30418677.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpgPpdSG/file1e6a73820438.lss (20 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -316,7 +323,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp5Pyqso/file1eae30418677.lss
+#> File: /tmp/RtmpgPpdSG/file1e6a73820438.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -373,17 +380,17 @@ write_form_docx(lss, form, lang = "en", strict = FALSE)
 #>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/Rtmp5Pyqso/file1eae6da9135.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpgPpdSG/file1e6a3d03b6fe.docx (43 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does
-not support and filters written in LimeSurvey’s full expression language
-cannot be expressed in the form: by default (`strict = TRUE`) the
-conversion refuses and lists every such item; with `strict = FALSE` it
-drops them and warns, naming each one, so nothing disappears silently.
-HTML in texts is turned into plain text, and a translation missing in
-the export is filled from the primary language — both are reported, and
-both are things the author can then fix in Word.
+not support, filters written in LimeSurvey’s full expression language
+and default values cannot be expressed in the form: by default
+(`strict = TRUE`) the conversion refuses and lists every such item; with
+`strict = FALSE` it drops them and warns, naming each one, so nothing
+disappears silently. HTML in texts is turned into plain text, and a
+translation missing in the export is filled from the primary language —
+both are reported, and both are things the author can then fix in Word.
 
 ## What the reader tolerates, and what it refuses
 

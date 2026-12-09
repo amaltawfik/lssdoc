@@ -488,7 +488,7 @@ not check the codes and the expressions.</p></dd>
 <dt id="arg-variable-names">variable_names<a class="anchor" aria-label="anchor" href="#arg-variable-names"></a></dt>
 <dd><p>How response-variable names are written, so the
 document matches the data file the reader holds. One of:</p><ul><li><p><code>"brackets"</code> (default) – the column names of the <strong>CSV / Excel
-data export</strong> of LimeSurvey 7.12.1, so the variable index
+data export</strong> of LimeSurvey 7.14.0, so the variable index
 reproduces the raw data file column for column: <code>parent[subq]</code>,
 <code>parent[subq][1]</code> (dual scale), <code>parent[CH]</code> / <code>parent[other]</code>
 (multiple choice), <code>parent[CHcomment]</code> / <code>parent[othercomment]</code>
@@ -614,7 +614,7 @@ The <code>"cards"</code> template puts that row before the Value rows, and the
 has a line under its heading, or a row under the group row in the
 <code>"table"</code> template. A name held by one question or by one group alone
 moves nothing and is not printed.</p>
-<p>The order is read from the attribute LimeSurvey 7.12.1 gives each type:
+<p>The order is read from the attribute LimeSurvey 7.14.0 gives each type:
 <code>answer_order</code> for the lists, <code>subquestion_order</code> for the multiple
 choice and the ranking, <code>random_order</code> for the arrays and the multiple
 numerical and multiple short text questions. The older attributes of a
@@ -635,7 +635,7 @@ rows. The value is printed as the file stores it: the code of an answer
 option, a number, a text or an expression. When every language of the
 document has the same value, the row spans the language columns. A
 language without a value shows the empty marker.</p>
-<p>The row is printed where LimeSurvey 7.12.1 applies a default: on a
+<p>The row is printed where LimeSurvey 7.14.0 applies a default: on a
 question without subquestions, on the "Other" field of a list, and on
 each subquestion of a multiple numerical question, of a multiple short
 text question and of an array with one answer per subquestion. A

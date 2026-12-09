@@ -109,6 +109,13 @@ question or answer code is never changed.</p></li>
 <li><p>when the survey declares several languages, every localizable key is
 suffixed with a language code – <code>Wording [fr]</code>, <code>Wording [en]</code> – and
 every declared language must supply every text.</p></li>
+<li><p>the <code>Settings</code> cell of a question holds its other LimeSurvey attributes,
+one per line: <code>name = value</code>, or <code>name[fr] = value</code> for an attribute
+LimeSurvey stores per language, which then needs a line per declared
+language. The value is read as written, the spaces around <code>=</code> trimmed,
+and may be empty. A name given twice, a language suffix on an attribute
+that takes none and <code>min_answers</code> where the question has a row for it
+are refused. Any well-formed name is accepted.</p></li>
 <li><p>the file must carry the custom document property
 <code>lssdoc-template-version</code>: it is the reader's proof that the document
 agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
@@ -137,7 +144,7 @@ instead of stopping at the first.</p>
 <span class="r-in"><span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">read_form_docx</span><span class="op">(</span><span class="va">form</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">spec</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpeJcFed/file1cda4caaac87.docx</span> (2 questions, 2 groups, 1 quota).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpEXRqvW/file1c955ca93951.docx</span> (2 questions, 2 groups, 1 quota).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> &lt;lss_spec&gt; <span style="color: #0000BB;">"Questionnaire d’exemple lssdoc"</span> (fr)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 2 groups, 2 questions, 1 quota</span>
 </code></pre></div>

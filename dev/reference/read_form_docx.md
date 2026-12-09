@@ -79,6 +79,14 @@ and spelled out in the blank template's hints:
   suffixed with a language code – `Wording [fr]`, `Wording [en]` – and
   every declared language must supply every text.
 
+- the `Settings` cell of a question holds its other LimeSurvey
+  attributes, one per line: `name = value`, or `name[fr] = value` for an
+  attribute LimeSurvey stores per language, which then needs a line per
+  declared language. The value is read as written, the spaces around `=`
+  trimmed, and may be empty. A name given twice, a language suffix on an
+  attribute that takes none and `min_answers` where the question has a
+  row for it are refused. Any well-formed name is accepted.
+
 - the file must carry the custom document property
   `lssdoc-template-version`: it is the reader's proof that the document
   agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
@@ -116,7 +124,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   spec <- read_form_docx(form)
   spec
 }
-#> ✔ Wrote /tmp/RtmpeJcFed/file1cda4caaac87.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpEXRqvW/file1c955ca93951.docx (2 questions, 2 groups, 1 quota).
 #> <lss_spec> "Questionnaire d’exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```

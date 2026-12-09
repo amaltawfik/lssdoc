@@ -89,7 +89,7 @@ is ever lost in silence.
 - **Rankings**: the items of a ranking are read from the subquestions,
   where LimeSurvey has stored them since 7.0.0, and from the answer
   options in a file of an earlier version. The order of the items is
-  handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
+  handed as `subquestion_order`, the attribute LimeSurvey 7.14.0 reads:
   `random` when `random_order` is 1, else the value of
   `subquestion_order`, or of `answer_order` in a file of an earlier
   version. `random_order` and `answer_order` are not passed on.
