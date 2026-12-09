@@ -523,13 +523,16 @@ lss_render_survey_notes <- function(doc, notes, theme) {
 #' LibreOffice does not refresh field values on open or during headless
 #' PDF conversion, so a TOC field would always look empty there; (3) a
 #' static text list is always visible in every viewer without any
-#' interaction. No page numbers (we cannot predict them without a real
-#' Word render pass).
+#' interaction. With `page_numbers`, each entry ends with a `PAGEREF` field
+#' to its bookmark after a dot leader (`lss_toc_page_field()`): Word fills
+#' it in when it updates the fields, LibreOffice when it lays out the
+#' document.
 #'
 #' @keywords internal
 #' @noRd
 lss_render_toc <- function(doc, model, theme, sections = list(),
-                           numbers = NULL, show_groups = TRUE) {
+                           numbers = NULL, show_groups = TRUE,
+                           page_numbers = FALSE) {
   chrome <- theme$chrome
   # Same styled heading as every other section (14 pt bold primary with a
   # bottom filet and space above), so the table of contents is not glued
@@ -564,6 +567,27 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
     link <- lss_proofing_run(officer::hyperlink_ftext(
       href = paste0("#", bookmark), text = label, prop = props
     ), theme, role)
+    if (isTRUE(page_numbers)) {
+      # The page number at the right edge of the text block, after a dot
+      # leader, in the style of the question numbers.
+      tabs <- list(lss_toc_page_tab(theme$content_width_in))
+      runs <- list(link)
+      if (nzchar(range)) {
+        tabs <- c(list(officer::fp_tab(pos = tab, style = "left")), tabs)
+        runs <- c(runs, list(
+          officer::run_tab(),
+          lss_proofing_run(officer::ftext(range, prop = range_props), theme)
+        ))
+      }
+      runs <- c(runs, list(officer::run_tab(),
+                           lss_toc_page_field(bookmark, range_props)))
+      fp_p <- officer::fp_par(padding.top = 2, padding.bottom = 2,
+                              padding.left = indent,
+                              tabs = do.call(officer::fp_tabs, tabs))
+      return(officer::body_add_fpar(
+        doc, do.call(officer::fpar, c(runs, list(fp_p = fp_p)))
+      ))
+    }
     if (!nzchar(range)) {
       fp_p <- officer::fp_par(padding.top = 2, padding.bottom = 2,
                               padding.left = indent)
@@ -629,6 +653,70 @@ lss_render_toc <- function(doc, model, theme, sections = list(),
                  lss_section_bookmark("index"), top_props)
   }
   doc
+}
+
+#' The tab stop of the page numbers of a table of contents
+#'
+#' A right-aligned tab stop at `pos` inches with a dot leader.
+#' `officer::fp_tab()` has no argument for the leader: the stop gets the
+#' class `lssdoc_dot_tab`, whose `to_wml()` method writes it.
+#'
+#' @keywords internal
+#' @noRd
+lss_toc_page_tab <- function(pos) {
+  tab <- officer::fp_tab(pos = pos, style = "right")
+  class(tab) <- c("lssdoc_dot_tab", class(tab))
+  tab
+}
+
+#' Write a tab stop with a dot leader
+#'
+#' @param x A tab stop built by `lss_toc_page_tab()`.
+#' @param add_ns,... Passed on to the method of officer.
+#' @keywords internal
+#' @noRd
+#' @exportS3Method officer::to_wml
+to_wml.lssdoc_dot_tab <- function(x, add_ns = FALSE, ...) {
+  sub("w:leader=\"none\"", "w:leader=\"dot\"", NextMethod(), fixed = TRUE)
+}
+
+#' The page number of an entry of a table of contents
+#'
+#' A `PAGEREF` field to `bookmark`, with the switch `h` that makes it a
+#' link. officer writes the field without a result, so Word shows nothing
+#' there until it updates the fields (the document asks it to on opening)
+#' rather than a wrong number. LibreOffice computes the number when it
+#' lays out the document. `lss_toc_page_noproof()` takes the runs of the
+#' field out of proofing once the body is complete.
+#'
+#' @param bookmark The bookmark of the entry.
+#' @param prop The `officer::fp_text()` of the number.
+#' @keywords internal
+#' @noRd
+lss_toc_page_field <- function(bookmark, prop) {
+  officer::run_word_field(sprintf("PAGEREF %s \\h", bookmark), prop = prop)
+}
+
+#' Take the page numbers of a table of contents out of proofing
+#'
+#' Every run of a `PAGEREF` field of the body (its start, its instruction
+#' and its end, three runs as officer writes them) gets `w:noProof`. A body
+#' without such a field is left as it is.
+#'
+#' @param body The body of the document, `officer::docx_body_xml()`.
+#' @keywords internal
+#' @noRd
+lss_toc_page_noproof <- function(body) {
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+  instr <- "//w:r[w:instrText[starts-with(normalize-space(.), 'PAGEREF ')]]"
+  runs <- xml2::xml_find_all(body, paste(
+    instr,
+    paste0(instr, "/preceding-sibling::w:r[1][w:fldChar]"),
+    paste0(instr, "/following-sibling::w:r[1][w:fldChar]"),
+    sep = " | "
+  ), ns)
+  lss_proofing_set(runs, "!", ns)
+  invisible(body)
 }
 
 #' Side-by-side localized welcome text (omitted if all languages are empty)

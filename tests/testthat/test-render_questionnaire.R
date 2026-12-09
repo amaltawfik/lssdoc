@@ -452,7 +452,7 @@ test_that("old arguments name render_documentation(), others are refused", {
     render_questionnaire(lss, out, "fr", TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
                          TRUE, TRUE, TRUE, TRUE, 12L, NULL, NULL, NULL, 1.5,
                          0.75,
-                         NULL, NULL, NULL, NULL, NULL, 10L, "extra"),
+                         NULL, NULL, NULL, NULL, NULL, 10L, FALSE, "extra"),
     class = "lssdoc_unknown_argument"
   )
   expect_false(file.exists(out))

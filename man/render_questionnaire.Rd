@@ -30,6 +30,7 @@ render_questionnaire(
   chrome_lang = NULL,
   proofing_lang = NULL,
   base_size = 10L,
+  toc_page_numbers = FALSE,
   ...
 )
 }
@@ -129,6 +130,12 @@ and its hyphenation, as a tag such as \code{"fr-CH"} or \code{"de-CH"}. \code{NU
 
 \item{base_size}{Size of the question text in points, \code{10} by default.
 Every other size follows from it. Accepted range: 7 to 16.}
+
+\item{toc_page_numbers}{Logical. If \code{TRUE}, each entry of the table of
+contents ends with its page number, after a dot leader. Word fills
+in the numbers when it updates the fields of the document, which it
+offers to do on opening. LibreOffice computes them when it lays out
+the document, so a PDF has them. Default \code{FALSE}.}
 
 \item{...}{Not used. It catches the arguments of the function that
 carried this name before lssdoc 0.4.0, now \code{\link[=render_documentation]{render_documentation()}},

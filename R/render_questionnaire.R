@@ -88,6 +88,11 @@
 #'   (default) derives it from `language`: `fr` gives `fr-FR`.
 #' @param base_size Size of the question text in points, `10` by default.
 #'   Every other size follows from it. Accepted range: 7 to 16.
+#' @param toc_page_numbers Logical. If `TRUE`, each entry of the table of
+#'   contents ends with its page number, after a dot leader. Word fills
+#'   in the numbers when it updates the fields of the document, which it
+#'   offers to do on opening. LibreOffice computes them when it lays out
+#'   the document, so a PDF has them. Default `FALSE`.
 #' @param ... Not used. It catches the arguments of the function that
 #'   carried this name before lssdoc 0.4.0, now [render_documentation()],
 #'   so that the error can name that function.
@@ -191,6 +196,7 @@ render_questionnaire <- function(
   chrome_lang = NULL,
   proofing_lang = NULL,
   base_size = 10L,
+  toc_page_numbers = FALSE,
   ...
 ) {
   # `...` only catches the arguments of the function that carried this name
@@ -270,7 +276,7 @@ render_questionnaire <- function(
     show_group_description = show_group_description, show_toc = show_toc,
     show_description = show_description, show_welcome = show_welcome,
     show_consent = show_consent, show_endtext = show_endtext,
-    show_quotas = show_quotas
+    show_quotas = show_quotas, toc_page_numbers = toc_page_numbers
   )
   for (flag in names(flags)) {
     value <- flags[[flag]]
@@ -355,7 +361,7 @@ render_questionnaire <- function(
     logo = logo, logo_width = logo_width, logo_height = logo_height,
     font = font, font_code = font_code, colors = colors,
     chrome_lang = chrome_lang, proofing_lang = proofing_lang,
-    base_size = base_size
+    base_size = base_size, toc_page_numbers = toc_page_numbers
   )
   do.call(
     if (identical(format, "pdf"))
