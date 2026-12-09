@@ -111,9 +111,13 @@ conv_plain <- function(st, x, label) {
 #' language is blank, which is the truth about the file and never a silent
 #' loss; the callers that require the field (survey and group titles, question
 #' and item wordings) turn that `NULL` into a refusal naming the field.
+#'
+#' `plain = FALSE` keeps every value as stored, markup included: the text of
+#' an equation is an expression LimeSurvey evaluates, where `a<b` is a
+#' comparison and not a tag, so it is never flattened.
 #' @keywords internal
 #' @noRd
-conv_finish <- function(st, raw, langs, label) {
+conv_finish <- function(st, raw, langs, label, plain = TRUE) {
   blank <- function(v) is.na(v) || !nzchar(trimws(v))
   if (blank(raw[[1L]])) {
     source <- which(!vapply(raw, blank, logical(1)))
@@ -135,7 +139,9 @@ conv_finish <- function(st, raw, langs, label) {
     st$filled <- unique(c(
       st$filled, paste0(label, " [", paste(filled, collapse = ", "), "]")))
   }
-  out <- lapply(seq_along(langs), function(k) conv_plain(st, raw[[k]], label))
+  out <- lapply(seq_along(langs), function(k) {
+    if (isTRUE(plain)) conv_plain(st, raw[[k]], label) else as.character(raw[[k]])
+  })
   names(out) <- langs
   out
 }
@@ -1013,10 +1019,12 @@ conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
   }
 
   # ---- texts ----
+  # the text of an equation is its expression: kept as LimeSurvey stores it
   text <- conv_finish(st, conv_raw_l10n(lss$question_l10ns, q_idx, qid,
                                         "question", langs),
-                      langs, paste0("text of question ", label))
-  if (is.null(text)) {
+                      langs, paste0("text of question ", label),
+                      plain = !identical(kind, "equation"))
+  if (is.null(text) && !conv_equation_set(lss, qid, kind)) {
     return(conv_refuse(st, label, "text",
                        "the question has no wording in the base language"))
   }
@@ -1032,6 +1040,13 @@ conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
     encrypted <- FALSE
     conv_note(st, "question ", esc(label), ": encrypted storage is dropped; ",
               "a ", tolower(map$label), " stores no answer")
+  }
+  if (mandatory %in% c("Y", "S") && !isTRUE(map$mandatory_allowed)) {
+    # LimeSurvey never enforces it on an equation, and the spec refuses it
+    mandatory <- "N"
+    conv_note(st, "question ", esc(label), ": mandatory is dropped; ",
+              "LimeSurvey computes an ", tolower(map$label),
+              " and never enforces mandatory on it")
   }
   q <- list(code = code, kind = kind, text = text, help = help,
             mandatory = mandatory %in% c("Y", "S"), encrypted = encrypted)
@@ -1077,6 +1092,22 @@ conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
   q
 }
 
+#' Is this an equation whose `equation` attribute holds its expression?
+#'
+#' LimeSurvey stores the attribute when it is not blank, the text otherwise:
+#' an equation without a text is sound when the attribute is set.
+#' @keywords internal
+#' @noRd
+conv_equation_set <- function(lss, qid, kind) {
+  qa <- lss$question_attributes
+  if (!identical(kind, "equation") || is.null(qa) || !nrow(qa) ||
+      !all(c("qid", "attribute", "value") %in% names(qa))) {
+    return(FALSE)
+  }
+  v <- qa$value[!is.na(qa$qid) & qa$qid == qid & qa$attribute %in% "equation"]
+  any(!is.na(v) & nzchar(trimws(v)))
+}
+
 #' The option / row / column lists of one question
 #'
 #' Which spec field each LimeSurvey section feeds is read off the kind table,
@@ -1096,12 +1127,14 @@ conv_items <- function(st, lss, qid, map, langs, q_idx, a_idx, label) {
     rows <- tbl[!is.na(tbl[[key]]) & tbl[[key]] == qid, , drop = FALSE]
     if (nrow(rows)) rows else NULL
   }
-  off_scale <- function(rows) {
+  # an array of texts or of numbers keeps its columns on subquestion scale 1
+  scale1 <- !is.na(map$subquestions_scale1_from)
+  off_scale <- function(rows, kept = 0L) {
     if (is.null(rows) || !"scale_id" %in% names(rows)) return(0L)
     scale <- suppressWarnings(as.integer(rows$scale_id))
-    sum(!is.na(scale) & scale != 0L)
+    sum(!is.na(scale) & !scale %in% kept)
   }
-  stray <- function(section, rows, field) {
+  stray <- function(section, rows, field, kept = 0L) {
     if (is.null(rows)) return(FALSE)
     if (is.na(field)) {
       conv_refuse(
@@ -1111,7 +1144,7 @@ conv_items <- function(st, lss, qid, map, langs, q_idx, a_idx, label) {
                "\" does not carry; the question does not have the shape lssdoc emits"))
       return(TRUE)
     }
-    n <- off_scale(rows)
+    n <- off_scale(rows, kept)
     if (n) {
       conv_refuse(
         st, label, section,
@@ -1124,7 +1157,8 @@ conv_items <- function(st, lss, qid, map, langs, q_idx, a_idx, label) {
   ans_rows <- mine(lss$answers, "qid")
   sq_rows <- mine(lss$subquestions, "parent_qid")
   lost <- c(stray("answers", ans_rows, map$answers_from),
-            stray("subquestions", sq_rows, map$subquestions_from))
+            stray("subquestions", sq_rows, map$subquestions_from,
+                  kept = if (scale1) 0:1 else 0L))
   if (any(lost)) return(NULL)
 
   answers <- function() {
@@ -1141,11 +1175,12 @@ conv_items <- function(st, lss, qid, map, langs, q_idx, a_idx, label) {
                          langs, paste0("answer ", ans$code[[k]],
                                        " of question ", label))))
   }
-  subquestions <- function() {
+  subquestions <- function(on = 0L) {
     sq <- sq_rows
     if (is.null(sq)) return(list())
     scale <- suppressWarnings(as.integer(sq$scale_id))
-    sq <- sq[is.na(scale) | scale == 0L, , drop = FALSE]
+    sq <- sq[if (on == 0L) is.na(scale) | scale == 0L else scale %in% on, ,
+             drop = FALSE]
     if (!nrow(sq)) return(list())
     sq <- sq[order(suppressWarnings(as.integer(sq$question_order))), , drop = FALSE]
     lapply(seq_len(nrow(sq)), function(k) list(
@@ -1158,6 +1193,7 @@ conv_items <- function(st, lss, qid, map, langs, q_idx, a_idx, label) {
 
   out <- list()
   if (!is.na(map$subquestions_from)) out[[map$subquestions_from]] <- subquestions()
+  if (scale1) out[[map$subquestions_scale1_from]] <- subquestions(1L)
   if (!is.na(map$answers_from)) out[[map$answers_from]] <- answers()
 
   for (field in names(out)) {
@@ -1543,7 +1579,8 @@ conv_warn_lossy <- function(res) {
 #'   the "other" label and the quota name and message, each taken per language
 #'   from the `*_l10ns` tables. HTML is flattened to plain text -- paragraphs
 #'   and `<br>` become line breaks, inline marks are dropped -- and every field
-#'   that really carried markup is named in the lossy warning.
+#'   that really carried markup is named in the lossy warning. The text of
+#'   an equation is kept as the file has it.
 #' * **Languages**: all the survey's languages, the base language
 #'   (`surveys.language`) first, as [lss_spec()] requires. A text missing in a
 #'   language is filled from the base language and reported: real exports do
@@ -1554,7 +1591,9 @@ conv_warn_lossy <- function(res) {
 #'   translations a survey drafted in another language already has are never
 #'   thrown away.
 #' * **Structure**: options, rows and columns from `answers` and
-#'   `subquestions`; the native "other" option from `other = "Y"` and
+#'   `subquestions`, the columns of an array of texts or of numbers from
+#'   the subquestions of scale 1; the native "other" option from
+#'   `other = "Y"` and
 #'   `other_replace_text`; exclusive options from `exclude_all_others`; the cap
 #'   from `max_answers`; the "other" position from `other_position` and
 #'   `other_position_code`. Every other question attribute passes through
@@ -1567,6 +1606,11 @@ conv_warn_lossy <- function(res) {
 #'   `random` when `random_order` is 1, else the value of
 #'   `subquestion_order`, or of `answer_order` in a file of an earlier
 #'   version. `random_order` and `answer_order` are not passed on.
+#' * **Equations**: the expression of an equation stays where the file has
+#'   it, in the question text or in the attribute `equation`. LimeSurvey
+#'   never enforces mandatory on an equation and [lss_spec()] refuses it,
+#'   so a file that sets it is converted without it, with a note in the
+#'   lossy warning.
 #' * **Filters**: the equations [write_lss()] emits are translated back
 #'   into the five forms of the spec: `Q.NAOK == "1"` into `Q = 1`,
 #'   `(is_empty(Q.NAOK) || Q.NAOK != "1")` into `Q != 1`,
@@ -1593,8 +1637,8 @@ conv_warn_lossy <- function(res) {
 #' Each of the following is one row of the unconvertible report (question
 #' code, item, reason), and all of them are listed at once:
 #'
-#' * a question whose type is not authorable -- the nine deferred LimeSurvey
-#'   types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown one;
+#' * a question whose type is not authorable -- the six deferred LimeSurvey
+#'   types (`P`, `H`, `1`, `|`, `I`, `J`) and any unknown one;
 #' * a question code that is not a spec code, or a duplicate of an earlier one;
 #' * a question or option with no wording in the base language, or a shape the
 #'   [lss_spec()] validator refuses (too few options, an array without rows or

@@ -104,7 +104,7 @@ form_tbl_xml <- function(inner) {
 
 # ---- round trips -------------------------------------------------------------
 
-test_that("a specification of all 21 kinds survives the round trip", {
+test_that("a specification of every kind survives the round trip", {
   # Exhaustive by design -- every authorable kind, or every chrome
   # language -- and each pass writes and re-reads a whole Word document.
   # It stays exhaustive locally and in CI; on CRAN the refusals below
@@ -2122,4 +2122,90 @@ test_that("a refused Settings line takes its place in the check report", {
   form_fixture(path, good)
   q <- read_form_docx(path)$groups[[1L]]$questions[[1L]]
   expect_identical(q$attributes, list(hidden = "1", random_order = "1"))
+})
+
+# ---- arrays of texts and of numbers, equations --------------------------------
+
+test_that("arrays of texts and numbers and an equation survive the form", {
+  skip_if_no_docx()
+  for (languages in list("fr", c("fr", "en"))) {
+    path <- tempfile(fileext = ".docx")
+    spec <- kinds_spec(languages)
+    # from a file, as an author meets them
+    conv <- as_lss_spec(kinds_lss(languages))
+    write_form_docx(conv, path, lang = "fr")
+    back <- read_form_docx(path)
+    expect_identical(canonical_spec(back), canonical_spec(spec),
+                     info = languages)
+    unlink(path)
+  }
+})
+
+test_that("an equation takes no Mandatory row", {
+  expect_false("mandatory" %in% form_kind_fields("equation"))
+  expect_true("encrypted" %in% form_kind_fields("equation"))
+  expect_true(all(c("rows", "columns") %in% form_kind_fields("arraytext")))
+  expect_false("options" %in% form_kind_fields("arraynumeric"))
+})
+
+test_that("the quotes Word curls in an equation are read back straight", {
+  skip_if_no_docx()
+  lq <- "\u201C"
+  rq <- "\u201D"
+  typed <- paste0("Total ", lq, "brut", rq, " : {if(Q1.NAOK == ", lq, "A",
+                  rq, ", \u2018x\u2019, \u00AB\u00A0y\u00A0\u00BB)}")
+  spec <- lss_spec(
+    title = "T",
+    groups = list(list(title = "G", questions = list(
+      list(code = "Q1", kind = "shorttext", text = paste0(lq, "Nom", rq)),
+      list(code = "Q2", kind = "equation", text = typed,
+           attributes = list(equation = paste0("{Q1.NAOK == ", lq, "A", rq,
+                                               "}")))))))
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  write_form_docx(spec, path, lang = "fr")
+  back <- read_form_docx(path)
+  qs <- back$groups[[1L]]$questions
+  # inside the braces only: the text around them is the author's
+  expect_identical(
+    qs[[2L]]$text[[1L]],
+    paste0("Total ", lq, "brut", rq, " : {if(Q1.NAOK == \"A\", 'x', \"y\")}"))
+  expect_identical(qs[[2L]]$attributes$equation, "{Q1.NAOK == \"A\"}")
+  # and in the equation only
+  expect_identical(qs[[1L]]$text[[1L]], paste0(lq, "Nom", rq))
+})
+
+test_that("form_straighten_braces() leaves strings and plain text alone", {
+  expect_identical(form_straighten_braces("\u201Ca\u201D"), "\u201Ca\u201D")
+  expect_identical(form_straighten_braces("{\u2018a\u2019}"), "{'a'}")
+  # a brace inside a straight-quoted string closes nothing
+  expect_identical(form_straighten_braces("{f(\"}\", \u201Cb\u201D)} \u201Cc\u201D"),
+                   "{f(\"}\", \"b\")} \u201Cc\u201D")
+  expect_identical(form_straighten_braces(NA_character_), NA_character_)
+})
+
+test_that("an equation may leave its Wording empty when Settings gives it", {
+  skip_if_no_docx()
+  spec <- lss_spec(title = "T", groups = list(list(title = "G", questions = list(
+    list(code = "Q1", kind = "equation", text = "",
+         attributes = list(equation = "{1 + 1}"))))))
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  write_form_docx(spec, path, lang = "fr")
+  back <- read_form_docx(path)
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+  # with neither, the Wording is refused
+  chrome <- lss_chrome_strings("fr")
+  blocks <- form_blocks(chrome)
+  blocks[[3L]]$rows <- list(
+    list(chrome$meta_type, "equation"),
+    list(chrome$meta_filter, ""),
+    list(chrome$form_wording, ""),
+    list(chrome$item_help, ""),
+    list(chrome$form_settings, "hidden = 1"))
+  bad <- tempfile(fileext = ".docx")
+  on.exit(unlink(bad), add = TRUE)
+  form_fixture(bad, blocks)
+  err <- expect_error(read_form_docx(bad), class = "lssdoc_bad_form_value")
+  expect_match(conditionMessage(err), "needs its expression", fixed = TRUE)
 })

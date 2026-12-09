@@ -61,8 +61,8 @@
 
 * `lss_spec()` now refuses a field that the kind of a question does not
   use: rows given to a single choice, a multiple choice, a ranking or a
-  battery, options given to an array, columns given to any kind but
-  `array`. Such a field was accepted and dropped without a word, so
+  battery, options given to an array, columns given to a kind that takes
+  none. Such a field was accepted and dropped without a word, so
   `write_lss()` wrote a question other than the one described. The error
   names the field and has the class `lssdoc_bad_spec`.
 
@@ -77,6 +77,21 @@
   (`proofing_lang`), so the spelling checker and the hyphenation follow
   the questionnaire. The quotas of the survey come at the end
   (`show_quotas`).
+
+* `lss_spec()`, `write_lss()` and the Word form gain three kinds of
+  question (#4, #5): `arraytext` and `arraynumeric`, the arrays where the
+  respondent types a text or a number in each cell (LimeSurvey types `;`
+  and `:`), and `equation`, a value LimeSurvey computes from an expression
+  (type `*`). The two arrays take `rows` and `columns`, and `write_lss()`
+  writes both as subquestions, the columns on a second scale. The
+  expression of an equation is its `text`, in braces, or its `equation`
+  attribute. An equation takes no answer: `lss_spec()` refuses `mandatory`
+  on it, the form has no Mandatory row for it and it is not counted among
+  the questions. In the form, the quotes Word curls in an expression are
+  read back straight. `as_lss_spec()` now converts the three types from a
+  file, which it reported as not convertible. These kinds follow the
+  source code of LimeSurvey 7.14.0. They have not been checked by an
+  import into that version.
 
 * `render_documentation()` now prints the rules that restrict an answer
   and the time limit of a question. The default of `show_attrs` named

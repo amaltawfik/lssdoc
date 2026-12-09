@@ -99,6 +99,75 @@ form_clean_line <- function(x, keep_nbsp = FALSE) {
   form_trim(x)
 }
 
+#' Straighten the quotes Word curls as one types
+#'
+#' Word's AutoFormat turns `'` and `"` into curly quotes as they are typed,
+#' and its French settings turn `"` into guillemets with a no-break space
+#' inside. In an ExpressionScript expression a quote delimits a string, and
+#' only the straight ones do: `"A1"` compares, `\u201CA1\u201D` is a syntax
+#' error that LimeSurvey reports to the respondent. The single quotes
+#' (U+2018, U+2019, U+201A, U+201B) become `'`, the double ones (U+201C to
+#' U+201F) and the guillemets (U+00AB, U+00BB, with the space Word puts
+#' inside them) become `"`. Applied to the expression of an equation only:
+#' anywhere else a curly quote is the text of the author.
+#' @keywords internal
+#' @noRd
+form_straighten_quotes <- function(x) {
+  x <- gsub("[\u2018\u2019\u201A\u201B]", "'", x)
+  x <- gsub("\u00AB[\u00A0\u202F ]?", "\"", x)
+  x <- gsub("[\u00A0\u202F ]?\u00BB", "\"", x)
+  gsub("[\u201C\u201D\u201E\u201F]", "\"", x)
+}
+
+#' Straighten the quotes inside the braces of a text, and only there
+#'
+#' The text of an equation is what LimeSurvey evaluates: the expressions in
+#' braces, and around them literal text, kept as typed. A brace inside a
+#' straight-quoted string does not open or close an expression, as in
+#' LimeSurvey's tokenizer.
+#' @keywords internal
+#' @noRd
+form_straighten_braces <- function(x) {
+  if (!is.character(x) || length(x) != 1L || is.na(x) ||
+      !grepl("{", x, fixed = TRUE)) {
+    return(x)
+  }
+  ch <- strsplit(x, "", fixed = TRUE)[[1L]]
+  depth <- 0L
+  inside <- logical(length(ch))
+  quote <- ""
+  for (k in seq_along(ch)) {
+    c1 <- ch[[k]]
+    if (depth > 0L) {
+      inside[[k]] <- TRUE
+      if (nzchar(quote)) {
+        if (identical(c1, quote)) quote <- ""
+        next
+      }
+      if (c1 %in% c("'", "\"")) {
+        quote <- c1
+      } else if (identical(c1, "{")) {
+        depth <- depth + 1L
+      } else if (identical(c1, "}")) {
+        depth <- depth - 1L
+      }
+    } else if (identical(c1, "{")) {
+      depth <- 1L
+      inside[[k]] <- TRUE
+    }
+  }
+  # each run of characters inside braces is straightened as a whole, so a
+  # guillemet and the space Word put after it go together
+  runs <- rle(inside)
+  ends <- cumsum(runs$lengths)
+  starts <- ends - runs$lengths + 1L
+  parts <- vapply(seq_along(ends), function(r) {
+    piece <- paste(ch[starts[[r]]:ends[[r]]], collapse = "")
+    if (runs$values[[r]]) form_straighten_quotes(piece) else piece
+  }, character(1))
+  paste(parts, collapse = "")
+}
+
 #' Trim both ends of a line, a no-break space counting as white space
 #'
 #' A cell that holds only no-break spaces is therefore empty.
@@ -1361,8 +1430,15 @@ form_build_question <- function(entries, code, ctx) {
   }
 
   q <- list(code = code, kind = kind)
+  # an equation may leave its Wording empty when its Settings row gives
+  # `equation`, which LimeSurvey stores in place of the text: checked below
+  is_equation <- identical(kind, "equation")
   q$text <- form_localized(entries, "wording", ctx, chrome$form_wording,
-                           required = TRUE)
+                           required = !is_equation)
+  if (is_equation && !is.null(q$text)) {
+    # the expression in braces, typed in Word: its quotes straightened
+    q$text <- lapply(q$text, form_straighten_braces)
+  }
   help <- form_localized(entries, "help", ctx, chrome$item_help)
   if (!is.null(help)) q$help <- help
   mandatory_lines <- form_lines_of(entries, "mandatory")
@@ -1452,7 +1528,21 @@ form_build_question <- function(entries, code, ctx) {
   if (length(settings_lines)) {
     extra <- form_parse_settings(settings_lines, ctx,
                                  held = "min_answers" %in% allowed)
+    if (identical(kind, "equation") && is.character(extra[["equation"]])) {
+      # the expression LimeSurvey stores in place of the text
+      extra[["equation"]] <- form_straighten_quotes(extra[["equation"]])
+    }
     if (length(extra)) q$attributes <- c(q$attributes %||% list(), extra)
+  }
+  if (is_equation && is.null(q$text) && !equation_attribute_set(q)) {
+    form_abort(ctx, "lssdoc_bad_form_value",
+               c(paste0(ctx$where, ", field {.field ",
+                        esc(chrome$form_wording),
+                        "}: empty; an equation needs its expression."),
+                 "i" = paste0("Write it here, or as {.code equation = ...} ",
+                              "in the field {.field ",
+                              esc(chrome$form_settings), "}.")),
+               field = chrome$form_wording)
   }
   q
 }
@@ -1693,7 +1783,10 @@ form_parse_condition <- function(text, ctx, label) {
 form_kind_fields <- function(kind) {
   r <- kind_row(kind)
   fields <- c("type", "filter", "wording", "help")
-  if (isTRUE(r$collects_response)) fields <- c(fields, "mandatory", "encrypted")
+  if (isTRUE(r$collects_response)) {
+    fields <- c(fields, if (isTRUE(r$mandatory_allowed)) "mandatory",
+                "encrypted")
+  }
   if (identical(r$options, "required")) fields <- c(fields, "options")
   if (isTRUE(r$exclusive_allowed)) fields <- c(fields, "exclusive")
   if (identical(r$rows, "required")) fields <- c(fields, "rows")

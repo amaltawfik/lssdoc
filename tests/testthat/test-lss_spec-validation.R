@@ -514,3 +514,118 @@ test_that("kind_def refuses a row the kinds table could not carry", {
   expect_error(kind_def("demo", "L", "listradio", "Demo",
                         max_answers_rule = "above_n"))
 })
+
+# ---- arrays of texts and of numbers, equations --------------------------------
+
+a_grid <- function(kind = "arraytext", ...) {
+  q <- list(code = "Q1", kind = kind, text = "Montants ?",
+            rows = list(list(code = "a", text = "Loyer"),
+                        list(code = "b", text = "Repas")),
+            columns = list(list(code = "1", text = "Montant")))
+  # field by field: `modifyList()` would merge two item lists
+  extra <- list(...)
+  for (nm in names(extra)) q[[nm]] <- extra[[nm]]
+  q
+}
+
+test_that("an array of texts or of numbers needs rows and columns", {
+  for (kind in c("arraytext", "arraynumeric")) {
+    expect_s3_class(spec_with(a_grid(kind)), "lss_spec")
+    q <- a_grid(kind)
+    q$columns <- NULL
+    err <- expect_error(spec_with(q), class = "lssdoc_bad_spec")
+    expect_identical(err$spec_field, "rows", info = kind)
+    q <- a_grid(kind)
+    q$rows <- NULL
+    expect_error(spec_with(q), class = "lssdoc_bad_spec")
+    q <- a_grid(kind, options = list(list(code = "1", text = "Oui")))
+    err <- expect_error(spec_with(q), class = "lssdoc_bad_spec")
+    expect_identical(err$spec_field, "options", info = kind)
+  }
+})
+
+test_that("rows and columns of an array of texts take subquestion codes", {
+  long <- strrep("x", 20L)
+  # both lists are subquestions: 20 characters, where array columns take 5
+  ok <- a_grid(columns = list(list(code = long, text = "Montant")),
+               rows = list(list(code = long, text = "Loyer")))
+  expect_s3_class(spec_with(ok), "lss_spec")
+  err <- expect_error(
+    spec_with(a_grid(columns = list(list(code = paste0(long, "y"),
+                                         text = "Montant")))),
+    class = "lssdoc_bad_spec")
+  expect_identical(err$spec_field, "columns")
+  expect_match(conditionMessage(err), "subquestions, in 20", fixed = TRUE)
+  expect_error(
+    spec_with(a_grid(kind = "arraynumeric",
+                     columns = list(list(code = "a-b", text = "x")))),
+    class = "lssdoc_bad_spec")
+  # unique within the rows, and within the columns
+  twice <- list(list(code = "a", text = "A"), list(code = "a", text = "B"))
+  err <- expect_error(spec_with(a_grid(rows = twice)), class = "lssdoc_bad_spec")
+  expect_identical(err$spec_field, "rows")
+  err <- expect_error(spec_with(a_grid(columns = twice)),
+                      class = "lssdoc_bad_spec")
+  expect_identical(err$spec_field, "columns")
+  # a row and a column may share a code: LimeSurvey keeps the codes of a
+  # question unique per scale
+  shared <- a_grid(columns = list(list(code = "a", text = "A")))
+  expect_s3_class(spec_with(shared), "lss_spec")
+})
+
+test_that("an array of texts or of numbers is no filter target", {
+  for (kind in c("arraytext", "arraynumeric")) {
+    later <- a_text("Q2", relevance = "Q1 = 1")
+    expect_error(
+      lss_spec(title = "T", groups = one_group(list(a_grid(kind), later))),
+      class = "lssdoc_bad_spec")
+  }
+})
+
+test_that("an equation carries a text only, and is never mandatory", {
+  eq <- list(code = "Q1", kind = "equation", text = "{1 + 1}")
+  expect_s3_class(spec_with(eq), "lss_spec")
+  for (field in c("options", "rows", "columns")) {
+    q <- eq
+    q[[field]] <- list(list(code = "1", text = "Oui"))
+    err <- expect_error(spec_with(q), class = "lssdoc_bad_spec")
+    expect_identical(err$spec_field, field)
+  }
+  err <- expect_error(spec_with(c(eq, mandatory = TRUE)),
+                      class = "lssdoc_bad_spec")
+  expect_identical(err$spec_field, "mandatory")
+  expect_match(conditionMessage(err), "never enforces mandatory",
+               fixed = TRUE)
+  # encrypted is offered: the computed value is stored like any answer
+  spec <- spec_with(c(eq, encrypted = TRUE))
+  expect_true(spec$groups[[1L]]$questions[[1L]]$encrypted)
+  # and it is no filter target
+  later <- a_text("Q2", relevance = "Q1 = 1")
+  expect_error(lss_spec(title = "T", groups = one_group(list(eq, later))),
+               class = "lssdoc_bad_spec")
+})
+
+test_that("print() counts the questions asked, as the documents number them", {
+  spec <- lss_spec(title = "T", groups = one_group(list(
+    a_grid(), a_text("Q2"),
+    list(code = "Q3", kind = "equation", text = "{1}"),
+    list(code = "Q4", kind = "display", text = "Merci."))))
+  out <- paste(cli::cli_fmt(print(spec)), collapse = " ")
+  expect_match(out, "2 questions", fixed = TRUE)
+})
+
+test_that("an equation takes its expression from the text or the attribute", {
+  by_attr <- list(code = "Q1", kind = "equation", text = "",
+                  attributes = list(equation = "{1 + 1}"))
+  expect_s3_class(spec_with(by_attr), "lss_spec")
+  for (eq in list("", "  ")) {
+    q <- by_attr
+    q$attributes$equation <- eq
+    err <- expect_error(spec_with(q), class = "lssdoc_bad_spec")
+    expect_identical(err$spec_field, "text")
+    expect_match(conditionMessage(err), "equation attribute", fixed = TRUE)
+  }
+  # any other kind still needs its text
+  expect_error(spec_with(a_text(text = "", attributes = list(equation = "x"))),
+               class = "lssdoc_bad_spec")
+})

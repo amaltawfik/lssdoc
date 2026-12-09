@@ -61,7 +61,8 @@ expected_keys <- function(kind, chrome) {
   row <- lss_kinds[match(kind, lss_kinds$kind), , drop = FALSE]
   keys <- chrome$meta_type
   if (isTRUE(row$collects_response)) {
-    keys <- c(keys, chrome$meta_mandatory, chrome$form_encrypted)
+    if (isTRUE(row$mandatory_allowed)) keys <- c(keys, chrome$meta_mandatory)
+    keys <- c(keys, chrome$form_encrypted)
   }
   keys <- c(keys, chrome$meta_filter, chrome$form_wording, chrome$item_help)
   if (row$options == "required") keys <- c(keys, chrome$item_options)
@@ -525,7 +526,7 @@ test_that("a line break in a single-line field is refused, naming the field", {
   expect_true(grepl("Premiere ligne\nSeconde ligne", txt, fixed = TRUE))
 })
 
-test_that("lss_template_docx() writes a template for all 21 kinds", {
+test_that("lss_template_docx() writes a template for every kind", {
   # Sweeps the whole kind table, or the five chrome languages, through a
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
@@ -537,7 +538,7 @@ test_that("lss_template_docx() writes a template for all 21 kinds", {
   cells <- form_cells(path)
   chrome <- lss_chrome_strings("fr")
   n_blocks <- length(unique(cells$table_index))
-  # 1 survey + 2 groups + 21 questions + 1 quota
+  # 1 survey + 2 groups + one question per kind + 1 quota
   expect_identical(n_blocks, 1L + 2L + nrow(lss_kinds) + 1L)
   # every kind name appears as a Type value
   values <- unlist(lapply(sort(unique(cells$table_index)),
@@ -669,7 +670,7 @@ test_that("lss_other_keywords() covers the five chrome languages", {
 test_that("no key row of a Question block repeats a block-title word", {
   # A title-row word is how `read_form_docx()` tells one block from the next,
   # so a key row carrying it would read as the start of a new block. Checked
-  # on the rows rather than on a rendered file, which covers all 21 kinds in
+  # on the rows rather than on a rendered file, which covers every kind in
   # all five languages for the price of one render.
   for (lang in c("en", "fr", "de", "es", "it")) {
     chrome <- lss_chrome_strings(lang)
@@ -702,7 +703,11 @@ test_that("the Encrypted row follows Mandatory, on the kinds that have it", {
       keys <- vapply(rows, `[[`, character(1), "key")
       mandatory <- match(chrome$meta_mandatory, keys)
       encrypted <- match(chrome$form_encrypted, keys)
-      if (isTRUE(kind_field(kind, "collects_response"))) {
+      if (identical(kind, "equation")) {
+        # no Mandatory row: LimeSurvey never enforces it on an equation
+        expect_true(is.na(mandatory), info = lang)
+        expect_identical(keys[[encrypted - 1L]], chrome$meta_type, info = lang)
+      } else if (isTRUE(kind_field(kind, "collects_response"))) {
         expect_identical(encrypted, mandatory + 1L, info = paste(lang, kind))
         # the blank template gives it the yes / no hint of Mandatory
         expect_identical(rows[[encrypted]]$hint, chrome$form_yes_no_hint,
@@ -961,5 +966,80 @@ test_that("the blank template's question blocks end with the Settings row", {
   expect_identical(
     sum(raw == paste0(chrome$form_settings, "\n", chrome$form_hint_settings)),
     2L)
+  expect_identical(nrow(check_form_docx(path)), 0L)
+})
+
+# ---- arrays of texts and of numbers, equations --------------------------------
+
+test_that("the new kinds get the rows of their fields", {
+  chrome <- lss_chrome_strings("en")
+  spec <- kinds_spec()
+  for (q in spec$groups[[1L]]$questions) {
+    rows <- form_rows_for_question(q, lss_kinds, chrome, spec$languages)
+    keys <- vapply(rows, `[[`, character(1), "key")
+    settings <- if (length(q$attributes)) chrome$form_settings
+    expect_identical(keys, c(expected_keys(q$kind, chrome), settings),
+                     info = q$kind)
+  }
+  # no Mandatory row on an equation
+  eq <- spec$groups[[1L]]$questions[[3L]]
+  keys <- vapply(form_rows_for_question(eq, lss_kinds, chrome, "fr"),
+                 `[[`, character(1), "key")
+  expect_false(chrome$meta_mandatory %in% keys)
+  expect_true(chrome$form_encrypted %in% keys)
+})
+
+test_that("the Type hint names the three types in every chrome language", {
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    chrome <- lss_chrome_strings(lang)
+    for (kind in c("arraytext", "arraynumeric", "equation")) {
+      rows <- form_rows_for_question(list(code = "Q1", kind = kind),
+                                     lss_kinds, chrome, "fr", hints = TRUE)
+      type <- kind_field(kind, "type")
+      label <- lss_localized_type_label(list(type = type, type_label = "x"),
+                                        list(chrome = chrome))
+      expect_false(identical(label, "x"), info = paste(lang, kind))
+      expect_identical(rows[[1L]]$hint,
+                       paste0(label, " (", chrome$form_hint_type, ")"),
+                       info = paste(lang, kind))
+    }
+  }
+})
+
+test_that("the wording of an equation is written in the code font, out of proofing", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  spec <- kinds_spec()
+  write_form_docx(spec, path, lang = "fr")
+  doc <- form_document_xml(path)
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+  expr <- spec$groups[[1L]]$questions[[3L]]$text[[1L]]
+  runs <- xml2::xml_find_all(doc, paste0("//w:r[w:t = '", expr, "']"), ns)
+  expect_length(runs, 1L)
+  font <- xml2::xml_attr(xml2::xml_find_first(runs, "w:rPr/w:rFonts", ns),
+                         "w:ascii", ns)
+  expect_identical(font, lss_render_theme()$font_code)
+  expect_false(inherits(xml2::xml_find_first(runs, "w:rPr/w:noProof", ns),
+                        "xml_missing"))
+  # the wording of the other questions stays in the body font
+  runs <- xml2::xml_find_all(doc, "//w:r[w:t = 'Jours par semaine']", ns)
+  font <- xml2::xml_attr(xml2::xml_find_first(runs, "w:rPr/w:rFonts", ns),
+                         "w:ascii", ns)
+  expect_false(identical(font, lss_render_theme()$font_code))
+})
+
+test_that("the blank template shows the three new kinds", {
+  skip_if_no_docx()
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  kinds <- c("multinumeric", "arraytext", "arraynumeric", "equation")
+  lss_template_docx(path, lang = "en", kinds = kinds)
+  cells <- form_cells(path)
+  values <- unlist(lapply(sort(unique(cells$table_index)),
+                          function(ti) form_values(cells, ti)))
+  expect_true(all(kinds %in% values))
+  # the example equation sums the boxes of the numeric battery
+  expect_true(any(grepl("{sum(Q01Multinumeric_1.NAOK", values, fixed = TRUE)))
   expect_identical(nrow(check_form_docx(path)), 0L)
 })

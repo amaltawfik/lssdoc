@@ -195,6 +195,16 @@ package translates them — but they appear in the table returned by
 `lssdoc:::lss_kinds_reference()`, alongside the LimeSurvey theme name,
 for anyone comparing a form with a raw export.
 
+Two array types let the respondent fill each cell: `arraytext` takes a
+text and `arraynumeric` a number. Both need Rows and Columns, as `array`
+does.
+
+An `equation` asks nothing. LimeSurvey computes its value from the
+expression written in the Wording row, in braces: `{Q1 + Q2}`. Its block
+has no Mandatory row, since a computed value cannot be left unanswered.
+Word curls the quotes of an expression as you type, and
+`read_form_docx()` reads them back straight.
+
 Defaults shared by all types:
 
 ```{r defaults, echo = FALSE}
