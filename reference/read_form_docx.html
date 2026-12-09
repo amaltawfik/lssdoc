@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Read a Word authoring form back into a survey specification</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/read_form_docx.R" class="external-link"><code>R/read_form_docx.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/read_form_docx.R" class="external-link"><code>R/read_form_docx.R</code></a></small>
       <div class="d-none name"><code>read_form_docx.Rd</code></div>
     </div>
 
@@ -88,9 +88,6 @@ of a table (pasting a block makes Word merge two tables).</p></li>
 trailing colon, against the labels of all five chrome languages, so a
 French author can fill an English template. Only the first line of a key
 cell is read: the muted hints under the key are ignored.</p></li>
-<li><p>a no-break space reads as a space in a key, a code, a filter and a
-reserved word. In a text or a label it is kept as typed, so the
-spaces Word puts before <code>?</code> and <code>:</code> in French reach the survey.</p></li>
 <li><p>a value cell holds one value per line, where a line is a paragraph or a
 soft return (Enter or Shift+Enter). Options, rows and columns are read as
 <code>code = label</code>, or as a bare label that gets auto-numbered; the reserved
@@ -98,24 +95,19 @@ word (<code>Other</code>, <code>Autre</code>, <code>Sonstiges</code>, <code>Otro
 left of <code>=</code> is the native other option.</p></li>
 <li><p>the Type cell carries the kind code (<code>single</code>, <code>array5</code>, ...); a
 localized type label is accepted only when it names exactly one kind.</p></li>
-<li><p><code>Mandatory</code> and <code>Encrypted</code> take the yes/no words of any language (and
-<code>y</code>/<code>n</code>, <code>true</code>/<code>false</code>, <code>1</code>/<code>0</code>); blank means no. A form written by
-an earlier version of lssdoc has no <code>Encrypted</code> row and reads as not
-encrypted. The <code>Filter</code> cell takes the
-mini-language of <code><a href="lss_spec.html">lss_spec()</a></code> (<code>Q1 = 1</code>, <code>Q1 != 2</code>, <code>Q2 in [1, autre]</code>,
-<code>count(Q3) &gt;= 2</code>, <code>Q3[A] = Y</code>), a not-equal sign reading as <code>!=</code>; its
-keywords are matched whatever Word capitalized, and the case of a
-question or answer code is never changed.</p></li>
+<li><p><code>Mandatory</code> takes the yes/no words of any language (and <code>y</code>/<code>n</code>,
+<code>true</code>/<code>false</code>, <code>1</code>/<code>0</code>); blank means no. The <code>Filter</code> cell takes the
+mini-language of <code><a href="lss_spec.html">lss_spec()</a></code> (<code>Q1 = 1</code>, <code>Q2 in [1, autre]</code>,
+<code>count(Q3) &gt;= 2</code>); its keywords are matched whatever Word capitalized,
+and the case of a question or answer code is never changed.</p></li>
 <li><p>when the survey declares several languages, every localizable key is
 suffixed with a language code – <code>Wording [fr]</code>, <code>Wording [en]</code> – and
 every declared language must supply every text.</p></li>
 <li><p>the file must carry the custom document property
 <code>lssdoc-template-version</code>: it is the reader's proof that the document
-agreed to this contract. The versions 1 (lssdoc 0.3.0) and 2 are read.
-A later version is refused, with the advice to update lssdoc. Tracked
-changes, content controls, merged cells, a third column, a nested
-table and Word's automatic list numbering are each refused with a
-classed error naming the block and the field.</p></li>
+agreed to this contract. Tracked changes, content controls, merged cells,
+a third column, a nested table and Word's automatic list numbering are
+each refused with a classed error naming the block and the field.</p></li>
 </ul><p>Errors carry the class <code>lssdoc_bad_form</code> plus one leaf class
 (<code>lssdoc_bad_form_file</code>, <code>_marker</code>, <code>_layout</code>, <code>_block</code>, <code>_key</code>, <code>_value</code>,
 <code>_spec</code>), and every message names the block, the question code and the
@@ -137,8 +129,8 @@ instead of stopping at the first.</p>
 <span class="r-in"><span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">read_form_docx</span><span class="op">(</span><span class="va">form</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">spec</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpSDbKg9/file1bd07c2b8c96.docx</span> (2 questions, 2 groups, 1 quota).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> &lt;lss_spec&gt; <span style="color: #0000BB;">"Questionnaire d’exemple lssdoc"</span> (fr)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpNsWoG8/file1bf046bfdbd.docx</span> (2 questions, 2 groups, 1 quota).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> &lt;lss_spec&gt; <span style="color: #0000BB;">"Questionnaire d'exemple lssdoc"</span> (fr)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 2 groups, 2 questions, 1 quota</span>
 </code></pre></div>
     </div>

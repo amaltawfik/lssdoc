@@ -7,11 +7,11 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/IBM_Plex_Sans-0.5.0/font.css" rel="stylesheet"><link href="../deps/IBM_Plex_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Read a LimeSurvey .lss file — read_lss"><meta name="description" content="Read a LimeSurvey survey structure export (.lss, an XML file) and turn
 it into a structured lss object that the rest of the package can
-audit (audit_lss()) and render (render_documentation(),
+audit (audit_lss()) and render (render_questionnaire(),
 render_audit()). Parsing is fully local: the file is never uploaded
 anywhere."><meta property="og:description" content="Read a LimeSurvey survey structure export (.lss, an XML file) and turn
 it into a structured lss object that the rest of the package can
-audit (audit_lss()) and render (render_documentation(),
+audit (audit_lss()) and render (render_questionnaire(),
 render_audit()). Parsing is fully local: the file is never uploaded
 anywhere."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@ anywhere."><meta property="og:image" content="https://amaltawfik.github.io/lssdo
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,14 +51,14 @@ anywhere."><meta property="og:image" content="https://amaltawfik.github.io/lssdo
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Read a LimeSurvey <code>.lss</code> file</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/read_lss.R" class="external-link"><code>R/read_lss.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/read_lss.R" class="external-link"><code>R/read_lss.R</code></a></small>
       <div class="d-none name"><code>read_lss.Rd</code></div>
     </div>
 
     <div class="ref-description section level2">
     <p>Read a LimeSurvey survey structure export (<code>.lss</code>, an XML file) and turn
 it into a structured <code>lss</code> object that the rest of the package can
-audit (<code><a href="audit_lss.html">audit_lss()</a></code>) and render (<code><a href="render_documentation.html">render_documentation()</a></code>,
+audit (<code><a href="audit_lss.html">audit_lss()</a></code>) and render (<code><a href="render_questionnaire.html">render_questionnaire()</a></code>,
 <code><a href="render_audit.html">render_audit()</a></code>). Parsing is fully local: the file is never uploaded
 anywhere.</p>
     </div>
@@ -87,32 +87,17 @@ metadata, and one data frame per <code>.lss</code> section. Structural sections
 localized text sections (<code>survey_language_settings</code>, <code>group_l10ns</code>,
 <code>question_l10ns</code>, <code>answer_l10ns</code>), which carry the per-language
 titles, labels, and help texts. All values are read verbatim as
-character. The element <code>defaultvalues</code> holds the default values of
-the questions, one row per value and language, with the columns
-<code>qid</code>, <code>sqid</code>, <code>scale_id</code>, <code>specialtype</code>, <code>language</code> and <code>value</code>. It
-joins the sections <code>defaultvalues</code> and <code>defaultvalue_l10ns</code> of the
-file, and has no row when the file holds no default value.</p>
+character.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The <code>.lss</code> format is a LimeSurvey XML export. Since LimeSurvey 4.0
-(DBVersion 400) the translatable text lives in dedicated localization
-sections (<code>*_l10ns</code>), keyed by language, while the structural sections
-hold identifiers and settings. <code>read_lss()</code> reads every section into a
-tidy data frame without mutating any user-facing identifier or text. A
+    <p>The <code>.lss</code> format is a LimeSurvey XML export. Since DBVersion 4xx/7xx
+the translatable text lives in dedicated localization sections
+(<code>*_l10ns</code>), keyed by language, while the structural sections hold
+identifiers and settings. <code>read_lss()</code> reads every section into a tidy
+data frame without mutating any user-facing identifier or text. A
 field that is present but empty (e.g. <code>&lt;help/&gt;</code>) is read as <code>""</code>; a
 field that is absent from a row is read as <code>NA</code>.</p>
-<p>lssdoc follows the structure of LimeSurvey 7.12.1 (DBVersion 722). A
-file with a DBVersion from 400 to 722 is read without a warning. An
-older file has no <code>*_l10ns</code> section and is refused with the error
-<code>lssdoc_unsupported_db_version</code>. A newer file is read with the warning
-<code>lssdoc_newer_dbversion</code>, since it may hold something lssdoc does not
-read yet.</p>
-<p>The object keeps the file as written. A question that an older
-LimeSurvey stored in another form (the items of a ranking as answer
-options, a map question as a short text) is put in the form of 7.12.1
-by the functions that audit and render the object, never in the object
-itself.</p>
 <p>Failure is graceful by construction: a malformed, truncated, or
 non-UTF-8 file is refused in R with a classed <code>lssdoc_invalid_xml</code>
 error before or instead of any libxml2 diagnostic, and the parser is

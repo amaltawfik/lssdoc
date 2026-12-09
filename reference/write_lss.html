@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Write a survey specification to an importable <code>.lss</code> file</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/write_lss.R" class="external-link"><code>R/write_lss.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/write_lss.R" class="external-link"><code>R/write_lss.R</code></a></small>
       <div class="d-none name"><code>write_lss.Rd</code></div>
     </div>
 
@@ -84,12 +84,8 @@ belonging to the per-language <code>surveys_languagesettings</code> table
 <code>surveyls_description</code>, the e-mail templates, ...) takes either a
 single string applied to every language or a list or vector keyed by
 language code – see the <em>Languages</em> section. The defaults ship with
-the package. They come from a real export of LimeSurvey
-7.0.0-beta1, scrubbed, and from the defaults of a fresh LimeSurvey
-7.12.1 installation for the four fields added since – see
-<code>lss_default_surveys_fields</code> in the sources for the rationale. The
-name of a field LimeSurvey 7.12.1 no longer has (<code>nokeyboard</code>,
-<code>othersettings</code>) is refused like any unknown name.</p></dd>
+the package and come from a real LimeSurvey 6 export, scrubbed – see
+<code>lss_default_surveys_fields</code> in the sources for the rationale.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -100,15 +96,15 @@ name of a field LimeSurvey 7.12.1 no longer has (<code>nokeyboard</code>,
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Experimental.</strong> Turn an <code><a href="lss_spec.html">lss_spec()</a></code> specification into a
 LimeSurvey structure file (<code>.lss</code>) that imports directly through
-<em>Create survey -&gt; Import</em>. The file has the structure LimeSurvey
-7.12.1 exports (DBVersion 722). The emitted file can be
+<em>Create survey -&gt; Import</em>. The output targets LimeSurvey 6
+(DBVersion 700). The emitted file can be
 read back with <code><a href="read_lss.html">read_lss()</a></code>, checked with <code><a href="audit_lss.html">audit_lss()</a></code> and rendered
-with <code><a href="render_documentation.html">render_documentation()</a></code> – so the document reviewers read is
+with <code><a href="render_questionnaire.html">render_questionnaire()</a></code> – so the document reviewers read is
 produced from the very file LimeSurvey receives.</p>
-<p>Mapping choices:</p><ul><li><p>Each kind maps to a LimeSurvey type and theme attested by a corpus
+<p>Mapping choices, each validated against real LimeSurvey 6 imports:</p><ul><li><p>Each kind maps to a LimeSurvey type and theme attested by a corpus
 of real exports (see <code>lss_kinds</code> in the sources). Options of
-single-choice lists and array columns are emitted as <code>answers</code>;
-options of multiple-choice questions, rankings, item batteries and
+single-choice lists, rankings and array columns are emitted as
+<code>answers</code>; options of multiple-choice questions, item batteries and
 array rows as <code>subquestions</code>; scalar kinds and implicit scales
 (yes/no, gender, five-point, 5/10-point arrays) emit none.</p></li>
 <li><p>The native <code>other</code> option is emitted as <code>other = "Y"</code> plus the
@@ -128,20 +124,6 @@ separated by <code>;</code>.</p></li>
 <li><p>A mandatory or capped ranking also receives <code>min_answers = 1</code>,
 overridable through the question's <code>attributes</code>.</p></li>
 </ul></div>
-    <div class="section level2">
-    <h2 id="limesurvey-version">LimeSurvey version<a class="anchor" aria-label="anchor" href="#limesurvey-version"></a></h2>
-
-
-<p>The file follows the structure of LimeSurvey 7.12.1. The items of a
-ranking are written as subquestions, where LimeSurvey has stored them
-since 7.0.0. LimeSurvey 6 and the versions before it look for them
-among the answer options, so a file that holds a ranking is not for
-those versions.</p>
-<p>The output of lssdoc 0.3.0 was checked by importing it into
-LimeSurvey 7.0.0-beta1. What changed since to follow 7.12.1 (the form
-of a ranking, the fields of the <code>surveys</code> section) comes from the
-source code of that version and has not been checked by an import.</p>
-    </div>
     <div class="section level2">
     <h2 id="languages">Languages<a class="anchor" aria-label="anchor" href="#languages"></a></h2>
 
@@ -184,7 +166,7 @@ wording.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="lss_spec.html">lss_spec()</a></code>, <code><a href="read_lss.html">read_lss()</a></code>, <code><a href="audit_lss.html">audit_lss()</a></code>,
-<code><a href="render_documentation.html">render_documentation()</a></code>.</p></div>
+<code><a href="render_questionnaire.html">render_questionnaire()</a></code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -198,11 +180,11 @@ wording.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".lss"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">write_lss</span><span class="op">(</span><span class="va">spec</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpSDbKg9/file1bd05bc7417c.lss</span> (1 question, 1 group, 0 quotas).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpNsWoG8/file1bf07ebf8468.lss</span> (1 question, 1 group, 0 quotas).</span>
 <span class="r-in"><span><span class="fu"><a href="audit_lss.html">audit_lss</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">lssdoc audit</span> <span style="color: #00BBBB;">────────────────────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmpSDbKg9/file1bd05bc7417c.lss</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmpNsWoG8/file1bf07ebf8468.lss</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">Languages</span>: <span style="color: #0000BB;">"fr"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> No anomalies detected.</span>
 </code></pre></div>

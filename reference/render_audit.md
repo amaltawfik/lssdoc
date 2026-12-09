@@ -63,7 +63,7 @@ render_audit(
 
   Optional body font name (character). `NULL` (default) keeps Calibri.
   See
-  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
   for guidance on overrides.
 
 - font_code:
@@ -76,13 +76,13 @@ render_audit(
   Optional named list of hex color overrides for the editorial
   petrol-blue palette. `NULL` (default) keeps the package palette
   intact. Same shape and accepted names as in
-  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
 
 - authors, description:
 
   Optional cover-page credit block (`authors`) and free-form note
   (`description`). `NULL` (default) for both. Same shapes as in
-  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
 
 - chrome_lang:
 
@@ -99,10 +99,8 @@ The `output` path, invisibly.
 
 [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md)
 to inspect the same findings in the console;
-[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
-for the full questionnaire document;
 [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
-for the questionnaire as it reads.
+for the full questionnaire document.
 
 ## Examples
 

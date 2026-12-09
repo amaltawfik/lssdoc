@@ -58,7 +58,7 @@ Invisibly, the path to the written file.
 as a `.docx` **form**: one two-column table per block (Survey, Group,
 Question, Quota), keys on the left, values on the right. Unlike the
 review documents produced by
-[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
+[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md),
 this document is meant to be *edited*: an author fills or changes the
 value cells in Word and the companion reader (0.3.0) turns the file back
 into a specification.
@@ -66,9 +66,9 @@ into a specification.
 The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field
 the validator would refuse. Defaults are written as real values
-(Mandatory and Encrypted `No`, an empty Filter, the position LimeSurvey
-gives the other option) rather than as placeholders, because anything
-sitting in a value cell is content.
+(Mandatory `No`, an empty Filter, the other option at the End) rather
+than as placeholders, because anything sitting in a value cell is
+content.
 
 Conventions the document obeys, and the companion reader relies on:
 
@@ -97,9 +97,7 @@ Conventions the document obeys, and the companion reader relies on:
   one suffixed as well.
 
 - The file carries the custom document property
-  `lssdoc-template-version`, the version of this contract: 2 since
-  lssdoc 0.4.0, which added the Encrypted row. lssdoc 0.3.0 reads
-  version 1 only.
+  `lssdoc-template-version`, the version of this contract.
 
 Requires the suggested packages officer and flextable.
 
@@ -109,7 +107,7 @@ Requires the suggested packages officer and flextable.
 for a blank template,
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md),
 [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md),
-[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
+[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
 
 ## Examples
 
@@ -127,6 +125,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpSDbKg9/file1bd036623dce.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpNsWoG8/file1bf02d920d08.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```

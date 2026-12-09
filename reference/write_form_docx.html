@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Render a survey specification as a Word authoring form</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/write_form_docx.R" class="external-link"><code>R/write_form_docx.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/write_form_docx.R" class="external-link"><code>R/write_form_docx.R</code></a></small>
       <div class="d-none name"><code>write_form_docx.Rd</code></div>
     </div>
 
@@ -98,15 +98,14 @@ specification cannot express; <code>FALSE</code> renders the rest of it and warn
     <p><strong>Experimental.</strong> Write an <code><a href="lss_spec.html">lss_spec()</a></code> as a <code>.docx</code> <strong>form</strong>: one
 two-column table per block (Survey, Group, Question, Quota), keys on the
 left, values on the right. Unlike the review documents produced by
-<code><a href="render_documentation.html">render_documentation()</a></code>, this document is meant to be <em>edited</em>: an author
+<code><a href="render_questionnaire.html">render_questionnaire()</a></code>, this document is meant to be <em>edited</em>: an author
 fills or changes the value cells in Word and the companion reader
 (0.3.0) turns the file back into a specification.</p>
 <p>The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field the
 validator would refuse. Defaults are written as real values (Mandatory
-and Encrypted <code>No</code>, an empty Filter, the position LimeSurvey gives the
-other option) rather than as placeholders, because anything sitting in
-a value cell is content.</p>
+<code>No</code>, an empty Filter, the other option at the End) rather than as
+placeholders, because anything sitting in a value cell is content.</p>
 <p>Conventions the document obeys, and the companion reader relies on:</p><ul><li><p>Each block is a top-level two-column table whose first row is its title
 row; two empty paragraphs separate two blocks. No cell is merged.</p></li>
 <li><p>Multi-valued fields (Options, Rows, Columns, Exclusive) hold one value
@@ -125,14 +124,13 @@ has no label and as <code>Other = Label</code> as soon as it has one.</p></li>
 written once per language and suffixed with the language code – <code>Question [fr]</code>, <code>Question [en]</code> – primary language first, the primary one
 suffixed as well.</p></li>
 <li><p>The file carries the custom document property <code>lssdoc-template-version</code>,
-the version of this contract: 2 since lssdoc 0.4.0, which added the
-Encrypted row. lssdoc 0.3.0 reads version 1 only.</p></li>
+the version of this contract.</p></li>
 </ul><p>Requires the suggested packages <span class="pkg">officer</span> and <span class="pkg">flextable</span>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="lss_template_docx.html">lss_template_docx()</a></code> for a blank template, <code><a href="lss_spec.html">lss_spec()</a></code>,
-<code><a href="write_lss.html">write_lss()</a></code>, <code><a href="render_documentation.html">render_documentation()</a></code>.</p></div>
+<code><a href="write_lss.html">write_lss()</a></code>, <code><a href="render_questionnaire.html">render_questionnaire()</a></code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -150,7 +148,7 @@ Encrypted row. lssdoc 0.3.0 reads version 1 only.</p></li>
 <span class="r-in"><span>  <span class="fu">write_form_docx</span><span class="op">(</span><span class="va">spec</span>, <span class="va">out</span>, lang <span class="op">=</span> <span class="st">"fr"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpSDbKg9/file1bd036623dce.docx</span> (1 question, 1 group, 0 quotas).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpNsWoG8/file1bf02d920d08.docx</span> (1 question, 1 group, 0 quotas).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 </code></pre></div>
     </div>

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Turn a parsed LimeSurvey survey into an authoring specification</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/as_lss_spec.R" class="external-link"><code>R/as_lss_spec.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/as_lss_spec.R" class="external-link"><code>R/as_lss_spec.R</code></a></small>
       <div class="d-none name"><code>as_lss_spec.Rd</code></div>
     </div>
 
@@ -117,51 +117,29 @@ thrown away.</p></li>
 <code>other_replace_text</code>; exclusive options from <code>exclude_all_others</code>; the cap
 from <code>max_answers</code>; the "other" position from <code>other_position</code> and
 <code>other_position_code</code>. Every other question attribute passes through
-unchanged into the question's <code>attributes</code>, except the order of a
-ranking, described next.</p></li>
-<li><p><strong>Rankings</strong>: the items of a ranking are read from the subquestions,
-where LimeSurvey has stored them since 7.0.0, and from the answer
-options in a file of an earlier version. The order of the items is
-handed as <code>subquestion_order</code>, the attribute LimeSurvey 7.12.1 reads:
-<code>random</code> when <code>random_order</code> is 1, else the value of
-<code>subquestion_order</code>, or of <code>answer_order</code> in a file of an earlier
-version. <code>random_order</code> and <code>answer_order</code> are not passed on.</p></li>
-<li><p><strong>Filters</strong>: the equations <code><a href="write_lss.html">write_lss()</a></code> emits are translated back
-into the five forms of the spec: <code>Q.NAOK == "1"</code> into <code>Q = 1</code>,
-<code>(is_empty(Q.NAOK) || Q.NAOK != "1")</code> into <code>Q != 1</code>,
-<code>(Q.NAOK == "1" or Q.NAOK == "-oth-")</code> into <code>Q in [1, autre]</code>,
-<code>count(Q_1.NAOK, ...) &gt;= n</code> into <code>count(Q) &gt;= n</code>, and
-<code>Q_A.NAOK == "Y"</code> into <code>Q[A] = Y</code> (with its <code>!=</code> form, <code>Q[A] != Y</code>).
-So are the spellings of LimeSurvey's condition designer that select
-the same respondents, such as
-<code>(((!is_empty(Q.NAOK) &amp;&amp; (Q.NAOK == 1))))</code>: a value quoted or bare,
-the guard <code>!is_empty()</code> or <code>is_empty()</code> on the same question, the
-"Not checked" of a box (<code>is_empty(Q_A.NAOK)</code>), nested parentheses,
-<code>and</code> or <code>&amp;&amp;</code>, <code>or</code> or <code>||</code>.</p></li>
+unchanged into the question's <code>attributes</code>.</p></li>
+<li><p><strong>Filters</strong>: the three equations <code><a href="write_lss.html">write_lss()</a></code> emits – <code>Q.NAOK == "1"</code>,
+<code>(Q.NAOK == "1" or Q.NAOK == "-oth-")</code> and
+<code>count(Q_1.NAOK, ...) &gt;= n</code> – are translated back into <code>Q = 1</code>,
+<code>Q in [1, autre]</code> and <code>count(Q) &gt;= n</code>, with or without <code>.NAOK</code>.</p></li>
 <li><p><strong>Quotas</strong>: a single-member quota with the terminate action becomes a
 <code>code = value</code> condition on its question – on any kind holding a single
 coded answer, the implicit scales included, so a quota on the gender
 question (<code>M</code> / <code>F</code>) converts like a quota on a declared option code.</p></li>
-<li><p><strong>Encryption</strong>: a question stored encrypted (<code>encrypted = "Y"</code>) gets
-<code>encrypted = TRUE</code>. LimeSurvey applies the flag of the question to
-every column of its answers and never reads the flag of a
-subquestion, so a subquestion flag other than <code>"N"</code> is noted. On a
-text display, which stores no answer, the flag is noted and dropped.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="what-is-refused">What is refused<a class="anchor" aria-label="anchor" href="#what-is-refused"></a></h2>
 
 
 <p>Each of the following is one row of the unconvertible report (question
-code, item, reason), and all of them are listed at once:</p><ul><li><p>a question whose type is not authorable – the nine deferred LimeSurvey
-types (<code>P</code>, <code>H</code>, <code>1</code>, <code>;</code>, <code>:</code>, <code>*</code>, <code>|</code>, <code>I</code>, <code>J</code>) and any unknown one;</p></li>
+code, item, reason), and all of them are listed at once:</p><ul><li><p>a question whose type is not authorable – the eight deferred LimeSurvey
+types (<code>P</code>, <code>H</code>, <code>1</code>, <code>;</code>, <code>:</code>, <code>*</code>, <code>|</code>, <code>I</code>) and any unknown one;</p></li>
 <li><p>a question code that is not a spec code, or a duplicate of an earlier one;</p></li>
 <li><p>a question or option with no wording in the base language, or a shape the
 <code><a href="lss_spec.html">lss_spec()</a></code> validator refuses (too few options, an array without rows or
 columns, a cap larger than the option list);</p></li>
-<li><p>a display condition in any other form – a condition on two
-questions, a comparison other than <code>==</code> and <code>!=</code>, an empty value,
-another function: an equation is never guessed at;</p></li>
+<li><p>a display condition in any other form than the three above – a
+hand-written equation is never guessed at;</p></li>
 <li><p>a quota combining several questions, built on a question the spec cannot
 target, or carrying an action other than "terminate";</p></li>
 <li><p>a group with no title in the base language (its questions go with it),
@@ -174,16 +152,10 @@ and <code><a href="write_lss.html">write_lss()</a></code> would silently replace
 changes what the respondent meets: a group display equation
 (<code>groups.grelevance</code>) or randomization, a per-subquestion relevance (an
 array filter), a validation regex (<code>preg</code>), per-question JavaScript
-(<code>question_l10ns.script</code>). The columns that change nothing a
-respondent sees – assessment values, <code>same_default</code>, <code>modulename</code>,
-<code>same_script</code>, the flag <code>encrypted</code> of a subquestion, a quota URL
-description – are noted in the lossy warning instead;</p></li>
-<li><p>the default values of the questions, where LimeSurvey applies them: a
-specification has no field for a default value and <code><a href="write_lss.html">write_lss()</a></code>
-writes none, so the field a question fills in advance would be empty.
-One row names the questions that hold one. A default value LimeSurvey
-does not apply, on a ranking or an array of numbers for instance, is
-noted in the lossy warning instead;</p></li>
+(<code>question_l10ns.script</code>), encrypted storage (<code>encrypted</code>). The columns
+that change nothing a respondent sees – assessment values,
+<code>same_default</code>, <code>modulename</code>, <code>same_script</code>, a quota URL description –
+are noted in the lossy warning instead;</p></li>
 <li><p>a multilingual survey that does not declare its base language: a
 specification's first language IS its base language, and <code>&lt;languages&gt;</code>
 lists the base one last.</p></li>

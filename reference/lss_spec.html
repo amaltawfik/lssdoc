@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Build and validate a survey specification</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/lss_spec.R" class="external-link"><code>R/lss_spec.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.3.0/R/lss_spec.R" class="external-link"><code>R/lss_spec.R</code></a></small>
       <div class="d-none name"><code>lss_spec.Rd</code></div>
     </div>
 
@@ -141,15 +141,11 @@ the scale is implicit). Item batteries: <code>"multitext"</code>,
 <code>"text"</code>, <code>"shorttext"</code>, <code>"hugetext"</code>, <code>"numeric"</code>, <code>"date"</code>,
 <code>"yesno"</code> (implicit Y/N), <code>"gender"</code> (implicit M/F), <code>"fivepoint"</code>
 (implicit 1-5). Plus <code>"display"</code> (text shown without input). Every
-kind maps to a LimeSurvey type attested by real exports; nine
+kind maps to a LimeSurvey type attested by real exports; eight
 further LimeSurvey types are deferred, each with its own reason, in
 <code>lss_kinds_deferred</code> in the sources.</p></li>
 <li><p><code>text</code> – the question wording. <code>mandatory</code> – logical, default
 <code>FALSE</code>. <code>help</code> – optional help text shown under the wording.</p></li>
-<li><p><code>encrypted</code> – logical, default <code>FALSE</code>. <code>TRUE</code> makes LimeSurvey store
-the answers to the question encrypted, in every column the question
-has: its rows, its "other" text and its comments included. Refused on
-a <code>display</code> question, which stores no answer.</p></li>
 <li><p><code>options</code> – for every kind that takes an option list (<code>single</code>,
 <code>dropdown</code>, <code>singlecomment</code>, <code>multiple</code>, <code>ranking</code>, <code>multitext</code>,
 <code>multinumeric</code>): list of options, each a list with <code>text</code> and
@@ -160,31 +156,26 @@ Options without a <code>code</code> are numbered <code>1..n</code> in order, ski
 <code>other</code> option, which LimeSurvey codes natively. An explicit code is
 letters and digits, and its length follows the table LimeSurvey stores
 the list in: <strong>5 characters</strong> for a list emitted as answers (<code>single</code>,
-<code>dropdown</code>, <code>singlecomment</code> options, and <code>array</code> columns –
+<code>dropdown</code>, <code>singlecomment</code>, <code>ranking</code> options, and <code>array</code> columns –
 <code>answers.code</code> is a <code>varchar(5)</code>), <strong>20 characters</strong> for a list emitted
-as subquestions (<code>multiple</code>, <code>ranking</code>, <code>multitext</code>, <code>multinumeric</code>
-options, and <code>array</code> and implicit-scale array rows –
-<code>questions.title</code> is a <code>varchar(20)</code>, the same column as a question
-code).</p></li>
+as subquestions (<code>multiple</code>, <code>multitext</code>, <code>multinumeric</code> options, and
+<code>array</code> and implicit-scale array rows – <code>questions.title</code> is a
+<code>varchar(20)</code>, the same column as a question code).</p></li>
 <li><p><code>rows</code> / <code>columns</code> – for <code>array</code>: the subquestions and the answer
 scale, same shape as <code>options</code>.</p></li>
-<li><p><code>relevance</code> – display condition in a minimal syntax. On a question
-with one answer: <code>code = 1</code>, <code>code != 1</code> (also shown when <code>code</code> was
-not answered) and <code>code in [1, 2, autre]</code>. On a multiple choice:
-<code>count(code) &gt;= 2</code> (at least n boxes ticked), <code>code[A] = Y</code> (the box
-of option <code>A</code> ticked) and <code>code[A] != Y</code> (not ticked). The keyword
-<code>autre</code> designates the native "other" option. Conditions may only
-reference questions defined earlier in the survey.</p></li>
+<li><p><code>relevance</code> – display condition in a minimal syntax:
+<code>code = 1</code>, <code>code in [1, 2, autre]</code>, <code>count(code) &gt;= 2</code> (at least n
+boxes ticked in a multiple-choice question). The keyword <code>autre</code>
+designates the native "other" option. Conditions may only reference
+questions defined earlier in the survey.</p></li>
 <li><p><code>max_answers</code> – cap for <code>multiple</code> (strictly below the number of
 options) and <code>ranking</code> (at most the number of items).</p></li>
-<li><p><code>other_position</code> – where the "other" option is displayed: <code>"end"</code>,
-<code>"beginning"</code>, or <code>"specific"</code> together with <code>other_position_code</code>,
-the code of the option AFTER which "other" appears. Unset, LimeSurvey
-applies the default of the type: before the "No answer" option on a
-single choice (last when that option is not shown), at the end on a
-multiple choice. In practice "other" usually belongs before the "none
-of the above"-type exclusive options, which the end position puts it
-after.</p></li>
+<li><p><code>other_position</code> – where the "other" option is displayed:
+<code>"end"</code> (LimeSurvey default), <code>"beginning"</code>, or <code>"specific"</code>
+together with <code>other_position_code</code>, the code of the option AFTER
+which "other" appears. In practice "other" usually belongs before
+the "none of the above"-type exclusive options, which the default
+position puts it after.</p></li>
 <li><p><code>attributes</code> – optional named list of extra question attributes
 passed through verbatim (e.g. <code>display_columns</code>). A name LimeSurvey
 stores per language (<code>prefix</code>, <code>suffix</code>, <code>choice_title</code>,

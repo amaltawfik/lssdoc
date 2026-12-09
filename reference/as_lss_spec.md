@@ -83,30 +83,13 @@ is ever lost in silence.
   `other_replace_text`; exclusive options from `exclude_all_others`; the
   cap from `max_answers`; the "other" position from `other_position` and
   `other_position_code`. Every other question attribute passes through
-  unchanged into the question's `attributes`, except the order of a
-  ranking, described next.
+  unchanged into the question's `attributes`.
 
-- **Rankings**: the items of a ranking are read from the subquestions,
-  where LimeSurvey has stored them since 7.0.0, and from the answer
-  options in a file of an earlier version. The order of the items is
-  handed as `subquestion_order`, the attribute LimeSurvey 7.12.1 reads:
-  `random` when `random_order` is 1, else the value of
-  `subquestion_order`, or of `answer_order` in a file of an earlier
-  version. `random_order` and `answer_order` are not passed on.
-
-- **Filters**: the equations
+- **Filters**: the three equations
   [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
-  emits are translated back into the five forms of the spec:
-  `Q.NAOK == "1"` into `Q = 1`, `(is_empty(Q.NAOK) || Q.NAOK != "1")`
-  into `Q != 1`, `(Q.NAOK == "1" or Q.NAOK == "-oth-")` into
-  `Q in [1, autre]`, `count(Q_1.NAOK, ...) >= n` into `count(Q) >= n`,
-  and `Q_A.NAOK == "Y"` into `Q[A] = Y` (with its `!=` form,
-  `Q[A] != Y`). So are the spellings of LimeSurvey's condition designer
-  that select the same respondents, such as
-  `(((!is_empty(Q.NAOK) && (Q.NAOK == 1))))`: a value quoted or bare,
-  the guard `!is_empty()` or `is_empty()` on the same question, the "Not
-  checked" of a box (`is_empty(Q_A.NAOK)`), nested parentheses, `and` or
-  `&&`, `or` or `||`.
+  emits – `Q.NAOK == "1"`, `(Q.NAOK == "1" or Q.NAOK == "-oth-")` and
+  `count(Q_1.NAOK, ...) >= n` – are translated back into `Q = 1`,
+  `Q in [1, autre]` and `count(Q) >= n`, with or without `.NAOK`.
 
 - **Quotas**: a single-member quota with the terminate action becomes a
   `code = value` condition on its question – on any kind holding a
@@ -114,20 +97,14 @@ is ever lost in silence.
   gender question (`M` / `F`) converts like a quota on a declared option
   code.
 
-- **Encryption**: a question stored encrypted (`encrypted = "Y"`) gets
-  `encrypted = TRUE`. LimeSurvey applies the flag of the question to
-  every column of its answers and never reads the flag of a subquestion,
-  so a subquestion flag other than `"N"` is noted. On a text display,
-  which stores no answer, the flag is noted and dropped.
-
 ## What is refused
 
 Each of the following is one row of the unconvertible report (question
 code, item, reason), and all of them are listed at once:
 
-- a question whose type is not authorable – the nine deferred LimeSurvey
-  types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`, `J`) and any unknown
-  one;
+- a question whose type is not authorable – the eight deferred
+  LimeSurvey types (`P`, `H`, `1`, `;`, `:`, `*`, `|`, `I`) and any
+  unknown one;
 
 - a question code that is not a spec code, or a duplicate of an earlier
   one;
@@ -138,9 +115,8 @@ code, item, reason), and all of them are listed at once:
   validator refuses (too few options, an array without rows or columns,
   a cap larger than the option list);
 
-- a display condition in any other form – a condition on two questions,
-  a comparison other than `==` and `!=`, an empty value, another
-  function: an equation is never guessed at;
+- a display condition in any other form than the three above – a
+  hand-written equation is never guessed at;
 
 - a quota combining several questions, built on a question the spec
   cannot target, or carrying an action other than "terminate";
@@ -159,18 +135,10 @@ code, item, reason), and all of them are listed at once:
   the respondent meets: a group display equation (`groups.grelevance`)
   or randomization, a per-subquestion relevance (an array filter), a
   validation regex (`preg`), per-question JavaScript
-  (`question_l10ns.script`). The columns that change nothing a
-  respondent sees – assessment values, `same_default`, `modulename`,
-  `same_script`, the flag `encrypted` of a subquestion, a quota URL
-  description – are noted in the lossy warning instead;
-
-- the default values of the questions, where LimeSurvey applies them: a
-  specification has no field for a default value and
-  [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
-  writes none, so the field a question fills in advance would be empty.
-  One row names the questions that hold one. A default value LimeSurvey
-  does not apply, on a ranking or an array of numbers for instance, is
-  noted in the lossy warning instead;
+  (`question_l10ns.script`), encrypted storage (`encrypted`). The
+  columns that change nothing a respondent sees – assessment values,
+  `same_default`, `modulename`, `same_script`, a quota URL description –
+  are noted in the lossy warning instead;
 
 - a multilingual survey that does not declare its base language: a
   specification's first language IS its base language, and `<languages>`
