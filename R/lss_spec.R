@@ -48,18 +48,26 @@
 #'   in the data and are pinned once fieldwork starts.
 #' * `kind` -- the question type. Choice kinds: `"single"` (radio list),
 #'   `"dropdown"`, `"singlecomment"` (list with comment), `"multiple"`,
-#'   `"ranking"`. Array kinds: `"array"` (rows and columns),
-#'   `"array5"`, `"array10"`, `"arrayyesno"`, `"arraytrend"` (rows only,
-#'   the scale is implicit). Item batteries: `"multitext"`,
-#'   `"multinumeric"` (one field per option). Scalar kinds:
-#'   `"text"`, `"shorttext"`, `"hugetext"`, `"numeric"`, `"date"`,
-#'   `"yesno"` (implicit Y/N), `"gender"` (implicit M/F), `"fivepoint"`
-#'   (implicit 1-5). Plus `"display"` (text shown without input). Every
-#'   kind maps to a LimeSurvey type attested by real exports; nine
+#'   `"ranking"`. Array kinds: `"array"` (rows and columns, one answer
+#'   per row), `"arraytext"` and `"arraynumeric"` (rows and columns, a
+#'   text or a number in each cell), `"array5"`, `"array10"`,
+#'   `"arrayyesno"`, `"arraytrend"` (rows only, the scale is implicit).
+#'   Item batteries: `"multitext"`, `"multinumeric"` (one field per
+#'   option). Scalar kinds: `"text"`, `"shorttext"`, `"hugetext"`,
+#'   `"numeric"`, `"date"`, `"yesno"` (implicit Y/N), `"gender"`
+#'   (implicit M/F), `"fivepoint"` (implicit 1-5). Two kinds ask nothing:
+#'   `"display"` (text shown without input) and `"equation"` (a value
+#'   LimeSurvey computes from an expression and stores with the answers).
+#'   Every kind maps to a LimeSurvey type attested by real exports; six
 #'   further LimeSurvey types are deferred, each with its own reason, in
 #'   `lss_kinds_deferred` in the sources.
-#' * `text` -- the question wording. `mandatory` -- logical, default
-#'   `FALSE`. `help` -- optional help text shown under the wording.
+#' * `text` -- the question wording. On an `equation` it is the
+#'   expression LimeSurvey evaluates, in braces (`"{Q1 + Q2}"`). It may
+#'   be left out there when the attribute `equation` holds the
+#'   expression: LimeSurvey then evaluates the attribute.
+#' * `mandatory` -- logical, default `FALSE`. Refused on an `equation`,
+#'   which LimeSurvey computes and on which it never enforces mandatory.
+#' * `help` -- optional help text shown under the wording.
 #' * `encrypted` -- logical, default `FALSE`. `TRUE` makes LimeSurvey store
 #'   the answers to the question encrypted, in every column the question
 #'   has: its rows, its "other" text and its comments included. Refused on
@@ -77,11 +85,14 @@
 #'   `dropdown`, `singlecomment` options, and `array` columns --
 #'   `answers.code` is a `varchar(5)`), **20 characters** for a list emitted
 #'   as subquestions (`multiple`, `ranking`, `multitext`, `multinumeric`
-#'   options, and `array` and implicit-scale array rows --
-#'   `questions.title` is a `varchar(20)`, the same column as a question
-#'   code).
+#'   options, the rows of every array kind, and the columns of
+#'   `arraytext` and `arraynumeric` -- `questions.title` is a
+#'   `varchar(20)`, the same column as a question code).
 #' * `rows` / `columns` -- for `array`: the subquestions and the answer
-#'   scale, same shape as `options`.
+#'   scale, same shape as `options`. For `arraytext` and `arraynumeric`:
+#'   the rows and the columns of the grid, which LimeSurvey stores as two
+#'   sets of subquestions, so a row and a column may share a code. The
+#'   arrays with an implicit scale take `rows` only.
 #' * `relevance` -- display condition in a minimal syntax. On a question
 #'   with one answer: `code = 1`, `code != 1` (also shown when `code` was
 #'   not answered) and `code in [1, 2, autre]`. On a multiple choice:
@@ -197,9 +208,11 @@ lss_spec <- function(title,
 
 #' @export
 print.lss_spec <- function(x, ...) {
+  # the questions asked, as the documents number them: a text display and an
+  # equation are not counted
   n_q <- sum(vapply(x$groups, function(g) {
     sum(vapply(g$questions,
-               function(q) isTRUE(kind_field(q$kind, "collects_response")),
+               function(q) isTRUE(kind_field(q$kind, "asked")),
                logical(1)))
   }, integer(1)))
   title <- loc_text(x$title, x$language)
@@ -231,7 +244,13 @@ print.lss_spec <- function(x, ...) {
 #' @param min_options Minimum option count; `NA_integer_` unless
 #'   `options == "required"`.
 #' @param answers_from,subquestions_from Which spec field the emitter writes
-#'   as `<answers>` / `<subquestions>`, or `NA` for none.
+#'   as `<answers>` / `<subquestions>`, or `NA` for none. The subquestions
+#'   of `subquestions_from` sit on `scale_id` 0.
+#' @param subquestions_scale1_from Which spec field the emitter writes as a
+#'   second set of subquestions, on `scale_id` 1, or `NA` for none. The
+#'   arrays of texts and of numbers (types `;` and `:`) keep their columns
+#'   there, where `array` keeps them as answers (`answers_from`): rows on
+#'   scale 0, columns on scale 1, each scale numbered from 1, scale 0 first.
 #' @param relevance_role `"scalar"` (a `=` / `!=` / `in` target), `"count"`
 #'   (a `count()` or `code[option]` target) or `"none"`.
 #' @param implicit_codes Fixed scale codes a relevance condition may cite.
@@ -247,8 +266,19 @@ print.lss_spec <- function(x, ...) {
 #'   `implicit_codes` for the fixed scales (`yesno` Y/N, `gender` M/F,
 #'   `fivepoint` 1-5). A quota on the gender question is the commonest real
 #'   quota there is.
-#' @param collects_response The kind yields a response variable and counts as
-#'   a question in summaries.
+#' @param collects_response The kind yields a response variable: a column of
+#'   the response table, which `encrypted` can protect.
+#' @param asked The kind is put to the respondent and counts as a question in
+#'   summaries (`print.lss_spec()`, the count `write_lss()` reports), as the
+#'   documents number it (`lss_item_numbers()`). A text display collects
+#'   nothing and is not asked; an equation collects a value LimeSurvey
+#'   computes, and is not asked either.
+#' @param mandatory_allowed The kind takes `mandatory = TRUE`. LimeSurvey's
+#'   editor shows the switch on every type, but never enforces it on an
+#'   equation, which the respondent does not answer
+#'   (`em_manager_helper.php`, "Equation is auto-computed, so can't violate
+#'   mandatory rules"): the spec refuses the flag there rather than write a
+#'   rule that does nothing.
 #' @keywords internal
 #' @noRd
 kind_def <- function(kind, type, theme, label, family = "scalar",
@@ -257,10 +287,12 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
                      min_options = NA_integer_,
                      answers_from = NA_character_,
                      subquestions_from = NA_character_,
+                     subquestions_scale1_from = NA_character_,
                      relevance_role = "none", implicit_codes = character(),
                      other_allowed = FALSE, exclusive_allowed = FALSE,
                      max_answers_rule = "none", implicit_min_answers = FALSE,
-                     quota_target = FALSE, collects_response = TRUE) {
+                     quota_target = FALSE, collects_response = TRUE,
+                     asked = collects_response, mandatory_allowed = TRUE) {
   use <- c("required", "forbidden")
   stopifnot(
     is.character(kind), length(kind) == 1L,
@@ -271,7 +303,8 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
     xor(is.na(min_options), identical(options, "required")),
     relevance_role %in% c("scalar", "count", "none"),
     max_answers_rule %in% c("none", "below_n", "at_most_n"),
-    is.character(implicit_codes)
+    is.character(implicit_codes),
+    is.logical(asked), is.logical(mandatory_allowed)
   )
   mget(names(formals(sys.function())), environment())
 }
@@ -280,10 +313,13 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
 # below is attested by the reference corpus of real exports (where each
 # type's options live -- answers, subquestions, or neither). The items of a
 # ranking are subquestions of type R, as LimeSurvey 7.14.0 stores and
-# exports them. Types needing an unproven mechanism (dual-scale
-# subquestions for array texts/numbers, theme names no real export
-# attests) are deliberately absent:
-# P, H, 1, ;, :, *, |, I, J -- one row each, with its own reason, in
+# exports them. The arrays of texts and of numbers (`;`, `:`) keep their
+# rows on subquestion scale 0 and their columns on subquestion scale 1, and
+# have no answer options, as a LimeSurvey 6 export (issue #4) and the
+# 7.14.0 source show; an equation (`*`) holds its expression in the question
+# text (issue #5). Types needing an unproven mechanism (a second answer
+# scale, theme names no real export attests) are deliberately absent:
+# P, H, 1, |, I, J -- one row each, with its own reason, in
 # `lss_kinds_deferred` below. Adding a kind = adding ONE kind_def() line.
 # Row order is user-visible (it is pasted into the unknown-kind error):
 # append, never reorder.
@@ -308,7 +344,10 @@ lss_kind_defs <- list(
   kind_def("yesno",         "Y", "yesno",             "Yes/no",            relevance_role = "scalar", implicit_codes = c("Y", "N"), quota_target = TRUE),
   kind_def("gender",        "G", "gender",            "Gender",            relevance_role = "scalar", implicit_codes = c("M", "F"), quota_target = TRUE),
   kind_def("fivepoint",     "5", "5pointchoice",      "Five-point choice", relevance_role = "scalar", implicit_codes = as.character(1:5), quota_target = TRUE),
-  kind_def("display",       "X", "boilerplate",       "Text display",      "display", collects_response = FALSE)
+  kind_def("display",       "X", "boilerplate",       "Text display",      "display", collects_response = FALSE),
+  kind_def("arraytext",     ";", "arrays/texts",      "Array (texts)",              "array",   options = "forbidden", rows = "required", columns = "required",  subquestions_from = "rows", subquestions_scale1_from = "columns"),
+  kind_def("arraynumeric",  ":", "arrays/multiflexi", "Array (numbers)",            "array",   options = "forbidden", rows = "required", columns = "required",  subquestions_from = "rows", subquestions_scale1_from = "columns"),
+  kind_def("equation",      "*", "equation",          "Equation",          asked = FALSE, mandatory_allowed = FALSE)
 )
 
 # The single table every validator, the emitter and print.lss_spec() read.
@@ -323,6 +362,7 @@ lss_kinds <- local({
     min_options = col("min_options", NA_integer_),
     answers_from = col("answers_from", NA_character_),
     subquestions_from = col("subquestions_from", NA_character_),
+    subquestions_scale1_from = col("subquestions_scale1_from", NA_character_),
     relevance_role = col("relevance_role", ""),
     other_allowed = col("other_allowed", NA),
     exclusive_allowed = col("exclusive_allowed", NA),
@@ -330,13 +370,27 @@ lss_kinds <- local({
     implicit_min_answers = col("implicit_min_answers", NA),
     quota_target = col("quota_target", NA),
     collects_response = col("collects_response", NA),
+    asked = col("asked", NA),
+    mandatory_allowed = col("mandatory_allowed", NA),
     stringsAsFactors = FALSE
   )
   tbl$implicit_codes <- lapply(lss_kind_defs, `[[`, "implicit_codes")
   stopifnot(
-    nrow(tbl) == 21L, !anyDuplicated(tbl$kind), !anyDuplicated(tbl$type),
+    nrow(tbl) == 24L, !anyDuplicated(tbl$kind), !anyDuplicated(tbl$type),
     !anyDuplicated(tbl$theme),
     identical(!is.na(tbl$min_options), tbl$options == "required"),
+    # a required field is emitted somewhere, and a field is emitted to one
+    # place only: columns go to the answers (array) or to subquestion scale 1
+    # (arrays of texts and numbers), never to both
+    identical(tbl$columns == "required",
+              tbl$answers_from %in% "columns" |
+                tbl$subquestions_scale1_from %in% "columns"),
+    !any(tbl$answers_from %in% "columns" &
+           tbl$subquestions_scale1_from %in% "columns"),
+    all(is.na(tbl$subquestions_scale1_from) | !is.na(tbl$subquestions_from)),
+    # a question asked collects a response; one that collects none (a text
+    # display) is not asked
+    all(tbl$asked <= tbl$collects_response),
     # a quota names ONE answer code of a ONE-answer question: every scalar
     # kind that has codes -- declared options, or a fixed implicit scale --
     # can carry one, and no other kind can.
@@ -376,22 +430,19 @@ lss_spec_defaults <- list(
 
 # One row per type left out of `lss_kind_defs`, with the reason it is out, so
 # that adding one later is a deliberate, informed change and not a guess.
-# P, H, * and I would each be one more kind_def() line once their theme
-# name is attested by a real export; 1, ;, : and | additionally need a
-# mechanism the emitter does not have (a second answer scale, upload
-# attributes), hence one more column plus one more emitter reader.
+# P, H and I would each be one more kind_def() line once their theme name is
+# attested by a real export; 1 and | additionally need a mechanism the
+# emitter does not have (a second answer scale, upload attributes), hence one
+# more column plus one more emitter reader -- as `;` and `:` needed
+# `subquestions_scale1_from`.
 lss_kinds_deferred <- data.frame(
-  type = c("P", "H", "1", ";", ":", "*", "|", "I", "J"),
+  type = c("P", "H", "1", "|", "I", "J"),
   label = c("Multiple choice with comments", "Array by column",
-            "Array (dual scale)", "Array (texts)", "Array (numbers)",
-            "Equation", "File upload", "Language switch", "Map"),
+            "Array (dual scale)", "File upload", "Language switch", "Map"),
   reason = c(
     "Subquestion mechanism identical to `multiple`, but its theme name is not attested by a real export.",
     "Rows-and-columns shape identical to `array` (F), but its theme name is not attested by a real export.",
     "Needs two answer scales (scale_id 0 and 1), which the emitter does not write.",
-    "Needs dual-scale subquestions (the text columns live on scale_id 1): unproven mechanism.",
-    "Same unproven dual-scale subquestion mechanism as `;`.",
-    "Collects no response and carries its formula in an attribute whose theme name is not attested by a real export.",
     "Needs the file-upload attribute family (max size, allowed types), none of it attested.",
     "Not a question: a language selector, with no theme name attested by a real export.",
     "A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export."
@@ -426,6 +477,7 @@ lss_kinds_reference <- function() {
     min_options = blank_na(lss_kinds$min_options),
     answers_from = blank_na(lss_kinds$answers_from),
     subquestions_from = blank_na(lss_kinds$subquestions_from),
+    subquestions_scale1_from = blank_na(lss_kinds$subquestions_scale1_from),
     relevance = blank_none(lss_kinds$relevance_role),
     implicit_codes = vapply(lss_kinds$implicit_codes,
                             function(x) paste(x, collapse = ", "), character(1)),
@@ -435,6 +487,8 @@ lss_kinds_reference <- function() {
     implicit_min_answers = yes(lss_kinds$implicit_min_answers),
     quota_target = yes(lss_kinds$quota_target),
     collects_response = yes(lss_kinds$collects_response),
+    asked = yes(lss_kinds$asked),
+    mandatory = yes(lss_kinds$mandatory_allowed),
     stringsAsFactors = FALSE
   )
   row.names(out) <- NULL
@@ -827,7 +881,20 @@ spec_validate <- function(spec) {
       }
       q_text <- loc_text(q$text)
       if (!is.character(q_text) || length(q_text) != 1L || !nzchar(q_text)) {
-        spec_abort(code, "x" = "The question {.field text} is empty.", field = "text")
+        if (identical(q$kind, "equation")) {
+          # LimeSurvey stores the `equation` attribute when it is not blank,
+          # the text otherwise: one of the two is needed
+          if (!equation_attribute_set(q)) {
+            spec_abort(code,
+              "x" = paste0("An {.val equation} needs its expression: in the ",
+                           "{.field text}, or in the {.field equation} ",
+                           "attribute, which LimeSurvey stores in its place ",
+                           "when it is not blank."),
+              field = "text")
+          }
+        } else {
+          spec_abort(code, "x" = "The question {.field text} is empty.", field = "text")
+        }
       }
 
       # before any rule reads a flag as TRUE or FALSE
@@ -836,6 +903,7 @@ spec_validate <- function(spec) {
       validate_options(q)
       validate_other(q)
       validate_caps(q)
+      validate_mandatory(q)
       validate_encrypted(q)
       if (!is.null(q$relevance)) {
         validate_relevance(q$code, q$relevance, defined)
@@ -934,7 +1002,9 @@ validate_question_shape <- function(q) {
 #' @keywords internal
 #' @noRd
 option_code_width <- function(kind, field) {
-  if (identical(field, kind_field(kind, "subquestions_from"))) 20L else 5L
+  sub <- c(kind_field(kind, "subquestions_from"),
+           kind_field(kind, "subquestions_scale1_from"))
+  if (field %in% sub[!is.na(sub)]) 20L else 5L
 }
 
 validate_options <- function(q) {
@@ -1103,6 +1173,37 @@ validate_flags <- function(q) {
                                      "}"))
       }
     }
+  }
+  invisible()
+}
+
+#' Does a question set a non-blank `equation` attribute?
+#'
+#' The expression LimeSurvey stores for an equation when it is not blank, in
+#' place of the question text (`equation/config.xml`: "Final equation to set
+#' in database, defaults to question text").
+#' @keywords internal
+#' @noRd
+equation_attribute_set <- function(q) {
+  v <- (q$attributes %||% list())[["equation"]]
+  v <- as.character(unlist(v, use.names = FALSE))
+  length(v) > 0L && any(!is.na(v) & nzchar(trimws(v)))
+}
+
+#' Check the mandatory flag of one question against its kind
+#'
+#' LimeSurvey computes an equation and never enforces mandatory on it
+#' (`mandatory_allowed` in `lss_kinds`): a mandatory equation would read as a
+#' rule the survey does not apply, so the flag is refused there.
+#' @keywords internal
+#' @noRd
+validate_mandatory <- function(q) {
+  if (isTRUE(q$mandatory) &&
+      !isTRUE(kind_field(q$kind, "mandatory_allowed"))) {
+    spec_abort(q$code, "x" = paste0(
+      "{.val ", q$kind, "} questions are computed, not answered: LimeSurvey ",
+      "never enforces {.field mandatory} on them, which must be FALSE."),
+      field = "mandatory")
   }
   invisible()
 }

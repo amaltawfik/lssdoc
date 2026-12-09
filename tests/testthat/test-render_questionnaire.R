@@ -1168,13 +1168,13 @@ test_that("the fixture renders in French with the defaults", {
   expect_identical(text[1:2], c("Questionnaire d\u2019exemple lssdoc",
                                 "Questionnaire"))
   legend <- text[3]
-  expect_match(legend, "^17 questions en 2 groupes, 1 texte affich\u00E9, 2 calculs et 1 question masqu\u00E9e[.]")
+  expect_match(legend, "^19 questions en 2 groupes, 1 texte affich\u00E9, 3 calculs et 1 question masqu\u00E9e[.]")
   expect_match(legend, "En gris", fixed = TRUE)
   expect_match(legend, "* question obligatoire.", fixed = TRUE)
   expect_match(legend, "(*) r\u00E9ponse demand\u00E9e", fixed = TRUE)
   expect_match(legend, "Langue\u00A0: fr.", fixed = TRUE)
   expect_true("Table des mati\u00E8res" %in% text)
-  expect_true(any(grepl("^Questions ferm\u00E9es\tquestions 1 \u00E0 12$",
+  expect_true(any(grepl("^Questions ferm\u00E9es\tquestions 1 \u00E0 14$",
                         text)))
 
   # Question lines: mandatory marks, filter, mention, missing translation.
@@ -1248,8 +1248,8 @@ test_that("show_codes = FALSE leaves no code, show_hidden follows it", {
   expect_false(any(grepl("^masqu\u00E9e\t", text)))
   expect_false(any(grepl("masqu\u00E9 aux r\u00E9pondant", text)))
   expect_true(any(grepl("^calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es$", text)))
-  expect_match(text[3], "^17 questions en 2 groupes, 1 texte affich\u00E9 et 1 calcul[.]")
-  expect_true(any(grepl("^17\t", text)))
+  expect_match(text[3], "^19 questions en 2 groupes, 1 texte affich\u00E9 et 2 calculs[.]")
+  expect_true(any(grepl("^19\t", text)))
   # Options without their code column, the label alone.
   expect_true("Modalite a" %in% text)
   # Codes off, hidden kept.

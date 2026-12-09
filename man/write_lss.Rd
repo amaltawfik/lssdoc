@@ -53,10 +53,12 @@ Mapping choices:
 \itemize{
 \item Each kind maps to a LimeSurvey type and theme attested by a corpus
 of real exports (see \code{lss_kinds} in the sources). Options of
-single-choice lists and array columns are emitted as \code{answers};
-options of multiple-choice questions, rankings, item batteries and
-array rows as \code{subquestions}; scalar kinds and implicit scales
-(yes/no, gender, five-point, 5/10-point arrays) emit none.
+single-choice lists and the columns of an \code{array} are emitted as
+\code{answers}; options of multiple-choice questions, rankings, item
+batteries and array rows as \code{subquestions}; scalar kinds, equations
+and implicit scales (yes/no, gender, five-point, 5/10-point arrays)
+emit none. The columns of \code{arraytext} and \code{arraynumeric} are
+subquestions too, on a second scale (\code{scale_id} 1), after the rows.
 \item The native \code{other} option is emitted as \code{other = "Y"} plus the
 localized attribute \code{other_replace_text}. Localized attributes MUST
 carry the language code: emitted without one, LimeSurvey silently

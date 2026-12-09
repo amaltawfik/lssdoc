@@ -776,7 +776,7 @@ test_that("a monolingual spec still round-trips through write and read", {
 
 test_that("lss_kinds holds one complete row per authorable kind", {
   expect_s3_class(lss_kinds, "data.frame")
-  expect_identical(nrow(lss_kinds), 21L)
+  expect_identical(nrow(lss_kinds), 24L)
   expect_false(as.logical(anyDuplicated(lss_kinds$kind)))
   expect_false(as.logical(anyDuplicated(lss_kinds$type)))
   expect_false(as.logical(anyDuplicated(lss_kinds$theme)))
@@ -787,7 +787,8 @@ test_that("lss_kinds holds one complete row per authorable kind", {
     c("single", "dropdown", "singlecomment", "multiple",
       "array", "array5", "array10", "arrayyesno", "arraytrend", "ranking",
       "multitext", "multinumeric", "text", "shorttext", "hugetext",
-      "numeric", "date", "yesno", "gender", "fivepoint", "display")
+      "numeric", "date", "yesno", "gender", "fivepoint", "display",
+      "arraytext", "arraynumeric", "equation")
   )
 
   # every kind maps to a LimeSurvey type letter and a theme name
@@ -797,7 +798,7 @@ test_that("lss_kinds holds one complete row per authorable kind", {
   expect_identical(
     lss_kinds$type,
     c("L", "!", "O", "M", "F", "A", "B", "C", "E", "R", "Q", "K",
-      "T", "S", "U", "N", "D", "Y", "G", "5", "X")
+      "T", "S", "U", "N", "D", "Y", "G", "5", "X", ";", ":", "*")
   )
   expect_identical(
     lss_kinds$theme,
@@ -806,7 +807,8 @@ test_that("lss_kinds holds one complete row per authorable kind", {
       "arrays/yesnouncertain", "arrays/increasesamedecrease", "ranking",
       "multipleshorttext", "multiplenumeric", "longfreetext",
       "shortfreetext", "hugefreetext", "numerical", "date", "yesno",
-      "gender", "5pointchoice", "boilerplate")
+      "gender", "5pointchoice", "boilerplate", "arrays/texts",
+      "arrays/multiflexi", "equation")
   )
 })
 
@@ -824,7 +826,7 @@ test_that("the accessors reproduce the former per-kind vectors", {
     intersect(kinds_where("options", "forbidden"),
               kinds_where("rows", "forbidden")),
     c("text", "shorttext", "hugetext", "numeric", "date",
-      "yesno", "gender", "fivepoint", "display")
+      "yesno", "gender", "fivepoint", "display", "equation")
   )
   # row-only arrays: rows required, implicit scale (formerly row_only_kinds)
   expect_identical(
@@ -832,11 +834,11 @@ test_that("the accessors reproduce the former per-kind vectors", {
               kinds_where("columns", "forbidden")),
     c("array5", "array10", "arrayyesno", "arraytrend")
   )
-  # the only kind needing both rows and columns
+  # the kinds needing both rows and columns
   expect_identical(
     intersect(kinds_where("rows", "required"),
               kinds_where("columns", "required")),
-    "array"
+    c("array", "arraytext", "arraynumeric")
   )
   # native other option (formerly other_kinds)
   expect_identical(kinds_where("other_allowed"),
@@ -852,6 +854,10 @@ test_that("the accessors reproduce the former per-kind vectors", {
                    kinds_where("relevance_role", "scalar"))
   expect_identical(kinds_where("implicit_min_answers"), "ranking")
   expect_identical(kinds_where("collects_response", FALSE), "display")
+  # an equation yields a response variable, which is neither asked nor
+  # mandatory
+  expect_identical(kinds_where("asked", FALSE), c("display", "equation"))
+  expect_identical(kinds_where("mandatory_allowed", FALSE), "equation")
   expect_identical(kinds_where("max_answers_rule", "below_n"), "multiple")
   expect_identical(kinds_where("max_answers_rule", "at_most_n"), "ranking")
 
@@ -870,7 +876,10 @@ test_that("the accessors reproduce the former per-kind vectors", {
   expect_identical(kinds_where("subquestions_from", "options"),
                    c("multiple", "ranking", "multitext", "multinumeric"))
   expect_identical(kinds_where("subquestions_from", "rows"),
-                   c("array", "array5", "array10", "arrayyesno", "arraytrend"))
+                   c("array", "array5", "array10", "arrayyesno", "arraytrend",
+                     "arraytext", "arraynumeric"))
+  expect_identical(kinds_where("subquestions_scale1_from", "columns"),
+                   c("arraytext", "arraynumeric"))
 })
 
 test_that("the kind accessors are total and type-stable", {
@@ -909,7 +918,8 @@ test_that("the write-side table joins the read-side type taxonomy", {
   m <- match(lss_kinds$type, rt$code)
   expect_identical(rt$has_answers[m], !is.na(lss_kinds$answers_from))
   expect_identical(rt$has_subquestions[m], !is.na(lss_kinds$subquestions_from))
-  expect_identical(rt$display_only[m], !lss_kinds$collects_response)
+  expect_identical(rt$display_only[m], !lss_kinds$asked)
+  expect_identical(rt$has_scales[m], rep(FALSE, nrow(lss_kinds)))
 })
 
 test_that("lss_kinds_reference() flattens the table for documentation", {
@@ -939,7 +949,7 @@ test_that("lss_kinds_reference() flattens the table for documentation", {
 test_that("lss_kinds_deferred gives a reason for every excluded type", {
   expect_s3_class(lss_kinds_deferred, "data.frame")
   expect_identical(lss_kinds_deferred$type,
-                   c("P", "H", "1", ";", ":", "*", "|", "I", "J"))
+                   c("P", "H", "1", "|", "I", "J"))
   expect_true(all(nzchar(lss_kinds_deferred$reason)))
 
   # deferred means: a real LimeSurvey type that is not authorable
@@ -1128,4 +1138,63 @@ test_that("the relevance emitter refuses an expression the validator never saw",
   # `spec_validate()` owns the syntax, so this is an internal invariant: the
   # emitter says so rather than writing an equation LimeSurvey cannot read.
   expect_error(translate_relevance("Q1 ~ 2", list()), class = "lssdoc_bad_spec")
+})
+
+# ---- arrays of texts and of numbers, equations --------------------------------
+
+test_that("an array of texts or of numbers writes its columns on scale 1", {
+  lss <- kinds_lss()
+  q <- lss$questions
+  expect_identical(q$type, c(";", ":", "*"))
+  expect_identical(q$question_theme_name,
+                   c("arrays/texts", "arrays/multiflexi", "equation"))
+  sq <- lss$subquestions
+  q1 <- sq[sq$parent_qid == q$qid[[1L]], , drop = FALSE]
+  q2 <- sq[sq$parent_qid == q$qid[[2L]], , drop = FALSE]
+  # the rows on scale 0, then the columns on scale 1, each numbered from 1
+  expect_identical(q1$title, c("a", "b", "c", "d", "e", "1"))
+  expect_identical(as.integer(q1$scale_id), c(0L, 0L, 0L, 0L, 0L, 1L))
+  expect_identical(as.integer(q1$question_order), c(1:5, 1L))
+  expect_identical(q2$title, c("off", "home", "y1", "y2", "y3"))
+  expect_identical(as.integer(q2$scale_id), c(0L, 0L, 1L, 1L, 1L))
+  expect_identical(as.integer(q2$question_order), c(1:2, 1:3))
+  # the subquestion rows carry the type of their question, as the export
+  # of issue #4 does
+  expect_identical(unique(q1$type), ";")
+  expect_identical(unique(q2$type), ":")
+  # no answer options
+  expect_false(any(lss$answers$qid %in% q$qid))
+  # the attributes pass through
+  qa <- lss$question_attributes
+  a1 <- qa[qa$qid == q$qid[[1L]], , drop = FALSE]
+  expect_identical(
+    stats::setNames(a1$value, a1$attribute)[c("numbers_only", "show_totals",
+                                              "input_size", "maximum_chars",
+                                              "answer_width", "input_boxes")],
+    c(numbers_only = "1", show_totals = "C", input_size = "5",
+      maximum_chars = "5", answer_width = "70", input_boxes = "1"))
+})
+
+test_that("an equation writes its expression as the question text", {
+  lss <- kinds_lss(c("fr", "en"))
+  q <- lss$questions[lss$questions$type == "*", , drop = FALSE]
+  expect_identical(q$mandatory, "N")
+  l10n <- lss$question_l10ns[lss$question_l10ns$qid == q$qid, , drop = FALSE]
+  expect_identical(sort(l10n$language), c("en", "fr"))
+  expect_true(all(l10n$question == paste0(
+    "{if(is_empty(Q1_a_1.NAOK), 0, Q1_a_1.NAOK) + ",
+    "if(is_empty(Q1_b_1.NAOK), 0, Q1_b_1.NAOK)}")))
+  expect_false(any(lss$subquestions$parent_qid == q$qid))
+  qa <- lss$question_attributes
+  a <- qa[qa$qid == q$qid, , drop = FALSE]
+  expect_identical(
+    stats::setNames(a$value, a$attribute)[c("equation", "hidden",
+                                            "numbers_only", "scale_export")],
+    c(equation = "", hidden = "1", numbers_only = "1", scale_export = "3"))
+})
+
+test_that("write_lss() counts the questions asked, not the equation", {
+  file <- tempfile(fileext = ".lss")
+  on.exit(unlink(file))
+  expect_message(write_lss(kinds_spec(), file), "2 questions", fixed = TRUE)
 })

@@ -46,7 +46,8 @@ descriptions, question wordings and help, option, row and column labels,
 the "other" label and the quota name and message, each taken per language
 from the \verb{*_l10ns} tables. HTML is flattened to plain text -- paragraphs
 and \verb{<br>} become line breaks, inline marks are dropped -- and every field
-that really carried markup is named in the lossy warning.
+that really carried markup is named in the lossy warning. The text of
+an equation is kept as the file has it.
 \item \strong{Languages}: all the survey's languages, the base language
 (\code{surveys.language}) first, as \code{\link[=lss_spec]{lss_spec()}} requires. A text missing in a
 language is filled from the base language and reported: real exports do
@@ -57,7 +58,9 @@ the direction (\code{"help of question Q1 [fr, from en]"}), so the
 translations a survey drafted in another language already has are never
 thrown away.
 \item \strong{Structure}: options, rows and columns from \code{answers} and
-\code{subquestions}; the native "other" option from \code{other = "Y"} and
+\code{subquestions}, the columns of an array of texts or of numbers from
+the subquestions of scale 1; the native "other" option from
+\code{other = "Y"} and
 \code{other_replace_text}; exclusive options from \code{exclude_all_others}; the cap
 from \code{max_answers}; the "other" position from \code{other_position} and
 \code{other_position_code}. Every other question attribute passes through
@@ -70,6 +73,11 @@ handed as \code{subquestion_order}, the attribute LimeSurvey 7.14.0 reads:
 \code{random} when \code{random_order} is 1, else the value of
 \code{subquestion_order}, or of \code{answer_order} in a file of an earlier
 version. \code{random_order} and \code{answer_order} are not passed on.
+\item \strong{Equations}: the expression of an equation stays where the file has
+it, in the question text or in the attribute \code{equation}. LimeSurvey
+never enforces mandatory on an equation and \code{\link[=lss_spec]{lss_spec()}} refuses it,
+so a file that sets it is converted without it, with a note in the
+lossy warning.
 \item \strong{Filters}: the equations \code{\link[=write_lss]{write_lss()}} emits are translated back
 into the five forms of the spec: \code{Q.NAOK == "1"} into \code{Q = 1},
 \code{(is_empty(Q.NAOK) || Q.NAOK != "1")} into \code{Q != 1},
@@ -99,8 +107,8 @@ text display, which stores no answer, the flag is noted and dropped.
 Each of the following is one row of the unconvertible report (question
 code, item, reason), and all of them are listed at once:
 \itemize{
-\item a question whose type is not authorable -- the nine deferred LimeSurvey
-types (\code{P}, \code{H}, \code{1}, \verb{;}, \code{:}, \code{*}, \code{|}, \code{I}, \code{J}) and any unknown one;
+\item a question whose type is not authorable -- the six deferred LimeSurvey
+types (\code{P}, \code{H}, \code{1}, \code{|}, \code{I}, \code{J}) and any unknown one;
 \item a question code that is not a spec code, or a duplicate of an earlier one;
 \item a question or option with no wording in the base language, or a shape the
 \code{\link[=lss_spec]{lss_spec()}} validator refuses (too few options, an array without rows or

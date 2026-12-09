@@ -41,10 +41,12 @@
 #'
 #' * Each kind maps to a LimeSurvey type and theme attested by a corpus
 #'   of real exports (see `lss_kinds` in the sources). Options of
-#'   single-choice lists and array columns are emitted as `answers`;
-#'   options of multiple-choice questions, rankings, item batteries and
-#'   array rows as `subquestions`; scalar kinds and implicit scales
-#'   (yes/no, gender, five-point, 5/10-point arrays) emit none.
+#'   single-choice lists and the columns of an `array` are emitted as
+#'   `answers`; options of multiple-choice questions, rankings, item
+#'   batteries and array rows as `subquestions`; scalar kinds, equations
+#'   and implicit scales (yes/no, gender, five-point, 5/10-point arrays)
+#'   emit none. The columns of `arraytext` and `arraynumeric` are
+#'   subquestions too, on a second scale (`scale_id` 1), after the rows.
 #' * The native `other` option is emitted as `other = "Y"` plus the
 #'   localized attribute `other_replace_text`. Localized attributes MUST
 #'   carry the language code: emitted without one, LimeSurvey silently
@@ -430,7 +432,11 @@ lss_emitter <- function(spec, sid, settings) {
           }
         }
       }
-      add_subquestions <- function(items) {
+      # `scale` is the subquestion scale: 0 for the rows (and every list
+      # emitted as subquestions), 1 for the columns of an array of texts or
+      # of numbers. Each scale is numbered from 1, as `question_order`
+      # orders the subquestions within their scale.
+      add_subquestions <- function(items, scale = 0L) {
         for (k in seq_along(items)) {
           it <- items[[k]]
           st$qid <- st$qid + 1L
@@ -439,7 +445,7 @@ lss_emitter <- function(spec, sid, settings) {
           st$subquestions[[length(st$subquestions) + 1L]] <- list(
             qid = st$qid, parent_qid = parent, sid = sid, gid = st$gid,
             type = map$type, title = it$code, preg = "", other = "N",
-            mandatory = "N", question_order = k, scale_id = 0L,
+            mandatory = "N", question_order = k, scale_id = scale,
             same_default = 0L, relevance = "1", modulename = "",
             encrypted = "N", question_theme_name = "", same_script = 0L)
           for (lg in languages) {
@@ -455,9 +461,14 @@ lss_emitter <- function(spec, sid, settings) {
       }
 
       # subquestions before answers: the array branch emitted rows then
-      # columns, and that order fixes every qid / aid / lid in the file
+      # columns, and that order fixes every qid / aid / lid in the file; the
+      # subquestions of scale 0 come before those of scale 1, as LimeSurvey
+      # exports them
       pick <- function(field) if (identical(field, "options")) opts else q[[field]]
       if (!is.na(map$subquestions_from)) add_subquestions(pick(map$subquestions_from))
+      if (!is.na(map$subquestions_scale1_from)) {
+        add_subquestions(pick(map$subquestions_scale1_from), scale = 1L)
+      }
       if (!is.na(map$answers_from)) add_answers(pick(map$answers_from))
 
       attr_add <- function(name, value, language = "") {
@@ -673,9 +684,11 @@ lss_emitter <- function(spec, sid, settings) {
 
   list(doc = doc,
        n_groups = length(st$groups),
+       # the questions asked, as print.lss_spec() and the documents count
+       # them: no text display, no equation
        n_questions = sum(vapply(
          st$questions,
-         function(q) q$type %in% lss_kinds$type[lss_kinds$collects_response],
+         function(q) q$type %in% lss_kinds$type[lss_kinds$asked],
          logical(1))))
 }
 

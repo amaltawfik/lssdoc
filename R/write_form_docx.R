@@ -50,6 +50,18 @@ example_loc <- function(fr, en, languages) {
   out
 }
 
+#' One value in every declared language, untouched
+#'
+#' For a text that is no wording, as the expression of an equation: the
+#' `[code]` tag `example_loc()` adds to an untranslated language would break
+#' it.
+#' @keywords internal
+#' @noRd
+example_same <- function(x, languages) {
+  if (length(languages) == 1L) return(x)
+  stats::setNames(as.list(rep(x, length(languages))), languages)
+}
+
 #' Wording of the generated example questionnaire, one entry per kind
 #'
 #' Kept as data rather than as a chain of `switch()` calls so the blank
@@ -209,7 +221,24 @@ lss_example_wording <- function(languages = "fr") {
     display = list(
       text = tr(paste0("Merci d\u2019avoir r\u00E9pondu jusqu\u2019ici. ",
                        "Les derni\u00E8res questions portent sur vous."),
-                "Thank you for answering so far. The last questions are about you."))
+                "Thank you for answering so far. The last questions are about you.")),
+    arraytext = list(
+      text = tr("Combien d\u00E9pensez-vous par mois pour ces postes\u00A0?",
+                "How much do you spend a month on these items?"),
+      rows = o(tr("Le loyer", "Rent"),
+               tr("L\u2019alimentation", "Food"),
+               tr("Les transports", "Transport")),
+      columns = o(tr("Montant en francs", "Amount in francs"))),
+    arraynumeric = list(
+      text = tr("Combien de jours par semaine travaillez-vous\u00A0?",
+                "How many days a week do you work?"),
+      rows = o(tr("Au bureau", "At the office"),
+               tr("\u00C0 domicile", "From home")),
+      columns = o(tr("En 2024", "In 2024"), tr("En 2025", "In 2025"),
+                  tr("En 2026", "In 2026"))),
+    # The expression is set by lss_example_spec(), which knows the codes of
+    # the questions it sums; this one stands in when they are absent.
+    equation = list(text = example_same("{1 + 1}", languages))
   )
 }
 
@@ -273,6 +302,15 @@ lss_example_spec <- function(kinds = lss_kinds$kind, lang = "fr",
     q
   })
   names(questions) <- kinds
+  # The equation sums the boxes of the numeric battery when the example has
+  # one: the same expression in every language, as an expression is no text
+  # to translate.
+  if ("equation" %in% kinds && "multinumeric" %in% kinds) {
+    src <- questions[["multinumeric"]]
+    cells <- paste0(src$code, "_", seq_along(src$options), ".NAOK")
+    expr <- paste0("{sum(", paste(cells, collapse = ", "), ")}")
+    questions[["equation"]]$text <- example_same(expr, languages)
+  }
 
   fam <- lss_kinds$family[match(kinds, lss_kinds$kind)]
   closed <- questions[fam %in% c("choice", "array", "battery")]
@@ -560,7 +598,8 @@ form_other_position_value <- function(q, chrome) {
 #' The ordered rows of a Question block
 #'
 #' The row SET is a pure function of the kind's row in `kinds_table`, never a
-#' hand-kept list: Mandatory and, right after it, Encrypted as soon as the
+#' hand-kept list: Mandatory (unless the kind refuses it, as an equation
+#' does: `mandatory_allowed`) and, right after it, Encrypted as soon as the
 #' kind collects a response, Options when the kind requires options, Rows /
 #' Columns from the same columns of the table, the two answer caps when the
 #' kind has a cap rule, the other position when the kind accepts an other
@@ -600,10 +639,13 @@ form_rows_for_question <- function(q, kinds_table, chrome, languages,
       paste0(type_label, " (", chrome$form_hint_type, ")")
     }))
   if (isTRUE(shape$collects_response)) {
-    add(form_row(
-      chrome$meta_mandatory,
-      if (isTRUE(q$mandatory)) chrome$mandatory_yes else chrome$mandatory_no,
-      hint = hint("form_yes_no_hint")))
+    # no Mandatory row on an equation, on which LimeSurvey never enforces it
+    if (isTRUE(shape$mandatory_allowed)) {
+      add(form_row(
+        chrome$meta_mandatory,
+        if (isTRUE(q$mandatory)) chrome$mandatory_yes else chrome$mandatory_no,
+        hint = hint("form_yes_no_hint")))
+    }
     # the storage flag takes the yes / no words of Mandatory
     add(form_row(
       chrome$form_encrypted,
@@ -616,7 +658,16 @@ form_rows_for_question <- function(q, kinds_table, chrome, languages,
   # the review label `item_question`: in English and in French the latter IS
   # the block word, and a title-row word is how the reader tells one block
   # from the next. A key that repeats it would open a block inside a block.
-  addall(form_localized_rows(chrome$form_wording, q$text, languages))
+  # The wording of an equation is its expression: in the code font, out of
+  # the spelling checker, as the Filter row.
+  wording <- form_localized_rows(chrome$form_wording, q$text, languages)
+  if (identical(q$kind, "equation")) {
+    wording <- lapply(wording, function(r) {
+      r$mono <- TRUE
+      r
+    })
+  }
+  addall(wording)
   addall(form_localized_rows(chrome$item_help, q$help, languages))
   if (identical(shape$options, "required")) {
     addall(form_localized_rows(

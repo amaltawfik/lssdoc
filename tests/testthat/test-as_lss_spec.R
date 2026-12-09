@@ -98,7 +98,9 @@ test_that("the LimeSurvey 7 re-export converts strictly and matches our own file
     vapply(g$questions, `[[`, character(1), "kind")
   }))
   expect_length(codes, 21L)
-  expect_setequal(kinds, lss_kinds$kind)
+  # the file predates the arrays of texts and numbers and the equation
+  expect_setequal(kinds, setdiff(lss_kinds$kind,
+                                 c("arraytext", "arraynumeric", "equation")))
 
   # every relevance form write_lss() emits comes back in the spec syntax
   relevance <- unlist(lapply(spec7$groups, function(g) {
@@ -146,10 +148,16 @@ test_that("bench: demo_survey.lss refuses its deferred types and its quotas", {
   expect_identical(b$strict, "refused")
   expect_gt(nrow(b$items), 0L)
   expect_named(b$items, c("code", "item", "reason"))
-  # the five LimeSurvey types lssdoc does not author yet
+  # the two LimeSurvey types lssdoc does not author yet
   expect_setequal(b$items$code[b$items$item == "type"],
-                  c("imc", "adaptability", "trustinstitutions", "mediaquality",
-                    "eservices"))
+                  c("trustinstitutions", "eservices"))
+  # the arrays of numbers and of texts convert, and so does the equation,
+  # which keeps its expression in the `equation` attribute and has no text
+  codes <- unlist(lapply(b$spec$groups, function(g) {
+    vapply(g$questions, `[[`, character(1), "code")
+  }))
+  expect_true(all(c("adaptability", "mediaquality", "imc") %in% codes))
+  expect_false("imc" %in% b$items$code)
   # the gender quota now converts (a fixed scale has codes like any other);
   # only the quota built on two questions is left
   expect_identical(sum(b$items$item == "quota"), 1L)
@@ -339,9 +347,9 @@ test_that("permissive mode drops the same items with one warning", {
 
 test_that("a survey with nothing convertible left is refused in both modes", {
   questions <- data.frame(
-    qid = "1", parent_qid = "0", sid = "1", gid = "1", type = "*",
+    qid = "1", parent_qid = "0", sid = "1", gid = "1", type = "|",
     title = "eq", other = "N", mandatory = "N", question_order = "1",
-    scale_id = "0", relevance = "1", question_theme_name = "equation",
+    scale_id = "0", relevance = "1", question_theme_name = "file_upload",
     stringsAsFactors = FALSE)
   l10ns <- data.frame(id = "1", qid = "1", question = "E", help = "",
                       language = "fr", script = "", stringsAsFactors = FALSE)
@@ -700,10 +708,10 @@ test_that("a foreign equation is never guessed at", {
 test_that("a filter on a question that was dropped is dropped too", {
   questions <- data.frame(
     qid = c("1", "2"), parent_qid = "0", sid = "1", gid = "1",
-    type = c("*", "S"), title = c("eq", "q2"), other = "N", mandatory = "N",
+    type = c("|", "S"), title = c("eq", "q2"), other = "N", mandatory = "N",
     question_order = c("1", "2"), scale_id = "0",
     relevance = c("1", 'eq.NAOK == "1"'),
-    question_theme_name = c("equation", "shortfreetext"),
+    question_theme_name = c("file_upload", "shortfreetext"),
     stringsAsFactors = FALSE)
   l10ns <- data.frame(
     id = c("1", "2"), qid = c("1", "2"), question = c("E", "Q2"), help = "",
@@ -1630,4 +1638,88 @@ test_that("a survey without default values converts as before", {
   lss <- dv_lss()
   lss$defaultvalues <- NULL
   expect_identical(lss_convert_spec(lss), none)
+})
+
+# ---- arrays of texts and of numbers, equations --------------------------------
+
+test_that("arrays of texts and numbers and an equation survive the round trip", {
+  for (languages in list("fr", c("fr", "en"))) {
+    spec <- kinds_spec(languages)
+    res <- lss_convert_spec(conv_spec(spec))
+    expect_identical(nrow(res$unconvertible), 0L, info = languages)
+    expect_identical(res$notes, character(0), info = languages)
+    expect_identical(canonical_spec(res$spec), canonical_spec(spec),
+                     info = languages)
+    # converting twice changes nothing
+    twice <- as_lss_spec(conv_spec(res$spec))
+    expect_identical(canonical_spec(twice), canonical_spec(spec),
+                     info = languages)
+  }
+})
+
+test_that("the rows come from scale 0 and the columns from scale 1", {
+  lss <- kinds_lss()
+  # the editor of LimeSurvey numbers the subquestions of both scales in one
+  # run, and an export lists them in any order
+  sq <- lss$subquestions
+  sq$question_order <- as.character(rev(seq_len(nrow(sq))))
+  lss$subquestions <- sq[rev(seq_len(nrow(sq))), , drop = FALSE]
+  spec <- as_lss_spec(lss)
+  q <- spec$groups[[1L]]$questions
+  codes <- function(items) vapply(items, `[[`, character(1), "code")
+  expect_identical(codes(q[[1L]]$rows), c("e", "d", "c", "b", "a"))
+  expect_identical(codes(q[[1L]]$columns), "1")
+  expect_identical(codes(q[[2L]]$rows), c("home", "off"))
+  expect_identical(codes(q[[2L]]$columns), c("y3", "y2", "y1"))
+})
+
+test_that("a subquestion on a third scale is refused", {
+  lss <- kinds_lss()
+  lss$subquestions$scale_id[[1L]] <- "2"
+  items <- lss_unconvertible(lss)
+  expect_identical(items$code, "Q1")
+  expect_identical(items$item, "subquestions")
+})
+
+test_that("the text of an equation is kept as stored, markup included", {
+  lss <- kinds_lss()
+  i <- lss$question_l10ns$qid == lss$questions$qid[[3L]]
+  expr <- "<p>{if(Q1_a_1.NAOK<5, \"low\", \"high\")}</p>"
+  lss$question_l10ns$question[i] <- expr
+  res <- lss_convert_spec(lss)
+  expect_identical(res$html, character(0))
+  expect_identical(res$spec$groups[[1L]]$questions[[3L]]$text, list(fr = expr))
+})
+
+test_that("a mandatory equation is converted with a note", {
+  lss <- kinds_lss()
+  lss$questions$mandatory[[3L]] <- "Y"
+  lss$questions$encrypted[[3L]] <- "Y"
+  res <- lss_convert_spec(lss)
+  expect_identical(nrow(res$unconvertible), 0L)
+  q <- res$spec$groups[[1L]]$questions[[3L]]
+  expect_false(q$mandatory)
+  # encrypted is kept: LimeSurvey stores the computed value encrypted
+  expect_true(q$encrypted)
+  expect_length(grep("Q3: mandatory is dropped", res$notes, fixed = TRUE), 1L)
+})
+
+test_that("an equation without a text converts when its attribute is set", {
+  lss <- kinds_lss()
+  qid <- lss$questions$qid[[3L]]
+  lss$question_l10ns$question[lss$question_l10ns$qid == qid] <- ""
+  i <- lss$question_attributes$qid == qid &
+    lss$question_attributes$attribute == "equation"
+  lss$question_attributes$value[i] <- "{Q1_a_1.NAOK * 2}"
+  spec <- as_lss_spec(lss)
+  q <- spec$groups[[1L]]$questions[[3L]]
+  expect_null(q$text)
+  expect_identical(q$attributes$equation, "{Q1_a_1.NAOK * 2}")
+  # and survives the round trip
+  back <- as_lss_spec(conv_spec(spec))
+  expect_identical(canonical_spec(back), canonical_spec(spec))
+  # with neither, it is refused on its text
+  lss$question_attributes$value[i] <- ""
+  items <- lss_unconvertible(lss)
+  expect_identical(paste(items$code, items$item), "Q3 text")
 })
