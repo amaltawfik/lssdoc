@@ -69,6 +69,15 @@
   With `strict = FALSE` the default values are dropped and listed in the
   warning. Such a survey converted without a word.
 
+- [`lss_spec()`](https://amaltawfik.github.io/lssdoc/dev/reference/lss_spec.md)
+  now refuses a field that the kind of a question does not use: rows
+  given to a single choice, a multiple choice, a ranking or a battery,
+  options given to an array, columns given to any kind but `array`. Such
+  a field was accepted and dropped without a word, so
+  [`write_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_lss.md)
+  wrote a question other than the one described. The error names the
+  field and has the class `lssdoc_bad_spec`.
+
 ### New features
 
 - [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_questionnaire.md)
@@ -190,6 +199,14 @@
   English. In the form, each value takes the language of its row, the
   labels and the hints the language of `lang`, and Word no longer checks
   the codes and the filters.
+
+- In a blank Word form
+  ([`lss_template_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/lss_template_docx.md),
+  or
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_form_docx.md)
+  with `hints = TRUE`), the title row of a question block now has a
+  hint, as the other keys have: what a question code may hold. The form
+  reads as before.
 
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
   now prints the conditions set on a group and on a subquestion (the row

@@ -170,11 +170,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpACGFKY/file1cbd4f36418c.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpeJcFed/file1cda1df4f38.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpACGFKY/file1cbd4f36418c.lss
+#> File: /tmp/RtmpeJcFed/file1cda1df4f38.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```
