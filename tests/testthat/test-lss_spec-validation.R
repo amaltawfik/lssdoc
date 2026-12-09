@@ -134,6 +134,68 @@ test_that("an array says what its rows and its columns are", {
   )
 })
 
+# ---- a field the kind does not use ---------------------------------------------
+
+two_items <- list(list(code = "1", text = "A"), list(code = "2", text = "B"))
+two_rows <- list(list(code = "R1", text = "Ligne 1"),
+                 list(code = "R2", text = "Ligne 2"))
+
+# The refusal of one field: the class, the field named on the condition and
+# the sentence that says which.
+expect_unused_field <- function(q, field) {
+  err <- expect_error(spec_with(q), class = "lssdoc_bad_spec")
+  expect_identical(err$spec_field, field)
+  expect_match(conditionMessage(err),
+               paste0("questions carry no ", field, "."), fixed = TRUE)
+}
+
+test_that("a choice question refuses rows and columns", {
+  expect_unused_field(a_single(rows = two_rows), "rows")
+  expect_unused_field(a_single(columns = two_items), "columns")
+})
+
+test_that("a battery refuses rows and columns", {
+  battery <- list(code = "Q1", kind = "multitext", text = "Q ?",
+                  options = two_items)
+  expect_unused_field(c(battery, list(rows = two_rows)), "rows")
+  expect_unused_field(c(battery, list(columns = two_items)), "columns")
+})
+
+test_that("an array refuses options", {
+  array <- list(code = "Q1", kind = "array", text = "Q ?", rows = two_rows,
+                columns = two_items)
+  expect_unused_field(c(array, list(options = two_items)), "options")
+  # a fixed scale too, which also refuses columns (its scale is implicit)
+  array5 <- list(code = "Q1", kind = "array5", text = "Q ?", rows = two_rows)
+  expect_unused_field(c(array5, list(options = two_items)), "options")
+  expect_error(spec_with(c(array5, list(columns = two_items))),
+               class = "lssdoc_bad_spec")
+})
+
+test_that("a scalar question refuses options, rows and columns", {
+  expect_unused_field(a_text(options = two_items), "options")
+  expect_unused_field(a_text(rows = two_rows), "rows")
+  expect_unused_field(a_text(columns = two_items), "columns")
+  # a fixed scale declares no option of its own either
+  yesno <- list(code = "Q1", kind = "yesno", text = "Q ?")
+  expect_unused_field(c(yesno, list(options = two_items)), "options")
+})
+
+test_that("a text display refuses options, rows and columns", {
+  display <- list(code = "Q1", kind = "display", text = "Info")
+  expect_unused_field(c(display, list(options = two_items)), "options")
+  expect_unused_field(c(display, list(rows = two_rows)), "rows")
+  expect_unused_field(c(display, list(columns = two_items)), "columns")
+})
+
+test_that("an empty list in a field the kind does not use is no field", {
+  expect_s3_class(spec_with(a_single(rows = list(), columns = list())),
+                  "lss_spec")
+  expect_s3_class(spec_with(a_text(options = list(), rows = list(),
+                                   columns = list())),
+                  "lss_spec")
+})
+
 test_that("option codes are unique and every item carries a label", {
   expect_error(
     spec_with(a_single(options = list(list(code = "1", text = "Oui"),
@@ -432,7 +494,7 @@ test_that("kind_def refuses a row the kinds table could not carry", {
   # guard never runs at use time: it is the rule an added kind is held to,
   # and it is tested here rather than left to the next person to add one.
   row <- kind_def("demo", "L", "listradio", "Demo", "choice",
-                  options = "required", rows = "ignored", min_options = 2L,
+                  options = "required", rows = "forbidden", min_options = 2L,
                   answers_from = "options", relevance_role = "scalar")
   expect_identical(row$kind, "demo")
   expect_identical(row$min_options, 2L)
@@ -440,8 +502,10 @@ test_that("kind_def refuses a row the kinds table could not carry", {
 
   # a type letter is one character
   expect_error(kind_def("demo", "LL", "listradio", "Demo"))
-  # the three-valued fields take their three values
+  # the two-valued fields take their two values
   expect_error(kind_def("demo", "L", "listradio", "Demo", options = "maybe"))
+  # a field the kind does not use is forbidden, never "ignored"
+  expect_error(kind_def("demo", "L", "listradio", "Demo", columns = "ignored"))
   # `options = "required"` and `min_options` are one rule, not two
   expect_error(kind_def("demo", "L", "listradio", "Demo", options = "required"))
   expect_error(kind_def("demo", "L", "listradio", "Demo", min_options = 2L))

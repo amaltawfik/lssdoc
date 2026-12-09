@@ -14,7 +14,7 @@
 #' Supported languages: `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`.
 #' Unknown languages fall back to English with no warning -- the
 #' caller is expected to validate the value upstream via
-#' [lss_resolve_chrome_lang()].
+#' `lss_resolve_chrome_lang()`.
 #'
 #' Translation notes:
 #' - English is the source language.
@@ -340,6 +340,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_other_position = "End / Beginning / After <code>",
     form_hint_limit       = "whole number, 0 = no limit",
     form_hint_condition   = "code = value",
+    form_hint_code        =
+      "question code: a letter, then letters or digits (20 at most)",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Welcome",
     q_section_end         = "End of the questionnaire",
@@ -648,6 +650,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_other_position = "Fin / D\u00E9but / Apr\u00E8s <code>",
     form_hint_limit       = "nombre entier, 0 = sans limite",
     form_hint_condition   = "code = valeur",
+    form_hint_code        =
+      "code de la question\u00A0: une lettre, puis lettres ou chiffres (20 au plus)",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Accueil",
     q_section_end         = "Fin du questionnaire",
@@ -944,6 +948,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_other_position = "Ende / Anfang / Nach <code>",
     form_hint_limit       = "ganze Zahl, 0 = ohne Limit",
     form_hint_condition   = "Code = Wert",
+    form_hint_code        =
+      "Fragecode: ein Buchstabe, dann Buchstaben oder Ziffern (h\u00F6chstens 20)",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Begr\u00FC\u00DFung",
     q_section_end         = "Ende des Fragebogens",
@@ -1244,6 +1250,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_other_position = "Final / Inicio / Despu\u00E9s de <code>",
     form_hint_limit       = "n\u00FAmero entero, 0 = sin l\u00EDmite",
     form_hint_condition   = "c\u00F3digo = valor",
+    form_hint_code        =
+      "c\u00F3digo de la pregunta: una letra, luego letras o cifras (20 como m\u00E1ximo)",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Bienvenida",
     q_section_end         = "Fin del cuestionario",
@@ -1541,6 +1549,8 @@ lss_chrome_strings <- function(lang = "en") {
     form_hint_other_position = "Fine / Inizio / Dopo <code>",
     form_hint_limit       = "numero intero, 0 = senza limite",
     form_hint_condition   = "codice = valore",
+    form_hint_code        =
+      "codice della domanda: una lettera, poi lettere o cifre (al massimo 20)",
     # ---- Readable questionnaire (render_questionnaire(), 0.4.0) ----
     q_section_welcome     = "Benvenuto",
     q_section_end         = "Fine del questionario",
@@ -1649,7 +1659,7 @@ lss_builtin_strings <- function(lang, chrome) {
 #'
 #' Maps the question's LimeSurvey type code (and optional theme name
 #' fallback) to the appropriate `theme$chrome$type_*` string. The
-#' methodological collapse is the same as [lss_methodological_label()]
+#' methodological collapse is the same as `lss_methodological_label()`
 #' (List/Array/Y/G/5 -> Single choice, M/P -> Multiple choice, ...);
 #' the localized string replaces the English one at the call site so
 #' the meta-table reads in the chrome language.

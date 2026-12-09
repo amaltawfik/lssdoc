@@ -28,6 +28,14 @@ form_keys <- function(cells, table_index) {
   sub("\n.*$", "", b$text)
 }
 
+# The raw key cell of the title row of every block, hint included: the first
+# key cell of each table in document order.
+form_title_keys <- function(cells) {
+  k <- cells[cells$cell_id == 1L, , drop = FALSE]
+  k <- k[order(k$table_index, k$doc_index), , drop = FALSE]
+  k$text[!duplicated(k$table_index)]
+}
+
 form_values <- function(cells, table_index) {
   b <- cells[cells$table_index == table_index & cells$cell_id == 2L, ,
              drop = FALSE]
@@ -539,6 +547,39 @@ test_that("lss_template_docx() writes a template for all 21 kinds", {
   # return, so the reader's "first line" rule discards them
   keys_raw <- cells$text[cells$cell_id == 1L]
   expect_true(any(grepl(paste0("^", chrome$item_options, "\n"), keys_raw)))
+})
+
+test_that("the title row of a Question block carries the code hint", {
+  skip_if_no_docx()
+  kinds <- c("single", "text")
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    chrome <- lss_chrome_strings(lang)
+    path <- tempfile(fileext = ".docx")
+    lss_template_docx(path, lang = lang, kinds = kinds)
+    cells <- form_cells(path)
+    keys_raw <- form_title_keys(cells)
+    # in the key cell of the title row, after a soft return, one per question
+    expect_identical(
+      sum(keys_raw == paste0(chrome$form_block_question, "\n",
+                             chrome$form_hint_code)),
+      length(kinds), info = lang)
+    # and the block reads back exactly as before
+    expect_identical(canonical_spec(read_form_docx(path)),
+                     canonical_spec(lss_example_spec(kinds = kinds, lang = lang)),
+                     info = lang)
+    expect_identical(nrow(check_form_docx(path)), 0L, info = lang)
+    unlink(path)
+  }
+  # no hint without hints
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
+  chrome <- lss_chrome_strings("fr")
+  write_form_docx(lss_example_spec(kinds = kinds, lang = "fr"), path,
+                  lang = "fr")
+  cells <- form_cells(path)
+  keys_raw <- form_title_keys(cells)
+  expect_false(any(grepl(chrome$form_hint_code, keys_raw, fixed = TRUE)))
+  expect_true(chrome$form_block_question %in% keys_raw)
 })
 
 test_that("write_form_docx() validates its arguments", {

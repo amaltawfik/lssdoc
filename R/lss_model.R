@@ -514,7 +514,7 @@ lss_subquestion_models <- function(lss, qid, langs, q_idx = NULL) {
 #' missing translations are visible to the audit rather than silently
 #' dropped.
 #'
-#' @param index Optional environment produced by [lss_build_l10n_index()].
+#' @param index Optional environment produced by `lss_build_l10n_index()`.
 #'   When supplied, the row lookup is O(1) instead of O(nrow(l10n)). When
 #'   `NULL`, falls back to a full table scan so the helper remains usable
 #'   standalone (e.g. in tests).

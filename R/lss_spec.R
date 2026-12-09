@@ -226,7 +226,8 @@ print.lss_spec <- function(x, ...) {
 #' @param family One of `"choice"`, `"array"`, `"battery"`, `"scalar"`,
 #'   `"display"`; grouping for documentation only.
 #' @param options,rows,columns What validation does with each spec field:
-#'   `"required"`, `"forbidden"` or `"ignored"` (accepted and dropped).
+#'   `"required"` or `"forbidden"`. A field the kind does not use is
+#'   forbidden: given non-empty, it is refused, never dropped in silence.
 #' @param min_options Minimum option count; `NA_integer_` unless
 #'   `options == "required"`.
 #' @param answers_from,subquestions_from Which spec field the emitter writes
@@ -252,7 +253,7 @@ print.lss_spec <- function(x, ...) {
 #' @noRd
 kind_def <- function(kind, type, theme, label, family = "scalar",
                      options = "forbidden", rows = "forbidden",
-                     columns = "ignored",
+                     columns = "forbidden",
                      min_options = NA_integer_,
                      answers_from = NA_character_,
                      subquestions_from = NA_character_,
@@ -260,12 +261,12 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
                      other_allowed = FALSE, exclusive_allowed = FALSE,
                      max_answers_rule = "none", implicit_min_answers = FALSE,
                      quota_target = FALSE, collects_response = TRUE) {
-  tri <- c("required", "forbidden", "ignored")
+  use <- c("required", "forbidden")
   stopifnot(
     is.character(kind), length(kind) == 1L,
     is.character(type), nchar(type) == 1L,
     is.character(theme), is.character(label),
-    options %in% tri, rows %in% tri, columns %in% tri,
+    options %in% use, rows %in% use, columns %in% use,
     is.integer(min_options),
     xor(is.na(min_options), identical(options, "required")),
     relevance_role %in% c("scalar", "count", "none"),
@@ -287,18 +288,18 @@ kind_def <- function(kind, type, theme, label, family = "scalar",
 # Row order is user-visible (it is pasted into the unknown-kind error):
 # append, never reorder.
 lss_kind_defs <- list(
-  kind_def("single",        "L", "listradio",         "Single choice (radio)",      "choice",  options = "required", rows = "ignored", min_options = 2L, answers_from = "options",      relevance_role = "scalar", other_allowed = TRUE, quota_target = TRUE),
-  kind_def("dropdown",      "!", "list_dropdown",     "Single choice (dropdown)",   "choice",  options = "required", rows = "ignored", min_options = 2L, answers_from = "options",      relevance_role = "scalar", other_allowed = TRUE, quota_target = TRUE),
-  kind_def("singlecomment", "O", "list_with_comment", "Single choice with comment", "choice",  options = "required", rows = "ignored", min_options = 2L, answers_from = "options",      relevance_role = "scalar", quota_target = TRUE),
-  kind_def("multiple",      "M", "multiplechoice",    "Multiple choice",            "choice",  options = "required", rows = "ignored", min_options = 2L, subquestions_from = "options", relevance_role = "count", other_allowed = TRUE, exclusive_allowed = TRUE, max_answers_rule = "below_n"),
-  kind_def("array",         "F", "arrays/array",      "Array (rows and columns)",   "array",   options = "ignored",  rows = "required", columns = "required",  subquestions_from = "rows", answers_from = "columns"),
-  kind_def("array5",        "A", "arrays/5point",     "Array, 5-point scale",       "array",   options = "ignored",  rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = as.character(1:5)),
-  kind_def("array10",       "B", "arrays/10point",    "Array, 10-point scale",      "array",   options = "ignored",  rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = as.character(1:10)),
-  kind_def("arrayyesno",    "C", "arrays/yesnouncertain", "Array, yes/no/uncertain", "array",  options = "ignored",  rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("Y", "N", "U")),
-  kind_def("arraytrend",    "E", "arrays/increasesamedecrease", "Array, increase/same/decrease", "array", options = "ignored", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("I", "S", "D")),
-  kind_def("ranking",       "R", "ranking",           "Ranking",                    "choice",  options = "required", rows = "ignored", min_options = 2L, subquestions_from = "options", max_answers_rule = "at_most_n", implicit_min_answers = TRUE),
-  kind_def("multitext",     "Q", "multipleshorttext", "Multiple short texts",       "battery", options = "required", rows = "ignored", min_options = 1L, subquestions_from = "options"),
-  kind_def("multinumeric",  "K", "multiplenumeric",   "Multiple numeric inputs",    "battery", options = "required", rows = "ignored", min_options = 1L, subquestions_from = "options"),
+  kind_def("single",        "L", "listradio",         "Single choice (radio)",      "choice",  options = "required", rows = "forbidden", min_options = 2L, answers_from = "options",      relevance_role = "scalar", other_allowed = TRUE, quota_target = TRUE),
+  kind_def("dropdown",      "!", "list_dropdown",     "Single choice (dropdown)",   "choice",  options = "required", rows = "forbidden", min_options = 2L, answers_from = "options",      relevance_role = "scalar", other_allowed = TRUE, quota_target = TRUE),
+  kind_def("singlecomment", "O", "list_with_comment", "Single choice with comment", "choice",  options = "required", rows = "forbidden", min_options = 2L, answers_from = "options",      relevance_role = "scalar", quota_target = TRUE),
+  kind_def("multiple",      "M", "multiplechoice",    "Multiple choice",            "choice",  options = "required", rows = "forbidden", min_options = 2L, subquestions_from = "options", relevance_role = "count", other_allowed = TRUE, exclusive_allowed = TRUE, max_answers_rule = "below_n"),
+  kind_def("array",         "F", "arrays/array",      "Array (rows and columns)",   "array",   options = "forbidden", rows = "required", columns = "required",  subquestions_from = "rows", answers_from = "columns"),
+  kind_def("array5",        "A", "arrays/5point",     "Array, 5-point scale",       "array",   options = "forbidden", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = as.character(1:5)),
+  kind_def("array10",       "B", "arrays/10point",    "Array, 10-point scale",      "array",   options = "forbidden", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = as.character(1:10)),
+  kind_def("arrayyesno",    "C", "arrays/yesnouncertain", "Array, yes/no/uncertain", "array",  options = "forbidden", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("Y", "N", "U")),
+  kind_def("arraytrend",    "E", "arrays/increasesamedecrease", "Array, increase/same/decrease", "array", options = "forbidden", rows = "required", columns = "forbidden", subquestions_from = "rows", implicit_codes = c("I", "S", "D")),
+  kind_def("ranking",       "R", "ranking",           "Ranking",                    "choice",  options = "required", rows = "forbidden", min_options = 2L, subquestions_from = "options", max_answers_rule = "at_most_n", implicit_min_answers = TRUE),
+  kind_def("multitext",     "Q", "multipleshorttext", "Multiple short texts",       "battery", options = "required", rows = "forbidden", min_options = 1L, subquestions_from = "options"),
+  kind_def("multinumeric",  "K", "multiplenumeric",   "Multiple numeric inputs",    "battery", options = "required", rows = "forbidden", min_options = 1L, subquestions_from = "options"),
   kind_def("text",          "T", "longfreetext",      "Long free text"),
   kind_def("shorttext",     "S", "shortfreetext",     "Short free text"),
   kind_def("hugetext",      "U", "hugefreetext",      "Huge free text"),
@@ -453,9 +454,9 @@ is_kind <- function(x) {
 
 #' The whole metadata row for one kind
 #'
-#' Only reachable once [is_kind()] has passed; an unknown kind yields a row
+#' Only reachable once `is_kind()` has passed; an unknown kind yields a row
 #' of `NA`. Never read `implicit_codes` from it (that cell is a length-one
-#' list): use [kind_implicit_codes()].
+#' list): use `kind_implicit_codes()`.
 #' @keywords internal
 #' @noRd
 kind_row <- function(kind) {
@@ -905,10 +906,14 @@ validate_question_shape <- function(q) {
         field = "columns")
     }
   }
-  if (shape$options == "forbidden" &&
-      (length(q[["options"]] %||% list()) || length(q[["rows"]] %||% list()))) {
-    spec_abort(q$code, "x" = paste0("{.val ", q$kind, "} questions carry no options."),
-               field = "options")
+  # a field the kind does not use is refused, never dropped in silence: an
+  # empty list is no field at all
+  for (field in c("options", "rows", "columns")) {
+    if (shape[[field]] == "forbidden" && length(q[[field]] %||% list())) {
+      spec_abort(q$code, "x" = paste0(
+        "{.val ", q$kind, "} questions carry no ", field, "."),
+        field = field)
+    }
   }
 }
 

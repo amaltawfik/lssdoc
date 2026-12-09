@@ -110,7 +110,7 @@ form_trim <- function(x) {
 
 #' Fold a line to its comparable letters, KEEPING its case
 #'
-#' Everything [form_norm()] does except the case folding: the quotes and the
+#' Everything `form_norm()` does except the case folding: the quotes and the
 #' typographic dashes go, the accents are transliterated in both cases, the
 #' spacing is collapsed and a trailing colon or period is dropped. A code
 #' captured out of a folded line is therefore the code the author typed, its
@@ -189,7 +189,7 @@ form_regex_escape <- function(x) {
 #' Raise a classed reader error, naming block, question code and field
 #'
 #' `.envir` is the frame the message is interpolated in: every caller builds
-#' its message with `paste0()` and [esc()], so a brace that came from the
+#' its message with `paste0()` and `esc()`, so a brace that came from the
 #' document can never be read as cli markup.
 #' @keywords internal
 #' @noRd
@@ -316,7 +316,7 @@ form_custom_property <- function(custom, name) {
 #' update; any other value says to regenerate the form.
 #'
 #' @param path Path to the `.docx` file (used in the message).
-#' @param parts The result of [form_docx_parts()]; re-read from `path` when
+#' @param parts The result of `form_docx_parts()`; re-read from `path` when
 #'   absent, so `form_marker(path)` works on its own.
 #' @return The version, an integer.
 #' @keywords internal

@@ -1076,7 +1076,7 @@ lss_subq_facet <- function(scale, column, lg, theme) {
 
 #' "Value" section header plus one row per answer for a plain answer list
 #'
-#' The single-scale core of [lss_answer_rows()]: a "Value" section header
+#' The single-scale core of `lss_answer_rows()`: a "Value" section header
 #' followed by one row per code (code on the left, label per language on
 #' the right). Used directly for one scale of a dual-scale array, where
 #' each scale is rendered as its own single-choice block.
@@ -1107,7 +1107,7 @@ lss_value_section_rows <- function(answers, langs, theme) {
 #' multiple-choice M, free numeric input K) -- in those cases the coding
 #' row already documents the response value mapping. Dual-scale arrays
 #' (type 1) no longer reach this helper: each scale is rendered as its
-#' own single-choice block via [lss_value_section_rows()] upstream, so
+#' own single-choice block via `lss_value_section_rows()` upstream, so
 #' the multi-scale branch here is retained only as a defensive fallback.
 #'
 #' @keywords internal
@@ -1533,7 +1533,7 @@ lss_card_keep_rows <- function(rows) {
 #' Every variable in the dataset has a domain of valid responses; the
 #' Value section of the item table is where reviewers expect to find
 #' it. For enumerated types (L, !, F, 1) the rows come from
-#' [lss_answer_rows()]; for the rest we emit a single section-header
+#' `lss_answer_rows()`; for the rest we emit a single section-header
 #' row that holds the descriptor in the language columns (with the
 #' band tone background, matching the enumerated case visually).
 #' Returns `NULL` only for X (boilerplate/display-only), which stores
@@ -1746,7 +1746,7 @@ lss_number_cell_value <- function(q, chrome) {
 #' `c(code, chrome_key)` pairs (the chrome key resolves to the label in
 #' a pack of chrome strings, the one of each language column given by
 #' `lss_builtin_strings()`), or `NULL` for any other type. Shared by the
-#' cards Value rows ([lss_predefined_value_rows()]), the table layout
+#' cards Value rows (`lss_predefined_value_rows()`), the table layout
 #' and the questionnaire so all three document the same mapping.
 #'
 #' @keywords internal
@@ -2609,8 +2609,8 @@ lss_format_attr <- function(attr_name, per_lang, langs) {
 #' `exclude_all_others` attribute, which LimeSurvey (and `write_lss()`)
 #' separates with a semicolon (`"4;5"`), or an empty character vector
 #' when the question has no exclusive option. Shared by the
-#' per-subquestion path ([lss_exclusive_text()]) and the grouped form
-#' ([lss_exclusive_options_text()]), in both layouts.
+#' per-subquestion path (`lss_exclusive_text()`) and the grouped form
+#' (`lss_exclusive_options_text()`), in both layouts.
 #'
 #' @keywords internal
 #' @noRd
@@ -2627,7 +2627,7 @@ lss_exclusive_codes <- function(q) {
 #' The sentence of the exclusive options of a multiple choice
 #'
 #' `sprintf(chrome$exclusive_options_fmt, <codes>)`, the codes of
-#' [lss_exclusive_codes()] joined by ", ", or `NULL` when the question has
+#' `lss_exclusive_codes()` joined by ", ", or `NULL` when the question has
 #' none. The "Exclusive" row of the card of a multiple choice and of its
 #' block in the table.
 #'
@@ -2642,10 +2642,10 @@ lss_exclusive_options_text <- function(q, chrome) {
 #' The sentence of an exclusive subquestion
 #'
 #' For a question shown as one item per subquestion: when `sq` is named in
-#' the `exclude_all_others` attribute of `q` ([lss_exclusive_codes()]),
+#' the `exclude_all_others` attribute of `q` (`lss_exclusive_codes()`),
 #' `sprintf(chrome$exclusive_text_fmt, <question code>)`, else `NULL`. A
 #' cell of a two-dimensional array passes its row subquestion. Read by the
-#' card of the subquestion ([lss_exclusive_row()]) and by its row in the
+#' card of the subquestion (`lss_exclusive_row()`) and by its row in the
 #' table, so that both print it under the same condition.
 #'
 #' @keywords internal
@@ -2658,7 +2658,7 @@ lss_exclusive_text <- function(q, sq, chrome) {
 #' The "Exclusive" row of the card of a subquestion
 #'
 #' A muted italic row spanning the language columns, holding
-#' [lss_exclusive_text()]; `NULL` (no row) when the attribute is absent or
+#' `lss_exclusive_text()`; `NULL` (no row) when the attribute is absent or
 #' does not name this subquestion.
 #'
 #' @keywords internal

@@ -44,6 +44,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "form_hint_filter", "form_hint_options", "form_hint_rows",
     "form_hint_columns", "form_hint_exclusive", "form_hint_answers",
     "form_hint_other_position", "form_hint_limit", "form_hint_condition",
+    "form_hint_code",
     # Readable questionnaire, render_questionnaire() (0.4.0)
     "q_section_welcome", "q_section_end",
     "q_n_question_1", "q_n_question_n", "q_n_group_1", "q_n_group_n",

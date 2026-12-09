@@ -1179,8 +1179,8 @@ lss_table_filter_paragraph <- function(relevance, theme,
 #' * A cell of an array of numbers that is a list or a checkbox -> the
 #'   token of `lss_number_token()` in the same face ("0-10",
 #'   "0, 5, ..., 20", "1/blank"); a number field takes `[num]` below.
-#' * Open-ended types -> descriptor in italic muted ("[num]",
-#'   "[text]", "[date]", "[file]", "[calc]", "[rank]", `[lat;lng]` for a
+#' * Open-ended types -> descriptor in italic muted (`[num]`,
+#'   `[text]`, `[date]`, `[file]`, `[calc]`, `[rank]`, `[lat;lng]` for a
 #'   map question, whose column begins with latitude;longitude).
 #' * The "Other" field -> the descriptor of a short free text ("[text]"),
 #'   whatever the type of its question.

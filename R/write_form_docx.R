@@ -714,8 +714,9 @@ form_rows_for_quota <- function(quota, k, chrome, languages, hints = FALSE) {
 
 #' Build one block as a two-column flextable
 #'
-#' Row 1 is the title row on the dark band (block word on the left, the
-#' question code on the right for a Question block, empty otherwise); rows
+#' Row 1 is the title row on the dark band (block word on the left, with
+#' the hint on the question code after a soft return in a blank template,
+#' the question code on the right for a Question block, empty otherwise); rows
 #' 2..n are key/value rows, the key bold on the light band with its optional
 #' muted hint after a soft return, the value on white. Widths come from
 #' `theme$content_width_in` so the block sits flush between the margins like
@@ -723,7 +724,8 @@ form_rows_for_quota <- function(quota, k, chrome, languages, hints = FALSE) {
 #'
 #' @keywords internal
 #' @noRd
-form_block_table <- function(theme, rows, title_key, title_value = "") {
+form_block_table <- function(theme, rows, title_key, title_value = "",
+                             title_hint = NULL) {
   n <- length(rows) + 1L
   df <- data.frame(key = rep("", n), value = rep("", n),
                    stringsAsFactors = FALSE)
@@ -745,10 +747,21 @@ form_block_table <- function(theme, rows, title_key, title_value = "") {
                                  font.size = theme$size_question,
                                  color = theme$color_text)
 
+  # The hint of the title row sits on the dark band, where the muted grey of
+  # the other hints would not read: it takes the light band colour. Like
+  # every key cell, the reader keeps only the first line (the block word).
+  title_chunks <- list(flextable::as_chunk(title_key, props = title_key_props))
+  if (!is.null(title_hint) && nzchar(title_hint)) {
+    title_hint_props <- txt(font.size = theme$size_help, italic = TRUE,
+                            color = theme$color_band)
+    title_chunks <- c(title_chunks,
+                      list(flextable::as_chunk("\n", props = title_key_props),
+                           flextable::as_chunk(title_hint,
+                                               props = title_hint_props)))
+  }
   ft <- flextable::compose(
     ft, i = 1L, j = "key",
-    value = flextable::as_paragraph(
-      flextable::as_chunk(title_key, props = title_key_props)))
+    value = do.call(flextable::as_paragraph, title_chunks))
   ft <- flextable::compose(
     ft, i = 1L, j = "value",
     value = flextable::as_paragraph(
@@ -846,8 +859,9 @@ lss_form_sanitize <- function(lines) {
 #' not cosmetic.
 #' @keywords internal
 #' @noRd
-form_add_block <- function(doc, theme, rows, title_key, title_value = "") {
-  ft <- form_block_table(theme, rows, title_key, title_value)
+form_add_block <- function(doc, theme, rows, title_key, title_value = "",
+                           title_hint = NULL) {
+  ft <- form_block_table(theme, rows, title_key, title_value, title_hint)
   doc <- flextable::body_add_flextable(doc, ft, align = "left")
   doc <- officer::body_add_par(doc, "")
   officer::body_add_par(doc, "")
@@ -1030,7 +1044,8 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
       doc <- form_add_block(
         doc, theme,
         form_rows_for_question(q, lss_kinds, chrome, languages, hints),
-        chrome$form_block_question, as.character(q$code))
+        chrome$form_block_question, as.character(q$code),
+        title_hint = if (isTRUE(hints)) chrome$form_hint_code)
     }
   }
   for (k in seq_along(spec$quotas)) {
