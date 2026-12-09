@@ -700,6 +700,43 @@ test_that("the positions of an N-point choice read the same with and without cod
   }
 })
 
+test_that("a label that is its own code is printed once, with the codes", {
+  skip_if_not_installed("officer")
+  lss <- q_fixture_lss()
+  tx <- function(fr, en = fr) list(fr = list(question = fr, help = NA),
+                                   en = list(question = en, help = NA))
+  q <- function(type, ...) {
+    utils::modifyList(list(qid = "0", code = "QX", type = type, other = "N",
+                           mandatory = "N", relevance = "1", texts = tx("Q ?"),
+                           answers = NULL, subquestions = NULL,
+                           attributes = NULL), list(...))
+  }
+  opt <- function(code, fr, en = fr) {
+    list(code = code, scale_id = "0", labels = list(fr = fr, en = en))
+  }
+  # A scale whose ends alone are named, as in the surveys of the FSO.
+  scale <- list(opt("1", "Pas du tout"), opt("2", "2"), opt("3", "3"),
+                opt("4", "4"), opt("5", "Enti\u00E8rement"))
+  codes <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)
+  expect_identical(plan_text(lss_q_body(codes, q("L", answers = scale))),
+                   c("1\tPas du tout", "2", "3", "4", "5\tEnti\u00E8rement"))
+  # Without the codes, the label.
+  labels <- lss_q_context(lss, "fr", chrome_lang = "fr", show_codes = FALSE,
+                          measure = FALSE)
+  expect_identical(plan_text(lss_q_body(labels, q("L", answers = scale))),
+                   c("Pas du tout", "2", "3", "4", "Enti\u00E8rement"))
+  # A label that only looks like its code is printed in full. The mark of a
+  # label printed in the base language follows the code.
+  odd <- list(opt("2", "02"), opt("3", "", "3"))
+  expect_identical(plan_text(lss_q_body(codes, q("L", answers = odd))),
+                   c("2\t02", "3 (non traduit)"))
+  # The items of a multiple choice too.
+  item <- list(code = "5", scale_id = NA, texts = tx("5"))
+  expect_identical(
+    plan_text(lss_q_body(codes, q("M", subquestions = list(item)))), "5"
+  )
+})
+
 test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rule", {
   skip_if_not_installed("officer")
   ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr",

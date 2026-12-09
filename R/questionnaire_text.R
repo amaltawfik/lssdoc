@@ -115,7 +115,8 @@ lss_q_html_paras <- function(html, french = FALSE) {
 #'
 #' Only a code made of digits is dropped: a label that ends with a code of
 #' letters ("Smart TV" with the code `TV`) is a word of the label, kept. A
-#' label that is its code alone is kept too.
+#' label that is its code alone is kept too: with the codes shown,
+#' `lss_q_item_runs()` prints it once, as the code.
 #' @keywords internal
 #' @noRd
 lss_q_strip_code <- function(label, code) {

@@ -72,9 +72,10 @@ lss_render_index <- function(doc, entries, theme) {
 #' several answers of the same question are alternatives and read as a
 #' set, `Q \u2208 {a, b}`, as lss_humanize_relevance() writes one. With
 #' `label_lang`, each code is followed by its answer label in that
-#' language, in parentheses, when it has one. The questions are joined by
+#' language, as plain text, in parentheses. The questions are joined by
 #' the localized AND. A question that is not in the survey is named by its
-#' id; an answer without a label shows its code alone.
+#' id. An answer without a label, or whose label is its own code (`2` on a
+#' scale whose ends alone are named), shows its code alone.
 #'
 #' @param lss An `lss` object.
 #' @param quota_id The `id` of the quota.
@@ -104,13 +105,18 @@ lss_quota_condition <- function(lss, quota_id, theme = NULL,
     aid <- lss$answers$aid[ai[1]]
     li <- which(lss$answer_l10ns$aid == aid &
                   lss$answer_l10ns$language == label_lang)
-    if (length(li)) lss$answer_l10ns$answer[li[1]] else NA_character_
+    if (!length(li)) return(NA_character_)
+    lss_q_clean(lss$answer_l10ns$answer[li[1]])
   }
   parts <- vapply(unique(mem$qid), function(qid) {
     codes <- unique(mem$code[mem$qid == qid])
     vals <- vapply(codes, function(code) {
       lbl <- ans_label(qid, code)
-      if (!is.na(lbl) && nzchar(lbl)) sprintf("%s (%s)", code, lbl) else code
+      if (!is.na(lbl) && nzchar(lbl) && !identical(lbl, as.character(code))) {
+        sprintf("%s (%s)", code, lbl)
+      } else {
+        code
+      }
     }, character(1), USE.NAMES = FALSE)
     if (length(vals) == 1L) {
       sprintf("%s = %s", q_title(qid), vals)

@@ -859,12 +859,21 @@ lss_q_builtin_items <- function(ctx, type) {
 }
 
 #' The runs of an option line
+#'
+#' With the codes shown (`w > 0`), the code, a tab, then the label. A label
+#' that is its own code (`2` on a scale whose ends alone are named) is
+#' printed once, as the code: the line holds the code and what follows the
+#' label (the mark of a missing translation, a filter), without a tab.
+#' Without the codes, the label alone.
 #' @keywords internal
 #' @noRd
 lss_q_item_runs <- function(ctx, it, w) {
   P <- ctx$props
+  once <- w > 0 && nzchar(it$code) && identical(it$label, it$code)
   label <- if (isTRUE(it$ellipsis)) {
     list(lss_q_run(ctx, "\u2026", P$opt))
+  } else if (once) {
+    list()
   } else if (!nzchar(it$label)) {
     list(lss_q_run(ctx, ctx$chrome$q_no_label, P$hint, chrome = TRUE))
   } else {
@@ -879,8 +888,8 @@ lss_q_item_runs <- function(ctx, it, w) {
                                      P$code, chrome = TRUE)))
   }
   if (w <= 0) return(label)
-  c(if (nzchar(it$code)) list(lss_q_run(ctx, it$code, P$code)),
-    list(officer::run_tab()), label)
+  code <- if (nzchar(it$code)) list(lss_q_run(ctx, it$code, P$code))
+  if (once) c(code, label) else c(code, list(officer::run_tab()), label)
 }
 
 #' An option list: one line per option, the codes in a column of their
