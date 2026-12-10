@@ -287,7 +287,7 @@ if (requireNamespace("officer", quietly = TRUE)) {
 }
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/Rtmp51IFEJ/file1bfa5f6a1788.docx (28 KB)
-#> ✔ Saved /tmp/Rtmp51IFEJ/file1bfa744db63a.docx (26 KB)
+#> ✔ Saved /tmp/RtmpQ6C3kP/file1ef9319b0f0b.docx (28 KB)
+#> ✔ Saved /tmp/RtmpQ6C3kP/file1ef922049087.docx (26 KB)
 # }
 ```
