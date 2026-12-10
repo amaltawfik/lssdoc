@@ -92,7 +92,7 @@ test_that("the cover renders optional survey metadata and privacy settings", {
   skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  lss <- lss_cached(path)
+  lss <- small_lss(LL)
   # Inject an alias (language settings).
   lss$survey_language_settings$surveyls_alias <- "demo-alias"
   out <- tempfile(fileext = ".docx")

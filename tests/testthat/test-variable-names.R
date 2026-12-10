@@ -34,8 +34,7 @@ test_that("brackets (default) reproduce the CSV/Excel column names", {
     "langhome[comment]"            # list-with-comment
   )
   for (tmpl in c("cards", "table")) {
-    out <- tempfile(fileext = ".docx")
-    render_documentation(lss, out, template = tmpl, chrome_lang = "en")
+    out <- demo_docx(template = tmpl, chrome_lang = "en")
     txt <- paste(
       officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
     )
@@ -43,7 +42,6 @@ test_that("brackets (default) reproduce the CSV/Excel column names", {
       expect_true(grepl(col, txt, fixed = TRUE),
                   info = sprintf("%s template, column '%s'", tmpl, col))
     }
-    unlink(out)
   }
 })
 

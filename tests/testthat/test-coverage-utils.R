@@ -49,7 +49,8 @@ test_that("render_documentation produces a real PDF when LibreOffice is availabl
   skip_if_not(file.exists(path))
   out <- tempfile(fileext = ".pdf")
   on.exit(unlink(out), add = TRUE)
-  render_documentation(path, out, chrome_lang = "en", languages = c("fr", "de"))
+  render_documentation(small_lss(), out, chrome_lang = "en",
+                       languages = c("fr", "de"))
   expect_true(file.exists(out))
   expect_gt(file.info(out)$size, 1000)
 })

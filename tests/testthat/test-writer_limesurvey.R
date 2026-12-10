@@ -316,8 +316,8 @@ test_that("the demo ranking reads the same after convert -> write -> read", {
   # The rows of the ranking in the table layout: its parent row, its rank
   # rows and its items, without the No column (the converted survey keeps
   # fewer questions, so its numbers differ).
-  block <- function(lss) {
-    grid <- parity_table_grid(parity_render(lss, "table"))
+  block <- function(lss, key = NULL) {
+    grid <- parity_table_grid(parity_render(lss, "table", key = key))
     first <- which(grid[, "Variable"] == "devicerank[1]")
     heads <- which(grid[, "Field"] %in% c("Question", "Group"))
     start <- max(heads[heads < first])
@@ -325,5 +325,5 @@ test_that("the demo ranking reads the same after convert -> write -> read", {
     end <- if (length(nxt)) nxt[1] - 1L else nrow(grid)
     grid[start:end, setdiff(colnames(grid), "No"), drop = FALSE]
   }
-  expect_identical(block(again), block(demo))
+  expect_identical(block(again), block(demo, key = "demo"))
 })
