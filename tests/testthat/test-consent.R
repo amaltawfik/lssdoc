@@ -6,9 +6,7 @@ test_that("show_consent renders the policy notice and consent checkbox", {
   skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  out <- tempfile(fileext = ".docx")
-  on.exit(unlink(out), add = TRUE)
-  render_documentation(path, out, chrome_lang = "en")
+  out <- demo_docx(chrome_lang = "en", from_path = TRUE)
   txt <- paste(
     officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
   )
@@ -26,9 +24,18 @@ test_that("show_consent = FALSE omits the consent block", {
   skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
+  # A small survey that shows the policy notice: the block is there by
+  # default, and gone with show_consent = FALSE.
+  lss <- small_lss(c("en", "fr"))
+  lss$surveys$showsurveypolicynotice <- "2"
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
-  render_documentation(path, out, chrome_lang = "en", show_consent = FALSE)
+  render_documentation(lss, out, chrome_lang = "en")
+  txt <- paste(
+    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+  )
+  expect_true(grepl("Data protection and consent", txt, fixed = TRUE))
+  render_documentation(lss, out, chrome_lang = "en", show_consent = FALSE)
   txt <- paste(
     officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
   )

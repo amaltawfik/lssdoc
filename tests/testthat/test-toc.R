@@ -32,6 +32,15 @@ toc_render <- function(lss, ..., fun = render_documentation) {
   doc
 }
 
+# The same, of the demo survey rendered once per set of arguments for the
+# whole run (demo_docx(), helper-fixtures.R): the render is copied, so the
+# copy is what toc_render() deletes.
+toc_demo <- function(...) {
+  toc_render(NULL, ..., fun = function(lss, out, ...) {
+    file.copy(demo_docx(...), out)
+  })
+}
+
 toc_w_r <- c(
   toc_w,
   r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -71,7 +80,7 @@ test_that("the TOC gives the question numbers after each group, out of the link"
   skip_if_not_installed("flextable")
   lss <- demo_lss()
   for (tpl in c("cards", "table")) {
-    doc <- toc_render(lss, template = tpl)
+    doc <- toc_demo(template = tpl)
     g <- toc_groups(doc)
     expect_identical(nrow(g), 6L, info = tpl)
     expect_identical(g$anchor[1], "lssdoc_group_1", info = tpl)
@@ -129,7 +138,7 @@ test_that("the table template bookmarks each group on its own row", {
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   lss <- demo_lss()
-  doc <- toc_render(lss, template = "table")
+  doc <- toc_demo(template = "table")
   marks <- xml2::xml_find_all(
     doc, "//w:tbl//w:bookmarkStart[starts-with(@w:name, 'lssdoc_group_')]",
     toc_w
@@ -300,7 +309,11 @@ test_that("toc_page_numbers ends every entry with its page number", {
   check(doc, "questionnaire")
   # Without the option, no page number.
   for (fun in list(render_documentation, render_questionnaire)) {
-    doc <- toc_render(lss, fun = fun)
+    doc <- if (identical(fun, render_documentation)) {
+      toc_demo()
+    } else {
+      toc_render(lss, fun = fun)
+    }
     expect_length(xml2::xml_find_all(doc, "//w:instrText[contains(., 'PAGEREF')]",
                                      toc_w), 0L)
     expect_length(xml2::xml_find_all(doc, "//w:tab[@w:leader='dot']", toc_w),
@@ -329,7 +342,7 @@ test_that("toc_page_numbers asks Word to update the fields on opening", {
   skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
-  lss <- demo_lss()
+  lss <- small_lss()
   settings <- function(fun, ...) {
     out <- tempfile(fileext = ".docx")
     dir <- tempfile()

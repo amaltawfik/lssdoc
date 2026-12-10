@@ -39,9 +39,7 @@ test_that("predefined-scale and structural types document their Value", {
   skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  out <- tempfile(fileext = ".docx")
-  on.exit(unlink(out), add = TRUE)
-  render_documentation(lss_cached(path), out, chrome_lang = "en")
+  out <- demo_docx(chrome_lang = "en")
   txt <- paste(
     officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
   )
@@ -77,8 +75,7 @@ test_that("a non-default answer / option order is noted, normal is silent", {
   # choice with subquestion_order = random, so both notes must surface in
   # both templates; the order is annotated consistently in each layout.
   for (tmpl in c("cards", "table")) {
-    out <- tempfile(fileext = ".docx")
-    render_documentation(lss, out, template = tmpl, chrome_lang = "en")
+    out <- demo_docx(template = tmpl, chrome_lang = "en")
     txt <- paste(
       officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
     )
@@ -86,7 +83,6 @@ test_that("a non-default answer / option order is noted, normal is silent", {
                 info = tmpl)
     expect_true(grepl("in alphabetical order", txt, fixed = TRUE),
                 info = tmpl)
-    unlink(out)
   }
 })
 

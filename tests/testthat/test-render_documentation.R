@@ -61,12 +61,10 @@ test_that("the cover page carries the Survey ID and LimeSurvey last-save fields"
   skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  out <- tempfile(fileext = ".docx")
-  on.exit(unlink(out), add = TRUE)
   # Force English chrome so the test pins exact English labels; the
   # default chrome_lang would follow the survey's primary content
   # language (e.g. German for this fixture) and translate the labels.
-  render_documentation(lss_cached(path), out, chrome_lang = "en")
+  out <- demo_docx(chrome_lang = "en")
   s <- officer::docx_summary(officer::read_docx(out))
   txt <- paste(s$text[!is.na(s$text)], collapse = " | ")
   expect_true(grepl("Survey ID", txt))
@@ -112,10 +110,10 @@ test_that("a valid logo is embedded in the rendered document", {
   on.exit(unlink(out), add = TRUE)
   size_no_logo <- file.size({
     f <- tempfile(fileext = ".docx")
-    render_documentation(lss_cached(path), f)
+    render_documentation(small_lss(), f)
     f
   })
-  render_documentation(lss_cached(path), out, logo = logo)
+  render_documentation(small_lss(), out, logo = logo)
   expect_true(file.size(out) > size_no_logo)
 })
 
@@ -172,7 +170,7 @@ test_that("authors and description appear on the cover when supplied", {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(
-    lss_cached(path), out, languages = c("fr", "de"),
+    small_lss(), out, languages = c("fr", "de"),
     authors = list(
       list(name = "Amal Tawfik", affiliation = "HES-SO Valais",
            orcid = "0009-0006-2422-1555")
@@ -229,7 +227,7 @@ test_that("render_documentation accepts a colors override and runs end-to-end", 
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(
-    lss_cached(path), out,
+    small_lss(), out,
     languages = c("fr", "de"),
     colors = list(primary = "#5C9F1A", accent = "#7FA82E")
   )

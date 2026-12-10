@@ -322,8 +322,14 @@ test_that("a survey without rules prints no section and nothing changes", {
     vapply(xml2::xml_find_all(doc$xml, "/w:document/w:body/*", parity_w),
            parity_node_text, "")
   }
-  expect_identical(body_text(on), body_text(off))
-  expect_identical(on$tables, off$tables)
+  # The cover prints the time of the render to the minute, and the two
+  # renders may fall on either side of a minute: the time is masked.
+  no_time <- function(x) {
+    if (is.list(x)) return(lapply(x, no_time))
+    gsub("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}", "<time>", x)
+  }
+  expect_identical(no_time(body_text(on)), no_time(body_text(off)))
+  expect_identical(no_time(on$tables), no_time(off$tables))
   # show_assessments = FALSE leaves out the section of a survey with rules.
   lss$assessments <- as_lss()$assessments
   doc <- parity_render(lss, "cards", show_assessments = FALSE)

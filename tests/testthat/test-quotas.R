@@ -15,9 +15,7 @@ test_that("show_quotas renders a quota section with resolved conditions", {
   skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  out <- tempfile(fileext = ".docx")
-  on.exit(unlink(out), add = TRUE)
-  render_documentation(out = out, input = path, chrome_lang = "en")
+  out <- demo_docx(chrome_lang = "en", from_path = TRUE)
   txt <- paste(
     officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
   )

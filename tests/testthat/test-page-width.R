@@ -31,11 +31,8 @@ test_that("page_format = 'auto' is template-aware (cards portrait, table landsca
     }
   }
 
-  cards_out <- tempfile(fileext = ".docx")
-  table_out <- tempfile(fileext = ".docx")
-  on.exit(unlink(c(cards_out, table_out)), add = TRUE)
-  render_documentation(lss, cards_out, template = "cards", chrome_lang = "en")
-  render_documentation(lss, table_out, template = "table", chrome_lang = "en")
+  cards_out <- demo_docx(template = "cards", chrome_lang = "en")
+  table_out <- demo_docx(template = "table", chrome_lang = "en")
   expect_identical(orientation_of(cards_out), "portrait")
   expect_identical(orientation_of(table_out), "landscape")
 })

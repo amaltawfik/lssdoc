@@ -462,13 +462,18 @@ test_that("table: the Field column fits File count in the five chrome languages"
     (lss_q_text_width(label, th$font_body, size, bold = TRUE) + 6 + 1) / 72
   }
   for (lg in c("en", "fr", "de", "es", "it")) {
-    out <- tempfile(fileext = ".docx")
-    suppressMessages(render_documentation(
-      lss, out, languages = TA_LANGS, template = "table", chrome_lang = lg,
-      show_audit = FALSE
-    ))
-    doc <- parity_read_docx(out)
-    unlink(out)
+    if (identical(lg, "en")) {
+      # The render of the test above, shared.
+      doc <- parity_render(lss, "table", languages = TA_LANGS, key = "rc")
+    } else {
+      out <- tempfile(fileext = ".docx")
+      suppressMessages(render_documentation(
+        lss, out, languages = TA_LANGS, template = "table", chrome_lang = lg,
+        show_audit = FALSE
+      ))
+      doc <- parity_read_docx(out)
+      unlink(out)
+    }
     label <- lss_chrome_strings(lg)$item_file_count
     tbls <- xml2::xml_find_all(doc$xml, "//w:tbl[w:tblGrid[count(w:gridCol) = 9]]",
                                parity_w)

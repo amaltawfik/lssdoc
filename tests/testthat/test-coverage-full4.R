@@ -52,7 +52,7 @@ test_that("cover fallback branches fire for empty titles and null-valued metadat
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
 
-  lss <- demo_lss()
+  lss <- small_lss(c("en", "fr"))
 
   # Drop every survey_language_settings row. lss_header_titles() then
   # yields empty titles, so the cover title loop hits the
@@ -90,7 +90,7 @@ test_that("cover admin block returns empty for an NA language-settings value", {
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
 
-  lss <- demo_lss()
+  lss <- small_lss(c("en", "fr"))
 
   # Keep the primary-language row so ls_primary is non-empty (line 129's
   # guard is skipped), but blank the alias to NA so
