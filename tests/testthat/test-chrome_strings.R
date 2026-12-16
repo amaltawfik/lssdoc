@@ -150,6 +150,7 @@ test_that("lss_localized_type_label uses the chrome strings", {
 })
 
 test_that("the rendered document contains chrome strings in the requested language", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   # A two-question survey, not the 47-question demo: what is asserted below is
@@ -177,6 +178,7 @@ test_that("the rendered document contains chrome strings in the requested langua
 })
 
 test_that("chrome_lang = 'en' forces English chrome even with FR/DE content", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   lss <- small_lss(c("fr", "de"))

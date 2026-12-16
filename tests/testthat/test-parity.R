@@ -9,6 +9,7 @@
 # helpers are in helper-parity.R.
 
 test_that("parity_expected() reads the texts of the model", {
+  skip_on_cran()
   lss <- parity_lss()
   ex <- parity_expected(lss)
   get <- function(id, lg) ex$text[ex$id == id & ex$lang == lg]

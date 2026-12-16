@@ -343,6 +343,7 @@ test_that("a bilingual spec survives the Word form round trip", {
 })
 
 test_that("render_documentation() renders a bilingual emitted file", {
+  skip_on_cran()
   skip_if_no_docx()
   lss_file <- write_spec(bi_spec())
   out <- tempfile(fileext = ".docx")

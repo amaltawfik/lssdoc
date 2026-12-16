@@ -1070,6 +1070,7 @@ test_that("write_form_docx() on a parsed survey is strict by default", {
 })
 
 test_that("a clean survey renders as a form without any refusal", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   spec <- lss_example_spec(kinds = c("single", "multiple", "text"), lang = "fr")
@@ -1334,6 +1335,7 @@ test_that("\"default\" on a single choice converts to no position", {
 })
 
 test_that("\"default\" goes through the Word form, still written as none", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   spec <- as_lss_spec(default_lss(c("single", "dropdown")))

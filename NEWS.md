@@ -1,4 +1,4 @@
-# lssdoc (development version)
+# lssdoc 0.4.0
 
 ## Breaking changes
 

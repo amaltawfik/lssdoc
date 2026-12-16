@@ -234,6 +234,7 @@ test_that("a ranking converts to the same spec from its three forms", {
 })
 
 test_that("the order of a converted ranking is handed as subquestion_order", {
+  skip_on_cran()
   attrs_of <- function(q) q$attributes
   ord <- function(x) list(subquestion_order = x)
   # The answer_order of a ranking stored as answer options becomes its

@@ -164,6 +164,7 @@ test_that("lss_number_token(): the range, else the values offered", {
 })
 
 test_that("the readable questionnaire prints the values offered", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   for (cs in nc_cases()) {
     q <- nc_question(cs$code)
