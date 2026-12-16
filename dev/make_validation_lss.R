@@ -1,5 +1,5 @@
 # Kitchen-sink survey exercising every `lss_kinds` entry, for a manual import
-# test in a real LimeSurvey 7.12.1 (DBVersion 722) before releasing lssdoc
+# test in a real LimeSurvey 7.14.0 (DBVersion 724) before releasing lssdoc
 # 0.4.0. The files of earlier releases (0.2.0, 0.3.0) stay in dev/validation/:
 # tests/testthat/test-as_lss_spec.R reads the 0.2.0 one.
 # Run from the package root: Rscript dev/make_validation_lss.R
@@ -147,6 +147,24 @@ spec <- lss_spec(
 
       list(code = "Q21Display", kind = "display",
            text = "Q21 - Texte affiché sans saisie : vérifier qu'aucune variable n'est créée.")
+    )),
+
+    # ---- Groupe 4 : tableaux de saisie, équation ---------------------------
+    list(title = "4. Tableaux de textes et de nombres, équation", questions = list(
+
+      list(code = "Q22ArrayText", kind = "arraytext",
+           text = "Q22 - Tableau de textes : une case de saisie par ligne et par colonne.",
+           rows = list(list(text = "Le loyer"), list(text = "L'alimentation")),
+           columns = list(list(text = "Montant en francs"),
+                          list(text = "Remarque"))),
+
+      list(code = "Q23ArrayNumeric", kind = "arraynumeric",
+           text = "Q23 - Tableau de nombres : une liste déroulante par ligne et par colonne.",
+           rows = list(list(text = "Au bureau"), list(text = "À domicile")),
+           columns = list(list(text = "En 2025"), list(text = "En 2026"))),
+
+      list(code = "Q24Equation", kind = "equation",
+           text = "{sum(Q13MultiNumeric_1.NAOK, Q13MultiNumeric_2.NAOK, Q13MultiNumeric_3.NAOK)}")
     ))
   ),
   quotas = list(
@@ -170,7 +188,7 @@ if (length(warned)) {
   stop("read_lss() warned on the generated file: ", paste(warned, collapse = ", "))
 }
 
-# The items of a ranking are subquestions of type R, as LimeSurvey 7.12.1
+# The items of a ranking are subquestions of type R, as LimeSurvey 7.14.0
 # stores and exports them, and no answer row belongs to a ranking.
 check_rankings <- function(lss, what) {
   rk <- lss$questions$qid[lss$questions$type == "R"]
@@ -216,7 +234,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
 }
 
 # ---- emission multilingue ---------------------------------------------------
-# Le pendant bilingue du fichier ci-dessus : les memes 21 types, declares en
+# Le pendant bilingue du fichier ci-dessus : les memes 24 types, declares en
 # francais ET en anglais, pour le test d'import manuel de l'emission
 # multilingue. Construit a partir de la spec-exemple du paquet, donc avec les
 # formulations qu'affiche le gabarit Word vierge.
