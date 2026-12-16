@@ -31,17 +31,22 @@ Actions. With `NOT_CRAN` unset, `R CMD check --as-cran` takes
 
 0 errors | 0 warnings | 1 note
 
-* The incoming feasibility check reports the ROR identifier of the
-  maintainer's institution, `04j47fz63` (in `Authors@R` and in the
-  package help page), as possibly invalid, with status 429 (Too Many
-  Requests). The website ror.org answers 429 to automated requests. The
-  identifier is valid: the ROR API returns it
+* The incoming feasibility check lists the ROR identifier of the
+  maintainer's institution, `04j47fz63`, as possibly invalid. The URL
+  <https://ror.org/04j47fz63> in the package help page gets status 429
+  (Too Many Requests). R 4.6.2 also lists the identifier in `Authors@R`
+  as a possibly invalid ROR ID, because its check requests the same URL
+  and accepts only status 200. R-devel lists the URL only. The website
+  ror.org answers 429 to automated requests. The identifier is valid:
+  the ROR API returns it
   (<https://api.ror.org/v2/organizations/04j47fz63>).
 
 ## Test environments
 
 * Local: Windows 11, R 4.6.2, `R CMD check --as-cran` on the built
   tarball, `NOT_CRAN` unset.
+* win-builder, R-devel (2026-12-15 r91103) and R-release (4.6.2):
+  1 note each, the ROR note above. Tests 241 s and 234 s.
 * GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`):
   * macOS-latest (R release)
   * windows-latest (R release)
