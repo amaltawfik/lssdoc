@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <document>
  <LimeSurveyDocType>Survey</LimeSurveyDocType>
- <DBVersion>722</DBVersion>
+ <DBVersion>724</DBVersion>
  <languages>
   <language>en</language>
   <language>de</language>
@@ -2159,7 +2159,7 @@
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
     <randomization_group/>
-    <grelevance><![CDATA[1]]></grelevance>
+    <grelevance><![CDATA[age >= 18]]></grelevance>
    </row>
    <row>
     <id><![CDATA[2783]]></id>
@@ -2170,7 +2170,7 @@
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
     <randomization_group/>
-    <grelevance><![CDATA[1]]></grelevance>
+    <grelevance><![CDATA[age >= 18]]></grelevance>
    </row>
    <row>
     <id><![CDATA[2784]]></id>
@@ -2181,7 +2181,7 @@
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
     <randomization_group/>
-    <grelevance><![CDATA[1]]></grelevance>
+    <grelevance><![CDATA[age >= 18]]></grelevance>
    </row>
    <row>
     <id><![CDATA[2785]]></id>
@@ -2192,7 +2192,7 @@
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
     <randomization_group/>
-    <grelevance><![CDATA[1]]></grelevance>
+    <grelevance><![CDATA[age >= 18]]></grelevance>
    </row>
    <row>
     <id><![CDATA[2786]]></id>
@@ -9771,6 +9771,7 @@
    <fieldname>ipanonymize</fieldname>
    <fieldname>access_mode</fieldname>
    <fieldname>lastmodified</fieldname>
+   <fieldname>code</fieldname>
   </fields>
   <rows>
    <row>
@@ -9834,6 +9835,7 @@
     <ipanonymize><![CDATA[Y]]></ipanonymize>
     <access_mode><![CDATA[O]]></access_mode>
     <lastmodified><![CDATA[2026-06-03 10:31:14]]></lastmodified>
+    <code/>
    </row>
   </rows>
  </surveys>
