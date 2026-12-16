@@ -591,11 +591,12 @@
   questions, which did not match the numbers of the documents.
 
 * The demo survey `demo_survey.lss` now follows the structure of
-  LimeSurvey 7.12.1 (DBVersion 722): the items of its ranking are
-  subquestions. `audit_demo.lss` carries the same DBVersion. The demo
-  gains a multiple choice with comments, `eservices`, and a help on two
-  questions, one with words in bold, the other in italic. It has 45
-  questions, where it had 44.
+  LimeSurvey 7.14.0 (DBVersion 724): the items of its ranking are
+  subquestions. Imported into LimeSurvey 7.14.0 and exported again, it
+  comes back with every row as shipped. `audit_demo.lss` carries the
+  same DBVersion. The demo gains a multiple choice with comments,
+  `eservices`, and a help on two questions, one with words in bold, the
+  other in italic. It has 45 questions, where it had 44.
 
   Questions of the demo also gain the settings the documentation now
   prints, so that a render of it shows them. A group and two
