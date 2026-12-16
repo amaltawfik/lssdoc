@@ -189,6 +189,7 @@ test_that("every kind of the table gets its rows, and only those", {
 })
 
 test_that("option, exclusive, cap and other-position values follow the contract", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   path <- tempfile(fileext = ".docx")
@@ -284,6 +285,7 @@ pos_written <- function(spec) {
 }
 
 test_that("an unset position of Other is shown as LimeSurvey applies it", {
+  skip_on_cran()
   skip_if_no_docx()
   spec <- pos_spec()
   for (lang in c("en", "fr")) {
@@ -313,6 +315,7 @@ test_that("an unset position of Other is shown as LimeSurvey applies it", {
 })
 
 test_that("an explicit End stays End, read back and written", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   spec <- pos_spec("end")
@@ -331,6 +334,7 @@ test_that("an explicit End stays End, read back and written", {
 # ---- the Filter row --------------------------------------------------------
 
 test_that("the Filter row shows != and a box as written, and reads back", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   filters <- c("Q1 != 2", "Q1 != autre", "Q2[A] = Y", "Q2[B] != Y")
@@ -441,6 +445,7 @@ test_that("the form renders in every chrome language with its own labels", {
 })
 
 test_that("the language suffix appears only when several languages are declared", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   mono <- tempfile(fileext = ".docx")
@@ -484,6 +489,7 @@ test_that("the language suffix appears only when several languages are declared"
 })
 
 test_that("a line break in a single-line field is refused, naming the field", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -551,6 +557,7 @@ test_that("lss_template_docx() writes a template for every kind", {
 })
 
 test_that("the title row of a Question block carries the code hint", {
+  skip_on_cran()
   skip_if_no_docx()
   kinds <- c("single", "text")
   for (lang in c("en", "fr", "de", "es", "it")) {
@@ -611,6 +618,7 @@ test_that("the key column of a Question block is stable", {
 })
 
 test_that("the other option is written with the reserved word of the form", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   path <- tempfile(fileext = ".docx")
@@ -668,6 +676,7 @@ test_that("lss_other_keywords() covers the five chrome languages", {
 })
 
 test_that("no key row of a Question block repeats a block-title word", {
+  skip_on_cran()
   # A title-row word is how `read_form_docx()` tells one block from the next,
   # so a key row carrying it would read as the start of a new block. Checked
   # on the rows rather than on a rendered file, which covers every kind in
@@ -777,6 +786,7 @@ test_that("a tab becomes one space and a carriage return never survives", {
 })
 
 test_that("every table is preceded by two paragraphs and the body ends with sectPr", {
+  skip_on_cran()
   skip_if_no_docx()
   # Word merges two tables that touch into one: the pair of empty paragraphs
   # between two blocks is structural, and the reader keys on it.
@@ -899,6 +909,7 @@ test_that("no Settings row for a question without other attributes", {
 })
 
 test_that("the blank template shows an empty Settings row under its hint", {
+  skip_on_cran()
   for (lang in c("en", "fr", "de", "es", "it")) {
     chrome <- lss_chrome_strings(lang)
     for (kind in lss_kinds$kind) {
@@ -956,6 +967,7 @@ test_that("the Settings row is written in the code font, out of proofing", {
 })
 
 test_that("the blank template's question blocks end with the Settings row", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1030,6 +1042,7 @@ test_that("the wording of an equation is written in the code font, out of proofi
 })
 
 test_that("the blank template shows the three new kinds", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)

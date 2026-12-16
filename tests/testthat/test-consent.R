@@ -223,6 +223,7 @@ cs_errors <- function(lss, errors) {
 }
 
 test_that("a language without a message of its own reads the marker", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")

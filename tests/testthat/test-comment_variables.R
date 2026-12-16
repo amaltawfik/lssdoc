@@ -109,6 +109,7 @@ test_that("cards: the Value row of a type P gives the pattern of the names", {
 })
 
 test_that("cards: the index lists the comment variables at the question's number", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   card_index <- function(q, style = NULL) {

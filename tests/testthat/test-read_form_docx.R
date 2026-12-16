@@ -152,6 +152,7 @@ test_that("the round trip holds in each of the five chrome languages", {
 })
 
 test_that("a two-language form reads its suffixed keys back", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -842,6 +843,7 @@ test_that("LimeSurvey's caption of the default position reads as none", {
 })
 
 test_that("what lss_spec() refuses comes back as a form error", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -866,6 +868,7 @@ test_that("what lss_spec() refuses comes back as a form error", {
 })
 
 test_that("a spec error names the question it is about, not a shorter code", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -968,6 +971,7 @@ test_that("check_form_docx() reports a fatal problem alone", {
 })
 
 test_that("a table that does not open a block is refused, wherever it sits", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1142,6 +1146,7 @@ test_that("a filter with != or a box reads as the spec writes it", {
 })
 
 test_that("a filter typed with != or a box in a form reaches the spec", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   blocks <- form_set_row(form_blocks(chrome), 3L, chrome$item_options,
@@ -1229,6 +1234,7 @@ test_that("a value cell keeps its no-break spaces, a structural value not", {
 })
 
 test_that("a French form keeps the no-break spaces of its texts", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1331,6 +1337,7 @@ flags_of <- function(spec) {
 }
 
 test_that("the storage flag goes through the form and back", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1389,6 +1396,7 @@ test_that("a whole form in each chrome language keeps the storage flag", {
 })
 
 test_that("a form written before the Encrypted row reads as not encrypted", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   # `form_blocks()` has the rows of a form written before the Encrypted row,
@@ -1415,6 +1423,7 @@ test_that("a form written before the Encrypted row reads as not encrypted", {
 })
 
 test_that("a bad Encrypted value is reported as a bad Mandatory value is", {
+  skip_on_cran()
   skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   check_one <- function(blocks) {
@@ -2101,6 +2110,7 @@ test_that("a malformed Settings line is refused, naming the row", {
 })
 
 test_that("a refused Settings line takes its place in the check report", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -2127,6 +2137,7 @@ test_that("a refused Settings line takes its place in the check report", {
 # ---- arrays of texts and of numbers, equations --------------------------------
 
 test_that("arrays of texts and numbers and an equation survive the form", {
+  skip_on_cran()
   skip_if_no_docx()
   for (languages in list("fr", c("fr", "en"))) {
     path <- tempfile(fileext = ".docx")
@@ -2185,6 +2196,7 @@ test_that("form_straighten_braces() leaves strings and plain text alone", {
 })
 
 test_that("an equation may leave its Wording empty when Settings gives it", {
+  skip_on_cran()
   skip_if_no_docx()
   spec <- lss_spec(title = "T", groups = list(list(title = "G", questions = list(
     list(code = "Q1", kind = "equation", text = "",

@@ -1259,12 +1259,16 @@ write_form_docx <- function(spec, path, lang = NULL, hints = FALSE,
 #'   out <- tempfile(fileext = ".docx")
 #'   lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
 #'   file.exists(out)
-#'
-#'   # A bilingual questionnaire, with French labels on the form itself.
+#' }
+#' \donttest{
+#' # A bilingual questionnaire, with French labels on the form itself.
+#' if (requireNamespace("officer", quietly = TRUE) &&
+#'     requireNamespace("flextable", quietly = TRUE)) {
 #'   both <- tempfile(fileext = ".docx")
 #'   lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
 #'                     kinds = "single")
 #'   file.exists(both)
+#' }
 #' }
 #' @seealso [write_form_docx()] to render an existing specification,
 #'   [lss_spec()], [write_lss()].
