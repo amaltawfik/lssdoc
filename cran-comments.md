@@ -133,6 +133,12 @@ before.
   condition intact, one row per language in each translation table. The
   changes made since (the items of a ranking written as subquestions,
   the fields of the `surveys` section) follow the source code of 7.14.0.
+  The output of this version was checked the same way against LimeSurvey
+  7.14.0: the survey covering every supported question type, with display
+  conditions and a quota, imported without a warning and re-exported with
+  every question, answer option, localised text, attribute and quota as
+  written. A bilingual survey of the three question types added in this
+  version imported as well.
 * All processing is local: the package makes no network calls and never
   uploads questionnaire content to a third-party service.
 

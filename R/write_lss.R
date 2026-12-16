@@ -74,7 +74,12 @@
 #' The output of lssdoc 0.3.0 was checked by importing it into
 #' LimeSurvey 7.0.0-beta1. What changed since to follow 7.14.0 (the form
 #' of a ranking, the fields of the `surveys` section) comes from the
-#' source code of that version and has not been checked by an import.
+#' source code of that version. It was then checked on LimeSurvey 7.14.0:
+#' a survey with one question of each kind, display conditions and a
+#' quota imported without a warning, and its re-export gave back every
+#' question, answer option, text, attribute and quota as written. A
+#' bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
+#' well.
 #'
 #' @section Languages:
 #' Every language the spec declares is written. The `surveys` row carries
