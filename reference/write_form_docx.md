@@ -153,6 +153,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpCS9q2R/file1c9d4ca18853.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpD8jZYQ/file1be3203b3cce.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```
