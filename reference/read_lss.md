@@ -51,16 +51,24 @@ tidy data frame without mutating any user-facing identifier or text. A
 field that is present but empty (e.g. `<help/>`) is read as `""`; a
 field that is absent from a row is read as `NA`.
 
-lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724). A
-file with a DBVersion from 400 to 724 is read without a warning. An
-older file has no `*_l10ns` section and is refused with the error
-`lssdoc_unsupported_db_version`. A newer file is read with the warning
-`lssdoc_newer_dbversion`, since it may hold something lssdoc does not
-read yet.
+lssdoc follows the structure of LimeSurvey 7.15.0, the same as that of
+7.14.0 (DBVersion 724). A file with a DBVersion from 400 to 724 is read
+without a warning. An older file has no `*_l10ns` section and is refused
+with the error `lssdoc_unsupported_db_version`.
+
+LimeSurvey raises its DBVersion every week or two, and most of these
+updates leave the export of a survey as it was. A file of a later
+release of LimeSurvey 7 (DBVersion 725 to 799) is read without a warning
+as long as it holds only the sections that LimeSurvey 7.15.0 exports,
+since `read_lss()` reads every field of a section, a new one included.
+If it holds another section, the warning `lssdoc_newer_dbversion` names
+it: lssdoc does not read it. A file of LimeSurvey 8 or later (DBVersion
+800 and up) is read with the same warning, which then also has the class
+`lssdoc_untested_db_version`.
 
 The object keeps the file as written. A question that an older
 LimeSurvey stored in another form (the items of a ranking as answer
-options, a map question as a short text) is put in the form of 7.14.0 by
+options, a map question as a short text) is put in the form of 7.15.0 by
 the functions that audit and render the object, never in the object
 itself.
 

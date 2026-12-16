@@ -96,7 +96,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpJ78PQY/file1bc51fae60a1.docx (2 questions, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpWHzL7p/file1c15191ade82.docx (2 questions, 1 group, 1 quota).
 #> [1] TRUE
 # \donttest{
 # A bilingual questionnaire, with French labels on the form itself.
@@ -107,7 +107,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
                     kinds = "single")
   file.exists(both)
 }
-#> ✔ Wrote /tmp/RtmpJ78PQY/file1bc5772c7262.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpWHzL7p/file1c1562db5f14.docx (1 question, 1 group, 1 quota).
 #> [1] TRUE
 # }
 ```

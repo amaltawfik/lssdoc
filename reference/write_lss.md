@@ -57,8 +57,8 @@ Invisibly, the path to the written file.
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md)
 specification into a LimeSurvey structure file (`.lss`) that imports
 directly through *Create survey -\> Import*. The file has the structure
-LimeSurvey 7.14.0 exports (DBVersion 724). The emitted file can be read
-back with
+LimeSurvey 7.15.0 exports (DBVersion 724, as in 7.14.0). The emitted
+file can be read back with
 [`read_lss()`](https://amaltawfik.github.io/lssdoc/reference/read_lss.md),
 checked with
 [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md)
@@ -103,11 +103,11 @@ Mapping choices:
 
 ## LimeSurvey version
 
-The file follows the structure of LimeSurvey 7.14.0. The items of a
-ranking are written as subquestions, where LimeSurvey has stored them
-since 7.0.0. LimeSurvey 6 and the versions before it look for them among
-the answer options, so a file that holds a ranking is not for those
-versions.
+The file follows the structure of LimeSurvey 7.15.0, the same as that of
+7.14.0 (DBVersion 724). The items of a ranking are written as
+subquestions, where LimeSurvey has stored them since 7.0.0. LimeSurvey 6
+and the versions before it look for them among the answer options, so a
+file that holds a ranking is not for those versions.
 
 The output of lssdoc 0.3.0 was checked by importing it into LimeSurvey
 7.0.0-beta1. What changed since to follow 7.14.0 (the form of a ranking,
@@ -116,7 +116,9 @@ version. It was then checked on LimeSurvey 7.14.0: a survey with one
 question of each kind, display conditions and a quota imported without a
 warning, and its re-export gave back every question, answer option,
 text, attribute and quota as written. A bilingual survey of the three
-kinds added in lssdoc 0.4.0 imported as well.
+kinds added in lssdoc 0.4.0 imported as well. The same survey then went
+through the same import and export on LimeSurvey 7.15.0, and the
+re-export matched the one from 7.14.0.
 
 ## Languages
 
@@ -179,11 +181,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpJ78PQY/file1bc5dfa0541.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpWHzL7p/file1c1527529def.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpJ78PQY/file1bc5dfa0541.lss
+#> File: /tmp/RtmpWHzL7p/file1c1527529def.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

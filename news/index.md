@@ -44,21 +44,23 @@
   sets a lower number.
 
 - [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
-  now writes the structure of LimeSurvey 7.14.0 (DBVersion 724), where
-  it wrote that of the first beta of 7.0.0 (DBVersion 700). The items of
-  a ranking are written as subquestions, where LimeSurvey has stored
-  them since 7.0.0. LimeSurvey 6 looks for them among the answer
-  options, so a file that holds a ranking is no longer for that version.
-  The code of an item of a ranking can have 20 characters, where it was
-  limited to 5. The `surveys` section loses two fields LimeSurvey 7.14.0
-  does not have, `nokeyboard` and `othersettings`, which `settings` now
-  refuses. It gains five: `showregisterpolicy`, `showtokenpolicy`,
-  `preselectnoanswer`, `savequotaexit` and `code`, the internal title of
-  the survey, which `settings` can set. These changes follow the source
-  code of 7.14.0. A survey with one question of each kind, written in
-  this form, imports into 7.14.0 without a warning, and its re-export
-  gives back every question, answer option, text, attribute and quota as
-  written.
+  now writes the structure of LimeSurvey 7.15.0, the same as that of
+  7.14.0 (DBVersion 724), where it wrote that of the first beta of 7.0.0
+  (DBVersion 700). The items of a ranking are written as subquestions,
+  where LimeSurvey has stored them since 7.0.0. LimeSurvey 6 looks for
+  them among the answer options, so a file that holds a ranking is no
+  longer for that version. The code of an item of a ranking can have 20
+  characters, where it was limited to 5. The `surveys` section loses two
+  fields LimeSurvey 7.14.0 does not have, `nokeyboard` and
+  `othersettings`, which `settings` now refuses. It gains five:
+  `showregisterpolicy`, `showtokenpolicy`, `preselectnoanswer`,
+  `savequotaexit` and `code`, the internal title of the survey, which
+  `settings` can set. These changes follow the source code of 7.14.0. A
+  survey with one question of each kind, written in this form, imports
+  into 7.14.0 without a warning, and its re-export gives back every
+  question, answer option, text, attribute and quota as written. The
+  same holds on LimeSurvey 7.15.0, whose re-export matches the one from
+  7.14.0.
 
 - The argument `show_technical_attrs` of
   [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
@@ -606,10 +608,17 @@
   10” with the code `10`).
 
 - [`read_lss()`](https://amaltawfik.github.io/lssdoc/reference/read_lss.md)
-  now reads a file of LimeSurvey 7.14.0 (DBVersion 724) without a
-  warning. It warned on any file above DBVersion 700. The warning on a
-  newer file names LimeSurvey 7.14.0, and the error on a file below
-  DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+  now reads a file of LimeSurvey 7.14.0 or 7.15.0 (both DBVersion 724)
+  without a warning. It warned on any file above DBVersion 700. A file
+  of a later release of LimeSurvey 7 (DBVersion 725 to 799) is read
+  without a warning too, unless it holds a section that LimeSurvey
+  7.15.0 does not export: the warning `lssdoc_newer_dbversion` then
+  names that section, which lssdoc does not read. LimeSurvey raises its
+  DBVersion every week or two, mostly without changing the export of a
+  survey, and a warning on every newer file would have said nothing.
+  From DBVersion 800 on, the warning comes as before. It names
+  LimeSurvey 7.15.0, and the error on a file below DBVersion 400 names
+  LimeSurvey 4.0, where it named 3.x.
 
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
   and
