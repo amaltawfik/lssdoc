@@ -36,8 +36,9 @@
 #' field that is present but empty (e.g. `<help/>`) is read as `""`; a
 #' field that is absent from a row is read as `NA`.
 #'
-#' lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724). A
-#' file with a DBVersion from 400 to 724 is read without a warning. An
+#' lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724),
+#' which LimeSurvey 7.15.0 keeps under the same DBVersion. A file with a
+#' DBVersion from 400 to 724 is read without a warning. An
 #' older file has no `*_l10ns` section and is refused with the error
 #' `lssdoc_unsupported_db_version`. A newer file is read with the warning
 #' `lssdoc_newer_dbversion`, since it may hold something lssdoc does not

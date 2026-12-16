@@ -48,7 +48,9 @@
   changes follow the source code of 7.14.0. A survey with one question
   of each kind, written in this form, imports into 7.14.0 without a
   warning, and its re-export gives back every question, answer option,
-  text, attribute and quota as written.
+  text, attribute and quota as written. LimeSurvey 7.15.0 keeps this
+  structure and DBVersion 724: the same survey imports into it, and its
+  re-export matches the one from 7.14.0.
 
 * The argument `show_technical_attrs` of `render_documentation()` is
   deprecated. It never had an effect. A call that passes it now gets a
@@ -506,8 +508,9 @@
   was printed "Smart". A number a label repeats at its end is still
   dropped ("Very satisfied 10" with the code `10`).
 
-* `read_lss()` now reads a file of LimeSurvey 7.14.0 (DBVersion 724)
-  without a warning. It warned on any file above DBVersion 700. The
+* `read_lss()` now reads a file of LimeSurvey 7.14.0 or 7.15.0 (both
+  DBVersion 724) without a warning. It warned on any file above
+  DBVersion 700. The
   warning on a newer file names LimeSurvey 7.14.0, and the error on a file
   below DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
 

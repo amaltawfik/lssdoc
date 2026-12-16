@@ -79,7 +79,9 @@
 #' quota imported without a warning, and its re-export gave back every
 #' question, answer option, text, attribute and quota as written. A
 #' bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
-#' well.
+#' well. LimeSurvey 7.15.0 keeps the structure and the DBVersion of
+#' 7.14.0: the same survey imported into it, and its re-export matched the
+#' one from 7.14.0.
 #'
 #' @section Languages:
 #' Every language the spec declares is written. The `surveys` row carries
