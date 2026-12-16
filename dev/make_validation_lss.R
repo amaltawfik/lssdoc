@@ -284,7 +284,7 @@ for (sect in c("survey_language_settings", "group_l10ns", "question_l10ns",
     stop(sect, " covers ", paste(seen, collapse = ", "), " only")
   }
 }
-check_rankings(bi, "bilingual file")
+invisible(check_rankings(bi, "bilingual file"))
 bi_audit <- audit_lss(bi)
 bi_missing <- sum(bi_audit$findings$check == "missing_translation")
 if (bi_missing) {
