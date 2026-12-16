@@ -1,12 +1,33 @@
 # The LimeSurvey release the package follows, and its schema version.
 # `write_lss()` emits `LSS_DBVERSION` as `<DBVersion>`, `read_lss()` compares
 # the file it reads against it, and the messages of `read_lss()` name the
-# release. The two change together: LimeSurvey 7.14.0 has DBVersion 724
-# (`application/config/version.php` of the release). Bump them here -- and
-# only here -- when the package follows a newer LimeSurvey, and record the
-# bump in NEWS.md.
+# release. LimeSurvey 7.15.0 has DBVersion 724
+# (`application/config/version.php` of the release 7.15.0+261215), like
+# 7.14.0, whose source code the package was aligned on: the code that
+# exports and imports a survey structure is the same in both. Bump them
+# here -- and only here -- when the package follows a newer LimeSurvey, and
+# record the bump in NEWS.md.
 LSS_DBVERSION <- "724"
-LSS_LIMESURVEY_VERSION <- "7.14.0"
+LSS_LIMESURVEY_VERSION <- "7.15.0"
+
+# The top-level elements of a survey export of LimeSurvey 7.15.0, as
+# `surveyGetXMLData()` and `surveyGetXMLStructure()` write them
+# (`application/helpers/export_helper.php`, the same as in 7.14.0). A
+# section is written only when it has rows. `read_lss()` reads most of them
+# and leaves the others aside on purpose: the URL parameters, the plugin
+# settings, the survey group and the theme options. A file of a later
+# release of LimeSurvey 7 (DBVersion above `LSS_DBVERSION`, below 800) is
+# read without a warning as long as it holds no other element:
+# `lss_section()` reads every field of a section, known or not.
+LSS_SECTIONS <- c(
+  "LimeSurveyDocType", "DBVersion", "languages",
+  "answers", "answer_l10ns", "assessments", "conditions",
+  "defaultvalues", "defaultvalue_l10ns", "groups", "group_l10ns",
+  "questions", "subquestions", "question_l10ns", "question_attributes",
+  "quota", "quota_members", "quota_languagesettings",
+  "surveys", "surveys_languagesettings", "survey_url_parameters",
+  "plugin_settings", "surveys_groups", "themes", "themes_inherited"
+)
 
 # Version of the Word authoring form contract. `write_form_docx()` stores the
 # current version as the custom document property `lssdoc-template-version`,

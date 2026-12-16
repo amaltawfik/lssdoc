@@ -36,17 +36,24 @@
 #' field that is present but empty (e.g. `<help/>`) is read as `""`; a
 #' field that is absent from a row is read as `NA`.
 #'
-#' lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724),
-#' which LimeSurvey 7.15.0 keeps under the same DBVersion. A file with a
-#' DBVersion from 400 to 724 is read without a warning. An
-#' older file has no `*_l10ns` section and is refused with the error
-#' `lssdoc_unsupported_db_version`. A newer file is read with the warning
-#' `lssdoc_newer_dbversion`, since it may hold something lssdoc does not
-#' read yet.
+#' lssdoc follows the structure of LimeSurvey 7.15.0, the same as that of
+#' 7.14.0 (DBVersion 724). A file with a DBVersion from 400 to 724 is read
+#' without a warning. An older file has no `*_l10ns` section and is refused
+#' with the error `lssdoc_unsupported_db_version`.
+#'
+#' LimeSurvey raises its DBVersion every week or two, and most of these
+#' updates leave the export of a survey as it was. A file of a later
+#' release of LimeSurvey 7 (DBVersion 725 to 799) is read without a
+#' warning as long as it holds only the sections that LimeSurvey 7.15.0
+#' exports, since `read_lss()` reads every field of a section, a new one
+#' included. If it holds another section, the warning
+#' `lssdoc_newer_dbversion` names it: lssdoc does not read it. A file of
+#' LimeSurvey 8 or later (DBVersion 800 and up) is read with the same
+#' warning, which then also has the class `lssdoc_untested_db_version`.
 #'
 #' The object keeps the file as written. A question that an older
 #' LimeSurvey stored in another form (the items of a ranking as answer
-#' options, a map question as a short text) is put in the form of 7.14.0
+#' options, a map question as a short text) is put in the form of 7.15.0
 #' by the functions that audit and render the object, never in the object
 #' itself.
 #'
@@ -227,7 +234,8 @@ read_lss <- function(file) {
   }
 
   db_version <- lss_scalar(doc, "DBVersion")
-  lss_check_db_version(db_version, file)
+  lss_check_db_version(db_version, file,
+                       sections = xml2::xml_name(xml2::xml_children(doc)))
 
   languages <- xml2::xml_text(
     xml2::xml_find_all(doc, "/document/languages/language", ns = character())
@@ -327,13 +335,15 @@ lss_transcode_utf16 <- function(raw, from, file, call = rlang::caller_env()) {
 #' content into `*_l10ns` sections: DBVersion 400 (LimeSurvey 4.0, whose
 #' database update `Update_400.php` creates those tables) and later. Older
 #' versions (< 400) use a flat schema and are refused. The package follows
-#' LimeSurvey `LSS_LIMESURVEY_VERSION` (DBVersion `LSS_DBVERSION`): a newer
-#' file is read with a warning, which carries a second class from
-#' DBVersion 800 on.
+#' LimeSurvey `LSS_LIMESURVEY_VERSION` (DBVersion `LSS_DBVERSION`). A newer
+#' file of LimeSurvey 7 (below DBVersion 800) is read quietly when its
+#' top-level elements, `sections`, are all in `LSS_SECTIONS`, and with a
+#' warning that names the others when not. From DBVersion 800 on, the
+#' warning comes whatever the sections, with a second class.
 #'
 #' @keywords internal
 #' @noRd
-lss_check_db_version <- function(db_version, file) {
+lss_check_db_version <- function(db_version, file, sections = character()) {
   v <- suppressWarnings(as.integer(db_version))
   if (is.na(v)) {
     # No DBVersion element or non-integer: very old or hand-crafted.
@@ -358,9 +368,16 @@ lss_check_db_version <- function(db_version, file) {
   }
   if (v > as.numeric(LSS_DBVERSION)) {
     untested <- v >= 800L
+    unknown <- setdiff(sections, LSS_SECTIONS)
+    if (!untested && length(unknown) == 0L) {
+      return(invisible())
+    }
     lssdoc_warn(
       c(
         "{.path {file}} was exported by a newer LimeSurvey: {.field DBVersion} {.val {db_version}} > {.val {LSS_DBVERSION}}.",
+        if (length(unknown) > 0L) {
+          c("!" = "It holds {length(unknown)} section{?s} lssdoc does not read: {.field {unknown}}.")
+        },
         "i" = "lssdoc follows LimeSurvey {LSS_LIMESURVEY_VERSION} ({.field DBVersion} {LSS_DBVERSION}). It may not read everything a newer file holds.",
         if (untested) {
           c("i" = "Please report any incorrect rendering at {.url https://github.com/amaltawfik/lssdoc/issues}.")

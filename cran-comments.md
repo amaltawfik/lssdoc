@@ -10,8 +10,10 @@ This is lssdoc 0.4.0, a minor release. What changes for users:
   prints a message about the change. No package on CRAN depends on
   lssdoc.
 * `read_lss()` reads, and `write_lss()` writes, the structure of
-  LimeSurvey 7.14.0 (DBVersion 724). LimeSurvey 7.15.0, the current
-  release, keeps that structure and that DBVersion.
+  LimeSurvey 7.15.0, the current release, which is that of 7.14.0
+  (DBVersion 724). `read_lss()` reads the files of later releases of
+  LimeSurvey 7 without a warning, unless they hold a section it does not
+  read.
 * `lss_spec()`, `write_lss()` and the Word form gain three question
   types: arrays of texts, arrays of numbers and equations.
 * `render_documentation()` documents more of a survey: the conditions on
@@ -67,18 +69,18 @@ Actions. With `NOT_CRAN` unset, `R CMD check --as-cran` takes
   LibreOffice install. The example of `render_questionnaire()` is in
   `\donttest{}`. The authoring examples run on check, guarded by
   `requireNamespace()`, and write only to `tempfile()`.
-* The `.lss` output follows the structure of LimeSurvey 7.14.0. It was
-  checked against a real LimeSurvey 7.14.0 instance: a generated survey
-  covering every supported question type, with display conditions and a
-  quota, imported without a warning and re-exported with every
-  question, answer option, localised text, attribute and quota as
-  written. A bilingual survey of the three question types added in this
-  version imported as well. The demo survey shipped in `inst/extdata`
-  went through the same import and export and came back with every row
-  as shipped. The generated survey then went through the same import
-  and export on LimeSurvey 7.15.0, and the re-export matched the one
-  from 7.14.0. The output of 0.3.0 had been checked the same way against
-  LimeSurvey 7.0.0-beta1.
+* The `.lss` output follows the structure of LimeSurvey 7.15.0, the same
+  as that of 7.14.0. It was checked against a real LimeSurvey 7.14.0
+  instance: a generated survey covering every supported question type,
+  with display conditions and a quota, imported without a warning and
+  re-exported with every question, answer option, localised text,
+  attribute and quota as written. A bilingual survey of the three
+  question types added in this version imported as well. The demo survey
+  shipped in `inst/extdata` went through the same import and export and
+  came back with every row as shipped. The generated survey then went
+  through the same import and export on LimeSurvey 7.15.0, and the
+  re-export matched the one from 7.14.0. The output of 0.3.0 had been
+  checked the same way against LimeSurvey 7.0.0-beta1.
 * All processing is local: the package makes no network calls and never
   uploads questionnaire content to a third-party service.
 
