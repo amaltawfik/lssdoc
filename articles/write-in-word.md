@@ -6,11 +6,11 @@ library(lssdoc)
 ```
 
 Many questionnaires are written by people who live in Word, not in R:
-researchers, methodologists, translators, ethics committees. lssdoc lets
-them write the questionnaire in a **Word form** and turns that form into
-a LimeSurvey `.lss` file ready to import. Nothing is typed twice,
-nothing is uploaded anywhere, and every mistake is reported before
-LimeSurvey ever sees the file.
+researchers, methodologists, translators. lssdoc lets them write the
+questionnaire in a **Word form** and turns that form into a LimeSurvey
+`.lss` file ready to import. Nothing is typed twice, nothing is uploaded
+anywhere, and every mistake is reported before LimeSurvey ever sees the
+file.
 
 The workflow has four steps and four functions:
 
@@ -50,7 +50,7 @@ independently of the questionnaire’s own languages.
 
 template <- tempfile(fileext = ".docx")
 lss_template_docx(template, lang = "en")
-#> ✔ Wrote /tmp/RtmpeVgDst/file1dc568cb3f0.docx (21 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpiESrE5/file1e7f65b56d54.docx (24 questions, 2 groups, 1 quota).
 ```
 
 The person who writes the questionnaire often does not use R at all. The
@@ -67,7 +67,7 @@ block, in the order of the questionnaire:
 |----|----|
 | **Survey** (once, first) | Title, Languages, Welcome text, End text |
 | **Group** | Title, Description |
-| **Question** | Type, Mandatory, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other” |
+| **Question** | Type, Mandatory, Encrypted, Filter, Wording, Help, then the rows the type needs: Options, Exclusive, Rows, Columns, Min. answers, Max. answers, Position of “Other”, Settings |
 | **Quota** | Name, Limit, Action, Condition, Message |
 
 The first row of every table names the block; for a question it also
@@ -120,9 +120,19 @@ reported.
 **Mandatory.** `yes` or `no` in any of the five label languages (also
 `y`/`n`, `true`/`false`, `1`/`0`). Empty means no.
 
+**Encrypted.** The same words as Mandatory. `yes` makes LimeSurvey store
+the answers to the question encrypted. Empty means no.
+
 **Filter.** When the question should be shown only in some cases, write
 the condition in the small language of section 4. Empty means always
 shown.
+
+**Settings.** Any other LimeSurvey setting of the question, one per
+line: `name = value`, as in `hidden = 1` or `numbers_only = 1`, with the
+name LimeSurvey gives it in its export. A setting LimeSurvey translates
+takes one line per language, the language in brackets:
+`prefix[fr] = CHF`. Empty means none. A form written from an existing
+survey fills this row, so that its settings come back in the `.lss`.
 
 **Several languages.** Declare them in the Survey block,
 comma-separated, primary language first: `fr, en`. Every text field is
@@ -184,6 +194,9 @@ blank form will not show it in the first place.
 | gender | Gender |  |  |  |  |  |  | M, F |
 | fivepoint | Five-point choice |  |  |  |  |  |  | 1, 2, 3, 4, 5 |
 | display | Text display |  |  |  |  |  |  |  |
+| arraytext | Array (texts) |  | yes | yes |  |  |  |  |
+| arraynumeric | Array (numbers) |  | yes | yes |  |  |  |  |
+| equation | Equation |  |  |  |  |  |  |  |
 
 Internally, LimeSurvey identifies a question type by a **single
 character** stored in the survey file, and several of those characters
@@ -193,11 +206,23 @@ form — the package translates them — but they appear in the table
 returned by `lssdoc:::lss_kinds_reference()`, alongside the LimeSurvey
 theme name, for anyone comparing a form with a raw export.
 
+Two array types let the respondent fill each cell: `arraytext` takes a
+text and `arraynumeric` a number. Both need Rows and Columns, as `array`
+does.
+
+An `equation` asks nothing. LimeSurvey computes its value from the
+expression written in the Wording row, in braces: `{Q1 + Q2}`. Its block
+has no Mandatory row, since a computed value cannot be left unanswered.
+Word curls the quotes of an expression as you type, and
+[`read_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/read_form_docx.md)
+reads them back straight.
+
 Defaults shared by all types:
 
 | setting          | default |
 |:-----------------|:--------|
 | mandatory        | FALSE   |
+| encrypted        | FALSE   |
 | relevance        | 1       |
 | other            | FALSE   |
 | exclusive        | FALSE   |
@@ -211,33 +236,33 @@ seen in a real export). They are listed with their reason:
 
 | type | label | reason |
 |:---|:---|:---|
-| P | Multiple choice with comments | Subquestion mechanism identical to `multiple`, but its LS6 theme name is not attested. |
-| H | Array by column | Rows-and-columns shape identical to `array` (F), but its LS6 theme name is not attested. |
+| P | Multiple choice with comments | Subquestion mechanism identical to `multiple`, but its theme name is not attested by a real export. |
+| H | Array by column | Rows-and-columns shape identical to `array` (F), but its theme name is not attested by a real export. |
 | 1 | Array (dual scale) | Needs two answer scales (scale_id 0 and 1), which the emitter does not write. |
-| ; | Array (texts) | Needs dual-scale subquestions (the text columns live on scale_id 1): unproven mechanism. |
-| : | Array (numbers) | Same unproven dual-scale subquestion mechanism as `;`. |
-| \* | Equation | Collects no response and carries its formula in an attribute whose LS6 theme name is not attested. |
 | \| | File upload | Needs the file-upload attribute family (max size, allowed types), none of it attested. |
-| I | Language switch | Not a question: a language selector, with no attested LS6 theme name. |
+| I | Language switch | Not a question: a language selector, with no theme name attested by a real export. |
+| J | Map | A question type of its own since LimeSurvey 7.12.0, not yet seen in a real export. |
 
 ## 4. Filters
 
-A filter is a condition on an earlier question. Three forms are
-understood, and only these three, because they are the ones LimeSurvey
-handles without surprises:
+A filter is a condition on an earlier question. Five forms are
+understood, and only these five, because LimeSurvey handles them without
+surprises:
 
 | Form | Meaning |
 |----|----|
 | `Q1 = 2` | Q1 was answered with code 2 |
+| `Q1 != 2` | Q1 was not answered, or was answered with another code |
 | `Q1 in [1, 3, autre]` | Q1 was answered with code 1, code 3 or the “Other” option |
 | `count(Q4) >= 2` | at least two options of the multiple-choice question Q4 are ticked |
+| `Q4[A] = Y` | the box of option A of Q4 is ticked (`Q4[A] != Y`: it is not) |
 
 `autre` (in any of the five languages) is the only way to refer to the
 “Other” option; codes are compared exactly as written. The target must
 be defined **before** the question that uses it, and must be a
-single-choice question for `=` and `in`, a multiple-choice question for
-`count()` — anything else is reported. Quota conditions use the `=` form
-only.
+single-choice question for `=`, `!=` and `in`, a multiple-choice
+question for `count()` and for a box. Anything else is reported. Quota
+conditions use the `=` form only.
 
 ## 5. Check the form, then read it
 
@@ -252,7 +277,7 @@ one.
 check_form_docx(template)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/RtmpeVgDst/file1dc568cb3f0.docx
+#> File: /tmp/RtmpiESrE5/file1e7f65b56d54.docx
 #> ✔ No problems found: the form reads.
 ```
 
@@ -278,7 +303,7 @@ clean it returns the specification:
 spec <- read_form_docx(template)
 spec
 #> <lss_spec> "lssdoc example questionnaire" (en)
-#> 2 groups, 20 questions, 1 quota
+#> 2 groups, 22 questions, 1 quota
 ```
 
 ## 6. Write the LimeSurvey file
@@ -287,7 +312,7 @@ spec
 
 lss_file <- tempfile(fileext = ".lss")
 write_lss(spec, lss_file)
-#> ✔ Wrote /tmp/RtmpeVgDst/file1dc570bb1255.lss (20 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpiESrE5/file1e7f7634fd79.lss (22 questions, 2 groups, 1 quota).
 ```
 
 Import the file in LimeSurvey (*Surveys → Create → Import*). All
@@ -309,7 +334,7 @@ back <- read_lss(lss_file)
 audit_lss(back)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpeVgDst/file1dc570bb1255.lss
+#> File: /tmp/RtmpiESrE5/file1e7f7634fd79.lss
 #> Languages: "en"
 #> ✔ No anomalies detected.
 ```
@@ -328,42 +353,47 @@ it, read it, convert it, render the form:
 lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
 form <- tempfile(fileext = ".docx")
 write_form_docx(lss, form, lang = "en", strict = FALSE)
-#> Warning: Dropped 5 items `lss_spec()` cannot express.
-#> ✖ imc -- type: Equation (type "*") is not authorable: Collects no response and
-#>   carries its formula in an attribute whose LS6 theme name is not attested.
-#> ✖ adaptability -- type: Array (numbers) (type ":") is not authorable: Same
-#>   unproven dual-scale subquestion mechanism as `;`.
+#> Warning: Dropped 6 items `lss_spec()` cannot express.
 #> ✖ trustinstitutions -- type: Array (dual scale) (type "1") is not authorable:
 #>   Needs two answer scales (scale_id 0 and 1), which the emitter does not write.
-#> ✖ mediaquality -- type: Array (texts) (type ";") is not authorable: Needs
-#>   dual-scale subquestions (the text columns live on scale_id 1): unproven
-#>   mechanism.
+#> ✖ eservices -- type: Multiple choice with comments (type "P") is not
+#>   authorable: Subquestion mechanism identical to `multiple`, but its theme name
+#>   is not attested by a real export.
 #> ✖ quota fin -- quota: it combines 2 question(s); the spec expresses a quota on
 #>   exactly one
+#> ✖ group 2359 -- groups.grelevance: it carries a value a specification has no
+#>   field for ("age >= 18"), and write_lss() would re-emit "1" instead, changing
+#>   what the respondent meets
+#> ✖ WORK, STUD -- subquestions.relevance: it carries a value a specification has
+#>   no field for ("workstatus == "1""), and write_lss() would re-emit "1"
+#>   instead, changing what the respondent meets
+#> ✖ langhome -- defaultvalues: a specification has no field for a default value
+#>   and write_lss() writes none, so the fields these questions fill in advance
+#>   would be empty, changing what the respondent meets
 #> ℹ The specification describes the rest of the survey.
 #> Warning: Converting this survey into an `lss_spec()` is lossy.
-#> ! HTML flattened to plain text in 3 fields: "survey welcome text", "survey end
-#>   text", and "text of question thankyou".
+#> ! HTML flattened to plain text in 4 fields: "survey welcome text", "survey end
+#>   text", "help of question height", and "text of question thankyou".
 #> ! question respondentrole: the "other" option carries no label; the default
 #>   wording is used
 #> ! question nationality: the "other" option carries no label; the default
 #>   wording is used
 #> ! quota fin2: its end URL is dropped (the spec has no URL field)
 #> ! survey settings datestamp, usecookie, allowsave, autoredirect, printanswers,
-#>   showsurveypolicynotice and 41 more have no place in a specification;
+#>   showsurveypolicynotice and 40 more have no place in a specification;
 #>   write_lss() re-emits its own defaults
 #> ℹ Review the result, or fix the survey in the Word authoring form.
-#> ✔ Wrote /tmp/RtmpeVgDst/file1dc5afabb66.docx (43 questions, 6 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpiESrE5/file1e7f386941af.docx (46 questions, 6 groups, 1 quota).
 ```
 
 The conversion is honest about its limits. Question types the form does
-not support and filters written in LimeSurvey’s full expression language
-cannot be expressed in the form: by default (`strict = TRUE`) the
-conversion refuses and lists every such item; with `strict = FALSE` it
-drops them and warns, naming each one, so nothing disappears silently.
-HTML in texts is turned into plain text, and a translation missing in
-the export is filled from the primary language — both are reported, and
-both are things the author can then fix in Word.
+not support, filters written in LimeSurvey’s full expression language
+and default values cannot be expressed in the form: by default
+(`strict = TRUE`) the conversion refuses and lists every such item; with
+`strict = FALSE` it drops them and warns, naming each one, so nothing
+disappears silently. HTML in texts is turned into plain text, and a
+translation missing in the export is filled from the primary language —
+both are reported, and both are things the author can then fix in Word.
 
 ## What the reader tolerates, and what it refuses
 

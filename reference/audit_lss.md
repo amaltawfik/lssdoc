@@ -48,9 +48,16 @@ Checks performed:
 - **Missing options for the type** – a question whose type requires
   answer options or subquestions but has none (per the type taxonomy).
 
-- **Forward filter references** – a relevance expression that names a
-  variable appearing at or after the filtered question (the value is not
-  yet collected when the filter is evaluated).
+- **Forward filter references** – a filter that names a variable not yet
+  collected when LimeSurvey evaluates it: the condition of a group that
+  names a variable of the group or of a later one, the condition of a
+  question that names a variable of the question or of a later one, the
+  condition of a subquestion that names a variable of a later question,
+  and an array filter whose source is the question itself or a later
+  one. The names are read whatever the form of the condition, with or
+  without the `.NAOK` suffix, and the check knows the names the
+  Expression Manager gives the variables: `Q`, `Q_SQ` for a subquestion,
+  `Q_1` for the first rank of a ranking.
 
 - **Array-scale inconsistencies** – an array (single or dual) whose
   subquestions reference a `scale_id` that has no answer options, or
@@ -73,13 +80,13 @@ demo <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(demo)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpuHULxh/temp_libpath1b9a35676d4/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/Rtmp4717ec/temp_libpath1c47588fbf39/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
 #> ✖ Question 'blank_q': The question text is empty in every language.
-#> ✖ Question 'age': Filter references variable 'income' (item 4), which is not
-#>   asked before this question (item 1).
+#> ✖ Question 'age': Filter references variable 'income', which is not asked
+#>   before this question.
 #> ✖ Answer 'X': Answer points to question id '99999', which does not exist.
 #> ✖ Subquestion 'orphan_sq': Subquestion points to question id '99999', which
 #>   does not exist.

@@ -88,18 +88,34 @@ Each question is a list with fields:
 
 - `kind` – the question type. Choice kinds: `"single"` (radio list),
   `"dropdown"`, `"singlecomment"` (list with comment), `"multiple"`,
-  `"ranking"`. Array kinds: `"array"` (rows and columns), `"array5"`,
-  `"array10"`, `"arrayyesno"`, `"arraytrend"` (rows only, the scale is
-  implicit). Item batteries: `"multitext"`, `"multinumeric"` (one field
-  per option). Scalar kinds: `"text"`, `"shorttext"`, `"hugetext"`,
-  `"numeric"`, `"date"`, `"yesno"` (implicit Y/N), `"gender"` (implicit
-  M/F), `"fivepoint"` (implicit 1-5). Plus `"display"` (text shown
-  without input). Every kind maps to a LimeSurvey type attested by real
-  exports; eight further LimeSurvey types are deferred, each with its
-  own reason, in `lss_kinds_deferred` in the sources.
+  `"ranking"`. Array kinds: `"array"` (rows and columns, one answer per
+  row), `"arraytext"` and `"arraynumeric"` (rows and columns, a text or
+  a number in each cell), `"array5"`, `"array10"`, `"arrayyesno"`,
+  `"arraytrend"` (rows only, the scale is implicit). Item batteries:
+  `"multitext"`, `"multinumeric"` (one field per option). Scalar kinds:
+  `"text"`, `"shorttext"`, `"hugetext"`, `"numeric"`, `"date"`,
+  `"yesno"` (implicit Y/N), `"gender"` (implicit M/F), `"fivepoint"`
+  (implicit 1-5). Two kinds ask nothing: `"display"` (text shown without
+  input) and `"equation"` (a value LimeSurvey computes from an
+  expression and stores with the answers). Every kind maps to a
+  LimeSurvey type attested by real exports; six further LimeSurvey types
+  are deferred, each with its own reason, in `lss_kinds_deferred` in the
+  sources.
 
-- `text` – the question wording. `mandatory` – logical, default `FALSE`.
-  `help` – optional help text shown under the wording.
+- `text` – the question wording. On an `equation` it is the expression
+  LimeSurvey evaluates, in braces (`"{Q1 + Q2}"`). It may be left out
+  there when the attribute `equation` holds the expression: LimeSurvey
+  then evaluates the attribute.
+
+- `mandatory` – logical, default `FALSE`. Refused on an `equation`,
+  which LimeSurvey computes and on which it never enforces mandatory.
+
+- `help` – optional help text shown under the wording.
+
+- `encrypted` – logical, default `FALSE`. `TRUE` makes LimeSurvey store
+  the answers to the question encrypted, in every column the question
+  has: its rows, its "other" text and its comments included. Refused on
+  a `display` question, which stores no answer.
 
 - `options` – for every kind that takes an option list (`single`,
   `dropdown`, `singlecomment`, `multiple`, `ranking`, `multitext`,
@@ -111,29 +127,37 @@ Each question is a list with fields:
   `other` option, which LimeSurvey codes natively. An explicit code is
   letters and digits, and its length follows the table LimeSurvey stores
   the list in: **5 characters** for a list emitted as answers (`single`,
-  `dropdown`, `singlecomment`, `ranking` options, and `array` columns –
+  `dropdown`, `singlecomment` options, and `array` columns –
   `answers.code` is a `varchar(5)`), **20 characters** for a list
-  emitted as subquestions (`multiple`, `multitext`, `multinumeric`
-  options, and `array` and implicit-scale array rows – `questions.title`
-  is a `varchar(20)`, the same column as a question code).
+  emitted as subquestions (`multiple`, `ranking`, `multitext`,
+  `multinumeric` options, the rows of every array kind, and the columns
+  of `arraytext` and `arraynumeric` – `questions.title` is a
+  `varchar(20)`, the same column as a question code).
 
 - `rows` / `columns` – for `array`: the subquestions and the answer
-  scale, same shape as `options`.
+  scale, same shape as `options`. For `arraytext` and `arraynumeric`:
+  the rows and the columns of the grid, which LimeSurvey stores as two
+  sets of subquestions, so a row and a column may share a code. The
+  arrays with an implicit scale take `rows` only.
 
-- `relevance` – display condition in a minimal syntax: `code = 1`,
-  `code in [1, 2, autre]`, `count(code) >= 2` (at least n boxes ticked
-  in a multiple-choice question). The keyword `autre` designates the
-  native "other" option. Conditions may only reference questions defined
-  earlier in the survey.
+- `relevance` – display condition in a minimal syntax. On a question
+  with one answer: `code = 1`, `code != 1` (also shown when `code` was
+  not answered) and `code in [1, 2, autre]`. On a multiple choice:
+  `count(code) >= 2` (at least n boxes ticked), `code[A] = Y` (the box
+  of option `A` ticked) and `code[A] != Y` (not ticked). The keyword
+  `autre` designates the native "other" option. Conditions may only
+  reference questions defined earlier in the survey.
 
 - `max_answers` – cap for `multiple` (strictly below the number of
   options) and `ranking` (at most the number of items).
 
-- `other_position` – where the "other" option is displayed: `"end"`
-  (LimeSurvey default), `"beginning"`, or `"specific"` together with
-  `other_position_code`, the code of the option AFTER which "other"
-  appears. In practice "other" usually belongs before the "none of the
-  above"-type exclusive options, which the default position puts it
+- `other_position` – where the "other" option is displayed: `"end"`,
+  `"beginning"`, or `"specific"` together with `other_position_code`,
+  the code of the option AFTER which "other" appears. Unset, LimeSurvey
+  applies the default of the type: before the "No answer" option on a
+  single choice (last when that option is not shown), at the end on a
+  multiple choice. In practice "other" usually belongs before the "none
+  of the above"-type exclusive options, which the end position puts it
   after.
 
 - `attributes` – optional named list of extra question attributes passed

@@ -5,7 +5,13 @@
 ## Usage
 
 ``` r
-lss_template_docx(path, lang = "fr", kinds = lss_kinds$kind, languages = lang)
+lss_template_docx(
+  path,
+  lang = "fr",
+  kinds = lss_kinds$kind,
+  languages = lang,
+  proofing_lang = NULL
+)
 ```
 
 ## Arguments
@@ -35,6 +41,11 @@ lss_template_docx(path, lang = "fr", kinds = lss_kinds$kind, languages = lang)
   [`audit_lss()`](https://amaltawfik.github.io/lssdoc/reference/audit_lss.md)
   exists to catch. Independent of `lang`, which only sets the language
   of the form's own labels.
+
+- proofing_lang:
+
+  `NULL`, or the language tags of the form, as in
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/write_form_docx.md).
 
 ## Value
 
@@ -84,14 +95,19 @@ if (requireNamespace("officer", quietly = TRUE) &&
   out <- tempfile(fileext = ".docx")
   lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
   file.exists(out)
-
-  # A bilingual questionnaire, with French labels on the form itself.
+}
+#> ✔ Wrote /tmp/RtmpCS9q2R/file1c9d170fb9a6.docx (2 questions, 1 group, 1 quota).
+#> [1] TRUE
+# \donttest{
+# A bilingual questionnaire, with French labels on the form itself.
+if (requireNamespace("officer", quietly = TRUE) &&
+    requireNamespace("flextable", quietly = TRUE)) {
   both <- tempfile(fileext = ".docx")
   lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
                     kinds = "single")
   file.exists(both)
 }
-#> ✔ Wrote /tmp/RtmpNsWoG8/file1bf05eafa760.docx (2 questions, 1 group, 1 quota).
-#> ✔ Wrote /tmp/RtmpNsWoG8/file1bf04651f445.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpCS9q2R/file1c9d7c1b368d.docx (1 question, 1 group, 1 quota).
 #> [1] TRUE
+# }
 ```

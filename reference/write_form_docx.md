@@ -5,7 +5,14 @@
 ## Usage
 
 ``` r
-write_form_docx(spec, path, lang = NULL, hints = FALSE, strict = TRUE)
+write_form_docx(
+  spec,
+  path,
+  lang = NULL,
+  hints = FALSE,
+  strict = TRUE,
+  proofing_lang = NULL
+)
 ```
 
 ## Arguments
@@ -47,6 +54,17 @@ write_form_docx(spec, path, lang = NULL, hints = FALSE, strict = TRUE)
   carrying anything the specification cannot express; `FALSE` renders
   the rest of it and warns.
 
+- proofing_lang:
+
+  `NULL`, or the language tags that the languages of the questionnaire
+  declare to Word, so that its spelling checker follows the text of each
+  language: a vector named by language code,
+  `c(fr = "fr-CH", de = "de-CH")`, or a single tag for a questionnaire
+  in one language. The first language goes to the whole form, the labels
+  to the language of `lang`. A language without a tag of its own derives
+  it from its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is).
+  Word does not check the codes and the expressions.
+
 ## Value
 
 Invisibly, the path to the written file.
@@ -58,7 +76,7 @@ Invisibly, the path to the written file.
 as a `.docx` **form**: one two-column table per block (Survey, Group,
 Question, Quota), keys on the left, values on the right. Unlike the
 review documents produced by
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md),
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
 this document is meant to be *edited*: an author fills or changes the
 value cells in Word and the companion reader (0.3.0) turns the file back
 into a specification.
@@ -66,9 +84,9 @@ into a specification.
 The rows a Question block carries are decided by the question's kind, so
 the form shows exactly the fields that kind accepts and never a field
 the validator would refuse. Defaults are written as real values
-(Mandatory `No`, an empty Filter, the other option at the End) rather
-than as placeholders, because anything sitting in a value cell is
-content.
+(Mandatory and Encrypted `No`, an empty Filter, the position LimeSurvey
+gives the other option) rather than as placeholders, because anything
+sitting in a value cell is content.
 
 Conventions the document obeys, and the companion reader relies on:
 
@@ -96,8 +114,18 @@ Conventions the document obeys, and the companion reader relies on:
   `Question [fr]`, `Question [en]` – primary language first, the primary
   one suffixed as well.
 
+- The last row of a Question block, `Settings`, holds the question
+  attributes no other row holds (`hidden`, `em_validation_q`,
+  `array_filter`, ...), one per line in the order of their names:
+  `name = value`, and `name[fr] = value` once per language for an
+  attribute LimeSurvey stores per language (`prefix`, `suffix`, ...). It
+  is written when the question has such attributes, and empty in a blank
+  template. A line break inside a value becomes a space, with a warning.
+
 - The file carries the custom document property
-  `lssdoc-template-version`, the version of this contract.
+  `lssdoc-template-version`, the version of this contract: 2 since
+  lssdoc 0.4.0, which added the Encrypted row. lssdoc 0.3.0 reads
+  version 1 only.
 
 Requires the suggested packages officer and flextable.
 
@@ -107,7 +135,7 @@ Requires the suggested packages officer and flextable.
 for a blank template,
 [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md),
 [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md),
-[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md).
+[`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
 
 ## Examples
 
@@ -125,6 +153,6 @@ if (requireNamespace("officer", quietly = TRUE) &&
   write_form_docx(spec, out, lang = "fr")
   file.exists(out)
 }
-#> ✔ Wrote /tmp/RtmpNsWoG8/file1bf02d920d08.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpCS9q2R/file1c9d4ca18853.docx (1 question, 1 group, 0 quotas).
 #> [1] TRUE
 ```
