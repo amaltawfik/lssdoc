@@ -45,8 +45,10 @@
   which `settings` now refuses. It gains five: `showregisterpolicy`,
   `showtokenpolicy`, `preselectnoanswer`, `savequotaexit` and `code`,
   the internal title of the survey, which `settings` can set. These
-  changes follow the source code of 7.14.0. They have not been checked
-  by an import into that version.
+  changes follow the source code of 7.14.0. A survey with one question
+  of each kind, written in this form, imports into 7.14.0 without a
+  warning, and its re-export gives back every question, answer option,
+  text, attribute and quota as written.
 
 * The argument `show_technical_attrs` of `render_documentation()` is
   deprecated. It never had an effect. A call that passes it now gets a
@@ -90,8 +92,8 @@
   the questions. In the form, the quotes Word curls in an expression are
   read back straight. `as_lss_spec()` now converts the three types from a
   file, which it reported as not convertible. These kinds follow the
-  source code of LimeSurvey 7.14.0. They have not been checked by an
-  import into that version.
+  source code of LimeSurvey 7.14.0. Imported into that version, in one
+  language and in two, they display as intended.
 
 * `render_documentation()` now prints the rules that restrict an answer
   and the time limit of a question. The default of `show_attrs` named
