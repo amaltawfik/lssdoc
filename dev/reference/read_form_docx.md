@@ -124,7 +124,7 @@ if (requireNamespace("officer", quietly = TRUE) &&
   spec <- read_form_docx(form)
   spec
 }
-#> ✔ Wrote /tmp/RtmpKb5i5g/file1c8e7bb27a98.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmpea4jfE/file1c9d5a435d6c.docx (2 questions, 2 groups, 1 quota).
 #> <lss_spec> "Questionnaire d’exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```

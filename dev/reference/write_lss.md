@@ -112,7 +112,11 @@ versions.
 The output of lssdoc 0.3.0 was checked by importing it into LimeSurvey
 7.0.0-beta1. What changed since to follow 7.14.0 (the form of a ranking,
 the fields of the `surveys` section) comes from the source code of that
-version and has not been checked by an import.
+version. It was then checked on LimeSurvey 7.14.0: a survey with one
+question of each kind, display conditions and a quota imported without a
+warning, and its re-export gave back every question, answer option,
+text, attribute and quota as written. A bilingual survey of the three
+kinds added in lssdoc 0.4.0 imported as well.
 
 ## Languages
 
@@ -175,11 +179,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpKb5i5g/file1c8e1ec85e12.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/Rtmpea4jfE/file1c9d73486629.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpKb5i5g/file1c8e1ec85e12.lss
+#> File: /tmp/Rtmpea4jfE/file1c9d73486629.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```
