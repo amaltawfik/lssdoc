@@ -34,8 +34,9 @@
   has as many rank columns as items, or fewer when `max_subquestions`
   sets a lower number.
 
-* `write_lss()` now writes the structure of LimeSurvey 7.14.0 (DBVersion
-  724), where it wrote that of the first beta of 7.0.0 (DBVersion 700).
+* `write_lss()` now writes the structure of LimeSurvey 7.15.0, the same
+  as that of 7.14.0 (DBVersion 724), where it wrote that of the first beta
+  of 7.0.0 (DBVersion 700).
   The items of a ranking are written as subquestions, where LimeSurvey
   has stored them since 7.0.0. LimeSurvey 6 looks for them among the
   answer options, so a file that holds a ranking is no longer for that
@@ -48,7 +49,8 @@
   changes follow the source code of 7.14.0. A survey with one question
   of each kind, written in this form, imports into 7.14.0 without a
   warning, and its re-export gives back every question, answer option,
-  text, attribute and quota as written.
+  text, attribute and quota as written. The same holds on LimeSurvey
+  7.15.0, whose re-export matches the one from 7.14.0.
 
 * The argument `show_technical_attrs` of `render_documentation()` is
   deprecated. It never had an effect. A call that passes it now gets a
@@ -506,10 +508,17 @@
   was printed "Smart". A number a label repeats at its end is still
   dropped ("Very satisfied 10" with the code `10`).
 
-* `read_lss()` now reads a file of LimeSurvey 7.14.0 (DBVersion 724)
-  without a warning. It warned on any file above DBVersion 700. The
-  warning on a newer file names LimeSurvey 7.14.0, and the error on a file
-  below DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+* `read_lss()` now reads a file of LimeSurvey 7.14.0 or 7.15.0 (both
+  DBVersion 724) without a warning. It warned on any file above
+  DBVersion 700. A file of a later release of LimeSurvey 7 (DBVersion 725
+  to 799) is read without a warning too, unless it holds a section that
+  LimeSurvey 7.15.0 does not export: the warning `lssdoc_newer_dbversion`
+  then names that section, which lssdoc does not read. LimeSurvey raises
+  its DBVersion every week or two, mostly without changing the export of
+  a survey, and a warning on every newer file would have said nothing.
+  From DBVersion 800 on, the warning comes as before. It names LimeSurvey
+  7.15.0, and the error on a file below DBVersion 400 names LimeSurvey
+  4.0, where it named 3.x.
 
 * `render_documentation()` and `render_questionnaire()` now print the
   condition "No answer" as written by LimeSurvey 7.14.0. On a list, a
