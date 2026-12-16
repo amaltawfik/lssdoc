@@ -506,10 +506,12 @@
   was printed "Smart". A number a label repeats at its end is still
   dropped ("Very satisfied 10" with the code `10`).
 
-* `read_lss()` now reads a file of LimeSurvey 7.14.0 (DBVersion 724)
-  without a warning. It warned on any file above DBVersion 700. The
-  warning on a newer file names LimeSurvey 7.14.0, and the error on a file
-  below DBVersion 400 names LimeSurvey 4.0, where it named 3.x.
+* `read_lss()` now reads a file of LimeSurvey 7.14.0 (DBVersion 724) or
+  7.15.0 (DBVersion 725) without a warning. It warned on any file above
+  DBVersion 700. LimeSurvey 7.15.0 keeps the structure of 7.14.0: its
+  database update is empty. The warning on a newer file names LimeSurvey
+  7.15.0, and the error on a file below DBVersion 400 names LimeSurvey
+  4.0, where it named 3.x.
 
 * `render_documentation()` and `render_questionnaire()` now print the
   condition "No answer" as written by LimeSurvey 7.14.0. On a list, a

@@ -81,6 +81,10 @@
 #' bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
 #' well.
 #'
+#' LimeSurvey 7.15.0 (DBVersion 725) keeps the structure of 7.14.0: its
+#' database update is empty, and the code that imports a survey did not
+#' change. The file still says DBVersion 724, which 7.15.0 imports.
+#'
 #' @section Languages:
 #' Every language the spec declares is written. The `surveys` row carries
 #' the base language -- `languages[1]` -- as `language` and the others,

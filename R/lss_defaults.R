@@ -1,12 +1,23 @@
 # The LimeSurvey release the package follows, and its schema version.
-# `write_lss()` emits `LSS_DBVERSION` as `<DBVersion>`, `read_lss()` compares
-# the file it reads against it, and the messages of `read_lss()` name the
-# release. The two change together: LimeSurvey 7.14.0 has DBVersion 724
+# `write_lss()` emits `LSS_DBVERSION` as `<DBVersion>`. The two change
+# together: LimeSurvey 7.14.0 has DBVersion 724
 # (`application/config/version.php` of the release). Bump them here -- and
 # only here -- when the package follows a newer LimeSurvey, and record the
 # bump in NEWS.md.
 LSS_DBVERSION <- "724"
 LSS_LIMESURVEY_VERSION <- "7.14.0"
+
+# The newest LimeSurvey release whose `.lss` files have, as far as the
+# package knows, the structure of `LSS_LIMESURVEY_VERSION`. `read_lss()`
+# reads a file up to this DBVersion without a warning, and its messages
+# name this release. LimeSurvey 7.15.0 has DBVersion 725: its database
+# update `Update_725.php` is empty ("Compatibility update for cloud"), and
+# the code that exports and imports the survey structure did not change
+# from 7.14.0. When LimeSurvey releases a newer version, read its database
+# updates and that code. Bump these two if the structure is the same, and
+# the two above as well, with the writer, if it changed.
+LSS_DBVERSION_READ <- "725"
+LSS_LIMESURVEY_VERSION_READ <- "7.15.0"
 
 # Version of the Word authoring form contract. `write_form_docx()` stores the
 # current version as the custom document property `lssdoc-template-version`,

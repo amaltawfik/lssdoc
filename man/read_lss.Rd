@@ -45,8 +45,9 @@ tidy data frame without mutating any user-facing identifier or text. A
 field that is present but empty (e.g. \verb{<help/>}) is read as \code{""}; a
 field that is absent from a row is read as \code{NA}.
 
-lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724). A
-file with a DBVersion from 400 to 724 is read without a warning. An
+lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724),
+which LimeSurvey 7.15.0 (DBVersion 725) keeps unchanged. A file with a
+DBVersion from 400 to 725 is read without a warning. An
 older file has no \verb{*_l10ns} section and is refused with the error
 \code{lssdoc_unsupported_db_version}. A newer file is read with the warning
 \code{lssdoc_newer_dbversion}, since it may hold something lssdoc does not

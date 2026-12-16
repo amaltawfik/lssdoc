@@ -94,6 +94,10 @@ quota imported without a warning, and its re-export gave back every
 question, answer option, text, attribute and quota as written. A
 bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
 well.
+
+LimeSurvey 7.15.0 (DBVersion 725) keeps the structure of 7.14.0: its
+database update is empty, and the code that imports a survey did not
+change. The file still says DBVersion 724, which 7.15.0 imports.
 }
 
 \section{Languages}{

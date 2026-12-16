@@ -36,8 +36,9 @@
 #' field that is present but empty (e.g. `<help/>`) is read as `""`; a
 #' field that is absent from a row is read as `NA`.
 #'
-#' lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724). A
-#' file with a DBVersion from 400 to 724 is read without a warning. An
+#' lssdoc follows the structure of LimeSurvey 7.14.0 (DBVersion 724),
+#' which LimeSurvey 7.15.0 (DBVersion 725) keeps unchanged. A file with a
+#' DBVersion from 400 to 725 is read without a warning. An
 #' older file has no `*_l10ns` section and is refused with the error
 #' `lssdoc_unsupported_db_version`. A newer file is read with the warning
 #' `lssdoc_newer_dbversion`, since it may hold something lssdoc does not
@@ -325,10 +326,10 @@ lss_transcode_utf16 <- function(raw, from, file, call = rlang::caller_env()) {
 #' The package reads the schemas that split structural and localized
 #' content into `*_l10ns` sections: DBVersion 400 (LimeSurvey 4.0, whose
 #' database update `Update_400.php` creates those tables) and later. Older
-#' versions (< 400) use a flat schema and are refused. The package follows
-#' LimeSurvey `LSS_LIMESURVEY_VERSION` (DBVersion `LSS_DBVERSION`): a newer
-#' file is read with a warning, which carries a second class from
-#' DBVersion 800 on.
+#' versions (< 400) use a flat schema and are refused. The package knows
+#' the files of LimeSurvey up to `LSS_LIMESURVEY_VERSION_READ` (DBVersion
+#' `LSS_DBVERSION_READ`): a newer file is read with a warning, which
+#' carries a second class from DBVersion 800 on.
 #'
 #' @keywords internal
 #' @noRd
@@ -339,7 +340,7 @@ lss_check_db_version <- function(db_version, file) {
     lssdoc_warn(
       c(
         "Could not read {.field DBVersion} from {.path {file}}.",
-        "i" = "lssdoc expects a {.field DBVersion} from 400 (LimeSurvey 4.0) to {LSS_DBVERSION} (LimeSurvey {LSS_LIMESURVEY_VERSION}). The result may be incomplete."
+        "i" = "lssdoc expects a {.field DBVersion} from 400 (LimeSurvey 4.0) to {LSS_DBVERSION_READ} (LimeSurvey {LSS_LIMESURVEY_VERSION_READ}). The result may be incomplete."
       ),
       class = "lssdoc_unknown_db_version"
     )
@@ -355,12 +356,12 @@ lss_check_db_version <- function(db_version, file) {
       class = "lssdoc_unsupported_db_version"
     )
   }
-  if (v > as.numeric(LSS_DBVERSION)) {
+  if (v > as.numeric(LSS_DBVERSION_READ)) {
     untested <- v >= 800L
     lssdoc_warn(
       c(
-        "{.path {file}} was exported by a newer LimeSurvey: {.field DBVersion} {.val {db_version}} > {.val {LSS_DBVERSION}}.",
-        "i" = "lssdoc follows LimeSurvey {LSS_LIMESURVEY_VERSION} ({.field DBVersion} {LSS_DBVERSION}). It may not read everything a newer file holds.",
+        "{.path {file}} was exported by a newer LimeSurvey: {.field DBVersion} {.val {db_version}} > {.val {LSS_DBVERSION_READ}}.",
+        "i" = "lssdoc knows the files of LimeSurvey up to {LSS_LIMESURVEY_VERSION_READ} ({.field DBVersion} {LSS_DBVERSION_READ}). It may not read everything a newer file holds.",
         if (untested) {
           c("i" = "Please report any incorrect rendering at {.url https://github.com/amaltawfik/lssdoc/issues}.")
         }

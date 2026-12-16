@@ -631,7 +631,7 @@ db_version_fixture <- function(version) {
   tmp
 }
 
-test_that("read_lss() warns when the export is newer than LSS_DBVERSION", {
+test_that("read_lss() warns when the export is newer than LSS_DBVERSION_READ", {
   tmp <- db_version_fixture(999)
   on.exit(unlink(tmp), add = TRUE)
 
@@ -640,12 +640,13 @@ test_that("read_lss() warns when the export is newer than LSS_DBVERSION", {
   expect_identical(lss$db_version, "999")
 })
 
-test_that("read_lss() stays quiet at the targeted DBVersion", {
-  tmp <- db_version_fixture(LSS_DBVERSION)
-  on.exit(unlink(tmp), add = TRUE)
-
-  expect_no_warning(lss <- read_lss(tmp))
-  expect_identical(lss$db_version, LSS_DBVERSION)
+test_that("read_lss() stays quiet at the targeted DBVersion and the newest known", {
+  for (v in c(LSS_DBVERSION, LSS_DBVERSION_READ)) {
+    tmp <- db_version_fixture(v)
+    expect_no_warning(lss <- read_lss(tmp))
+    expect_identical(lss$db_version, v)
+    unlink(tmp)
+  }
 })
 
 # ---- languages --------------------------------------------------------------

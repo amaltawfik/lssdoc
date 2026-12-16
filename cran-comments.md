@@ -10,7 +10,9 @@ This is lssdoc 0.4.0, a minor release. What changes for users:
   prints a message about the change. No package on CRAN depends on
   lssdoc.
 * `read_lss()` reads, and `write_lss()` writes, the structure of
-  LimeSurvey 7.14.0, the current release (DBVersion 724).
+  LimeSurvey 7.14.0 (DBVersion 724). LimeSurvey 7.15.0, the current
+  release, keeps that structure, and `read_lss()` reads its files
+  (DBVersion 725) without a warning.
 * `lss_spec()`, `write_lss()` and the Word form gain three question
   types: arrays of texts, arrays of numbers and equations.
 * `render_documentation()` documents more of a survey: the conditions on

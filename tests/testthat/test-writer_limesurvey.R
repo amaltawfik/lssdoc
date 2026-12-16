@@ -52,6 +52,8 @@ w7_msg <- function(cnd) gsub("[[:space:]]+", " ", conditionMessage(cnd))
 test_that("the package follows LimeSurvey 7.14.0, DBVersion 724", {
   expect_identical(LSS_DBVERSION, "724")
   expect_identical(LSS_LIMESURVEY_VERSION, "7.14.0")
+  expect_identical(LSS_DBVERSION_READ, "725")
+  expect_identical(LSS_LIMESURVEY_VERSION_READ, "7.15.0")
   file <- w7_write(w7_spec())
   on.exit(unlink(file), add = TRUE)
   xml <- rawToChar(readBin(file, "raw", file.size(file)))
@@ -59,19 +61,20 @@ test_that("the package follows LimeSurvey 7.14.0, DBVersion 724", {
                     useBytes = TRUE))
 })
 
-test_that("read_lss() is quiet up to 724, warns from 725, and more from 800", {
-  for (v in c("400", "700", "721", "722", "723", "724")) {
+test_that("read_lss() is quiet up to 725, warns from 726, and more from 800", {
+  for (v in c("400", "700", "721", "722", "723", "724", "725")) {
     f <- w7_version_file(v)
     expect_no_warning(read_lss(f))
     unlink(f)
   }
-  f <- w7_version_file("725")
+  f <- w7_version_file("726")
   w <- expect_warning(read_lss(f), class = "lssdoc_newer_dbversion")
   unlink(f)
   expect_false(inherits(w, "lssdoc_untested_db_version"))
+  expect_match(w7_msg(w), "DBVersion \"726\" > \"725\"", fixed = TRUE)
   expect_match(w7_msg(w), paste0(
-    "lssdoc follows LimeSurvey 7.14.0 (DBVersion 724). It may not read ",
-    "everything a newer file holds."), fixed = TRUE)
+    "lssdoc knows the files of LimeSurvey up to 7.15.0 (DBVersion 725). ",
+    "It may not read everything a newer file holds."), fixed = TRUE)
   expect_false(grepl("Please report", w7_msg(w), fixed = TRUE))
   f <- w7_version_file("800")
   w <- expect_warning(read_lss(f), class = "lssdoc_untested_db_version")
@@ -81,16 +84,17 @@ test_that("read_lss() is quiet up to 724, warns from 725, and more from 800", {
 })
 
 test_that("the release the messages name is the constant", {
-  testthat::local_mocked_bindings(LSS_LIMESURVEY_VERSION = "9.9.9")
-  f <- w7_version_file("725")
+  testthat::local_mocked_bindings(LSS_LIMESURVEY_VERSION_READ = "9.9.9")
+  f <- w7_version_file("726")
   on.exit(unlink(f), add = TRUE)
   w <- expect_warning(read_lss(f), class = "lssdoc_newer_dbversion")
-  expect_match(w7_msg(w), "lssdoc follows LimeSurvey 9.9.9 (DBVersion 724)",
+  expect_match(w7_msg(w),
+               "lssdoc knows the files of LimeSurvey up to 9.9.9 (DBVersion 725)",
                fixed = TRUE)
   f2 <- w7_version_file(NULL)
   on.exit(unlink(f2), add = TRUE)
   w <- expect_warning(read_lss(f2), class = "lssdoc_unknown_db_version")
-  expect_match(w7_msg(w), "to 724 (LimeSurvey 9.9.9)", fixed = TRUE)
+  expect_match(w7_msg(w), "to 725 (LimeSurvey 9.9.9)", fixed = TRUE)
 })
 
 test_that("the messages below 400 and without a DBVersion", {
@@ -98,8 +102,8 @@ test_that("the messages below 400 and without a DBVersion", {
   on.exit(unlink(f), add = TRUE)
   w <- expect_warning(read_lss(f), class = "lssdoc_unknown_db_version")
   expect_match(w7_msg(w), paste0(
-    "lssdoc expects a DBVersion from 400 (LimeSurvey 4.0) to 724 ",
-    "(LimeSurvey 7.14.0). The result may be incomplete."), fixed = TRUE)
+    "lssdoc expects a DBVersion from 400 (LimeSurvey 4.0) to 725 ",
+    "(LimeSurvey 7.15.0). The result may be incomplete."), fixed = TRUE)
   f2 <- w7_version_file("350")
   on.exit(unlink(f2), add = TRUE)
   e <- expect_error(read_lss(f2), class = "lssdoc_unsupported_db_version")
