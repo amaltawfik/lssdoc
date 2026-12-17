@@ -54,7 +54,7 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp3pJMgh/temp_libpath1c406b1ed6be/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpR1DF8w/temp_libpath1c4f3f3bb27f/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.

@@ -95,14 +95,19 @@ if (requireNamespace("officer", quietly = TRUE) &&
   out <- tempfile(fileext = ".docx")
   lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
   file.exists(out)
-
-  # A bilingual questionnaire, with French labels on the form itself.
+}
+#> ✔ Wrote /tmp/RtmpgEx1PK/file1ca547781b5c.docx (2 questions, 1 group, 1 quota).
+#> [1] TRUE
+# \donttest{
+# A bilingual questionnaire, with French labels on the form itself.
+if (requireNamespace("officer", quietly = TRUE) &&
+    requireNamespace("flextable", quietly = TRUE)) {
   both <- tempfile(fileext = ".docx")
   lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
                     kinds = "single")
   file.exists(both)
 }
-#> ✔ Wrote /tmp/Rtmp8mZhiB/file1c96bda4ca3.docx (2 questions, 1 group, 1 quota).
-#> ✔ Wrote /tmp/Rtmp8mZhiB/file1c9637d66cca.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpgEx1PK/file1ca530c8a115.docx (1 question, 1 group, 1 quota).
 #> [1] TRUE
+# }
 ```
