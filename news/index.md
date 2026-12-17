@@ -2,6 +2,8 @@
 
 ## lssdoc 0.4.0
 
+CRAN release: 2026-12-16
+
 ### Breaking changes
 
 - [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
