@@ -64,6 +64,11 @@
 #' * A mandatory or capped ranking also receives `min_answers = 1`,
 #'   overridable through the question's `attributes`.
 #'
+#' The same specification gives the same file on every system. The lines
+#' of the file end with a line feed alone, as in a file exported by
+#' LimeSurvey, also on Windows. A line break inside a text is written as a
+#' line feed, whether the text was typed with `"\n"` or with `"\r\n"`.
+#'
 #' @section LimeSurvey version:
 #' The file follows the structure of LimeSurvey 7.15.0, the same as that
 #' of 7.14.0 (DBVersion 724). The items of a
@@ -170,8 +175,7 @@ write_lss <- function(spec, file, sid = 100001L, settings = list()) {
   # "no_declaration" plus a manual prepend reproduces the exact framing
   # validated by real imports.
   txt <- readLines(file, warn = FALSE, encoding = "UTF-8")
-  writeLines(c('<?xml version="1.0" encoding="UTF-8"?>', txt), file,
-             useBytes = TRUE)
+  lss_write_lines(c('<?xml version="1.0" encoding="UTF-8"?>', txt), file)
 
   cli::cli_alert_success(
     "Wrote {.path {file}} ({emit$n_questions} question{?s}, {emit$n_groups} group{?s}, {length(spec$quotas)} quota{?s})."
@@ -721,8 +725,37 @@ add_section <- function(doc, name, fields, rows) {
     row <- xml2::xml_add_child(rs, "row")
     for (f in fields) {
       v <- r[[f]]
-      xml2::xml_add_child(row, f, if (is.null(v)) "" else as.character(v))
+      xml2::xml_add_child(row, f,
+                          if (is.null(v)) "" else lss_eol(as.character(v)))
     }
   }
   invisible(sec)
+}
+
+# ---- line endings ----------------------------------------------------------
+
+#' Line breaks of a text as line feeds
+#'
+#' A text typed or read on Windows may hold a carriage return before each
+#' line feed. Left in place it is written as `&#13;`, and the same text
+#' gives two different files depending on where it was typed. A file
+#' exported by LimeSurvey comes back with line feeds alone once it is
+#' imported, so the line feed is the form LimeSurvey ends up with.
+#' @keywords internal
+#' @noRd
+lss_eol <- function(x) gsub("\r\n?", "\n", x)
+
+#' Write UTF-8 lines that end with a line feed on every system
+#'
+#' `writeLines()` on a path opens the file in text mode, where Windows ends
+#' each line with a carriage return and a line feed: the same content would
+#' give different bytes from one system to the next. A binary connection
+#' writes the line feed alone, as LimeSurvey does in its exports.
+#' @keywords internal
+#' @noRd
+lss_write_lines <- function(lines, path) {
+  con <- file(path, open = "wb")
+  on.exit(close(con), add = TRUE)
+  writeLines(enc2utf8(lines), con, sep = "\n", useBytes = TRUE)
+  invisible(path)
 }

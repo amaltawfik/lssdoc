@@ -27,7 +27,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1)
 Imports:
-    cli,
+    cli (>= 3.2.0),
     lifecycle,
     rlang,
     xml2
@@ -36,6 +36,7 @@ Suggests:
     gdtools,
     knitr,
     officer,
+    openxlsx2 (>= 1.23.1),
     rmarkdown,
     testthat (>= 3.0.0),
     zip

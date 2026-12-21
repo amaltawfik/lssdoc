@@ -348,6 +348,33 @@ it as the form, so a questionnaire can be exported from LimeSurvey,
 edited in Word and re-imported. See `vignette("write-in-word")` for the
 conventions, the question types and the filter syntax.
 
+## Translate a survey outside LimeSurvey
+
+A translator often has no LimeSurvey account. Send a file, get it back
+filled in, and write a survey file that holds the new language.
+
+``` r
+# 1. the file to send: one line per text of the survey
+write_translation_file("survey.lss", "survey_de.xlsx", to = "de")
+
+# 2. the translator fills in the column "Translation"
+
+# 3. check the file, then write the translated survey
+check_translation_file("survey_de.xlsx", "survey.lss")   # every problem at once
+apply_translation_file("survey.lss", "survey_de.xlsx", "survey_translated.lss")
+```
+
+The translation file is an Excel workbook, or an XLIFF file (`.xlf`) for
+translation tools. In the workbook the translator writes in a single
+column, where a cell still to translate is yellow. Each text comes with
+its type and its code, such as the answer option `2` of the question
+`Q01`, and the labels are in English, French, German, Spanish or Italian.
+
+The language can be a new one or one the survey already has, to complete
+or to correct. The original `.lss` file is never modified, and in the new
+one only the translated texts differ. See `?write_translation_file` for
+the content of the file and the checks.
+
 ## Templates and palette
 
 The rendered `.docx` uses an editorial petrol-blue palette tuned for
@@ -363,7 +390,7 @@ Run `citation("lssdoc")` for the up-to-date citation, or cite as:
     Tawfik A (2026). _lssdoc: 'LimeSurvey' '.lss' Questionnaires to and
     from Word Documents_. doi:10.32614/CRAN.package.lssdoc
     <https://doi.org/10.32614/CRAN.package.lssdoc>. R package version
-    0.4.0, <https://CRAN.R-project.org/package=lssdoc>.
+    0.4.0.9000, <https://CRAN.R-project.org/package=lssdoc>.
 
 ## License
 

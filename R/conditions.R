@@ -10,17 +10,21 @@
 #'   `lssdoc_error`.
 #' @param ... Additional arguments forwarded to [cli::cli_abort()].
 #' @param call The calling environment, used to build the error call.
+#' @param .envir The environment the message is interpolated in. Defaults
+#'   to `call`; a helper that reports on behalf of its caller passes its own
+#'   environment here.
 #'
 #' @return Never returns; always raises a condition.
 #' @keywords internal
 #' @noRd
-lssdoc_abort <- function(message, class = NULL, ..., call = rlang::caller_env()) {
+lssdoc_abort <- function(message, class = NULL, ..., call = rlang::caller_env(),
+                         .envir = call) {
   cli::cli_abort(
     message,
     class = c(class, "lssdoc_error"),
     ...,
     call = call,
-    .envir = call
+    .envir = .envir
   )
 }
 

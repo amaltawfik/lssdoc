@@ -76,6 +76,11 @@ separated by \verb{;}.
 \item A mandatory or capped ranking also receives \code{min_answers = 1},
 overridable through the question's \code{attributes}.
 }
+
+The same specification gives the same file on every system. The lines
+of the file end with a line feed alone, as in a file exported by
+LimeSurvey, also on Windows. A line break inside a text is written as a
+line feed, whether the text was typed with \code{"\\n"} or with \code{"\\r\\n"}.
 }
 \section{LimeSurvey version}{
 
