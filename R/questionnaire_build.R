@@ -1401,6 +1401,6 @@ lss_q_set_styles_lang <- function(doc, tag) {
   path <- file.path(doc$package_dir, "word", "styles.xml")
   xs <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   xs <- sub("<w:lang w:val=\"[^\"]*\"", sprintf("<w:lang w:val=\"%s\"", tag), xs)
-  writeLines(enc2utf8(xs), path, useBytes = TRUE)
+  lss_write_lines(xs, path)
   invisible(doc)
 }

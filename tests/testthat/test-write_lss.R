@@ -1198,3 +1198,42 @@ test_that("write_lss() counts the questions asked, not the equation", {
   on.exit(unlink(file))
   expect_message(write_lss(kinds_spec(), file), "2 questions", fixed = TRUE)
 })
+
+test_that("write_lss() writes the same bytes on every system", {
+  # Lines end with a line feed alone, as in a LimeSurvey export: no carriage
+  # return on Windows, and none kept from a text typed with "\r\n".
+  typed <- c(
+    windows = "Ligne 1\r\nLigne 2\r\nLigne 3",
+    old_mac = "Ligne 1\rLigne 2\rLigne 3",
+    unix = "Ligne 1\nLigne 2\nLigne 3"
+  )
+  files <- vapply(typed, function(text) {
+    out <- tempfile(fileext = ".lss")
+    suppressMessages(
+      write_lss(minimal(code = "q1", kind = "text", text = text), out)
+    )
+    out
+  }, character(1))
+  on.exit(unlink(files), add = TRUE)
+  bytes <- lapply(files, function(f) readBin(f, "raw", file.size(f)))
+
+  expect_false(any(bytes$windows == as.raw(0x0d)))
+  expect_false(grepl("&#13;", rawToChar(bytes$windows), fixed = TRUE,
+                     useBytes = TRUE))
+  expect_identical(bytes$windows, bytes$unix)
+  expect_identical(bytes$old_mac, bytes$unix)
+  expect_true("Ligne 1\nLigne 2\nLigne 3" %in%
+                read_lss(files[["windows"]])$question_l10ns$question)
+})
+
+test_that("lss_write_lines() ends each line with a line feed alone", {
+  f <- tempfile()
+  on.exit(unlink(f), add = TRUE)
+  lss_write_lines(c("a", "\u00e9t\u00e9", "b\nc"), f)
+  expect_identical(
+    readBin(f, "raw", file.size(f)),
+    charToRaw(enc2utf8("a\n\u00e9t\u00e9\nb\nc\n"))
+  )
+  expect_identical(lss_eol(c("a\r\nb", "a\rb", "a\nb", "")),
+                   c("a\nb", "a\nb", "a\nb", ""))
+})

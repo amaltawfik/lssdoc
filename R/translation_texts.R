@@ -739,8 +739,8 @@ tr_texts <- function(doc, from, to) {
   # not depend on which texts are filled in. Line endings are those of an
   # XML reader: `\n`.
   texts$key <- tr_dedupe_keys(texts$key)
-  texts$source <- tr_eol(texts$source)
-  texts$current <- tr_eol(texts$current)
+  texts$source <- lss_eol(texts$source)
+  texts$current <- lss_eol(texts$current)
   keep <- !is.na(texts$source) & nzchar(trimws(texts$source))
   texts <- texts[keep, , drop = FALSE]
   row.names(texts) <- NULL

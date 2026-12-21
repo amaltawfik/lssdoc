@@ -14,6 +14,15 @@
   LimeSurvey is written back byte for byte. The three functions are
   experimental.
 
+## Minor improvements and bug fixes
+
+* `write_lss()` writes the same file on every system. Its lines end with a
+  line feed alone, as in a file exported by LimeSurvey. On Windows they
+  ended with a carriage return and a line feed. A line break inside a text
+  is written as a line feed too, whether the text was typed with `\n` or
+  with `\r\n`: a carriage return used to reach LimeSurvey as a character
+  of the text.
+
 # lssdoc 0.4.0
 
 ## Breaking changes

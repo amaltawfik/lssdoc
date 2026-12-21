@@ -88,16 +88,11 @@ tr_need_openxlsx2 <- function(call = rlang::caller_env()) {
   }
 }
 
-#' Normalize line endings to `\n`
-#' @keywords internal
-#' @noRd
-tr_eol <- function(x) gsub("\r\n?", "\n", x)
-
 #' Hash of a source text: SHA-256 of its UTF-8 bytes, 16 characters
 #' @keywords internal
 #' @noRd
 tr_hash <- function(x) {
-  substr(cli::hash_sha256(enc2utf8(tr_eol(x))), 1L, 16L)
+  substr(cli::hash_sha256(enc2utf8(lss_eol(x))), 1L, 16L)
 }
 
 #' Write the translation file
@@ -151,7 +146,7 @@ tr_read_file <- function(path, call = rlang::caller_env()) {
   for (cc in c("key", "source", "translation", "comment")) {
     v <- as.character(tab[[cc]])
     v[is.na(v)] <- ""
-    tab[[cc]] <- tr_eol(v)
+    tab[[cc]] <- lss_eol(v)
   }
   tab$key <- trimws(tab$key)
   tab$translation[!nzchar(trimws(tab$translation))] <- ""
