@@ -1,0 +1,166 @@
+test_that("tr_texts() gives unique keys, stable from one call to the next", {
+  doc <- tr_read_doc(tr_demo_path())
+  a <- tr_texts(doc, "en", "it")$texts
+  b <- tr_texts(tr_read_doc(tr_demo_path()), "en", "it")$texts
+  expect_gt(nrow(a), 100L)
+  expect_false(anyDuplicated(a$key) > 0L)
+  expect_identical(a$key, b$key)
+  expect_true(all(nzchar(trimws(a$source))))
+  expect_true(all(is.na(a$current)))
+  expect_identical(a$key[1], "survey:title")
+  expect_true(all(
+    c("question:respondentrole:text", "answer:respondentrole:0:ST") %in% a$key
+  ))
+})
+
+test_that("tr_texts() covers every localized section with texts", {
+  tx <- tr_texts(tr_read_doc(tr_rich_path()), "en", "de")
+  t <- tx$texts
+  expect_setequal(
+    unique(t$section),
+    c(
+      "surveys_languagesettings",
+      "group_l10ns",
+      "question_l10ns",
+      "answer_l10ns",
+      "question_attributes",
+      "quota_languagesettings",
+      "assessments"
+    )
+  )
+  expect_setequal(
+    unique(t$kind),
+    c(
+      "Survey text",
+      "E-mail",
+      "Group",
+      "Question",
+      "Help",
+      "Subquestion",
+      "Answer",
+      "Attribute",
+      "Quota",
+      "Assessment"
+    )
+  )
+  expect_true(all(
+    c(
+      "assessment:1:name",
+      "assessment:2:message",
+      "survey:email_invite_subj"
+    ) %in%
+      t$key
+  ))
+  expect_true(any(
+    startsWith(t$key, "attribute:") &
+      endsWith(t$key, ":rank_title")
+  ))
+  expect_true(any(grepl("^quota:.+:message$", t$key)))
+  expect_true(any(grepl("^subquestion:[^:]+:0:", t$key)))
+  expect_false(anyNA(t$current))
+  # defaultvalue_l10ns is localized (rows cloned) but never translated
+  expect_true("defaultvalue_l10ns" %in% names(tx$sections))
+})
+
+test_that("tr_dedupe_keys() numbers the second and later copies", {
+  expect_identical(
+    tr_dedupe_keys(c("a", "b", "a", "a")),
+    c("a", "b", "a#2", "a#3")
+  )
+  expect_identical(tr_dedupe_keys(character(0)), character(0))
+})
+
+test_that("a document read and written back is identical to the byte", {
+  for (f in c("demo_survey.lss", "audit_demo.lss")) {
+    path <- system.file("extdata", f, package = "lssdoc")
+    out <- tempfile(fileext = ".lss")
+    xml2::write_xml(tr_read_doc(path), out, options = character())
+    expect_identical(tr_bytes(out), tr_bytes(path))
+  }
+})
+
+test_that("tr_write_language() clones rows after their source, with new ids", {
+  doc <- tr_read_doc(tr_rich_path())
+  tx <- tr_texts(doc, "en", "it")
+  key <- "question:respondentrole:text"
+  tr_write_language(doc, tx, "en", "it", c(stats::setNames("Ruolo", key)))
+  out <- tempfile(fileext = ".lss")
+  xml2::write_xml(doc, out, options = character())
+  lss <- read_lss(out)
+  expect_true("it" %in% lss$languages)
+  expect_match(lss$surveys$additional_languages, "\\bit$")
+  ql <- lss$question_l10ns
+  before <- ql[ql$language != "it", ]
+  expect_false(anyDuplicated(ql$id) > 0L)
+  it <- ql[ql$language == "it", ]
+  expect_identical(nrow(it), sum(ql$language == "en"))
+  expect_true(all(as.numeric(it$id) > max(as.numeric(before$id))))
+  qid <- lss$questions$qid[lss$questions$title == "respondentrole"]
+  expect_identical(it$question[it$qid == qid], "Ruolo")
+  # the clone follows its source row
+  en_rows <- which(ql$language == "en")
+  expect_identical(ql$language[en_rows + 1L], rep("it", length(en_rows)))
+  # an assessment keeps its id in the new language
+  as <- lss$assessments
+  expect_setequal(as$id[as$language == "it"], c("4", "9"))
+})
+
+test_that("carriage returns and a byte order mark are written back to the byte", {
+  for (kind in c("crlf", "mixed", "bom")) {
+    path <- tr_cr_path(kind)
+    doc <- tr_read_doc(path)
+    # a mark stands for the carriage returns; a file without any needs none
+    expect_identical(is.null(attr(doc, "tr_io")$mark), kind == "bom")
+    expect_identical(tr_serialize(doc), tr_bytes(path), info = kind)
+    out <- tempfile(fileext = ".lss")
+    tr_write_doc(doc, out)
+    expect_identical(tr_bytes(out), tr_bytes(path), info = kind)
+  }
+})
+
+test_that("the texts of a file with carriage returns have plain line breaks", {
+  lf <- tr_texts(tr_read_doc(tr_demo_path()), "en", "de")$texts
+  crlf <- tr_texts(tr_read_doc(tr_cr_path("crlf")), "en", "de")$texts
+  expect_identical(crlf, lf)
+  mixed <- tr_texts(tr_read_doc(tr_cr_path("mixed")), "en", "de")$texts
+  all_texts <- c(mixed$source, mixed$current)
+  expect_false(any(grepl("\r", all_texts, fixed = TRUE)))
+  expect_false(any(grepl("[\\x{e000}-\\x{f8ff}]", all_texts, perl = TRUE)))
+  expect_true(any(grepl("\nBye\n", mixed$source, fixed = TRUE)))
+})
+
+test_that("a file that cannot be rewritten is refused", {
+  txt <- rawToChar(tr_bytes(tr_demo_path()))
+  Encoding(txt) <- "UTF-8"
+  utf16 <- tempfile(fileext = ".lss")
+  writeBin(
+    c(
+      as.raw(c(0xff, 0xfe)),
+      iconv(txt, "UTF-8", "UTF-16LE", toRaw = TRUE)[[1]]
+    ),
+    utf16
+  )
+  expect_error(tr_read_doc(utf16), class = "lssdoc_unsupported_encoding")
+  broken <- tempfile(fileext = ".lss")
+  writeLines("<document><a></document>", broken)
+  expect_error(tr_read_doc(broken), class = "lssdoc_invalid_xml")
+})
+
+test_that("a key does not depend on which texts are filled in", {
+  keys <- function(help1, help2) {
+    tr_texts(tr_tiny_doc(help1, help2), "en", "de")$texts$key
+  }
+  expect_identical(
+    keys("H", "H"),
+    c(
+      "question:Q1:text",
+      "question:Q1:help",
+      "question:Q1:text#2",
+      "question:Q1:help#2"
+    )
+  )
+  expect_identical(
+    keys("", "H"),
+    c("question:Q1:text", "question:Q1:text#2", "question:Q1:help#2")
+  )
+})

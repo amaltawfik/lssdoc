@@ -29,6 +29,27 @@ LSS_SECTIONS <- c(
   "plugin_settings", "surveys_groups", "themes", "themes_inherited"
 )
 
+# The language codes of LimeSurvey 7.15.0: the keys of `getLanguageData()`
+# (`application/helpers/surveytranslator_helper.php` of 7.15.0+261215, the
+# same 125 codes as in 7.14.0). A survey can only be shown in one of them.
+# `write_translation_file()` warns about a target language outside this
+# list, and never refuses it: a later LimeSurvey may know more languages.
+LSS_LANGUAGES <- c(
+  "af", "am", "ar", "az", "be", "bg", "bn", "bs", "ca", "ca-valencia",
+  "ceb", "ckb", "cnr", "cs", "cs-informal", "cy", "da", "de", "de-easy",
+  "de-informal", "el", "en", "es", "es-AR", "es-AR-informal", "es-CL",
+  "es-CO", "es-MX", "es-informal", "et", "eu", "fa", "fi", "fil", "fr",
+  "ful", "gl", "gu", "ha", "hat", "haz", "he", "hi", "hil", "hr", "hu",
+  "hu-informal", "hy", "hyw", "id", "ie", "ike", "ilo", "is", "it",
+  "it-informal", "ja", "ka", "kal", "kk", "km", "kmr", "kn", "ko", "ky",
+  "lb", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "mt", "mya", "nb", "ne",
+  "nl", "nl-informal", "nn", "ny", "oc", "ory", "pa", "pap-CW", "pl",
+  "pl-informal", "prs", "ps", "pt", "pt-BR", "ro", "roh", "ru", "run", "rw",
+  "sah", "si", "sk", "sl", "smi", "so", "sq", "sr", "sr-Latn", "sv", "swh",
+  "ta", "te", "tg", "th", "ti", "tl", "tr", "ug", "uk", "ur", "uz", "vi",
+  "xho", "yor", "zh-Hans", "zh-Hant-HK", "zh-Hant-TW", "zu"
+)
+
 # Version of the Word authoring form contract. `write_form_docx()` stores the
 # current version as the custom document property `lssdoc-template-version`,
 # and the reader reads every version from 1 to the current one. Version 2

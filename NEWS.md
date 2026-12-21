@@ -1,5 +1,19 @@
 # lssdoc (development version)
 
+## New features
+
+* A survey can be translated outside LimeSurvey, by someone who has no
+  account there (#48). `write_translation_file()` writes one line per text
+  of the survey, in an Excel file (`.xlsx`, with the openxlsx2 package) or
+  in an XLIFF 1.2 file (`.xlf`) for translation tools.
+  `check_translation_file()` lists every problem of the filled-in file in
+  one pass. `apply_translation_file()` writes a new `.lss` file with the
+  translated language, which can be a new language or one the survey
+  already has. The original file is never modified, and in the new one
+  only the translated texts differ: the rest of a file exported by
+  LimeSurvey is written back byte for byte. The three functions are
+  experimental.
+
 # lssdoc 0.4.0
 
 ## Breaking changes

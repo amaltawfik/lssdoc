@@ -149,6 +149,13 @@ reference:
       - lss_template_docx
       - read_form_docx
       - check_form_docx
+  - title: Translate
+    desc: >
+      Have a survey translated outside LimeSurvey: write a translation
+      file (Excel or XLIFF), check it once filled in, and write a new
+      `.lss` file that carries the translated language.
+    contents:
+      - translation_file
   - title: Package overview
     contents:
       - lssdoc-package
