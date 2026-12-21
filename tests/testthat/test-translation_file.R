@@ -606,4 +606,31 @@ test_that("a translation file whose language is not a code is refused", {
   meta$to <- "de CH"
   tr_write_file(tr_tricky_table(), meta, path, "xliff", original = "s.lss")
   expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
+  # the error names the argument that gives the code, which then reads
+  expect_error(tr_read_file(path), "argument `to`", fixed = TRUE)
+  expect_identical(tr_read_file(path, to = "de")$meta$to, "de")
+})
+
+test_that("an XLIFF file without a target language reads once the code is given", {
+  path <- tempfile(fileext = ".xlf")
+  unit <- '<body><trans-unit id="survey:title"><source>Title</source><target>Titolo</target></trans-unit></body>'
+  write <- function(attrs) {
+    writeLines(
+      c(
+        '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+        sprintf('<file original="s.lss" datatype="html" %s>', attrs),
+        unit,
+        '</file></xliff>'
+      ),
+      path
+    )
+  }
+  write('source-language="en"')
+  expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
+  expect_error(tr_read_file(path), "argument `to`", fixed = TRUE)
+  expect_identical(tr_read_file(path, to = "it")$meta$to, "it")
+  # a code with spaces around it is read without them
+  write('source-language=" en " target-language=" it "')
+  got <- tr_read_file(path)$meta
+  expect_identical(c(got$from, got$to), c("en", "it"))
 })

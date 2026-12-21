@@ -783,6 +783,7 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
   }
   written <- rep(FALSE, n_texts)
   same <- rep(FALSE, n_texts)
+  copy <- rep(FALSE, n_texts)
   confirmed <- tab$confirmed %||% rep(TRUE, nrow(tab))
   values <- character(0)
   for (i in which(valid)) {
@@ -800,6 +801,7 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
     # the file gives it as a translation
     if ((same_now || same_file) && words && !confirmed[i]) {
       tr <- ""
+      copy[j] <- TRUE
     }
     init <- tab$initial[i]
     recorded <- !is.na(init)
@@ -810,7 +812,14 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
           "note",
           "translation_deleted",
           keys[i],
-          "The translation was deleted in the file: the survey keeps its text."
+          if (copy[j]) {
+            paste(
+              "The target holds the source text in place of the translation",
+              "and is not marked as translated: the survey keeps its text."
+            )
+          } else {
+            "The translation was deleted in the file: the survey keeps its text."
+          }
         )
       }
       next
@@ -934,7 +943,15 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
       "note",
       "not_translated",
       texts$key[j],
-      paste0("No translation: ", stays(j), ".")
+      paste0(
+        if (copy[j]) {
+          "The target repeats the source text and is not marked as translated: "
+        } else {
+          "No translation: "
+        },
+        stays(j),
+        "."
+      )
     )
   }
   for (k in texts$key[!texts$key %in% keys]) {

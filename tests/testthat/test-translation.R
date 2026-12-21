@@ -655,10 +655,11 @@ test_that("a source text copied into the target is no translation", {
     expect_identical(chk$counts[["same_as_source"]], 0L)
     expect_identical(chk$counts[["ignored"]], 0L)
     expect_identical(chk$n_errors + chk$n_warnings, 0L)
-    # each copy is a text left without translation
+    # each copy is a text left without translation, and the note says why
     p <- as.data.frame(chk)
     expect_identical(sum(p$problem == "not_translated"), nrow(p))
     expect_identical(nrow(p), chk$counts[["untranslated"]])
+    expect_true(all(grepl("not marked as translated", p$message, fixed = TRUE)))
   }
 })
 
@@ -675,7 +676,9 @@ test_that("a source text a tool wrote in a target reads as an empty target", {
   )
   run <- tr_run(src, xlf)
   p <- as.data.frame(run$check)
-  expect_identical(p$problem[p$key %in% "survey:title"], "translation_deleted")
+  title <- p[p$key %in% "survey:title", , drop = FALSE]
+  expect_identical(title$problem, "translation_deleted")
+  expect_match(title$message, "source text in place of the translation")
   expect_identical(run$check$counts[["translated"]], 0L)
   expect_length(run$values, 0L)
 

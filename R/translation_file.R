@@ -330,18 +330,22 @@ tr_check_meta <- function(meta, path, call = rlang::caller_env()) {
   }
   for (f in c("from", "to")) {
     code <- meta[[f]]
+    # the caller of the two functions that read a file can give the code
+    hint <- "Give the language with the argument {.arg {f}}."
     if (is.null(code) || is.na(code) || !nzchar(code)) {
       tr_abort_not_translation(
         path,
         "The language {.field {f}} is missing.",
-        call = call
+        call = call,
+        hint = hint
       )
     }
     if (!tr_is_language_code(code)) {
       tr_abort_not_translation(
         path,
         "The language {.field {f}} is {.val {code}}, which is not a language code.",
-        call = call
+        call = call,
+        hint = hint
       )
     }
   }
@@ -350,18 +354,23 @@ tr_check_meta <- function(meta, path, call = rlang::caller_env()) {
 
 #' Abort: not an lssdoc translation file
 #'
-#' `why` is interpolated in the environment of the caller, which also holds
-#' `path`.
+#' `why` and `hint` are interpolated in the environment of the caller, which
+#' also holds `path`.
 #' @keywords internal
 #' @noRd
 tr_abort_not_translation <- function(
   path,
   why,
   call = rlang::caller_env(),
-  env = parent.frame()
+  env = parent.frame(),
+  hint = NULL
 ) {
   lssdoc_abort(
-    c("{.path {path}} is not an lssdoc translation file.", "x" = why),
+    c(
+      "{.path {path}} is not an lssdoc translation file.",
+      "x" = why,
+      "i" = hint
+    ),
     class = "lssdoc_bad_translation_file",
     call = call,
     .envir = env
@@ -955,10 +964,9 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
   language <- function(name, standard) {
     code <- lattr(name)
     if (is.na(code) || !nzchar(trimws(code))) {
-      xml2::xml_attr(file, standard)
-    } else {
-      trimws(code)
+      code <- xml2::xml_attr(file, standard)
     }
+    trimws(code)
   }
   meta <- list(
     format = lattr("format"),
