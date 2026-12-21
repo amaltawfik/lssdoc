@@ -198,6 +198,73 @@ test_that("an XLIFF file segmented by a translation tool reads back", {
   expect_identical(got$comment, c("Check this title", ""))
 })
 
+test_that("an XLIFF target is given as a translation by its state or its approval", {
+  unit <- function(id, target, attrs = "") {
+    sprintf(
+      '<trans-unit id="%s"%s><source>Text</source>%s</trans-unit>',
+      id,
+      attrs,
+      target
+    )
+  }
+  path <- tempfile(fileext = ".xlf")
+  writeLines(
+    c(
+      '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+      '<file original="s.lss" source-language="en" target-language="it" datatype="html">',
+      '<body>',
+      unit("a", '<target state="translated">Text</target>'),
+      unit("b", '<target state="final">Text</target>'),
+      unit("c", '<target state="signed-off">Text</target>'),
+      unit("d", '<target state="needs-review-translation">Text</target>'),
+      unit("e", '<target state="needs-translation">Text</target>'),
+      unit("f", '<target state="new">Text</target>'),
+      unit("g", '<target>Text</target>'),
+      unit("h", '<target>Text</target>', ' approved="yes"'),
+      unit("i", '<target state="new">Text</target>', ' approved="no"'),
+      '</body></file></xliff>'
+    ),
+    path
+  )
+  got <- tr_read_file(path)$table
+  expect_identical(got$key, letters[1:9])
+  expect_identical(
+    got$confirmed,
+    rep(c(TRUE, FALSE, TRUE, FALSE), c(4, 3, 1, 1))
+  )
+})
+
+test_that("the XLIFF file keeps the language codes in attributes of its own", {
+  path <- tempfile(fileext = ".xlf")
+  tr_write_file(
+    tr_tricky_table(),
+    tr_meta_fixture(),
+    path,
+    "xliff",
+    original = "s.lss"
+  )
+  doc <- xml2::read_xml(path)
+  file <- xml2::xml_find_first(doc, "//*[local-name()='file']")
+  ns <- c(lssdoc = TR_LSSDOC_NS)
+  expect_identical(xml2::xml_attr(file, "lssdoc:from", ns = ns), "fr")
+  expect_identical(xml2::xml_attr(file, "lssdoc:to", ns = ns), "de")
+  # a tool rewrites the two standard attributes: the codes of lssdoc are read
+  xml2::xml_set_attr(file, "source-language", "fr-FR")
+  xml2::xml_set_attr(file, "target-language", "de-DE")
+  xml2::write_xml(doc, path)
+  got <- tr_read_file(path)$meta
+  expect_identical(c(got$from, got$to), c("fr", "de"))
+  # the caller may give the codes
+  got <- tr_read_file(path, to = "de-informal", from = "en")$meta
+  expect_identical(c(got$from, got$to), c("en", "de-informal"))
+  # without the attributes of lssdoc, the standard ones are read
+  xml2::xml_set_attr(file, "lssdoc:from", NULL, ns = ns)
+  xml2::xml_set_attr(file, "lssdoc:to", NULL, ns = ns)
+  xml2::write_xml(doc, path)
+  got <- tr_read_file(path)$meta
+  expect_identical(c(got$from, got$to), c("fr-FR", "de-DE"))
+})
+
 test_that("a line with neither a key nor a translation is left out", {
   path <- tempfile(fileext = ".xlf")
   tab <- tr_tricky_table()

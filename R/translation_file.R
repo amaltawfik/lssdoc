@@ -5,8 +5,9 @@
 # translation (the text the translation cell starts with), comment, key,
 # hash (of the source). Table read: key, source, translation, comment, hash
 # and initial, the hash of the text the translation cell started with (`NA`
-# when the file does not carry them). Metadata: format, format_version,
-# sid, title, from, to, date, lssdoc_version.
+# when the file does not carry them), and confirmed, whether the file gives
+# the text as a translation. Metadata: format, format_version, sid, title,
+# from, to, date, lssdoc_version.
 
 #' Name and version of the translation file format
 #' @keywords internal
@@ -19,6 +20,21 @@ TR_FORMAT_VERSION <- 1L
 #' @noRd
 TR_XLIFF_NS <- "urn:oasis:names:tc:xliff:document:1.2"
 TR_LSSDOC_NS <- "urn:lssdoc:translation"
+
+#' The states of an XLIFF target that holds a translation
+#'
+#' The other states (`new`, `needs-translation`, `needs-l10n`,
+#' `needs-adaptation`) and a target without a state are work to do.
+#' @keywords internal
+#' @noRd
+TR_XLIFF_DONE <- c(
+  "translated",
+  "final",
+  "signed-off",
+  "needs-review-translation",
+  "needs-review-adaptation",
+  "needs-review-l10n"
+)
 
 #' Font and colors of the Excel translation file
 #'
@@ -216,11 +232,20 @@ tr_write_file <- function(
 
 #' Read a translation file into the common model
 #'
+#' @param to,from Language codes to use in place of those of the file, or
+#'   `NULL`.
 #' @return A list: `table` (key, source, translation, comment, hash,
-#'   initial) and `meta`.
+#'   initial, confirmed) and `meta`. `confirmed` says whether the file gives
+#'   the text of a line as a translation: always in an Excel file, by the
+#'   state of the target in an XLIFF file.
 #' @keywords internal
 #' @noRd
-tr_read_file <- function(path, call = rlang::caller_env()) {
+tr_read_file <- function(
+  path,
+  to = NULL,
+  from = NULL,
+  call = rlang::caller_env()
+) {
   format <- tr_file_format(path, arg = "translation", call = call)
   if (!file.exists(path)) {
     lssdoc_abort(
@@ -243,10 +268,17 @@ tr_read_file <- function(path, call = rlang::caller_env()) {
   }
   tab$key <- trimws(tab$key)
   tab$translation <- tr_cell_text(tab$translation)
+  tab$confirmed <- !is.na(tab$confirmed) & tab$confirmed
   # a line with neither a key nor a translation says nothing
   tab <- tab[nzchar(tab$key) | nzchar(tab$translation), , drop = FALSE]
   row.names(tab) <- NULL
   out$table <- tab
+  if (!is.null(from)) {
+    out$meta$from <- from
+  }
+  if (!is.null(to)) {
+    out$meta$to <- to
+  }
   tr_check_meta(out$meta, path, call = call)
   out
 }
@@ -788,6 +820,8 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
     comment = col("comment", "item_comment") %||% blank,
     hash = col("hash") %||% blank,
     initial = if (is.null(initial)) blank else tr_hash(tr_cell_text(initial)),
+    # a text in a cell was put there by the translator, or by lssdoc
+    confirmed = rep(TRUE, nrow(tab)),
     stringsAsFactors = FALSE
   )
   list(table = table, meta = meta)
@@ -819,7 +853,11 @@ tr_write_xliff <- function(
     date = meta$date,
     "tool-id" = "lssdoc",
     "lssdoc:format" = TR_FORMAT,
-    "lssdoc:format-version" = as.character(meta$format_version)
+    "lssdoc:format-version" = as.character(meta$format_version),
+    # the codes as LimeSurvey writes them: a translation tool may rewrite
+    # those of the two standard attributes ("it" as "it-IT")
+    "lssdoc:from" = meta$from,
+    "lssdoc:to" = meta$to
   )
   if (!is.null(meta$sid) && !is.na(meta$sid)) {
     attrs[["lssdoc:sid"]] <- meta$sid
@@ -913,13 +951,22 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
     xml2::xml_attr(file, paste0("lssdoc:", name), ns = c(lssdoc = TR_LSSDOC_NS))
   }
   tool <- xml2::xml_find_first(file, ".//*[local-name()='tool']")
+  # the code lssdoc wrote, else the one of the standard attribute
+  language <- function(name, standard) {
+    code <- lattr(name)
+    if (is.na(code) || !nzchar(trimws(code))) {
+      xml2::xml_attr(file, standard)
+    } else {
+      trimws(code)
+    }
+  }
   meta <- list(
     format = lattr("format"),
     format_version = lattr("format-version"),
     sid = lattr("sid"),
     title = lattr("title"),
-    from = xml2::xml_attr(file, "source-language"),
-    to = xml2::xml_attr(file, "target-language"),
+    from = language("from", "source-language"),
+    to = language("to", "target-language"),
     date = xml2::xml_attr(file, "date"),
     lssdoc_version = if (inherits(tool, "xml_missing")) {
       NA_character_
@@ -938,6 +985,21 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
     mine <- !is.na(from) & from == "lssdoc"
     paste(xml2::xml_text(notes[!mine]), collapse = "\n")
   }
+  # does the file give the target as a translation? By its state, or by
+  # the approval of its unit
+  state <- vapply(
+    units,
+    function(u) {
+      n <- xml2::xml_find_first(u, "./*[local-name()='target']")
+      if (inherits(n, "xml_missing")) {
+        NA_character_
+      } else {
+        xml2::xml_attr(n, "state")
+      }
+    },
+    character(1)
+  )
+  approved <- as.character(xml2::xml_attr(units, "approved"))
   table <- data.frame(
     key = vapply(
       units,
@@ -959,6 +1021,7 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
       "lssdoc:initial",
       ns = c(lssdoc = TR_LSSDOC_NS)
     )),
+    confirmed = state %in% TR_XLIFF_DONE | approved %in% "yes",
     stringsAsFactors = FALSE
   )
   list(table = table, meta = meta)

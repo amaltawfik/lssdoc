@@ -43,13 +43,14 @@
 #' Excel file keeps the keys in a hidden column.
 #'
 #' Where the survey already has a translation in the language `to`, the
-#' translation cell shows it, to correct or to leave as it is. A text that
-#' only repeats the source text is not a translation: LimeSurvey fills a
-#' language it has just added with the texts of the base language. The file
-#' shows such a text as not translated, with an empty cell or an empty
-#' target in an XLIFF file, so that a translation tool counts it as work to
-#' do. A text that holds no word, such as a number, comes filled in with the
-#' source text for a new language.
+#' translation cell shows it, to correct or to leave as it is. A text of
+#' the survey that only repeats the source text is not a translation:
+#' LimeSurvey fills a language it has just added with the texts of the base
+#' language, and a survey has no place to record that a text reads the same
+#' in both languages. The file shows such a text as not translated, with an
+#' empty cell or an empty target in an XLIFF file, so that a translation
+#' tool counts it as work to do. A text that holds no word, such as a
+#' number, comes filled in with the source text for a new language.
 #'
 #' @section The new `.lss` file:
 #' `to` may be a language the survey does not have yet, or one it already
@@ -65,8 +66,15 @@
 #'   file was written is kept. For this the file records the text each cell
 #'   started with.
 #'
-#' A translation that repeats the source text, white space apart, counts as
-#' no translation.
+#' Some texts read the same in both languages, such as a unit or a brand
+#' name. The translator says so by writing the text in the translation
+#' cell: a cell that repeats the source text, white space apart, is a
+#' translation, listed as a note. In an XLIFF file the state of the target
+#' decides, because a translation tool often copies the source text into
+#' the targets it leaves untranslated. Such a target is a translation when
+#' its state is `translated`, `final`, `signed-off` or one of the three
+#' `needs-review` states, or when its unit is approved. With another state,
+#' or none, it is read as an empty target.
 #'
 #' The original file is never modified: `output` must be another file. In
 #' the new file only the translated texts differ. The rest is written back
@@ -93,9 +101,9 @@
 #'   A file that has lost the record of its starting texts, as a translation
 #'   tool may leave it, cannot tell a text the translator changed from an
 #'   older one: each translation of the survey it replaces gives a warning.
-#' * Notes: a text stays without translation, a translation repeats the
-#'   source text or was deleted in the file, a text of the survey is not in
-#'   the file, or the file was written from a survey with another id.
+#' * Notes: a text stays without translation, a translation is the same as
+#'   the source text or was deleted in the file, a text of the survey is not
+#'   in the file, or the file was written from a survey with another id.
 #'
 #' `apply_translation_file()` writes the new file in every case and warns
 #' when there are errors or warnings.
@@ -107,15 +115,20 @@
 #'   `apply_translation_file()`, the path of the new `.lss` file.
 #' @param to Language code of the translation, as LimeSurvey writes it:
 #'   `"de"`, `"de-informal"`, `"pt-BR"`. A code LimeSurvey does not know
-#'   gives a warning.
-#' @param from Language code of the source texts. Defaults to the base
-#'   language of the survey.
+#'   gives a warning. `check_translation_file()` and
+#'   `apply_translation_file()` read the code from the file by default
+#'   (`NULL`). Give it when a translation tool has rewritten the code in the
+#'   file, for instance `"it"` as `"it-IT"`. An XLIFF file also keeps the
+#'   two codes in attributes of its own, which are read first.
+#' @param from Language code of the source texts. For
+#'   `write_translation_file()`, `NULL` (default) is the base language of
+#'   the survey. The two other functions read the code from the file by
+#'   default, as for `to`.
 #' @param chrome_lang Language of the labels the file adds, such as the
 #'   headers, the types and the instructions of the Excel file: one of
 #'   `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`. `NULL` (default) follows the
 #'   language of `from` when it is one of them and falls back to `"en"`.
-#' @param translation Path of a filled-in translation file. The languages
-#'   `from` and `to` are read from it.
+#' @param translation Path of a filled-in translation file.
 #'
 #' @return `write_translation_file()` returns `output`, invisibly.
 #'
@@ -127,9 +140,10 @@
 #'     `"warning"` or `"note"`), `problem`, `key` and `message`, also given
 #'     by `as.data.frame()`;
 #'   * `counts`: the number of texts of the survey (`texts`), of texts the
-#'     file translates (`translated`), of texts that stay without
-#'     translation (`untranslated`) and of lines of the file that are
-#'     ignored (`ignored`);
+#'     file translates (`translated`), of those whose translation is the
+#'     same as the source text (`same_as_source`), of texts that stay
+#'     without translation (`untranslated`) and of lines of the file that
+#'     are ignored (`ignored`);
 #'   * `n_errors`, `n_warnings` and `n_notes`.
 #'
 #'   `apply_translation_file()` returns the same object, invisibly.
@@ -217,24 +231,36 @@ write_translation_file <- function(
 
 #' @rdname translation_file
 #' @export
-check_translation_file <- function(translation, input) {
-  tr_run(input, translation)$check
+check_translation_file <- function(
+  translation,
+  input,
+  to = NULL,
+  from = NULL
+) {
+  tr_run(input, translation, to = to, from = from)$check
 }
 
 #' @rdname translation_file
 #' @export
-apply_translation_file <- function(input, translation, output) {
+apply_translation_file <- function(
+  input,
+  translation,
+  output,
+  to = NULL,
+  from = NULL
+) {
   src <- tr_input_path(input)
   tr_check_output(output, src)
-  run <- tr_run(src, translation, validated = TRUE)
+  run <- tr_run(src, translation, to = to, from = from, validated = TRUE)
   tr_write_language(run$doc, run$tx, run$check$from, run$check$to, run$values)
   tr_write_doc(run$doc, output)
   chk <- run$check
   cnt <- chk$counts
   cli::cli_alert_success("Wrote {.path {output}}.")
   cli::cli_text(
-    "{cnt[['translated']]} text{?s} translated, ",
-    "{cnt[['untranslated']]} without translation, ",
+    "{cnt[['translated']]} text{?s} translated",
+    tr_same_count(cnt),
+    ", {cnt[['untranslated']]} without translation, ",
     "{cnt[['ignored']]} line{?s} of the file ignored."
   )
   if (chk$n_errors + chk$n_warnings > 0) {
@@ -346,12 +372,22 @@ tr_warn_language <- function(to) {
 #' Refuse a pair of languages the survey cannot take
 #' @keywords internal
 #' @noRd
-tr_check_pair <- function(from, to, info, call = rlang::caller_env()) {
+tr_check_pair <- function(
+  from,
+  to,
+  info,
+  from_file = FALSE,
+  call = rlang::caller_env()
+) {
   if (!from %in% info$languages) {
     lssdoc_abort(
       c(
         "The source language {.val {from}} is not a language of the survey.",
-        "i" = "The survey has {.val {info$languages}}."
+        "i" = "The survey has {.val {info$languages}}.",
+        # a code read from a translation file
+        "i" = if (from_file) {
+          "If a translation tool rewrote the code in the file, give the language of the survey with {.arg from}."
+        }
       ),
       class = "lssdoc_unknown_language",
       call = call,
@@ -447,18 +483,29 @@ tr_meta <- function(doc, info, tx, from, to) {
 tr_run <- function(
   input,
   translation,
+  to = NULL,
+  from = NULL,
   validated = FALSE,
   call = rlang::caller_env()
 ) {
   src <- if (validated) input else tr_input_path(input, call = call)
-  tf <- tr_read_file(translation, call = call)
+  # the languages are those of the file, unless the caller gives them
+  from_file <- is.null(from)
+  to_file <- is.null(to)
+  if (!is.null(to)) {
+    tr_check_language_arg(to, "to", call = call)
+  }
+  if (!is.null(from)) {
+    tr_check_language_arg(from, "from", call = call)
+  }
+  tf <- tr_read_file(translation, to = to, from = from, call = call)
   doc <- tr_read_doc(src, call = call)
   info <- tr_doc_info(doc)
   from <- tf$meta$from
   to <- tf$meta$to
-  tr_check_pair(from, to, info, call = call)
+  tr_check_pair(from, to, info, from_file = from_file, call = call)
   tx <- tr_texts(doc, from, to)
-  res <- tr_check_table(tx$texts, tf$table, tf$meta, info)
+  res <- tr_check_table(tx$texts, tf$table, tf$meta, info, to_file = to_file)
   check <- structure(
     list(
       translation = translation,
@@ -615,11 +662,17 @@ tr_same_text <- function(a, b) tr_squish(a) == tr_squish(b)
 #' Compare the table of a translation file with the texts of the survey
 #'
 #' A line of the file gives a new translation when its translation is not
-#' empty, does not repeat the source text and differs from the text the
-#' survey already has in the target language. Only these lines are checked
-#' against the source text and written. The source text is the one of the
-#' survey and the one the file shows: a translation tool may have copied
-#' into the target a source text the survey has changed since.
+#' empty and differs from the text the survey already has in the target
+#' language. Only these lines are checked against the source text and
+#' written.
+#'
+#' A text that repeats the source text is a translation when the file gives
+#' it as one (`confirmed`): the translator wrote it in the cell of an Excel
+#' file, or the state of the XLIFF target says it is translated. Otherwise
+#' a translation tool copied it into a target it left untranslated, and the
+#' line is read as an empty target. The source text is then the one of the
+#' survey or the one the file shows, which the survey may have changed
+#' since.
 #'
 #' The file records the text each translation cell started with (`initial`,
 #' a hash). A cell that still holds it was not touched by the translator: it
@@ -629,11 +682,13 @@ tr_same_text <- function(a, b) tr_squish(a) == tr_squish(b)
 #' lost this record is read as if every cell had been touched, and each
 #' translation of the survey it replaces gives a warning.
 #'
+#' @param to_file Was the target language read from the file? A code the
+#'   caller gave is not one a translation tool rewrote.
 #' @return A list: `problems` (data frame, errors first, then warnings, then
 #'   notes), `counts` and `values` (the translations to write, by key).
 #' @keywords internal
 #' @noRd
-tr_check_table <- function(texts, tab, meta, info) {
+tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
   probs <- list()
   add <- function(severity, problem, key, message) {
     probs[[length(probs) + 1L]] <<- list(
@@ -659,7 +714,14 @@ tr_check_table <- function(texts, tab, meta, info) {
         if (length(near)) {
           sprintf(", which has %s", paste(near, collapse = ", "))
         },
-        "."
+        ".",
+        # a code read from the file
+        if (to_file) {
+          paste(
+            " If a translation tool rewrote the code in the file, give the",
+            "right one with the argument `to`."
+          )
+        }
       )
     )
   }
@@ -720,13 +782,25 @@ tr_check_table <- function(texts, tab, meta, info) {
     }
   }
   written <- rep(FALSE, n_texts)
-  echoed <- rep(FALSE, n_texts)
+  same <- rep(FALSE, n_texts)
+  confirmed <- tab$confirmed %||% rep(TRUE, nrow(tab))
   values <- character(0)
   for (i in which(valid)) {
     j <- match(keys[i], texts$key)
     src_now <- texts$source[j]
     cur_now <- texts$current[j]
     tr <- tab$translation[i]
+    # does the text repeat the source text, as the survey has it or as the
+    # file shows it?
+    same_now <- tr_same_text(tr, src_now)
+    same_file <- nzchar(tab$source[i]) && tr_same_text(tr, tab$source[i])
+    words <- tr_has_words(tr)
+    # a translation tool often writes the source text in the targets it
+    # leaves untranslated: such a text is read as an empty target, unless
+    # the file gives it as a translation
+    if ((same_now || same_file) && words && !confirmed[i]) {
+      tr <- ""
+    }
     init <- tab$initial[i]
     recorded <- !is.na(init)
     touched <- !recorded || !identical(tr_hash(tr), init)
@@ -741,19 +815,20 @@ tr_check_table <- function(texts, tab, meta, info) {
       }
       next
     }
-    # a copy of the source text, as the survey has it or as the file shows
-    # it, is no translation; the file is never written with one, so the
-    # translator or a tool put it there
-    echo <- tr_same_text(tr, src_now) ||
-      (nzchar(tab$source[i]) && tr_same_text(tr, tab$source[i]))
-    if (echo && tr_has_words(tr)) {
-      echoed[j] <- TRUE
+    # the same text in both languages, given as a translation
+    is_same <- same_now && words
+    note_same <- function() {
+      same[j] <<- TRUE
       add(
         "note",
         "same_as_source",
         keys[i],
-        paste0("The translation is the source text itself: ", stays(j), ".")
+        "The translation is the same as the source text."
       )
+    }
+    # the language holds this text already, or will receive it
+    if (is_same && (is.na(cur_now) || tr_same_text(cur_now, src_now))) {
+      note_same()
       next
     }
     # the text the row of the target language holds, or will receive
@@ -762,7 +837,7 @@ tr_check_table <- function(texts, tab, meta, info) {
     }
     # a text without a word that repeats the source text: the row the
     # language receives holds the source text of the survey
-    if (echo && is.na(cur_now)) {
+    if ((same_now || same_file) && !words && is.na(cur_now)) {
       next
     }
     # an untouched cell does not replace a translation of the survey
@@ -840,15 +915,21 @@ tr_check_table <- function(texts, tab, meta, info) {
         )
       )
     }
+    if (is_same) {
+      note_same()
+    }
     values[[keys[i]]] <- tr
     written[j] <- TRUE
   }
 
   # texts that stay without translation once the file is applied: a text
   # without a word needs none, unless its row is there and empty
-  left <- !written & untranslated & (tr_has_words(texts$source) | empty_now)
+  left <- !written &
+    !same &
+    untranslated &
+    (tr_has_words(texts$source) | empty_now)
   in_file <- texts$key %in% keys[valid]
-  for (j in which(left & in_file & !echoed)) {
+  for (j in which(left & in_file)) {
     add(
       "note",
       "not_translated",
@@ -913,12 +994,28 @@ tr_check_table <- function(texts, tab, meta, info) {
     problems = problems,
     counts = c(
       texts = n_texts,
-      translated = sum(written),
+      translated = sum(written | same),
+      same_as_source = sum(same),
       untranslated = sum(left),
       ignored = sum(!valid)
     ),
     values = values
   )
+}
+
+#' The number of translations that are the same as the source text, in words
+#'
+#' Empty when there is none. The count is in sight at each check: a file
+#' whose translations are mostly the source text was not translated.
+#' @keywords internal
+#' @noRd
+tr_same_count <- function(counts) {
+  n <- counts[["same_as_source"]]
+  if (n > 0L) {
+    sprintf(" (%d the same as the source text)", n)
+  } else {
+    ""
+  }
 }
 
 #' A short printable list of strings
@@ -944,8 +1041,9 @@ print.lss_translation_check <- function(x, ..., n = 20L) {
   cnt <- x$counts
   cli::cli_text(
     "{.field Texts}: {cnt[['texts']]} in the survey, ",
-    "{cnt[['translated']]} translated by the file, ",
-    "{cnt[['untranslated']]} without translation. ",
+    "{cnt[['translated']]} translated by the file",
+    tr_same_count(cnt),
+    ", {cnt[['untranslated']]} without translation. ",
     "{cnt[['ignored']]} line{?s} of the file ignored."
   )
   total <- nrow(x$problems)

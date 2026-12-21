@@ -87,8 +87,10 @@ tr_rich_path <- function() {
 }
 
 # Fill the translations of an XLIFF file: `fun(source, key)` gives the
-# translation, `NA` leaves the target as it is.
-tr_fill_xliff <- function(path, fun, out = path) {
+# translation, `NA` leaves the target as it is. `state` is the state the
+# filled targets receive: `NULL` for none, as a tool that knows no state
+# leaves them, `NA` to keep the one they have.
+tr_fill_xliff <- function(path, fun, out = path, state = "translated") {
   doc <- xml2::read_xml(path, options = "NONET")
   units <- xml2::xml_find_all(doc, "//*[local-name()='trans-unit']")
   for (u in units) {
@@ -100,7 +102,9 @@ tr_fill_xliff <- function(path, fun, out = path) {
     }
     tgt <- xml2::xml_find_first(u, "./*[local-name()='target']")
     xml2::xml_text(tgt) <- value
-    xml2::xml_set_attr(tgt, "state", "translated")
+    if (is.null(state) || !is.na(state)) {
+      xml2::xml_set_attr(tgt, "state", state)
+    }
   }
   xml2::write_xml(doc, out)
   invisible(out)

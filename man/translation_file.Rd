@@ -10,9 +10,9 @@
 \usage{
 write_translation_file(input, output, to, from = NULL, chrome_lang = NULL)
 
-check_translation_file(translation, input)
+check_translation_file(translation, input, to = NULL, from = NULL)
 
-apply_translation_file(input, translation, output)
+apply_translation_file(input, translation, output, to = NULL, from = NULL)
 
 \method{print}{lss_translation_check}(x, ..., n = 20L)
 }
@@ -26,18 +26,23 @@ file to write, ending in \code{.xlsx}, \code{.xlf} or \code{.xliff}. For
 
 \item{to}{Language code of the translation, as LimeSurvey writes it:
 \code{"de"}, \code{"de-informal"}, \code{"pt-BR"}. A code LimeSurvey does not know
-gives a warning.}
+gives a warning. \code{check_translation_file()} and
+\code{apply_translation_file()} read the code from the file by default
+(\code{NULL}). Give it when a translation tool has rewritten the code in the
+file, for instance \code{"it"} as \code{"it-IT"}. An XLIFF file also keeps the
+two codes in attributes of its own, which are read first.}
 
-\item{from}{Language code of the source texts. Defaults to the base
-language of the survey.}
+\item{from}{Language code of the source texts. For
+\code{write_translation_file()}, \code{NULL} (default) is the base language of
+the survey. The two other functions read the code from the file by
+default, as for \code{to}.}
 
 \item{chrome_lang}{Language of the labels the file adds, such as the
 headers, the types and the instructions of the Excel file: one of
 \code{"en"}, \code{"fr"}, \code{"de"}, \code{"es"}, \code{"it"}. \code{NULL} (default) follows the
 language of \code{from} when it is one of them and falls back to \code{"en"}.}
 
-\item{translation}{Path of a filled-in translation file. The languages
-\code{from} and \code{to} are read from it.}
+\item{translation}{Path of a filled-in translation file.}
 
 \item{x}{An \code{lss_translation_check} object.}
 
@@ -57,9 +62,10 @@ language of \code{from} when it is one of them and falls back to \code{"en"}.}
 \code{"warning"} or \code{"note"}), \code{problem}, \code{key} and \code{message}, also given
 by \code{as.data.frame()};
 \item \code{counts}: the number of texts of the survey (\code{texts}), of texts the
-file translates (\code{translated}), of texts that stay without
-translation (\code{untranslated}) and of lines of the file that are
-ignored (\code{ignored});
+file translates (\code{translated}), of those whose translation is the
+same as the source text (\code{same_as_source}), of texts that stay
+without translation (\code{untranslated}) and of lines of the file that
+are ignored (\code{ignored});
 \item \code{n_errors}, \code{n_warnings} and \code{n_notes}.
 }
 
@@ -112,13 +118,14 @@ copy. Groups have no code: their key is their rank in the survey. The
 Excel file keeps the keys in a hidden column.
 
 Where the survey already has a translation in the language \code{to}, the
-translation cell shows it, to correct or to leave as it is. A text that
-only repeats the source text is not a translation: LimeSurvey fills a
-language it has just added with the texts of the base language. The file
-shows such a text as not translated, with an empty cell or an empty
-target in an XLIFF file, so that a translation tool counts it as work to
-do. A text that holds no word, such as a number, comes filled in with the
-source text for a new language.
+translation cell shows it, to correct or to leave as it is. A text of
+the survey that only repeats the source text is not a translation:
+LimeSurvey fills a language it has just added with the texts of the base
+language, and a survey has no place to record that a text reads the same
+in both languages. The file shows such a text as not translated, with an
+empty cell or an empty target in an XLIFF file, so that a translation
+tool counts it as work to do. A text that holds no word, such as a
+number, comes filled in with the source text for a new language.
 }
 
 \section{The new \code{.lss} file}{
@@ -137,8 +144,15 @@ file was written is kept. For this the file records the text each cell
 started with.
 }
 
-A translation that repeats the source text, white space apart, counts as
-no translation.
+Some texts read the same in both languages, such as a unit or a brand
+name. The translator says so by writing the text in the translation
+cell: a cell that repeats the source text, white space apart, is a
+translation, listed as a note. In an XLIFF file the state of the target
+decides, because a translation tool often copies the source text into
+the targets it leaves untranslated. Such a target is a translation when
+its state is \code{translated}, \code{final}, \code{signed-off} or one of the three
+\code{needs-review} states, or when its unit is approved. With another state,
+or none, it is read as an empty target.
 
 The original file is never modified: \code{output} must be another file. In
 the new file only the translated texts differ. The rest is written back
@@ -167,9 +181,9 @@ source text, or the code of a new language is not one LimeSurvey knows.
 A file that has lost the record of its starting texts, as a translation
 tool may leave it, cannot tell a text the translator changed from an
 older one: each translation of the survey it replaces gives a warning.
-\item Notes: a text stays without translation, a translation repeats the
-source text or was deleted in the file, a text of the survey is not in
-the file, or the file was written from a survey with another id.
+\item Notes: a text stays without translation, a translation is the same as
+the source text or was deleted in the file, a text of the survey is not
+in the file, or the file was written from a survey with another id.
 }
 
 \code{apply_translation_file()} writes the new file in every case and warns
