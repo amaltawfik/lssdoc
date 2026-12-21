@@ -5,10 +5,11 @@
 #' \strong{Experimental.} Have a survey translated by someone who has no
 #' LimeSurvey account. `write_translation_file()` writes the file to send to
 #' the translator: one line per text of the survey, with the text in the
-#' language `from`, the text the survey already has in the language `to`, if
-#' any, and an empty cell for the translation. `check_translation_file()`
-#' reads the file once it is filled in, compares it with the survey and lists
-#' every problem in one pass, without writing anything.
+#' language `from`, the translation the survey already has in the language
+#' `to`, if any, and an empty cell for the translation.
+#' `check_translation_file()` reads the file once it is filled in, compares
+#' it with the survey and lists every problem in one pass, without writing
+#' anything.
 #' `apply_translation_file()` writes a new `.lss` file that holds the
 #' language `to`, ready to import into LimeSurvey.
 #'
@@ -34,6 +35,13 @@
 #' database. LimeSurvey renumbers the ids on every import and keeps the
 #' codes, so a file written from one copy of a survey applies to another
 #' copy. Groups have no code: their key is their rank in the survey.
+#'
+#' The file shows the translation the survey already has in the language
+#' `to`. A text that only repeats the source text is not a translation:
+#' LimeSurvey fills a language it has just added with the texts of the base
+#' language. The file shows such a text as not translated, with an empty
+#' cell in the column `current` or an empty target in an XLIFF file, so
+#' that a translation tool counts it as work to do.
 #'
 #' @section The new `.lss` file:
 #' `to` may be a language the survey does not have yet, or one it already
@@ -141,11 +149,16 @@ write_translation_file <- function(input, output, to, from = NULL) {
   }
   tx <- tr_texts(doc, from, to)
   t <- tx$texts
+  # The source text standing in the language `to` is no translation yet.
+  done <- tr_is_translated(t$source, t$current)
+  current <- t$current
+  current[!done] <- NA_character_
+  n_todo <- sum(!done & tr_has_words(t$source))
   table <- data.frame(
     kind = t$kind,
     context = t$context,
     source = t$source,
-    current = t$current,
+    current = current,
     translation = rep("", nrow(t)),
     comment = rep("", nrow(t)),
     key = t$key,
@@ -156,7 +169,7 @@ write_translation_file <- function(input, output, to, from = NULL) {
   tr_write_file(table, meta, output, format, original = basename(src))
   n <- nrow(table)
   cli::cli_alert_success(
-    "Wrote {.path {output}} ({n} text{?s}, {.val {from}} to {.val {to}})."
+    "Wrote {.path {output}} ({n} text{?s}, {n_todo} without translation, {.val {from}} to {.val {to}})."
   )
   if (!to %in% info$languages) {
     tr_warn_language(to)
@@ -437,6 +450,19 @@ tr_expressions <- function(x) {
 tr_tags <- function(x) {
   m <- regmatches(x, gregexpr("<[A-Za-z][A-Za-z0-9]*", x))[[1]]
   sort(tolower(substring(m, 2L)))
+}
+
+#' Is the text of the target language a translation?
+#'
+#' It is not when the target language has no text, or only the source text:
+#' LimeSurvey fills a language it has just added with the texts of the base
+#' language. A text without a word, such as a number or an image, needs no
+#' translation: the same text in both languages is then a translation.
+#' @keywords internal
+#' @noRd
+tr_is_translated <- function(source, current) {
+  has_text <- !is.na(current) & nzchar(trimws(current))
+  has_text & (current != source | !tr_has_words(source))
 }
 
 #' Does a text hold words to translate?

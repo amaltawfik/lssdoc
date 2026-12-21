@@ -67,10 +67,11 @@ ignored (\code{ignored});
 \strong{Experimental.} Have a survey translated by someone who has no
 LimeSurvey account. \code{write_translation_file()} writes the file to send to
 the translator: one line per text of the survey, with the text in the
-language \code{from}, the text the survey already has in the language \code{to}, if
-any, and an empty cell for the translation. \code{check_translation_file()}
-reads the file once it is filled in, compares it with the survey and lists
-every problem in one pass, without writing anything.
+language \code{from}, the translation the survey already has in the language
+\code{to}, if any, and an empty cell for the translation.
+\code{check_translation_file()} reads the file once it is filled in, compares
+it with the survey and lists every problem in one pass, without writing
+anything.
 \code{apply_translation_file()} writes a new \code{.lss} file that holds the
 language \code{to}, ready to import into LimeSurvey.
 }
@@ -98,6 +99,13 @@ Each text has a key built from the codes of the survey, such as
 database. LimeSurvey renumbers the ids on every import and keeps the
 codes, so a file written from one copy of a survey applies to another
 copy. Groups have no code: their key is their rank in the survey.
+
+The file shows the translation the survey already has in the language
+\code{to}. A text that only repeats the source text is not a translation:
+LimeSurvey fills a language it has just added with the texts of the base
+language. The file shows such a text as not translated, with an empty
+cell in the column \code{current} or an empty target in an XLIFF file, so
+that a translation tool counts it as work to do.
 }
 
 \section{The new \code{.lss} file}{

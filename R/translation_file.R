@@ -24,7 +24,8 @@ TR_LSSDOC_NS <- "urn:lssdoc:translation"
 TR_README <- c(
   "How to fill in this file",
   "Write each translation in the column \"translation\", next to its source text.",
-  "A cell left empty keeps the text of the column \"current\", or the source text when that column is empty.",
+  "The column \"current\" shows the translation the survey already has. It is empty where a text has none yet.",
+  "A translation left empty changes nothing: the survey keeps the text of the column \"current\", or the source text when that column is empty.",
   "Keep the expressions in braces, such as {TOKEN:FIRSTNAME}, and the HTML tags, such as <strong>, exactly as they are in the source text.",
   "Use the column \"comment\" for remarks and questions.",
   "The other columns are locked. Do not add, delete or reorder lines.",
@@ -493,10 +494,12 @@ tr_write_xliff <- function(table, meta, path, original) {
   )
   body <- xml2::xml_add_child(file, "body")
   for (i in seq_len(nrow(table))) {
+    # The key is the id of the unit and its name: a tool that keeps only one
+    # of the two attributes still gives the key back.
     tu <- xml2::xml_add_child(
       body,
       "trans-unit",
-      id = as.character(i),
+      id = table$key[i],
       resname = table$key[i],
       "xml:space" = "preserve"
     )
@@ -507,7 +510,7 @@ tr_write_xliff <- function(table, meta, path, original) {
       tgt <- xml2::xml_add_child(tu, "target", state = "translated")
       xml2::xml_text(tgt) <- cur
     } else {
-      xml2::xml_add_child(tu, "target", state = "new")
+      xml2::xml_add_child(tu, "target", state = "needs-translation")
     }
     note <- xml2::xml_add_child(tu, "note", from = "lssdoc")
     xml2::xml_text(note) <- paste0(table$kind[i], ": ", table$context[i])
@@ -584,6 +587,9 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
       units,
       function(u) {
         k <- xml2::xml_attr(u, "resname")
+        if (is.na(k) || !nzchar(trimws(k))) {
+          k <- xml2::xml_attr(u, "id")
+        }
         if (is.na(k)) "" else k
       },
       character(1)

@@ -381,6 +381,61 @@ test_that("only the texts that stay without translation are noted", {
   expect_identical(chk$n_errors + chk$n_warnings, 0L)
 })
 
+test_that("an XLIFF target that would repeat the source text is left empty", {
+  # LimeSurvey fills a language it has just added with the texts of the base
+  # language: a translation tool must count them as work to do.
+  src <- tr_demo_path()
+  texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
+  xlf <- tempfile(fileext = ".xlf")
+  todo <- sum(
+    !tr_is_translated(texts$source, texts$current) &
+      tr_has_words(texts$source)
+  )
+  expect_message(
+    write_translation_file(src, xlf, to = "de", from = "en"),
+    sprintf("%d without translation", todo),
+    fixed = TRUE
+  )
+  doc <- xml2::read_xml(xlf)
+  units <- xml2::xml_find_all(doc, "//*[local-name()='trans-unit']")
+  target <- xml2::xml_find_first(units, "./*[local-name()='target']")
+  empty <- !nzchar(xml2::xml_text(target))
+  expect_identical(xml2::xml_attr(units, "id"), texts$key)
+  expect_identical(
+    xml2::xml_attr(target, "state") == "needs-translation",
+    empty
+  )
+  absent <- is.na(texts$current) | !nzchar(trimws(texts$current))
+  same <- !absent & texts$current == texts$source & tr_has_words(texts$source)
+  expect_gt(sum(same), 0)
+  expect_identical(empty, absent | same)
+
+  # they are the texts the check notes as left without translation
+  p <- as.data.frame(check_translation_file(xlf, src))
+  expect_setequal(
+    p$key[p$problem == "not_translated"],
+    texts$key[empty & tr_has_words(texts$source)]
+  )
+})
+
+test_that("the Excel file shows a copy of the source text as no translation", {
+  skip_if_not_installed("openxlsx2")
+  src <- tr_demo_path()
+  texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
+  xlsx <- tempfile(fileext = ".xlsx")
+  write_translation_file(src, xlsx, to = "de", from = "en")
+  df <- openxlsx2::wb_to_df(
+    xlsx,
+    sheet = "Translation",
+    convert = FALSE,
+    detect_dates = FALSE
+  )
+  done <- tr_is_translated(texts$source, texts$current)
+  expect_gt(sum(!done), 0)
+  expect_identical(is.na(df[["current (de)"]]), !done)
+  expect_identical(df[["current (de)"]][done], texts$current[done])
+})
+
 test_that("a source text copied into the target is no translation", {
   # Translation tools often write the source text in the targets they
   # leave untranslated.

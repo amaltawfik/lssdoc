@@ -96,7 +96,11 @@ test_that("the XLIFF file writes the current text as a translated target", {
     xml2::xml_find_all(doc, "//*[local-name()='target']"),
     "state"
   )
-  expect_identical(states, c("new", "translated", "new", "new", "new"))
+  todo <- "needs-translation"
+  expect_identical(states, c(todo, "translated", todo, todo, todo))
+  units <- xml2::xml_find_all(doc, "//*[local-name()='trans-unit']")
+  expect_identical(xml2::xml_attr(units, "id"), tr_tricky_table()$key)
+  expect_identical(xml2::xml_attr(units, "resname"), tr_tricky_table()$key)
   expect_identical(tr_read_file(path)$table$translation[2], "Ligne")
 })
 
@@ -114,6 +118,31 @@ test_that("an XLIFF file without the lssdoc attributes still reads", {
   got <- tr_read_file(path)
   expect_identical(got$table$translation, "Titolo")
   expect_true(is.na(got$meta$sid))
+})
+
+test_that("an XLIFF unit without a name is found by its id", {
+  path <- tempfile(fileext = ".xlf")
+  writeLines(
+    c(
+      '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+      '<file original="s.lss" source-language="en" target-language="it" datatype="html">',
+      '<body><trans-unit id="survey:title"><source>Title</source>',
+      '<target>Titolo</target></trans-unit></body></file></xliff>'
+    ),
+    path
+  )
+  expect_identical(tr_read_file(path)$table$key, "survey:title")
+})
+
+test_that("tr_is_translated() tells a translation from a copy of the source", {
+  expect_true(tr_is_translated("Title", "Titel"))
+  expect_false(tr_is_translated("Title", "Title"))
+  expect_false(tr_is_translated("Title", NA_character_))
+  expect_false(tr_is_translated("Title", "  "))
+  # nothing to translate in a number or an image
+  expect_true(tr_is_translated("10", "10"))
+  expect_true(tr_is_translated("<img src='a.png'>", "<img src='a.png'>"))
+  expect_false(tr_is_translated("10", NA_character_))
 })
 
 test_that("an XLIFF file segmented by a translation tool reads back", {
