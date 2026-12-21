@@ -5,8 +5,8 @@
 #' \strong{Experimental.} Have a survey translated by someone who has no
 #' LimeSurvey account. `write_translation_file()` writes the file to send to
 #' the translator: one line per text of the survey, with the text in the
-#' language `from`, the translation the survey already has in the language
-#' `to`, if any, and an empty cell for the translation.
+#' language `from` and a cell for its translation in the language `to`. The
+#' cell holds the translation the survey already has, if any.
 #' `check_translation_file()` reads the file once it is filled in, compares
 #' it with the survey and lists every problem in one pass, without writing
 #' anything.
@@ -17,9 +17,14 @@
 #' The extension of `output` chooses the format:
 #'
 #' * `.xlsx`, for a translator who works in Excel or LibreOffice. It needs
-#'   the \pkg{openxlsx2} package. The translator fills in the column
-#'   `translation` and may write remarks in the column `comment`; the other
-#'   cells are locked.
+#'   the \pkg{openxlsx2} package. The translator writes in the column
+#'   "Translation" and may leave remarks in the column "Comment". The other
+#'   cells are locked. A cell still to translate is yellow, and a cell the
+#'   translator fills in or changes turns green. The columns "Type" and
+#'   "Code" say what each text is, such as the answer option `2` of the
+#'   question `Q01`. A line starts each question and a gray band each group.
+#'   The headers, the types and the instructions of the sheet "Read me" are
+#'   in the language `chrome_lang`.
 #' * `.xlf` or `.xliff`, the XLIFF 1.2 format that translation tools read.
 #'
 #' The file lists the texts a respondent may read: the texts of the survey
@@ -34,14 +39,17 @@
 #' `question:Q01:text` or `answer:Q03:0:A2`, never from the ids of the
 #' database. LimeSurvey renumbers the ids on every import and keeps the
 #' codes, so a file written from one copy of a survey applies to another
-#' copy. Groups have no code: their key is their rank in the survey.
+#' copy. Groups have no code: their key is their rank in the survey. The
+#' Excel file keeps the keys in a hidden column.
 #'
-#' The file shows the translation the survey already has in the language
-#' `to`. A text that only repeats the source text is not a translation:
-#' LimeSurvey fills a language it has just added with the texts of the base
-#' language. The file shows such a text as not translated, with an empty
-#' cell in the column `current` or an empty target in an XLIFF file, so
-#' that a translation tool counts it as work to do.
+#' Where the survey already has a translation in the language `to`, the
+#' translation cell shows it, to correct or to leave as it is. A text that
+#' only repeats the source text is not a translation: LimeSurvey fills a
+#' language it has just added with the texts of the base language. The file
+#' shows such a text as not translated, with an empty cell or an empty
+#' target in an XLIFF file, so that a translation tool counts it as work to
+#' do. A text that holds no word, such as a number, comes filled in with the
+#' source text for a new language.
 #'
 #' @section The new `.lss` file:
 #' `to` may be a language the survey does not have yet, or one it already
@@ -50,10 +58,15 @@
 #' * A new language is added to the survey, complete. A text without
 #'   translation holds the text of the language `from`, as in LimeSurvey when
 #'   a language is added.
-#' * In a language the survey already has, only the texts with a
-#'   translation in the file change. An empty cell changes nothing.
+#' * In a language the survey already has, a text changes when its cell
+#'   holds a translation the survey does not have. An empty cell changes
+#'   nothing. A cell the translator did not touch never replaces a
+#'   translation of the survey: a text corrected in LimeSurvey after the
+#'   file was written is kept. For this the file records the text each cell
+#'   started with.
 #'
-#' A translation identical to the source text counts as no translation.
+#' A translation that repeats the source text, white space apart, counts as
+#' no translation.
 #'
 #' The original file is never modified: `output` must be another file. In
 #' the new file only the translated texts differ. The rest is written back
@@ -73,12 +86,16 @@
 #' * Errors are lines of the file that are ignored: a key the survey does
 #'   not have, or a key that appears twice.
 #' * Warnings are translations that are applied and deserve a look: the
-#'   source text has changed since the file was written, the expressions in
-#'   braces (such as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of
-#'   the source text, or the code of a new language is not one LimeSurvey
-#'   knows.
-#' * Notes: a text stays without translation, a text of the survey is not
-#'   in the file, or the file was written from a survey with another id.
+#'   source text has changed since the file was written, the survey has
+#'   received another translation in the meantime, the expressions in braces
+#'   (such as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of the
+#'   source text, or the code of a new language is not one LimeSurvey knows.
+#'   A file that has lost the record of its starting texts, as a translation
+#'   tool may leave it, cannot tell a text the translator changed from an
+#'   older one: each translation of the survey it replaces gives a warning.
+#' * Notes: a text stays without translation, a translation repeats the
+#'   source text or was deleted in the file, a text of the survey is not in
+#'   the file, or the file was written from a survey with another id.
 #'
 #' `apply_translation_file()` writes the new file in every case and warns
 #' when there are errors or warnings.
@@ -93,6 +110,10 @@
 #'   gives a warning.
 #' @param from Language code of the source texts. Defaults to the base
 #'   language of the survey.
+#' @param chrome_lang Language of the labels the file adds, such as the
+#'   headers, the types and the instructions of the Excel file: one of
+#'   `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`. `NULL` (default) follows the
+#'   language of `from` when it is one of them and falls back to `"en"`.
 #' @param translation Path of a filled-in translation file. The languages
 #'   `from` and `to` are read from it.
 #'
@@ -135,38 +156,55 @@ NULL
 
 #' @rdname translation_file
 #' @export
-write_translation_file <- function(input, output, to, from = NULL) {
+write_translation_file <- function(
+  input,
+  output,
+  to,
+  from = NULL,
+  chrome_lang = NULL
+) {
   src <- tr_input_path(input)
   format <- tr_file_format(output, arg = "output")
+  tr_check_writable(output)
   doc <- tr_read_doc(src)
   info <- tr_doc_info(doc)
   from <- from %||% info$base
   tr_check_language_arg(from, "from")
   tr_check_language_arg(to, "to")
   tr_check_pair(from, to, info)
+  chrome <- lss_chrome_strings(
+    lss_resolve_chrome_lang(chrome_lang, lss_builtin_lang(from))
+  )
   if (format == "xlsx") {
     tr_need_openxlsx2()
   }
   tx <- tr_texts(doc, from, to)
   t <- tx$texts
-  # The source text standing in the language `to` is no translation yet.
-  done <- tr_is_translated(t$source, t$current)
-  current <- t$current
-  current[!done] <- NA_character_
-  n_todo <- sum(!done & tr_has_words(t$source))
+  # The translation cell starts with the translation the survey has. The
+  # source text standing in the language `to` is no translation yet.
+  shown <- tr_shown(t$source, t$current)
+  n_todo <- sum(!nzchar(shown))
   table <- data.frame(
-    kind = t$kind,
-    context = t$context,
+    type = t$type,
+    label = tr_type_labels(t$type, chrome),
+    code = t$code,
+    block = t$block,
     source = t$source,
-    current = current,
-    translation = rep("", nrow(t)),
+    translation = shown,
     comment = rep("", nrow(t)),
     key = t$key,
     hash = tr_hash(t$source),
     stringsAsFactors = FALSE
   )
   meta <- tr_meta(doc, info, tx, from, to)
-  tr_write_file(table, meta, output, format, original = basename(src))
+  tr_write_file(
+    table,
+    meta,
+    output,
+    format,
+    original = basename(src),
+    chrome = chrome
+  )
   n <- nrow(table)
   cli::cli_alert_success(
     "Wrote {.path {output}} ({n} text{?s}, {n_todo} without translation, {.val {from}} to {.val {to}})."
@@ -374,6 +412,7 @@ tr_check_output <- function(output, input, call = rlang::caller_env()) {
       .envir = environment()
     )
   }
+  tr_check_writable(output, call = call)
   invisible(output)
 }
 
@@ -462,7 +501,89 @@ tr_tags <- function(x) {
 #' @noRd
 tr_is_translated <- function(source, current) {
   has_text <- !is.na(current) & nzchar(trimws(current))
-  has_text & (current != source | !tr_has_words(source))
+  has_text & (!tr_same_text(current, source) | !tr_has_words(source))
+}
+
+#' The text a translation file shows as the translation of a text
+#'
+#' The text of the target language when it is a translation, an empty text
+#' otherwise. A text without a word reads the same in every language: where
+#' the target language has no row yet, the row it will receive holds the
+#' source text, and the file shows it.
+#' @keywords internal
+#' @noRd
+tr_shown <- function(source, current) {
+  out <- rep("", length(source))
+  done <- tr_is_translated(source, current)
+  out[done] <- current[done]
+  as_source <- is.na(current) & !tr_has_words(source)
+  out[as_source] <- source[as_source]
+  out
+}
+
+#' The types of the texts, in words
+#'
+#' @param type The column `type` of `tr_texts()`.
+#' @param chrome The strings of `lss_chrome_strings()`.
+#' @return A character vector as long as `type`. A question setting or an
+#'   e-mail that lssdoc has no label for keeps its name as LimeSurvey stores
+#'   it.
+#' @keywords internal
+#' @noRd
+tr_type_labels <- function(type, chrome) {
+  fixed <- c(
+    title = "form_title",
+    description = "description_title",
+    welcometext = "welcome_text_title",
+    policy_notice = "tr_type_policy_notice",
+    policy_notice_label = "tr_type_policy_notice_label",
+    policy_error = "consent_error",
+    endtext = "end_text_title",
+    urldescription = "cover_end_url_description",
+    group_name = "item_group",
+    group_description = "tr_type_group_description",
+    question = "item_question",
+    help = "item_help",
+    subquestion = "item_subquestion",
+    subquestion_column = "item_column",
+    answer = "tr_type_answer",
+    quota_message = "tr_type_quota_message",
+    quota_urldescription = "tr_type_quota_url_description",
+    assessment_name = "tr_type_assessment_name",
+    assessment_message = "tr_type_assessment_message"
+  )
+  one <- function(ty) {
+    if (ty %in% names(fixed)) {
+      return(chrome[[fixed[[ty]]]])
+    }
+    if (startsWith(ty, "answer_scale:")) {
+      scale <- tr_num(sub("^answer_scale:", "", ty))
+      return(sprintf(chrome$tr_type_answer_scale_fmt, as.integer(scale) + 1L))
+    }
+    if (startsWith(ty, "attribute:")) {
+      name <- sub("^attribute:", "", ty)
+      # the label of the documents first, then the labels of this file
+      label <- chrome[[paste0("attr_", name)]] %||%
+        chrome[[paste0("tr_attr_", name)]]
+      return(label %||% sprintf(chrome$tr_type_setting_fmt, name))
+    }
+    if (startsWith(ty, "email_")) {
+      which <- sub("^email_", "", sub("_subj$", "", ty))
+      name <- chrome[[paste0("tr_email_", which)]]
+      if (!is.null(name)) {
+        fmt <- if (endsWith(ty, "_subj")) {
+          chrome$tr_email_subject_fmt
+        } else {
+          chrome$tr_email_body_fmt
+        }
+        return(sprintf(fmt, name))
+      }
+    }
+    ty
+  }
+  kinds <- unique(type)
+  labels <- vapply(kinds, one, character(1), USE.NAMES = FALSE)
+  labels[match(type, kinds)]
 }
 
 #' Does a text hold words to translate?
@@ -483,12 +604,30 @@ tr_has_words <- function(x) {
 #' @noRd
 tr_squish <- function(x) trimws(gsub("[[:space:]]+", " ", x))
 
+#' Are two texts the same, white space apart?
+#'
+#' A copy of the source text often loses a final line break, and a
+#' translation tool may rearrange the white space.
+#' @keywords internal
+#' @noRd
+tr_same_text <- function(a, b) tr_squish(a) == tr_squish(b)
+
 #' Compare the table of a translation file with the texts of the survey
 #'
 #' A line of the file gives a new translation when its translation is not
-#' empty, differs from the source text and differs from the text the survey
-#' already has in the target language. Only these lines are checked against
-#' the source text and written.
+#' empty, does not repeat the source text and differs from the text the
+#' survey already has in the target language. Only these lines are checked
+#' against the source text and written. The source text is the one of the
+#' survey and the one the file shows: a translation tool may have copied
+#' into the target a source text the survey has changed since.
+#'
+#' The file records the text each translation cell started with (`initial`,
+#' a hash). A cell that still holds it was not touched by the translator: it
+#' never replaces a translation of the survey, which was then set after the
+#' file was written. It is written where the survey has no translation, as
+#' when the file is applied to another copy of the survey. A file that has
+#' lost this record is read as if every cell had been touched, and each
+#' translation of the survey it replaces gives a warning.
 #'
 #' @return A list: `problems` (data frame, errors first, then warnings, then
 #'   notes), `counts` and `values` (the translations to write, by key).
@@ -563,19 +702,96 @@ tr_check_table <- function(texts, tab, meta, info) {
   empty_now <- !is.na(texts$current) & !nzchar(trimws(texts$current))
   untranslated <- is.na(texts$current) |
     empty_now |
-    (!is.na(texts$current) & texts$current == texts$source)
+    (!is.na(texts$current) & tr_same_text(texts$current, texts$source))
+  # the translation the survey has of its own
+  own_now <- ifelse(
+    tr_is_translated(texts$source, texts$current),
+    texts$current,
+    ""
+  )
+  # what becomes of a text the file does not translate
+  stays <- function(j) {
+    if (nzchar(own_now[j])) {
+      "the survey keeps its translation"
+    } else if (empty_now[j]) {
+      sprintf("the text stays empty in \"%s\"", to)
+    } else {
+      sprintf("the text stays in \"%s\"", meta$from)
+    }
+  }
   written <- rep(FALSE, n_texts)
+  echoed <- rep(FALSE, n_texts)
   values <- character(0)
   for (i in which(valid)) {
     j <- match(keys[i], texts$key)
     src_now <- texts$source[j]
     cur_now <- texts$current[j]
     tr <- tab$translation[i]
-    if (!nzchar(tr) || identical(tr, src_now)) {
+    init <- tab$initial[i]
+    recorded <- !is.na(init)
+    touched <- !recorded || !identical(tr_hash(tr), init)
+    if (!nzchar(tr)) {
+      if (recorded && touched && nzchar(own_now[j])) {
+        add(
+          "note",
+          "translation_deleted",
+          keys[i],
+          "The translation was deleted in the file: the survey keeps its text."
+        )
+      }
       next
     }
-    if (!is.na(cur_now) && identical(tr, cur_now)) {
+    # a copy of the source text, as the survey has it or as the file shows
+    # it, is no translation; the file is never written with one, so the
+    # translator or a tool put it there
+    echo <- tr_same_text(tr, src_now) ||
+      (nzchar(tab$source[i]) && tr_same_text(tr, tab$source[i]))
+    if (echo && tr_has_words(tr)) {
+      echoed[j] <- TRUE
+      add(
+        "note",
+        "same_as_source",
+        keys[i],
+        paste0("The translation is the source text itself: ", stays(j), ".")
+      )
       next
+    }
+    # the text the row of the target language holds, or will receive
+    if (identical(tr, if (is.na(cur_now)) src_now else cur_now)) {
+      next
+    }
+    # a text without a word that repeats the source text: the row the
+    # language receives holds the source text of the survey
+    if (echo && is.na(cur_now)) {
+      next
+    }
+    # an untouched cell does not replace a translation of the survey
+    if (!touched && nzchar(own_now[j])) {
+      next
+    }
+    if (nzchar(own_now[j])) {
+      if (!recorded) {
+        add(
+          "warning",
+          "translation_replaced",
+          keys[i],
+          paste(
+            "The translation of the file replaces the translation of the",
+            "survey. The file no longer says whether the translator changed",
+            "this text: check that it is not an older text."
+          )
+        )
+      } else if (!identical(init, tr_hash(own_now[j]))) {
+        add(
+          "warning",
+          "translation_changed",
+          keys[i],
+          paste(
+            "The translation in the survey has changed since the file was",
+            "written: the translation of the file replaces it."
+          )
+        )
+      }
     }
     h <- tab$hash[i]
     changed <- if (!is.na(h) && nzchar(h)) {
@@ -628,19 +844,16 @@ tr_check_table <- function(texts, tab, meta, info) {
     written[j] <- TRUE
   }
 
-  # texts that stay without translation once the file is applied
-  left <- !written & untranslated & tr_has_words(texts$source)
+  # texts that stay without translation once the file is applied: a text
+  # without a word needs none, unless its row is there and empty
+  left <- !written & untranslated & (tr_has_words(texts$source) | empty_now)
   in_file <- texts$key %in% keys[valid]
-  for (j in which(left & in_file)) {
+  for (j in which(left & in_file & !echoed)) {
     add(
       "note",
       "not_translated",
       texts$key[j],
-      if (empty_now[j]) {
-        sprintf("No translation: the text stays empty in \"%s\".", to)
-      } else {
-        sprintf("No translation: the text stays in \"%s\".", meta$from)
-      }
+      paste0("No translation: ", stays(j), ".")
     )
   }
   for (k in texts$key[!texts$key %in% keys]) {

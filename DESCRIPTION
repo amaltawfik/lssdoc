@@ -36,7 +36,7 @@ Suggests:
     gdtools,
     knitr,
     officer,
-    openxlsx2,
+    openxlsx2 (>= 1.23.1),
     rmarkdown,
     testthat (>= 3.0.0),
     zip

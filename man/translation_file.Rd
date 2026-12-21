@@ -8,7 +8,7 @@
 \alias{print.lss_translation_check}
 \title{Translate a survey outside LimeSurvey with a translation file}
 \usage{
-write_translation_file(input, output, to, from = NULL)
+write_translation_file(input, output, to, from = NULL, chrome_lang = NULL)
 
 check_translation_file(translation, input)
 
@@ -30,6 +30,11 @@ gives a warning.}
 
 \item{from}{Language code of the source texts. Defaults to the base
 language of the survey.}
+
+\item{chrome_lang}{Language of the labels the file adds, such as the
+headers, the types and the instructions of the Excel file: one of
+\code{"en"}, \code{"fr"}, \code{"de"}, \code{"es"}, \code{"it"}. \code{NULL} (default) follows the
+language of \code{from} when it is one of them and falls back to \code{"en"}.}
 
 \item{translation}{Path of a filled-in translation file. The languages
 \code{from} and \code{to} are read from it.}
@@ -67,8 +72,8 @@ ignored (\code{ignored});
 \strong{Experimental.} Have a survey translated by someone who has no
 LimeSurvey account. \code{write_translation_file()} writes the file to send to
 the translator: one line per text of the survey, with the text in the
-language \code{from}, the translation the survey already has in the language
-\code{to}, if any, and an empty cell for the translation.
+language \code{from} and a cell for its translation in the language \code{to}. The
+cell holds the translation the survey already has, if any.
 \code{check_translation_file()} reads the file once it is filled in, compares
 it with the survey and lists every problem in one pass, without writing
 anything.
@@ -80,9 +85,14 @@ language \code{to}, ready to import into LimeSurvey.
 The extension of \code{output} chooses the format:
 \itemize{
 \item \code{.xlsx}, for a translator who works in Excel or LibreOffice. It needs
-the \pkg{openxlsx2} package. The translator fills in the column
-\code{translation} and may write remarks in the column \code{comment}; the other
-cells are locked.
+the \pkg{openxlsx2} package. The translator writes in the column
+"Translation" and may leave remarks in the column "Comment". The other
+cells are locked. A cell still to translate is yellow, and a cell the
+translator fills in or changes turns green. The columns "Type" and
+"Code" say what each text is, such as the answer option \code{2} of the
+question \code{Q01}. A line starts each question and a gray band each group.
+The headers, the types and the instructions of the sheet "Read me" are
+in the language \code{chrome_lang}.
 \item \code{.xlf} or \code{.xliff}, the XLIFF 1.2 format that translation tools read.
 }
 
@@ -98,14 +108,17 @@ Each text has a key built from the codes of the survey, such as
 \code{question:Q01:text} or \code{answer:Q03:0:A2}, never from the ids of the
 database. LimeSurvey renumbers the ids on every import and keeps the
 codes, so a file written from one copy of a survey applies to another
-copy. Groups have no code: their key is their rank in the survey.
+copy. Groups have no code: their key is their rank in the survey. The
+Excel file keeps the keys in a hidden column.
 
-The file shows the translation the survey already has in the language
-\code{to}. A text that only repeats the source text is not a translation:
-LimeSurvey fills a language it has just added with the texts of the base
-language. The file shows such a text as not translated, with an empty
-cell in the column \code{current} or an empty target in an XLIFF file, so
-that a translation tool counts it as work to do.
+Where the survey already has a translation in the language \code{to}, the
+translation cell shows it, to correct or to leave as it is. A text that
+only repeats the source text is not a translation: LimeSurvey fills a
+language it has just added with the texts of the base language. The file
+shows such a text as not translated, with an empty cell or an empty
+target in an XLIFF file, so that a translation tool counts it as work to
+do. A text that holds no word, such as a number, comes filled in with the
+source text for a new language.
 }
 
 \section{The new \code{.lss} file}{
@@ -116,11 +129,16 @@ has, to complete or to correct:
 \item A new language is added to the survey, complete. A text without
 translation holds the text of the language \code{from}, as in LimeSurvey when
 a language is added.
-\item In a language the survey already has, only the texts with a
-translation in the file change. An empty cell changes nothing.
+\item In a language the survey already has, a text changes when its cell
+holds a translation the survey does not have. An empty cell changes
+nothing. A cell the translator did not touch never replaces a
+translation of the survey: a text corrected in LimeSurvey after the
+file was written is kept. For this the file records the text each cell
+started with.
 }
 
-A translation identical to the source text counts as no translation.
+A translation that repeats the source text, white space apart, counts as
+no translation.
 
 The original file is never modified: \code{output} must be another file. In
 the new file only the translated texts differ. The rest is written back
@@ -142,12 +160,16 @@ kinds of problems:
 \item Errors are lines of the file that are ignored: a key the survey does
 not have, or a key that appears twice.
 \item Warnings are translations that are applied and deserve a look: the
-source text has changed since the file was written, the expressions in
-braces (such as \code{{TOKEN:FIRSTNAME}}) or the HTML tags are not those of
-the source text, or the code of a new language is not one LimeSurvey
-knows.
-\item Notes: a text stays without translation, a text of the survey is not
-in the file, or the file was written from a survey with another id.
+source text has changed since the file was written, the survey has
+received another translation in the meantime, the expressions in braces
+(such as \code{{TOKEN:FIRSTNAME}}) or the HTML tags are not those of the
+source text, or the code of a new language is not one LimeSurvey knows.
+A file that has lost the record of its starting texts, as a translation
+tool may leave it, cannot tell a text the translator changed from an
+older one: each translation of the survey it replaces gives a warning.
+\item Notes: a text stays without translation, a translation repeats the
+source text or was deleted in the file, a text of the survey is not in
+the file, or the file was written from a survey with another id.
 }
 
 \code{apply_translation_file()} writes the new file in every case and warns

@@ -1,10 +1,12 @@
 # The translation file on disk: write and read the two formats (Excel and
 # XLIFF 1.2) to and from one model, a table and its metadata.
 #
-# Table written: kind, context, source, current, translation, comment, key,
-# hash. Table read: key, source, translation, comment, hash (`NA` when the
-# format does not carry it). Metadata: format, format_version, sid, title,
-# from, to, date, lssdoc_version.
+# Table written: type, label (the type in words), code, block, source,
+# translation (the text the translation cell starts with), comment, key,
+# hash (of the source). Table read: key, source, translation, comment, hash
+# and initial, the hash of the text the translation cell started with (`NA`
+# when the file does not carry them). Metadata: format, format_version,
+# sid, title, from, to, date, lssdoc_version.
 
 #' Name and version of the translation file format
 #' @keywords internal
@@ -18,18 +20,27 @@ TR_FORMAT_VERSION <- 1L
 TR_XLIFF_NS <- "urn:oasis:names:tc:xliff:document:1.2"
 TR_LSSDOC_NS <- "urn:lssdoc:translation"
 
-#' Instructions to the translator, one per line of the sheet "Read me"
+#' Font and colors of the Excel translation file
+#'
+#' Calibri comes with every Office since 2007, and LibreOffice replaces it
+#' by a font of the same widths. The default font of openxlsx2 comes with
+#' Office from 2023 on only: elsewhere Excel lays the lines out with another
+#' font and gives some rows a line too many.
 #' @keywords internal
 #' @noRd
-TR_README <- c(
-  "How to fill in this file",
-  "Write each translation in the column \"translation\", next to its source text.",
-  "The column \"current\" shows the translation the survey already has. It is empty where a text has none yet.",
-  "A translation left empty changes nothing: the survey keeps the text of the column \"current\", or the source text when that column is empty.",
-  "Keep the expressions in braces, such as {TOKEN:FIRSTNAME}, and the HTML tags, such as <strong>, exactly as they are in the source text.",
-  "Use the column \"comment\" for remarks and questions.",
-  "The other columns are locked. Do not add, delete or reorder lines.",
-  "Save the file in the .xlsx format."
+TR_XLSX_FONT <- "Calibri"
+TR_XLSX_COLORS <- c(
+  text = "FF000000",
+  # the columns Type and Code
+  label = "FF595959",
+  # the line above each row, and above the first row of a block
+  row_line = "FFD9D9D9",
+  block_line = "FF808080",
+  header = "FFD9D9D9",
+  group = "FFE7E6E6",
+  # a translation cell still empty, and one filled in or changed
+  todo = "FFFFF2CC",
+  changed = "FFE2EFDA"
 )
 
 #' The largest text an Excel cell holds
@@ -70,22 +81,101 @@ tr_file_format <- function(path, arg = "output", call = rlang::caller_env()) {
   )
 }
 
-#' Abort when openxlsx2 is missing
+#' The oldest openxlsx2 the Excel file is tested with
+#'
+#' The argument `na` of its writing functions dates from 1.23.
 #' @keywords internal
 #' @noRd
-tr_need_openxlsx2 <- function(call = rlang::caller_env()) {
-  if (!requireNamespace("openxlsx2", quietly = TRUE)) {
+TR_OPENXLSX2_MIN <- "1.23.1"
+
+#' Abort when openxlsx2 is missing or too old
+#' @keywords internal
+#' @noRd
+tr_need_openxlsx2 <- function(
+  min = TR_OPENXLSX2_MIN,
+  call = rlang::caller_env()
+) {
+  ok <- requireNamespace("openxlsx2", quietly = TRUE) &&
+    package_version(getNamespaceVersion("openxlsx2")) >= min
+  if (!ok) {
     lssdoc_abort(
-      # nocov start
       c(
-        "A {.file .xlsx} translation file requires the {.pkg openxlsx2} package.",
-        "i" = "Install it with {.run install.packages(\"openxlsx2\")}, or use the {.file .xlf} format."
+        "A {.file .xlsx} translation file requires the {.pkg openxlsx2} package, version {min} or later.",
+        "i" = "Install or update it with {.run install.packages(\"openxlsx2\")}, or use the {.file .xlf} format."
       ),
       class = "lssdoc_missing_suggest",
       call = call,
       .envir = environment()
-    ) # nocov end
+    )
   }
+  invisible(TRUE)
+}
+
+#' Refuse an output path that cannot receive a file
+#'
+#' Checked before any work is done. A path that is a folder is refused
+#' because openxlsx2 would write a file of another name inside it.
+#' @keywords internal
+#' @noRd
+tr_check_writable <- function(path, call = rlang::caller_env()) {
+  why <- if (dir.exists(path)) {
+    "{.path {path}} is a folder."
+  } else if (!dir.exists(dirname(path))) {
+    "The folder {.path {dirname(path)}} does not exist."
+  }
+  if (!is.null(why)) {
+    lssdoc_abort(
+      c("Cannot write {.path {path}}.", "x" = why),
+      class = "lssdoc_cannot_write",
+      call = call,
+      .envir = environment()
+    )
+  }
+  invisible(path)
+}
+
+#' Write a file, with one error when it cannot be written
+#'
+#' Each writer reports a file it cannot replace in its own words, and R adds
+#' a warning. The usual cause is a file left open in Excel, which Windows
+#' keeps locked. The warnings of a write that succeeds are passed on.
+#'
+#' @param path Output path.
+#' @param write Function of the path that writes the file.
+#' @keywords internal
+#' @noRd
+tr_save <- function(path, write, call = rlang::caller_env()) {
+  tr_check_writable(path, call = call)
+  warned <- list()
+  res <- withCallingHandlers(
+    tryCatch(
+      {
+        write(path)
+        NULL
+      },
+      error = function(e) e
+    ),
+    warning = function(w) {
+      warned[[length(warned) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (inherits(res, "error")) {
+    lssdoc_abort(
+      c(
+        "Cannot write {.path {path}}.",
+        "i" = "Close the file if it is open in another program, then run the call again."
+      ),
+      class = "lssdoc_cannot_write",
+      parent = res,
+      call = call,
+      .envir = environment()
+    )
+  }
+  for (w in warned) {
+    warning(w)
+  }
+  invisible(path)
 }
 
 #' Hash of a source text: SHA-256 of its UTF-8 bytes, 16 characters
@@ -97,12 +187,14 @@ tr_hash <- function(x) {
 
 #' Write the translation file
 #'
-#' @param table Data frame with the columns `kind`, `context`, `source`,
-#'   `current`, `translation`, `comment`, `key`, `hash`.
+#' @param table Data frame with the columns `type`, `label`, `code`,
+#'   `block`, `source`, `translation`, `comment`, `key`, `hash`.
 #' @param meta Named list of metadata.
 #' @param path Output path.
 #' @param format `"xlsx"` or `"xliff"`.
 #' @param original File name of the `.lss`, for XLIFF.
+#' @param chrome The strings of `lss_chrome_strings()`, for the headers and
+#'   the instructions of the Excel file.
 #' @keywords internal
 #' @noRd
 tr_write_file <- function(
@@ -111,20 +203,21 @@ tr_write_file <- function(
   path,
   format,
   original,
+  chrome = lss_chrome_strings("en"),
   call = rlang::caller_env()
 ) {
   if (format == "xlsx") {
-    tr_write_xlsx(table, meta, path, call = call)
+    tr_write_xlsx(table, meta, chrome, path, call = call)
   } else {
-    tr_write_xliff(table, meta, path, original)
+    tr_write_xliff(table, meta, path, original, call = call)
   }
   invisible(path)
 }
 
 #' Read a translation file into the common model
 #'
-#' @return A list: `table` (key, source, translation, comment, hash) and
-#'   `meta`.
+#' @return A list: `table` (key, source, translation, comment, hash,
+#'   initial) and `meta`.
 #' @keywords internal
 #' @noRd
 tr_read_file <- function(path, call = rlang::caller_env()) {
@@ -143,16 +236,33 @@ tr_read_file <- function(path, call = rlang::caller_env()) {
     tr_read_xliff(path, call = call)
   }
   tab <- out$table
-  for (cc in c("key", "source", "translation", "comment")) {
+  for (cc in c("key", "source", "comment")) {
     v <- as.character(tab[[cc]])
     v[is.na(v)] <- ""
     tab[[cc]] <- lss_eol(v)
   }
   tab$key <- trimws(tab$key)
-  tab$translation[!nzchar(trimws(tab$translation))] <- ""
+  tab$translation <- tr_cell_text(tab$translation)
+  # a line with neither a key nor a translation says nothing
+  tab <- tab[nzchar(tab$key) | nzchar(tab$translation), , drop = FALSE]
+  row.names(tab) <- NULL
   out$table <- tab
   tr_check_meta(out$meta, path, call = call)
   out
+}
+
+#' The text of a translation cell as it is compared and written
+#'
+#' Plain line breaks, and no text at all for a cell that holds white space
+#' only.
+#' @keywords internal
+#' @noRd
+tr_cell_text <- function(x) {
+  x <- as.character(x)
+  x[is.na(x)] <- ""
+  x <- lss_eol(x)
+  x[!nzchar(trimws(x))] <- ""
+  x
 }
 
 #' Refuse metadata that is not that of a readable lssdoc translation file
@@ -229,11 +339,23 @@ tr_abort_not_translation <- function(
 # ---- Excel -------------------------------------------------------------------
 
 #' Write the Excel translation file
+#'
+#' The sheet of the translations shows five columns (type, code, source,
+#' translation, comment) and hides three (`key`, `hash`, and `initial`, the
+#' text each translation cell starts with). The sheet "Info" names the
+#' sheet and the columns the reader looks for, whatever the language of the
+#' headers.
 #' @keywords internal
 #' @noRd
-tr_write_xlsx <- function(table, meta, path, call = rlang::caller_env()) {
+tr_write_xlsx <- function(
+  table,
+  meta,
+  chrome,
+  path,
+  call = rlang::caller_env()
+) {
   tr_need_openxlsx2(call = call)
-  text_cols <- c("source", "current")
+  text_cols <- c("source", "translation")
   too_long <- unlist(lapply(text_cols, function(cc) {
     which(
       nchar(table[[cc]], type = "chars", allowNA = TRUE) > TR_XLSX_MAX_CHARS
@@ -252,17 +374,27 @@ tr_write_xlsx <- function(table, meta, path, call = rlang::caller_env()) {
       .envir = environment()
     )
   }
-  from <- meta$from
-  to <- meta$to
+  main <- chrome$tr_translation
+  readme <- chrome$tr_sheet_readme
+  headers <- c(
+    chrome$meta_type,
+    chrome$form_code,
+    sprintf("%s (%s)", chrome$tr_source, meta$from),
+    sprintf("%s (%s)", chrome$tr_translation, meta$to),
+    chrome$item_comment,
+    "key",
+    "hash",
+    "initial"
+  )
   sheet <- data.frame(
-    kind = table$kind,
-    context = table$context,
+    type = table$label,
+    code = table$code,
     source = table$source,
-    current = table$current,
     translation = table$translation,
     comment = table$comment,
     key = table$key,
     hash = table$hash,
+    initial = table$translation,
     stringsAsFactors = FALSE
   )
   # an empty text is a blank cell, not an empty string
@@ -271,55 +403,177 @@ tr_write_xlsx <- function(table, meta, path, call = rlang::caller_env()) {
     v[!is.na(v) & !nzchar(v)] <- NA_character_
     v
   })
-  names(sheet) <- c(
-    "kind",
-    "context",
-    paste0("source (", from, ")"),
-    paste0("current (", to, ")"),
-    paste0("translation (", to, ")"),
-    "comment",
-    "key",
-    "hash"
-  )
+  names(sheet) <- headers
   n <- nrow(sheet)
   last <- n + 1L
+  color <- function(name) openxlsx2::wb_color(hex = TR_XLSX_COLORS[[name]])
 
   wb <- openxlsx2::wb_workbook(creator = "lssdoc")
-  wb$add_worksheet("Translation")
-  wb$add_data(sheet = "Translation", x = sheet, na.strings = NULL)
-  style <- function(dims, locked) {
+  wb$set_base_font(font_size = 11, font_name = TR_XLSX_FONT)
+  wb$add_worksheet(main, grid_lines = FALSE)
+  wb$add_data(sheet = main, x = sheet, na = NULL)
+
+  # One style per kind of cell: it is built on the first cell of the kind,
+  # then given to the others, so that the time does not grow with the
+  # number of questions.
+  cells <- function(cols, rows) as.vector(outer(cols, rows, paste0))
+  style <- function(
+    dims,
+    locked,
+    font = "text",
+    bold = FALSE,
+    fill = NULL,
+    line = NULL,
+    weight = "thin",
+    as_text = FALSE
+  ) {
+    if (!length(dims)) {
+      return(invisible())
+    }
+    first <- dims[1]
     wb$add_cell_style(
-      sheet = "Translation",
-      dims = dims,
+      sheet = main,
+      dims = first,
       wrap_text = TRUE,
       vertical = "top",
       locked = locked,
       apply_alignment = TRUE,
       apply_protection = TRUE
     )
+    wb$add_font(
+      sheet = main,
+      dims = first,
+      name = TR_XLSX_FONT,
+      size = 11,
+      bold = if (bold) TRUE else "",
+      color = color(font)
+    )
+    if (!is.null(fill)) {
+      wb$add_fill(sheet = main, dims = first, color = color(fill))
+    }
+    if (!is.null(line)) {
+      wb$add_border(
+        sheet = main,
+        dims = first,
+        top_border = weight,
+        top_color = color(line),
+        bottom_border = NULL,
+        left_border = NULL,
+        right_border = NULL
+      )
+    }
+    if (as_text) {
+      # Text format (built-in format 49): without it Excel turns a typed
+      # "1-2" into a date.
+      wb$add_numfmt(sheet = main, dims = first, numfmt = 49)
+    }
+    if (length(dims) > 1L) {
+      wb$set_cell_style(
+        sheet = main,
+        dims = dims[-1],
+        style = wb$get_cell_style(sheet = main, dims = first)
+      )
+    }
+    invisible()
   }
-  style(paste0("A1:H", last), locked = TRUE)
-  wb$add_font(sheet = "Translation", dims = "A1:H1", bold = TRUE)
+  style(cells(LETTERS[1:5], 1L), locked = TRUE, bold = TRUE, fill = "header")
   if (n) {
-    style(paste0("E2:F", last), locked = FALSE)
-    # Text format (built-in format 49): without it Excel turns a typed
-    # "1-2" into a date.
-    wb$add_numfmt(
-      sheet = "Translation",
-      dims = paste0("E2:F", last),
-      numfmt = 49
+    # A line starts each block (a question with its help and its answers, a
+    # group, an e-mail), thicker above a group. A band marks the rows of a
+    # group, and the type of a question is in bold.
+    starts <- c(TRUE, table$block[-1] != table$block[-n])
+    group <- table$type %in% c("group_name", "group_description")
+    question <- table$type == "question"
+    variant <- paste(starts, group, question)
+    for (v in unique(variant)) {
+      i <- which(variant == v)
+      rows <- i + 1L
+      g <- group[i[1]]
+      line <- if (starts[i[1]]) "block_line" else "row_line"
+      weight <- if (g && starts[i[1]]) "medium" else "thin"
+      band <- if (g) "group"
+      style(
+        cells(c("A", "B"), rows),
+        locked = TRUE,
+        font = if (g) "text" else "label",
+        bold = g || question[i[1]],
+        fill = band,
+        line = line,
+        weight = weight
+      )
+      style(
+        cells("C", rows),
+        locked = TRUE,
+        bold = g,
+        fill = band,
+        line = line,
+        weight = weight
+      )
+      style(
+        cells(c("D", "E"), rows),
+        locked = FALSE,
+        line = line,
+        weight = weight,
+        as_text = TRUE
+      )
+    }
+    # The state of a translation cell: still empty, or not the text it
+    # started with, which the hidden column H keeps.
+    wb$add_style(
+      openxlsx2::create_dxfs_style(bg_fill = color("todo")),
+      "lssdoc_todo"
+    )
+    wb$add_style(
+      openxlsx2::create_dxfs_style(bg_fill = color("changed")),
+      "lssdoc_changed"
+    )
+    wb$add_conditional_formatting(
+      sheet = main,
+      dims = paste0("D2:D", last),
+      rule = "LEN(TRIM($D2))=0",
+      style = "lssdoc_todo"
+    )
+    wb$add_conditional_formatting(
+      sheet = main,
+      dims = paste0("D2:D", last),
+      rule = "AND(LEN(TRIM($D2))>0,NOT(EXACT($D2,$H2)))",
+      style = "lssdoc_changed"
     )
   }
+  fit <- function(x, min, max) {
+    w <- nchar(x[!is.na(x)], type = "width", allowNA = TRUE)
+    w <- suppressWarnings(max(w, na.rm = TRUE))
+    if (!is.finite(w)) {
+      return(min)
+    }
+    min(max(w + 3, min), max)
+  }
   wb$set_col_widths(
-    sheet = "Translation",
+    sheet = main,
     cols = 1:8,
-    widths = c(14, 24, 60, 50, 60, 30, 30, 18),
-    hidden = c(rep(FALSE, 7), TRUE)
+    widths = c(
+      fit(c(headers[1], table$label), 12, 28),
+      fit(c(headers[2], table$code), 9, 24),
+      60,
+      60,
+      28,
+      30,
+      18,
+      60
+    ),
+    hidden = c(rep(FALSE, 5), rep(TRUE, 3))
   )
-  wb$freeze_pane(sheet = "Translation", first_row = TRUE)
-  wb$add_filter(sheet = "Translation", rows = 1, cols = 1:8)
+  wb$freeze_pane(sheet = main, first_row = TRUE)
+  wb$add_filter(sheet = main, rows = 1, cols = 1:5)
+  wb$page_setup(
+    sheet = main,
+    orientation = "landscape",
+    fit_to_width = TRUE,
+    fit_to_height = FALSE,
+    print_title_rows = 1
+  )
   wb$protect_worksheet(
-    sheet = "Translation",
+    sheet = main,
     protect = TRUE,
     properties = c(
       autoFilter = FALSE,
@@ -328,37 +582,86 @@ tr_write_xlsx <- function(table, meta, path, call = rlang::caller_env()) {
     )
   )
 
-  wb$add_worksheet("Read me")
-  wb$add_data(sheet = "Read me", x = TR_README, col_names = FALSE)
+  # The instructions, then the legend of the two colors
+  lines <- c(
+    chrome$tr_readme_title,
+    unlist(chrome[paste0("tr_readme_", 1:8)], use.names = FALSE),
+    NA_character_,
+    chrome$tr_legend_title,
+    chrome$tr_legend_todo,
+    chrome$tr_legend_changed
+  )
+  legend <- length(lines) - 2L
+  wb$add_worksheet(readme, grid_lines = FALSE)
+  wb$add_data(
+    sheet = readme,
+    x = lines,
+    start_col = 2,
+    col_names = FALSE,
+    na = NULL
+  )
   wb$add_cell_style(
-    sheet = "Read me",
-    dims = paste0("A1:A", length(TR_README)),
+    sheet = readme,
+    dims = paste0("B1:B", length(lines)),
     wrap_text = TRUE,
     vertical = "top"
   )
-  wb$add_font(sheet = "Read me", dims = "A1", bold = TRUE)
-  wb$set_col_widths(sheet = "Read me", cols = 1, widths = 100)
+  for (r in c(1L, legend)) {
+    wb$add_font(
+      sheet = readme,
+      dims = paste0("B", r),
+      name = TR_XLSX_FONT,
+      size = 11,
+      bold = TRUE
+    )
+  }
+  wb$add_fill(
+    sheet = readme,
+    dims = paste0("A", legend + 1L),
+    color = color("todo")
+  )
+  wb$add_fill(
+    sheet = readme,
+    dims = paste0("A", legend + 2L),
+    color = color("changed")
+  )
+  wb$set_col_widths(sheet = readme, cols = 1:2, widths = c(4, 100))
+  wb$page_setup(sheet = readme, fit_to_width = TRUE, fit_to_height = FALSE)
 
+  layout <- c(
+    sheet = main,
+    column_source = headers[3],
+    column_translation = headers[4],
+    column_comment = headers[5]
+  )
   info <- data.frame(
-    name = names(meta),
-    value = vapply(
-      meta,
-      function(v) {
-        if (is.null(v) || is.na(v)) "" else as.character(v)
-      },
-      character(1)
+    name = c(names(meta), names(layout)),
+    value = c(
+      vapply(
+        meta,
+        function(v) {
+          if (is.null(v) || is.na(v)) "" else as.character(v)
+        },
+        character(1)
+      ),
+      layout
     ),
     stringsAsFactors = FALSE
   )
   wb$add_worksheet("Info")
-  wb$add_data(sheet = "Info", x = info, na.strings = "")
-  wb$set_col_widths(sheet = "Info", cols = 1:2, widths = c(18, 60))
-  wb$set_active_sheet("Translation")
-  wb$save(path, overwrite = TRUE)
+  wb$add_data(sheet = "Info", x = info, na = "")
+  wb$set_col_widths(sheet = "Info", cols = 1:2, widths = c(22, 60))
+  wb$set_active_sheet(main)
+  tr_save(path, function(p) wb$save(p, overwrite = TRUE), call = call)
   invisible(path)
 }
 
 #' Read the Excel translation file
+#'
+#' The sheet of the translations and its columns are found by the names the
+#' sheet "Info" gives. Without them, the sheet is the first one and a column
+#' is found by its header in one of the languages of lssdoc. The place of a
+#' column does not matter.
 #' @keywords internal
 #' @noRd
 tr_read_xlsx <- function(path, call = rlang::caller_env()) {
@@ -371,15 +674,13 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
       call = call
     )
   }
-  sheets <- openxlsx2::wb_get_sheet_names(wb)
-  for (s in c("Translation", "Info")) {
-    if (!s %in% sheets) {
-      tr_abort_not_translation(
-        path,
-        "The sheet {.val {s}} is missing.",
-        call = call
-      )
-    }
+  sheets <- unname(openxlsx2::wb_get_sheet_names(wb))
+  if (!"Info" %in% sheets) {
+    tr_abort_not_translation(
+      path,
+      "The sheet {.val Info} is missing.",
+      call = call
+    )
   }
   read_sheet <- function(s) {
     df <- tryCatch(
@@ -415,38 +716,80 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
       call = call
     )
   }
-
-  tab <- read_sheet("Translation")
+  given <- function(name) {
+    v <- meta[[name]]
+    if (is.null(v) || is.na(v) || !nzchar(trimws(v))) NULL else trimws(v)
+  }
+  main <- given("sheet")
+  if (is.null(main) || !main %in% sheets) {
+    main <- setdiff(sheets, "Info")[1]
+  }
+  if (is.na(main)) {
+    tr_abort_not_translation(
+      path,
+      "The sheet of the translations is missing.",
+      call = call
+    )
+  }
+  tab <- read_sheet(main)
   if (is.null(tab)) {
     tab <- data.frame()
   }
-  base <- sub("[[:space:]]*\\(.*\\)[[:space:]]*$", "", trimws(names(tab)))
-  col <- function(name, required = FALSE) {
-    j <- which(base == name)
+  headers <- trimws(names(tab))
+  # a header without its language: "Translation (de)" is "translation"
+  bare <- function(x) {
+    tolower(trimws(sub("[[:space:]]*\\([^()]*\\)[[:space:]]*$", "", x)))
+  }
+  labels <- function(key) {
+    vapply(
+      c("en", "fr", "de", "es", "it"),
+      function(l) lss_chrome_strings(l)[[key]],
+      character(1)
+    )
+  }
+  col <- function(name, key = NULL, required = FALSE) {
+    j <- integer(0)
+    header <- given(paste0("column_", name))
+    if (!is.null(header)) {
+      j <- which(headers == header)
+    }
+    if (!length(j)) {
+      known <- c(name, if (!is.null(key)) labels(key))
+      j <- which(bare(headers) %in% bare(known))
+    }
     if (!length(j)) {
       if (required) {
         tr_abort_not_translation(
           path,
-          "The sheet {.val Translation} has no column {.val {name}}.",
+          "The sheet {.val {main}} has no column {.val {name}}.",
           call = call
         )
       }
-      return(rep(NA_character_, nrow(tab)))
+      return(NULL)
     }
-    tab[[j[1]]]
+    if (length(j) > 1L) {
+      # a copy of a column: the reader cannot tell which one was filled in
+      n_same <- length(j)
+      same <- headers[j[1]]
+      tr_abort_not_translation(
+        path,
+        "The sheet {.val {main}} has {n_same} columns {.val {same}}: keep one.",
+        call = call
+      )
+    }
+    tab[[j]]
   }
+  blank <- rep(NA_character_, nrow(tab))
+  initial <- col("initial")
   table <- data.frame(
-    key = col("key", TRUE),
-    source = col("source"),
-    translation = col("translation", TRUE),
-    comment = col("comment"),
-    hash = col("hash"),
+    key = col("key", required = TRUE),
+    source = col("source", "tr_source") %||% blank,
+    translation = col("translation", "tr_translation", required = TRUE),
+    comment = col("comment", "item_comment") %||% blank,
+    hash = col("hash") %||% blank,
+    initial = if (is.null(initial)) blank else tr_hash(tr_cell_text(initial)),
     stringsAsFactors = FALSE
   )
-  empty <- (is.na(table$key) | !nzchar(trimws(table$key))) &
-    (is.na(table$translation) | !nzchar(trimws(table$translation)))
-  table <- table[!empty, , drop = FALSE]
-  row.names(table) <- NULL
   list(table = table, meta = meta)
 }
 
@@ -455,7 +798,13 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
 #' Write the XLIFF 1.2 translation file
 #' @keywords internal
 #' @noRd
-tr_write_xliff <- function(table, meta, path, original) {
+tr_write_xliff <- function(
+  table,
+  meta,
+  path,
+  original,
+  call = rlang::caller_env()
+) {
   root <- xml2::xml_new_root(
     "xliff",
     version = "1.2",
@@ -488,29 +837,41 @@ tr_write_xliff <- function(table, meta, path, original) {
     "tool-version" = meta$lssdoc_version
   )
   body <- xml2::xml_add_child(file, "body")
+  initial <- tr_hash(table$translation)
   for (i in seq_len(nrow(table))) {
     # The key is the id of the unit and its name: a tool that keeps only one
-    # of the two attributes still gives the key back.
+    # of the two attributes still gives the key back. `lssdoc:initial` is
+    # the hash of the target as written, to tell a target the translator
+    # changed from one left as it was.
     tu <- xml2::xml_add_child(
       body,
       "trans-unit",
       id = table$key[i],
       resname = table$key[i],
-      "xml:space" = "preserve"
+      "xml:space" = "preserve",
+      "lssdoc:initial" = initial[i]
     )
     src <- xml2::xml_add_child(tu, "source")
     xml2::xml_text(src) <- table$source[i]
-    cur <- table$current[i]
-    if (!is.na(cur) && nzchar(trimws(cur))) {
+    shown <- table$translation[i]
+    if (nzchar(shown)) {
       tgt <- xml2::xml_add_child(tu, "target", state = "translated")
-      xml2::xml_text(tgt) <- cur
+      xml2::xml_text(tgt) <- shown
     } else {
       xml2::xml_add_child(tu, "target", state = "needs-translation")
     }
+    # what the text is: "Answer option [Q01 / 2]"
     note <- xml2::xml_add_child(tu, "note", from = "lssdoc")
-    xml2::xml_text(note) <- paste0(table$kind[i], ": ", table$context[i])
+    xml2::xml_text(note) <- paste0(
+      table$label[i],
+      if (nzchar(table$code[i])) paste0(" [", table$code[i], "]")
+    )
   }
-  xml2::write_xml(root, path, options = "format")
+  tr_save(
+    path,
+    function(p) xml2::write_xml(root, p, options = "format"),
+    call = call
+  )
   invisible(path)
 }
 
@@ -593,6 +954,11 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
     translation = vapply(units, text_of, character(1), name = "target"),
     comment = vapply(units, comment_of, character(1)),
     hash = rep(NA_character_, length(units)),
+    initial = as.character(xml2::xml_attr(
+      units,
+      "lssdoc:initial",
+      ns = c(lssdoc = TR_LSSDOC_NS)
+    )),
     stringsAsFactors = FALSE
   )
   list(table = table, meta = meta)

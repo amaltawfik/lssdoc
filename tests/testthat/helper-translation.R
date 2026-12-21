@@ -6,6 +6,11 @@ tr_demo_path <- function() {
 
 tr_bytes <- function(path) readBin(path, "raw", file.size(path))
 
+# The Excel tests need the openxlsx2 the package asks for.
+tr_skip_without_openxlsx2 <- function() {
+  testthat::skip_if_not_installed("openxlsx2", TR_OPENXLSX2_MIN)
+}
+
 # The demo survey with what it lacks: two assessment rules in its four
 # languages, and a translatable attribute (rank_title of the ranking
 # question) filled in each language. Written once per session.
@@ -101,28 +106,81 @@ tr_fill_xliff <- function(path, fun, out = path) {
   invisible(out)
 }
 
-# Fill the column "translation" of an Excel file the same way.
+# Fill the translation column of an Excel file the same way. The sheet of
+# the translations is the first one, its columns are type, code, source,
+# translation, comment.
 tr_fill_xlsx <- function(path, fun, out = path) {
-  df <- openxlsx2::wb_to_df(
-    path,
-    sheet = "Translation",
-    convert = FALSE,
-    detect_dates = FALSE
-  )
+  df <- tr_xlsx_sheet(path)
   src <- df[[3]]
   src[is.na(src)] <- ""
+  was <- df[[4]]
+  was[is.na(was)] <- ""
   values <- mapply(fun, src, df$key, USE.NAMES = FALSE)
-  values[is.na(values)] <- ""
+  values[is.na(values)] <- was[is.na(values)]
   wb <- openxlsx2::wb_load(path)
   wb$add_data(
-    sheet = "Translation",
+    sheet = 1,
     x = values,
-    start_col = 5,
+    start_col = 4,
     start_row = 2,
     col_names = FALSE
   )
   wb$save(out, overwrite = TRUE)
   invisible(out)
+}
+
+# The sheet of the translations of an Excel file, every cell as text.
+tr_xlsx_sheet <- function(path) {
+  openxlsx2::wb_to_df(path, sheet = 1, convert = FALSE, detect_dates = FALSE)
+}
+
+# Remove the record of the text each target started with, as a translation
+# tool that drops the attributes it does not know.
+tr_drop_initial <- function(path, out = path) {
+  doc <- xml2::read_xml(path, options = "NONET")
+  units <- xml2::xml_find_all(doc, "//*[local-name()='trans-unit']")
+  xml2::xml_set_attr(
+    units,
+    "lssdoc:initial",
+    NULL,
+    ns = c(lssdoc = TR_LSSDOC_NS)
+  )
+  xml2::write_xml(doc, out)
+  invisible(out)
+}
+
+# A copy of a survey file with one field changed: `xpath` finds the row,
+# `field` names the field.
+tr_edited_copy <- function(path, xpath, field, value) {
+  doc <- tr_read_doc(path)
+  row <- xml2::xml_find_first(doc, xpath, ns = character())
+  stopifnot(!inherits(row, "xml_missing"))
+  tr_set_field(row, field, value)
+  out <- tempfile(fileext = ".lss")
+  tr_write_doc(doc, out)
+  out
+}
+
+# A copy of a survey file without one of its languages.
+tr_without_language <- function(path, lang) {
+  doc <- tr_read_doc(path)
+  drop <- function(xpath) {
+    xml2::xml_remove(xml2::xml_find_all(doc, xpath, ns = character()))
+  }
+  drop(sprintf("/document/languages/language[.='%s']", lang))
+  for (f in c("language", "surveyls_language", "quotals_language")) {
+    drop(sprintf("/document/*/rows/row[%s='%s']", f, lang))
+  }
+  info <- tr_doc_info(doc)
+  surveys <- tr_section(doc, "surveys")
+  tr_set_field(
+    surveys$rows[[1]],
+    "additional_languages",
+    paste(setdiff(info$additional, lang), collapse = " ")
+  )
+  out <- tempfile(fileext = ".lss")
+  tr_write_doc(doc, out)
+  out
 }
 
 # The translation of the end-to-end tests: the source prefixed, so that

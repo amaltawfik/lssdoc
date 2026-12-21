@@ -78,7 +78,23 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     "assess_range_fmt", "assess_question", "assess_scores",
     "assess_scale_fmt", "value_map_google_fmt", "map_part_latitude",
     "map_part_longitude", "map_part_city", "map_part_state",
-    "map_part_country", "map_part_postal"
+    "map_part_country", "map_part_postal",
+    # The translation file, write_translation_file() (0.5.0)
+    "tr_source", "tr_translation", "tr_sheet_readme", "tr_readme_title",
+    paste0("tr_readme_", 1:8),
+    "tr_legend_title", "tr_legend_todo", "tr_legend_changed",
+    "tr_type_answer", "tr_type_answer_scale_fmt",
+    "tr_type_group_description", "tr_type_policy_notice",
+    "tr_type_policy_notice_label", "tr_type_quota_message",
+    "tr_type_quota_url_description", "tr_type_assessment_name",
+    "tr_type_assessment_message", "tr_type_setting_fmt",
+    "tr_email_invite", "tr_email_remind", "tr_email_register",
+    "tr_email_confirm", "tr_email_admin_notification",
+    "tr_email_admin_responses", "tr_email_subject_fmt", "tr_email_body_fmt",
+    "tr_attr_choice_title", "tr_attr_rank_title",
+    "tr_attr_dropdown_prepostfix", "tr_attr_dualscale_headerA",
+    "tr_attr_dualscale_headerB", "tr_attr_other_replace_text",
+    "tr_attr_placeholder", "tr_attr_printable_help"
   )
   for (lang in c("en", "fr", "de", "es", "it")) {
     pack <- lss_chrome_strings(lang)

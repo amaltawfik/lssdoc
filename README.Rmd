@@ -366,7 +366,7 @@ filled in, and write a survey file that holds the new language.
 # 1. the file to send: one line per text of the survey
 write_translation_file("survey.lss", "survey_de.xlsx", to = "de")
 
-# 2. the translator fills in the column "translation"
+# 2. the translator fills in the column "Translation"
 
 # 3. check the file, then write the translated survey
 check_translation_file("survey_de.xlsx", "survey.lss")   # every problem at once
@@ -374,10 +374,15 @@ apply_translation_file("survey.lss", "survey_de.xlsx", "survey_translated.lss")
 ```
 
 The translation file is an Excel workbook, or an XLIFF file (`.xlf`) for
-translation tools. The language can be a new one or one the survey
-already has, to complete or to correct. The original `.lss` file is never
-modified, and in the new one only the translated texts differ. See
-`?write_translation_file` for the content of the file and the checks.
+translation tools. In the workbook the translator writes in a single
+column, where a cell still to translate is yellow. Each text comes with
+its type and its code, such as the answer option `2` of the question
+`Q01`, and the labels are in English, French, German, Spanish or Italian.
+
+The language can be a new one or one the survey already has, to complete
+or to correct. The original `.lss` file is never modified, and in the new
+one only the translated texts differ. See `?write_translation_file` for
+the content of the file and the checks.
 
 ## Templates and palette
 

@@ -5,14 +5,19 @@
 * A survey can be translated outside LimeSurvey, by someone who has no
   account there (#48). `write_translation_file()` writes one line per text
   of the survey, in an Excel file (`.xlsx`, with the openxlsx2 package) or
-  in an XLIFF 1.2 file (`.xlf`) for translation tools.
+  in an XLIFF 1.2 file (`.xlf`) for translation tools. In the Excel file
+  the translator writes in a single column, where a cell still to translate
+  is yellow. Two columns say what each text is, such as the answer option
+  `2` of the question `Q01`. The labels of the file are in English, French,
+  German, Spanish or Italian (`chrome_lang`).
   `check_translation_file()` lists every problem of the filled-in file in
   one pass. `apply_translation_file()` writes a new `.lss` file with the
   translated language, which can be a new language or one the survey
-  already has. The original file is never modified, and in the new one
-  only the translated texts differ: the rest of a file exported by
-  LimeSurvey is written back byte for byte. The three functions are
-  experimental.
+  already has. For a language the survey has, the translation file shows
+  the translations in place, to correct or to leave as they are. The
+  original file is never modified, and in the new one only the translated
+  texts differ: the rest of a file exported by LimeSurvey is written back
+  byte for byte. The three functions are experimental.
 
 ## Minor improvements and bug fixes
 

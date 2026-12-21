@@ -54,7 +54,7 @@ test_that("a new language is written from a filled XLIFF file", {
 })
 
 test_that("a new language is written from a filled Excel file", {
-  skip_if_not_installed("openxlsx2")
+  tr_skip_without_openxlsx2()
   tr_expect_new_language(tr_new_language(".xlsx", tr_fill_xlsx))
 })
 
@@ -82,13 +82,147 @@ test_that("an empty file applied to an existing language changes no byte", {
     langs <- read_lss(src)$languages
     xlf <- tempfile(fileext = ".xlf")
     write_translation_file(src, xlf, to = langs[2], from = langs[1])
-    # an empty target leaves the current text
-    tr_fill_xliff(xlf, function(source, key) "")
+    # the file as it was written says nothing new
     out <- tempfile(fileext = ".lss")
     chk <- tr_apply_quiet(src, xlf, out)
     expect_identical(chk$counts[["translated"]], 0L)
     expect_identical(tr_bytes(out), tr_bytes(src), info = f)
+    # an empty target leaves the current text
+    tr_fill_xliff(xlf, function(source, key) "")
+    chk <- tr_apply_quiet(src, xlf, out)
+    expect_identical(chk$counts[["translated"]], 0L)
+    expect_identical(tr_bytes(out), tr_bytes(src), info = f)
   }
+})
+
+test_that("a translation deleted in the file is noted and kept in the survey", {
+  src <- tr_demo_path()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "de", from = "en")
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == "survey:title") "" else NA
+  })
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(src, xlf, out)
+  p <- as.data.frame(chk)
+  gone <- p[p$problem == "translation_deleted", , drop = FALSE]
+  expect_identical(gone$key, "survey:title")
+  expect_identical(gone$severity, "note")
+  expect_identical(tr_bytes(out), tr_bytes(src))
+})
+
+test_that("a cell left as written does not replace a translation of the survey", {
+  src <- tr_demo_path()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "de", from = "en")
+  # the German title is corrected in LimeSurvey after the file was written
+  de_row <- "/document/surveys_languagesettings/rows/row[surveyls_language='de']"
+  later <- tr_edited_copy(src, de_row, "surveyls_title", "Titel von heute")
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(later, xlf, out)
+  expect_identical(chk$counts[["translated"]], 0L)
+  expect_identical(tr_bytes(out), tr_bytes(later))
+
+  # the translator changes the title too: the file wins, with a warning
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == "survey:title") "Titel der Uebersetzerin" else NA
+  })
+  chk <- suppressWarnings(tr_apply_quiet(later, xlf, out))
+  p <- as.data.frame(chk)
+  hit <- p[p$problem == "translation_changed", , drop = FALSE]
+  expect_identical(hit$key, "survey:title")
+  expect_identical(hit$severity, "warning")
+  expect_identical(chk$counts[["translated"]], 1L)
+  after <- tr_texts(tr_read_doc(out), "en", "de")$texts
+  expect_identical(
+    after$current[after$key == "survey:title"],
+    "Titel der Uebersetzerin"
+  )
+
+  # a file that lost the record of its targets is read as if every target
+  # had been touched: the title of the file comes back, with a warning
+  # that it replaces a translation of the survey
+  write_translation_file(src, xlf, to = "de", from = "en")
+  tr_drop_initial(xlf)
+  chk <- tr_apply_quiet(src, xlf, out)
+  expect_identical(chk$counts[["translated"]], 0L)
+  expect_identical(chk$n_errors + chk$n_warnings, 0L)
+  expect_identical(tr_bytes(out), tr_bytes(src))
+  chk <- suppressWarnings(tr_apply_quiet(later, xlf, out))
+  expect_identical(chk$counts[["translated"]], 1L)
+  p <- as.data.frame(chk)
+  hit <- p[p$severity != "note", , drop = FALSE]
+  expect_identical(hit$problem, "translation_replaced")
+  expect_identical(hit$key, "survey:title")
+  expect_identical(hit$severity, "warning")
+})
+
+test_that("a file applies to a copy of the survey that lacks the language", {
+  src <- tr_demo_path()
+  bare <- tr_without_language(src, "de")
+  expect_false("de" %in% read_lss(bare)$languages)
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "de", from = "en")
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(bare, xlf, out)
+  expect_identical(chk$n_errors + chk$n_warnings, 0L)
+  before <- tr_texts(tr_read_doc(src), "en", "de")$texts
+  after <- tr_texts(tr_read_doc(out), "en", "de")$texts
+  expect_identical(after$key, before$key)
+  # every translation of the file is there, the rest holds the source text
+  done <- tr_is_translated(before$source, before$current)
+  expect_identical(after$current[done], before$current[done])
+  expect_identical(after$current[!done], before$source[!done])
+  expect_identical(
+    chk$counts[["translated"]],
+    sum(done & before$current != before$source)
+  )
+})
+
+test_that("a text without a word needs no translator", {
+  src <- tr_demo_path()
+  # an answer that is a number in English
+  aid <- "/document/answer_l10ns/rows/row[language='en'][answer='French']"
+  one <- tr_edited_copy(src, aid, "answer", "1")
+  texts <- tr_texts(tr_read_doc(one), "en", "it")$texts
+  key <- texts$key[texts$source == "1"]
+  expect_length(key, 1L)
+  xlf_new <- tempfile(fileext = ".xlf")
+  # a new language: the target comes filled in, and nothing is left to do
+  expect_message(
+    write_translation_file(one, xlf_new, to = "it", from = "en"),
+    sprintf("%d without translation", nrow(texts) - 1L),
+    fixed = TRUE
+  )
+  got <- tr_read_file(xlf_new)$table
+  expect_identical(got$translation[got$key == key], "1")
+  p <- as.data.frame(check_translation_file(xlf_new, one))
+  expect_false(key %in% p$key)
+
+  # a language the survey has, with this answer left empty: it is work to do
+  de <- sprintf(
+    "/document/answer_l10ns/rows/row[language='de'][aid='%s']",
+    xml2::xml_text(xml2::xml_find_first(
+      tr_read_doc(src),
+      paste0(aid, "/aid"),
+      ns = character()
+    ))
+  )
+  empty <- tr_edited_copy(one, de, "answer", "")
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(empty, xlf, to = "de", from = "en")
+  got <- tr_read_file(xlf)$table
+  expect_identical(got$translation[got$key == key], "")
+  p <- as.data.frame(check_translation_file(xlf, empty))
+  note <- p[p$key %in% key, , drop = FALSE]
+  expect_identical(note$problem, "not_translated")
+  expect_match(note$message, "stays empty", fixed = TRUE)
+  tr_fill_xliff(xlf, function(source, key) if (source == "1") "1" else NA)
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(empty, xlf, out)
+  expect_identical(chk$counts[["translated"]], 1L)
+  after <- tr_texts(tr_read_doc(out), "en", "de")$texts
+  expect_identical(after$current[after$key == key], "1")
 })
 
 test_that("an existing language: three corrections change nothing else", {
@@ -182,6 +316,58 @@ test_that("fatal errors stop everything", {
   expect_error(check_translation_file(xlf, src), class = "lssdoc_same_language")
 })
 
+test_that("an output that cannot be written gives one error", {
+  src <- tr_demo_path()
+  dir <- withr::local_tempdir()
+  xlf <- file.path(dir, "t.xlf")
+  write_translation_file(src, xlf, to = "it")
+  # a folder that does not exist
+  expect_error(
+    write_translation_file(src, file.path(dir, "none", "t.xlf"), to = "it"),
+    class = "lssdoc_cannot_write"
+  )
+  expect_error(
+    apply_translation_file(src, xlf, file.path(dir, "none", "out.lss")),
+    class = "lssdoc_cannot_write"
+  )
+  # a folder under the name of the file: nothing is written inside it
+  for (name in c("folder.xlf", "folder.xlsx")) {
+    folder <- file.path(dir, name)
+    dir.create(folder)
+    expect_error(
+      write_translation_file(src, folder, to = "it"),
+      class = "lssdoc_cannot_write"
+    )
+    expect_length(list.files(folder), 0L)
+  }
+  folder <- file.path(dir, "folder.lss")
+  dir.create(folder)
+  expect_error(
+    apply_translation_file(src, xlf, folder),
+    class = "lssdoc_cannot_write"
+  )
+  # a write that fails, as on a file left open in Excel: one error, which
+  # keeps the cause, and no warning beside it
+  out <- file.path(dir, "locked.lss")
+  err <- expect_no_warning(expect_error(
+    tr_save(out, function(p) {
+      warning("Permission denied")
+      stop("cannot open the connection")
+    }),
+    class = "lssdoc_cannot_write"
+  ))
+  expect_match(conditionMessage(err$parent), "cannot open the connection")
+  # the warnings of a write that succeeds are passed on
+  expect_warning(
+    tr_save(out, function(p) {
+      warning("kept")
+      writeLines("a", p)
+    }),
+    "kept"
+  )
+  expect_true(file.exists(out))
+})
+
 # One problem of each kind in a single file.
 tr_problem_check <- function() {
   src <- tr_demo_path()
@@ -268,7 +454,7 @@ test_that("each problem of the checks is reported with its severity", {
 })
 
 test_that("the Excel file detects a changed source by its hash", {
-  skip_if_not_installed("openxlsx2")
+  tr_skip_without_openxlsx2()
   src <- tr_demo_path()
   xlsx <- tempfile(fileext = ".xlsx")
   write_translation_file(src, xlsx, to = "it", from = "en")
@@ -409,6 +595,13 @@ test_that("an XLIFF target that would repeat the source text is left empty", {
   same <- !absent & texts$current == texts$source & tr_has_words(texts$source)
   expect_gt(sum(same), 0)
   expect_identical(empty, absent | same)
+  # the other targets hold the translation of the survey, and each unit
+  # records the text its target started with
+  expect_identical(xml2::xml_text(target)[!empty], texts$current[!empty])
+  expect_identical(
+    xml2::xml_attr(units, "lssdoc:initial", ns = c(lssdoc = TR_LSSDOC_NS)),
+    tr_hash(xml2::xml_text(target))
+  )
 
   # they are the texts the check notes as left without translation
   p <- as.data.frame(check_translation_file(xlf, src))
@@ -419,21 +612,18 @@ test_that("an XLIFF target that would repeat the source text is left empty", {
 })
 
 test_that("the Excel file shows a copy of the source text as no translation", {
-  skip_if_not_installed("openxlsx2")
+  tr_skip_without_openxlsx2()
   src <- tr_demo_path()
   texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
   xlsx <- tempfile(fileext = ".xlsx")
   write_translation_file(src, xlsx, to = "de", from = "en")
-  df <- openxlsx2::wb_to_df(
-    xlsx,
-    sheet = "Translation",
-    convert = FALSE,
-    detect_dates = FALSE
-  )
+  df <- tr_xlsx_sheet(xlsx)
   done <- tr_is_translated(texts$source, texts$current)
   expect_gt(sum(!done), 0)
-  expect_identical(is.na(df[["current (de)"]]), !done)
-  expect_identical(df[["current (de)"]][done], texts$current[done])
+  expect_identical(is.na(df[["Translation (de)"]]), !done)
+  expect_identical(df[["Translation (de)"]][done], texts$current[done])
+  # the hidden column keeps the text each cell started with
+  expect_identical(df[["initial"]], df[["Translation (de)"]])
 })
 
 test_that("a source text copied into the target is no translation", {
@@ -449,6 +639,213 @@ test_that("a source text copied into the target is no translation", {
   expect_identical(chk$counts[["translated"]], 1L)
   expect_identical(chk$counts[["ignored"]], 0L)
   expect_identical(chk$n_errors + chk$n_warnings, 0L)
+  # each copy is named, and none is also noted as left without translation
+  p <- as.data.frame(chk)
+  expect_identical(sum(p$problem == "same_as_source"), nrow(p))
+  expect_identical(nrow(p), chk$counts[["untranslated"]])
+})
+
+test_that("a copy of the source text is no translation, white space apart", {
+  src <- tr_demo_path()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "it", from = "en")
+  texts <- tr_texts(tr_read_doc(src), "en", "it")$texts
+  keys <- texts$key[grepl(" ", texts$source, fixed = TRUE)][1:2]
+  # a copy that lost its ends or gained spaces, as a paste or a tool leaves it
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == keys[1]) {
+      paste0("  ", source, "\n")
+    } else if (key == keys[2]) {
+      gsub(" ", "  ", source, fixed = TRUE)
+    } else {
+      NA
+    }
+  })
+  chk <- check_translation_file(xlf, src)
+  expect_identical(chk$counts[["translated"]], 0L)
+  p <- as.data.frame(chk)
+  expect_setequal(p$key[p$problem == "same_as_source"], keys)
+  # the survey side follows the same rule
+  expect_false(tr_is_translated("Yes or no", "Yes  or no\n"))
+  expect_true(tr_is_translated("Yes or no", "Ja oder nein"))
+})
+
+test_that("a copy of a source text the survey has changed since is no translation", {
+  src <- tr_demo_path()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "it", from = "en")
+  # a tool wrote the source text in the target, then the survey changed it
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == "survey:title") source else NA
+  })
+  en_row <- "/document/surveys_languagesettings/rows/row[surveyls_language='en']"
+  later <- tr_edited_copy(src, en_row, "surveyls_title", "A new title")
+  chk <- check_translation_file(xlf, later)
+  expect_identical(chk$counts[["translated"]], 0L)
+  expect_identical(chk$n_errors + chk$n_warnings, 0L)
+  p <- as.data.frame(chk)
+  expect_identical(p$problem[p$key %in% "survey:title"], "same_as_source")
+})
+
+test_that("a text without a word follows the file, or the source of the survey", {
+  src <- tr_demo_path()
+  aid <- xml2::xml_text(xml2::xml_find_first(
+    tr_read_doc(src),
+    "/document/answer_l10ns/rows/row[language='en'][answer='French']/aid",
+    ns = character()
+  ))
+  row <- function(lang) {
+    sprintf(
+      "/document/answer_l10ns/rows/row[language='%s'][aid='%s']",
+      lang,
+      aid
+    )
+  }
+  # an answer that is a number, written another way in German
+  one <- tr_edited_copy(src, row("en"), "answer", "1.5")
+  one <- tr_edited_copy(one, row("de"), "answer", "1,5")
+  texts <- tr_texts(tr_read_doc(one), "en", "de")$texts
+  key <- texts$key[texts$source == "1.5"]
+  expect_length(key, 1L)
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(one, xlf, to = "de", from = "en")
+  got <- tr_read_file(xlf)$table
+  expect_identical(got$translation[got$key == key], "1,5")
+  # applied to a copy of the survey without German: the number of the file
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(tr_without_language(one, "de"), xlf, out)
+  expect_identical(chk$n_errors + chk$n_warnings, 0L)
+  after <- tr_texts(tr_read_doc(out), "en", "de")$texts
+  expect_identical(after$current[after$key == key], "1,5")
+
+  # a new language: the target starts with the source text. The survey
+  # changes the number afterwards, and the new language receives the new
+  # one, whether the file kept its record or not
+  later <- tr_edited_copy(one, row("en"), "answer", "2.5")
+  for (keep_record in c(TRUE, FALSE)) {
+    xlf_it <- tempfile(fileext = ".xlf")
+    write_translation_file(one, xlf_it, to = "it", from = "en")
+    if (!keep_record) {
+      tr_drop_initial(xlf_it)
+    }
+    chk <- tr_apply_quiet(later, xlf_it, out)
+    expect_identical(chk$n_errors + chk$n_warnings, 0L)
+    after <- tr_texts(tr_read_doc(out), "en", "it")$texts
+    expect_identical(after$current[after$key == key], "2.5")
+  }
+})
+
+test_that("tr_shown() gives the text a translation cell starts with", {
+  expect_identical(tr_shown("Title", "Titel"), "Titel")
+  # a copy of the source text, or no text, is no translation
+  expect_identical(tr_shown("Title", "Title"), "")
+  expect_identical(tr_shown("Title", NA_character_), "")
+  expect_identical(tr_shown("Title", " "), "")
+  # a number: the new row will hold it, an empty row stays to fill in
+  expect_identical(tr_shown("10", NA_character_), "10")
+  expect_identical(tr_shown("10", ""), "")
+  expect_identical(tr_shown("10", "10"), "10")
+  expect_identical(tr_shown(character(0), character(0)), character(0))
+})
+
+test_that("tr_type_labels() names every type in the five languages", {
+  types <- unique(tr_texts(tr_read_doc(tr_rich_path()), "en", "de")$texts$type)
+  expect_true(all(
+    c("title", "group_name", "question", "answer", "attribute:rank_title") %in%
+      types
+  ))
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    labels <- tr_type_labels(types, lss_chrome_strings(lang))
+    expect_false(anyNA(labels), info = lang)
+    # no type is left as its identifier
+    expect_false(any(labels == types), info = lang)
+  }
+  en <- lss_chrome_strings("en")
+  expect_identical(
+    tr_type_labels(
+      c(
+        "answer",
+        "answer_scale:1",
+        "subquestion_column",
+        "attribute:prefix",
+        "attribute:other_replace_text",
+        "attribute:made_up",
+        "email_invite_subj",
+        "email_admin_responses",
+        "email_made_up"
+      ),
+      en
+    ),
+    c(
+      "Answer option",
+      "Answer option (scale 2)",
+      "Column",
+      "Prefix",
+      "Label of \"Other\"",
+      "Setting: made_up",
+      "Invitation e-mail: subject",
+      "Detailed admin notification: text",
+      "email_made_up"
+    )
+  )
+  expect_identical(tr_type_labels(character(0), en), character(0))
+})
+
+test_that("the labels of the file follow chrome_lang, and the file reads back", {
+  tr_skip_without_openxlsx2()
+  src <- tr_demo_path()
+  xlsx <- tempfile(fileext = ".xlsx")
+  for (lang in c("en", "fr", "de", "es", "it")) {
+    chrome <- lss_chrome_strings(lang)
+    write_translation_file(
+      src,
+      xlsx,
+      to = "it",
+      from = "en",
+      chrome_lang = lang
+    )
+    df <- tr_xlsx_sheet(xlsx)
+    expect_identical(
+      names(df)[1:5],
+      c(
+        chrome$meta_type,
+        chrome$form_code,
+        paste(chrome$tr_source, "(en)"),
+        paste(chrome$tr_translation, "(it)"),
+        chrome$item_comment
+      ),
+      info = lang
+    )
+    expect_identical(df[[1]][1], chrome$form_title, info = lang)
+    expect_identical(
+      unname(openxlsx2::wb_get_sheet_names(openxlsx2::wb_load(xlsx)))[1:2],
+      c(chrome$tr_translation, chrome$tr_sheet_readme),
+      info = lang
+    )
+    tr_fill_xlsx(xlsx, tr_prefix)
+    chk <- check_translation_file(xlsx, src)
+    expect_identical(chk$counts[["translated"]], nrow(df), info = lang)
+    expect_identical(chk$n_errors + chk$n_warnings, 0L, info = lang)
+  }
+  # the labels follow the source language, English when lssdoc has none
+  write_translation_file(src, xlsx, to = "it")
+  expect_identical(names(tr_xlsx_sheet(xlsx))[4], "Traduction (it)")
+  write_translation_file(src, xlsx, to = "it", from = "es", chrome_lang = NULL)
+  expect_identical(names(tr_xlsx_sheet(xlsx))[4], "Traducci\u00f3n (it)")
+  expect_error(
+    write_translation_file(src, xlsx, to = "it", chrome_lang = "ja"),
+    class = "lssdoc_bad_chrome_lang"
+  )
+  # the note of an XLIFF unit says what the text is
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "it", from = "en", chrome_lang = "fr")
+  notes <- xml2::xml_text(xml2::xml_find_all(
+    xml2::read_xml(xlf),
+    "//*[local-name()='note']"
+  ))
+  expect_identical(notes[1], "Titre")
+  expect_true("Question [respondentrole]" %in% notes)
+  expect_true("Modalit\u00e9 de r\u00e9ponse [respondentrole / ST]" %in% notes)
 })
 
 test_that("tr_has_words() tells a text to translate from digits and markup", {

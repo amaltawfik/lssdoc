@@ -28,21 +28,25 @@ test_that("tr_texts() covers every localized section with texts", {
       "assessments"
     )
   )
-  expect_setequal(
-    unique(t$kind),
+  expect_true(all(
     c(
-      "Survey text",
-      "E-mail",
-      "Group",
-      "Question",
-      "Help",
-      "Subquestion",
-      "Answer",
-      "Attribute",
-      "Quota",
-      "Assessment"
-    )
-  )
+      "title",
+      "welcometext",
+      "endtext",
+      "email_invite_subj",
+      "email_invite",
+      "group_name",
+      "question",
+      "help",
+      "subquestion",
+      "answer",
+      "attribute:rank_title",
+      "quota_message",
+      "assessment_name",
+      "assessment_message"
+    ) %in%
+      t$type
+  ))
   expect_true(all(
     c(
       "assessment:1:name",
@@ -60,6 +64,40 @@ test_that("tr_texts() covers every localized section with texts", {
   expect_false(anyNA(t$current))
   # defaultvalue_l10ns is localized (rows cloned) but never translated
   expect_true("defaultvalue_l10ns" %in% names(tx$sections))
+})
+
+test_that("tr_texts() gives each text a code and a block", {
+  t <- tr_texts(tr_read_doc(tr_rich_path()), "en", "de")$texts
+  code_of <- function(key) t$code[t$key == key]
+  expect_identical(code_of("survey:title"), "")
+  expect_identical(code_of("group:1:name"), "1")
+  expect_identical(code_of("question:respondentrole:text"), "respondentrole")
+  expect_identical(
+    code_of("answer:respondentrole:0:ST"),
+    "respondentrole / ST"
+  )
+  expect_identical(code_of("assessment:2:message"), "2")
+  expect_identical(code_of("survey:email_invite"), "")
+  # the texts of a question share a block, which no other text has
+  q <- t$block[t$key == "question:respondentrole:text"]
+  inside <- t$block == q
+  expect_identical(
+    sub(":.*$", "", t$type[inside]),
+    c("question", rep("answer", sum(inside) - 1L))
+  )
+  expect_true(all(grepl("respondentrole", t$key[inside], fixed = TRUE)))
+  # the subject of an e-mail and its text too
+  expect_identical(
+    t$block[t$key %in% c("survey:email_invite_subj", "survey:email_invite")],
+    rep("email:email_invite", 2L)
+  )
+  # a block is one run of lines
+  runs <- rle(t$block)$values
+  expect_identical(anyDuplicated(runs), 0L)
+  # the two scales of a dual-scale array name their answers, the columns of
+  # an array of numbers are columns
+  expect_true(all(c("answer_scale:0", "answer_scale:1") %in% t$type))
+  expect_true("subquestion_column" %in% t$type)
 })
 
 test_that("tr_dedupe_keys() numbers the second and later copies", {

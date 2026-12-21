@@ -178,8 +178,8 @@ tr_serialize <- function(doc) {
 #' Write the document to a `.lss` file
 #' @keywords internal
 #' @noRd
-tr_write_doc <- function(doc, path) {
-  writeBin(tr_serialize(doc), path)
+tr_write_doc <- function(doc, path, call = rlang::caller_env()) {
+  tr_save(path, function(p) writeBin(tr_serialize(doc), p), call = call)
   invisible(path)
 }
 
@@ -386,12 +386,17 @@ tr_dedupe_keys <- function(keys) {
 #'
 #' @param doc The XML document from `tr_read_doc()`.
 #' @param from,to Language codes.
-#' @return A list: `texts`, a data frame with the columns `key`, `kind`,
-#'   `context`, `source`, `current` (the text in `to`, `NA` when the row of
-#'   `to` is missing), `section`, `row` (index of the source row in its
-#'   section) and `field`; and `sections`, the parsed localized sections,
-#'   each with its `spec`, `from_rows` and `to_rows` (for each row, the index
-#'   of the row of `to` with the same identity, or `NA`).
+#' @return A list: `texts`, a data frame with the columns `key`, `type`
+#'   (what the text is, an identifier that `tr_type_labels()` puts into
+#'   words), `code` (the code of the question, with that of the subquestion
+#'   or of the answer; the rank of a group or of an assessment rule; the
+#'   name of a quota), `block` (the texts of one question, of one group or
+#'   of one e-mail share a block), `source`, `current` (the text in `to`,
+#'   `NA` when the row of `to` is missing), `section`, `row` (index of the
+#'   source row in its section) and `field`; and `sections`, the parsed
+#'   localized sections, each with its `spec`, `from_rows` and `to_rows`
+#'   (for each row, the index of the row of `to` with the same identity, or
+#'   `NA`).
 #' @keywords internal
 #' @noRd
 tr_texts <- function(doc, from, to) {
@@ -424,7 +429,7 @@ tr_texts <- function(doc, from, to) {
 
   acc <- new.env(parent = emptyenv())
   acc$rows <- list()
-  add <- function(kind, context, key, section, row, field) {
+  add <- function(type, code, block, key, section, row, field) {
     sec <- sections[[section]]
     if (is.null(sec) || is.na(row) || !field %in% sec$fields) {
       return(invisible())
@@ -434,8 +439,9 @@ tr_texts <- function(doc, from, to) {
     current <- if (is.na(to_row)) NA_character_ else sec$df[[field]][to_row]
     acc$rows[[length(acc$rows) + 1L]] <- list(
       key = key,
-      kind = kind,
-      context = context,
+      type = type,
+      code = code,
+      block = block,
       source = source,
       current = current,
       section = section,
@@ -456,12 +462,15 @@ tr_texts <- function(doc, from, to) {
 
   sls <- from_rows_by("surveys_languagesettings", "surveyls_language", from)
   short <- function(f) sub("^surveyls_", "", f)
-  survey_fields <- function(fields, kind) {
+  # `block` gives the block of a field: one for the texts read before the
+  # questions, one for those read after, one for each e-mail
+  survey_fields <- function(fields, block) {
     for (r in sls) {
       for (f in fields) {
         add(
-          kind,
           short(f),
+          "",
+          block(short(f)),
           paste0("survey:", short(f)),
           "surveys_languagesettings",
           r,
@@ -470,7 +479,7 @@ tr_texts <- function(doc, from, to) {
       }
     }
   }
-  survey_fields(TR_SURVEY_HEAD, "Survey text")
+  survey_fields(TR_SURVEY_HEAD, function(f) "head")
 
   groups <- tr_section(doc, "groups")
   qsec <- list(tr_section(doc, "questions"), tr_section(doc, "subquestions"))
@@ -504,7 +513,8 @@ tr_texts <- function(doc, from, to) {
   code_of <- stats::setNames(qdf$title, qdf$qid)
   answers <- tr_section(doc, "answers")
 
-  attribute_texts <- function(qid, code) {
+  # `key_code` names the question in the key, `code` in the file
+  attribute_texts <- function(qid, key_code, code, block) {
     sec <- sections[["question_attributes"]]
     if (is.null(sec)) {
       return(invisible())
@@ -512,9 +522,10 @@ tr_texts <- function(doc, from, to) {
     for (r in from_rows_by("question_attributes", "qid", qid)) {
       at <- sec$df$attribute[r]
       add(
-        "Attribute",
-        paste0(code, " > ", at),
-        paste0("attribute:", code, ":", at),
+        paste0("attribute:", at),
+        code,
+        block,
+        paste0("attribute:", key_code, ":", at),
         "question_attributes",
         r,
         "value"
@@ -524,26 +535,29 @@ tr_texts <- function(doc, from, to) {
 
   question_texts <- function(q) {
     code <- q$title
+    block <- paste0("question:", q$qid)
     l10n <- from_rows_by("question_l10ns", "qid", q$qid)
     for (r in l10n) {
       add(
-        "Question",
+        "question",
         code,
+        block,
         paste0("question:", code, ":text"),
         "question_l10ns",
         r,
         "question"
       )
       add(
-        "Help",
+        "help",
         code,
+        block,
         paste0("question:", code, ":help"),
         "question_l10ns",
         r,
         "help"
       )
     }
-    attribute_texts(q$qid, code)
+    attribute_texts(q$qid, code, code, block)
     sq <- subs[subs$parent_qid %in% q$qid, , drop = FALSE]
     sq <- sq[
       order(tr_num(sq$scale_id), tr_num(sq$question_order), tr_num(sq$qid)),
@@ -552,41 +566,41 @@ tr_texts <- function(doc, from, to) {
     ]
     for (i in seq_len(nrow(sq))) {
       scale <- if (is.na(sq$scale_id[i])) "0" else sq$scale_id[i]
-      ctx <- paste0(
-        code,
-        " > ",
-        sq$title[i],
-        if (scale != "0") paste0(" [scale ", scale, "]")
-      )
+      sub_code <- paste0(code, " / ", sq$title[i])
       for (r in from_rows_by("question_l10ns", "qid", sq$qid[i])) {
         add(
-          "Subquestion",
-          ctx,
+          # the subquestions of the second scale are the columns of an array
+          if (scale == "0") "subquestion" else "subquestion_column",
+          sub_code,
+          block,
           paste0("subquestion:", code, ":", scale, ":", sq$title[i]),
           "question_l10ns",
           r,
           "question"
         )
       }
-      attribute_texts(sq$qid[i], paste0(code, ":", sq$title[i]))
+      attribute_texts(
+        sq$qid[i],
+        paste0(code, ":", sq$title[i]),
+        sub_code,
+        block
+      )
     }
     if (!is.null(answers) && all(c("aid", "qid", "code") %in% answers$fields)) {
       a <- answers$df[answers$df$qid %in% q$qid, , drop = FALSE]
       sc <- if ("scale_id" %in% names(a)) a$scale_id else rep("0", nrow(a))
       so <- if ("sortorder" %in% names(a)) a$sortorder else rep(NA, nrow(a))
       ord <- order(tr_num(sc), tr_num(so), tr_num(a$aid))
+      sc[is.na(sc)] <- "0"
+      # a question with two scales names the scale of each answer
+      two_scales <- length(unique(sc)) > 1L
       for (i in ord) {
-        scale <- if (is.na(sc[i])) "0" else sc[i]
-        ctx <- paste0(
-          code,
-          " > ",
-          a$code[i],
-          if (scale != "0") paste0(" [scale ", scale, "]")
-        )
+        scale <- sc[i]
         for (r in from_rows_by("answer_l10ns", "aid", a$aid[i])) {
           add(
-            "Answer",
-            ctx,
+            if (two_scales) paste0("answer_scale:", scale) else "answer",
+            paste0(code, " / ", a$code[i]),
+            block,
             paste0("answer:", code, ":", scale, ":", a$code[i]),
             "answer_l10ns",
             r,
@@ -607,16 +621,18 @@ tr_texts <- function(doc, from, to) {
   for (n in seq_along(gids)) {
     for (r in from_rows_by("group_l10ns", "gid", gids[n])) {
       add(
-        "Group",
-        paste0("Group ", n),
+        "group_name",
+        as.character(n),
+        paste0("group:", n),
         paste0("group:", n, ":name"),
         "group_l10ns",
         r,
         "group_name"
       )
       add(
-        "Group",
-        paste0("Group ", n),
+        "group_description",
+        as.character(n),
+        paste0("group:", n),
         paste0("group:", n, ":description"),
         "group_l10ns",
         r,
@@ -635,7 +651,7 @@ tr_texts <- function(doc, from, to) {
     question_texts(orphans[i, , drop = FALSE])
   }
 
-  survey_fields(TR_SURVEY_TAIL, "Survey text")
+  survey_fields(TR_SURVEY_TAIL, function(f) "tail")
 
   quota <- tr_section(doc, "quota")
   if (!is.null(quota) && all(c("id", "name") %in% quota$fields)) {
@@ -648,16 +664,18 @@ tr_texts <- function(doc, from, to) {
         qq$id[i]
       )) {
         add(
-          "Quota",
+          "quota_message",
           nm,
+          paste0("quota:", qq$id[i]),
           paste0("quota:", nm, ":message"),
           "quota_languagesettings",
           r,
           "quotals_message"
         )
         add(
-          "Quota",
+          "quota_urldescription",
           nm,
+          paste0("quota:", qq$id[i]),
           paste0("quota:", nm, ":urldescription"),
           "quota_languagesettings",
           r,
@@ -674,16 +692,18 @@ tr_texts <- function(doc, from, to) {
     for (n in seq_along(ids)) {
       for (r in from_rows_by("assessments", "id", ids[n])) {
         add(
-          "Assessment",
-          paste0("Assessment ", n),
+          "assessment_name",
+          as.character(n),
+          paste0("assessment:", n),
           paste0("assessment:", n, ":name"),
           "assessments",
           r,
           "name"
         )
         add(
-          "Assessment",
-          paste0("Assessment ", n),
+          "assessment_message",
+          as.character(n),
+          paste0("assessment:", n),
           paste0("assessment:", n, ":message"),
           "assessments",
           r,
@@ -695,16 +715,18 @@ tr_texts <- function(doc, from, to) {
 
   ssec <- sections[["surveys_languagesettings"]]
   if (!is.null(ssec)) {
+    # the subject of an e-mail and its text make one block
     survey_fields(
       grep("^(surveyls_email_|email_admin_)", ssec$fields, value = TRUE),
-      "E-mail"
+      function(f) paste0("email:", sub("_subj$", "", f))
     )
   }
 
   cols <- c(
     "key",
-    "kind",
-    "context",
+    "type",
+    "code",
+    "block",
     "source",
     "current",
     "section",
@@ -725,8 +747,9 @@ tr_texts <- function(doc, from, to) {
   } else {
     data.frame(
       key = character(0),
-      kind = character(0),
-      context = character(0),
+      type = character(0),
+      code = character(0),
+      block = character(0),
       source = character(0),
       current = character(0),
       section = character(0),
