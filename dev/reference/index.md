@@ -79,6 +79,19 @@ in LimeSurvey can be edited through the same form.
   **\[experimental\]** : Report every problem of a Word authoring form
   at once
 
+## Translate
+
+Have a survey translated outside LimeSurvey: write a translation file
+(Excel or XLIFF), check it once filled in, and write a new `.lss` file
+that carries the translated language.
+
+- [`write_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
+  [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
+  [`apply_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
+  [`print(`*`<lss_translation_check>`*`)`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
+  **\[experimental\]** : Translate a survey outside LimeSurvey with a
+  translation file
+
 ## Package overview
 
 - [`lssdoc`](https://amaltawfik.github.io/lssdoc/dev/reference/lssdoc-package.md)

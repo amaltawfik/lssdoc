@@ -365,6 +365,22 @@
 <p>An existing survey can enter the same loop: <code><a href="reference/write_form_docx.html">write_form_docx()</a></code> renders it as the form, so a questionnaire can be exported from LimeSurvey, edited in Word and re-imported. See <code><a href="articles/write-in-word.html">vignette("write-in-word")</a></code> for the conventions, the question types and the filter syntax.</p>
 </div>
 <div class="section level2">
+<h2 id="translate-a-survey-outside-limesurvey">Translate a survey outside LimeSurvey<a class="anchor" aria-label="anchor" href="#translate-a-survey-outside-limesurvey"></a>
+</h2>
+<p>A translator often has no LimeSurvey account. Send a file, get it back filled in, and write a survey file that holds the new language.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># 1. the file to send: one line per text of the survey</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">write_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"survey_de.xlsx"</span>, to <span class="op">=</span> <span class="st">"de"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 2. the translator fills in the column "Translation"</span></span>
+<span></span>
+<span><span class="co"># 3. check the file, then write the translated survey</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">check_translation_file</a></span><span class="op">(</span><span class="st">"survey_de.xlsx"</span>, <span class="st">"survey.lss"</span><span class="op">)</span>   <span class="co"># every problem at once</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">apply_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"survey_de.xlsx"</span>, <span class="st">"survey_translated.lss"</span><span class="op">)</span></span></code></pre></div>
+<p>The translation file is an Excel workbook, or an XLIFF file (<code>.xlf</code>) for translation tools. In the workbook the translator writes in a single column, where a cell still to translate is yellow. Each text comes with its type and its code, such as the answer option <code>2</code> of the question <code>Q01</code>, and the labels are in English, French, German, Spanish or Italian.</p>
+<p>The language can be a new one or one the survey already has, to complete or to correct. The original <code>.lss</code> file is never modified, and in the new one only the translated texts differ. See <code><a href="reference/translation_file.html">?write_translation_file</a></code> for the content of the file and the checks.</p>
+</div>
+<div class="section level2">
 <h2 id="templates-and-palette">Templates and palette<a class="anchor" aria-label="anchor" href="#templates-and-palette"></a>
 </h2>
 <p>The rendered <code>.docx</code> uses an editorial petrol-blue palette tuned for publication-grade output (<code>#133B52</code> primary, <code>#3A7C8C</code> accent, <code>#E9F2F6</code> and <code>#F4F8FA</code> for tinted bands, <code>#D3DCE2</code> for the soft grid). Calibri body / Consolas monospace by default; the <code>font</code> and <code>font_code</code> arguments accept any string to override.</p>
@@ -373,10 +389,10 @@
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>Run <code>citation("lssdoc")</code> for the up-to-date citation, or cite as:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>Tawfik <span class="fu">A</span> (<span class="dv">2026</span>). _lssdoc<span class="sc">:</span> <span class="st">'LimeSurvey'</span> <span class="st">'.lss'</span> Questionnaires to and</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>from Word Documents_. doi<span class="sc">:</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>doi.org<span class="sc">/</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc<span class="sc">&gt;</span>. R package version</span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="dv">0</span>.<span class="fl">4.0</span>, <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>CRAN.R<span class="sc">-</span>project.org<span class="sc">/</span>package<span class="ot">=</span>lssdoc<span class="sc">&gt;</span>.</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>Tawfik <span class="fu">A</span> (<span class="dv">2026</span>). _lssdoc<span class="sc">:</span> <span class="st">'LimeSurvey'</span> <span class="st">'.lss'</span> Questionnaires to and</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>from Word Documents_. doi<span class="sc">:</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>doi.org<span class="sc">/</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc<span class="sc">&gt;</span>. R package version</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="dv">0</span>.<span class="dv">4</span>.<span class="fl">0.9000</span>, <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>CRAN.R<span class="sc">-</span>project.org<span class="sc">/</span>package<span class="ot">=</span>lssdoc<span class="sc">&gt;</span>.</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>

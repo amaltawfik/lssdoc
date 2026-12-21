@@ -101,6 +101,11 @@ Mapping choices:
 - A mandatory or capped ranking also receives `min_answers = 1`,
   overridable through the question's `attributes`.
 
+The same specification gives the same file on every system. The lines of
+the file end with a line feed alone, as in a file exported by
+LimeSurvey, also on Windows. A line break inside a text is written as a
+line feed, whether the text was typed with `"\n"` or with `"\r\n"`.
+
 ## LimeSurvey version
 
 The file follows the structure of LimeSurvey 7.15.0, the same as that of
@@ -181,11 +186,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpgEx1PK/file1ca562e10dea.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/Rtmphw386A/file18a96814e46e.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpgEx1PK/file1ca562e10dea.lss
+#> File: /tmp/Rtmphw386A/file18a96814e46e.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```
