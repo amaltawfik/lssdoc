@@ -116,6 +116,34 @@ test_that("an XLIFF file without the lssdoc attributes still reads", {
   expect_true(is.na(got$meta$sid))
 })
 
+test_that("an XLIFF file segmented by a translation tool reads back", {
+  # What a translation tool gives back: the text cut into segments, other
+  # states, a note of the translator, and the source text in a target that
+  # was left untranslated.
+  path <- tempfile(fileext = ".xlf")
+  writeLines(
+    c(
+      '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+      '<file original="s.lss" source-language="en" target-language="it" datatype="html">',
+      '<body><trans-unit id="1" resname="survey:title" approved="yes">',
+      '<source>One. Two.</source>',
+      '<seg-source><mrk mtype="seg" mid="1">One.</mrk> <mrk mtype="seg" mid="2">Two.</mrk></seg-source>',
+      '<target state="final"><mrk mtype="seg" mid="1">Uno.</mrk> <mrk mtype="seg" mid="2">Due.</mrk></target>',
+      '<note from="lssdoc">Survey text: title</note>',
+      '<note from="translator">Check this title</note></trans-unit>',
+      '<trans-unit id="2" resname="survey:description"><source>Text</source>',
+      '<target state="needs-translation">Text</target></trans-unit>',
+      '</body></file></xliff>'
+    ),
+    path
+  )
+  got <- tr_read_file(path)$table
+  expect_identical(got$key, c("survey:title", "survey:description"))
+  expect_identical(got$source, c("One. Two.", "Text"))
+  expect_identical(got$translation, c("Uno. Due.", "Text"))
+  expect_identical(got$comment, c("Check this title", ""))
+})
+
 test_that("a file that is not a translation file is refused", {
   path <- tempfile(fileext = ".xlf")
   writeLines("<root/>", path)

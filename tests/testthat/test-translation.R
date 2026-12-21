@@ -381,6 +381,21 @@ test_that("only the texts that stay without translation are noted", {
   expect_identical(chk$n_errors + chk$n_warnings, 0L)
 })
 
+test_that("a source text copied into the target is no translation", {
+  # Translation tools often write the source text in the targets they
+  # leave untranslated.
+  src <- tr_demo_path()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "it", from = "en")
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == "survey:title") "Titolo" else source
+  })
+  chk <- check_translation_file(xlf, src)
+  expect_identical(chk$counts[["translated"]], 1L)
+  expect_identical(chk$counts[["ignored"]], 0L)
+  expect_identical(chk$n_errors + chk$n_warnings, 0L)
+})
+
 test_that("tr_has_words() tells a text to translate from digits and markup", {
   expect_identical(
     tr_has_words(c(
