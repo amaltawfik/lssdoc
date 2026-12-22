@@ -82,6 +82,7 @@ test_that("lss_chrome_strings returns a localized string set for every supported
     # The translation file, write_translation_file() (0.5.0)
     "tr_source", "tr_translation", "tr_sheet_readme", "tr_readme_title",
     paste0("tr_readme_", 1:8),
+    "tr_readme_sheets",
     "tr_legend_title", "tr_legend_todo", "tr_legend_changed",
     "tr_type_answer", "tr_type_answer_scale_fmt",
     "tr_type_group_description", "tr_type_policy_notice",

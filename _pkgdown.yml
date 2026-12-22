@@ -152,8 +152,9 @@ reference:
   - title: Translate
     desc: >
       Have a survey translated outside LimeSurvey: write a translation
-      file (Excel or XLIFF), check it once filled in, and write a new
-      `.lss` file that carries the translated language.
+      file (Excel or XLIFF) for one language or several, check the files
+      once filled in, and write a new `.lss` file that carries the
+      translated languages.
     contents:
       - translation_file
   - title: Package overview

@@ -113,13 +113,14 @@ tr_fill_xliff <- function(path, fun, out = path, state = "translated") {
 }
 
 # Fill the translation column of an Excel file the same way. The sheet of
-# the translations is the first one, its columns are type, code, source,
-# translation, comment. `fun` is given the source text as the survey stores
-# it, with its paragraph and line break tags: a cell written with these
-# tags is read as it is.
-tr_fill_xlsx <- function(path, fun, out = path) {
-  df <- tr_xlsx_sheet(path)
-  src <- tr_read_file(path)$table$source
+# the translations is the first one, or the one of the language `sheet` in
+# a file of several, and its columns are type, code, source, translation,
+# comment. `fun` is given the source text as the survey stores it, with its
+# paragraph and line break tags: a cell written with these tags is read as
+# it is.
+tr_fill_xlsx <- function(path, fun, out = path, sheet = 1L) {
+  df <- tr_xlsx_sheet(path, sheet)
+  src <- tr_read_units(path)[[sheet]]$table$source
   stopifnot(length(src) == nrow(df))
   was <- df[[4]]
   was[is.na(was)] <- ""
@@ -127,7 +128,7 @@ tr_fill_xlsx <- function(path, fun, out = path) {
   values[is.na(values)] <- was[is.na(values)]
   wb <- openxlsx2::wb_load(path)
   wb$add_data(
-    sheet = 1,
+    sheet = sheet,
     x = values,
     start_col = 4,
     start_row = 2,
@@ -171,8 +172,13 @@ tr_meta_fixture <- function() {
 tr_apply_quiet <- function(...) suppressMessages(apply_translation_file(...))
 
 # The sheet of the translations of an Excel file, every cell as text.
-tr_xlsx_sheet <- function(path) {
-  openxlsx2::wb_to_df(path, sheet = 1, convert = FALSE, detect_dates = FALSE)
+tr_xlsx_sheet <- function(path, sheet = 1L) {
+  openxlsx2::wb_to_df(
+    path,
+    sheet = sheet,
+    convert = FALSE,
+    detect_dates = FALSE
+  )
 }
 
 # Remove the record of the text each target started with, as a translation
