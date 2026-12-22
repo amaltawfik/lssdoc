@@ -117,6 +117,14 @@ codes, so a file written from one copy of a survey applies to another
 copy. Groups have no code: their key is their rank in the survey. The
 Excel file keeps the keys in a hidden column.
 
+A text of LimeSurvey is HTML. In the Excel file, a line break (\verb{<br />})
+is a line break in the cell and a blank line separates the paragraphs
+(\verb{<p>}): the translator types plain text and the tags are put back when
+the file is read. A text whose paragraphs or line breaks cannot be put
+back exactly keeps its tags in the file. The other tags, such as
+\verb{<strong>}, stay in every text. In the XLIFF file each tag is an inline
+code, which a translation tool shows as a protected tag.
+
 Where the survey already has a translation in the language \code{to}, the
 translation cell shows it, to correct or to leave as it is. A text of
 the survey that only repeats the source text is not a translation:

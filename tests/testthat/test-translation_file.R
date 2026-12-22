@@ -35,19 +35,6 @@ tr_tricky_filled <- function() {
   )
 }
 
-tr_meta_fixture <- function() {
-  list(
-    format = TR_FORMAT,
-    format_version = TR_FORMAT_VERSION,
-    sid = "123456",
-    title = "Titre",
-    from = "fr",
-    to = "de",
-    date = "2026-12-21T10:00:00Z",
-    lssdoc_version = "0.5.0"
-  )
-}
-
 test_that("tr_file_format() follows the extension", {
   expect_identical(tr_file_format("a.xlsx"), "xlsx")
   expect_identical(tr_file_format("a.XLF"), "xliff")
@@ -313,20 +300,6 @@ test_that("a newer format version is refused", {
 })
 
 # Write the texts of the translator into the cells of an Excel file.
-tr_type_in_xlsx <- function(path, filled) {
-  wb <- openxlsx2::wb_load(path)
-  for (col in 4:5) {
-    wb$add_data(
-      sheet = 1,
-      x = filled[[col - 3L]],
-      start_col = col,
-      start_row = 2,
-      col_names = FALSE
-    )
-  }
-  wb$save(path, overwrite = TRUE)
-}
-
 test_that("the Excel file reads back as it was written", {
   tr_skip_without_openxlsx2()
   tab <- tr_tricky_table()
@@ -374,7 +347,8 @@ test_that("the Excel file finds its columns by their header", {
       "Comment",
       "key",
       "hash",
-      "initial"
+      "initial",
+      "form"
     )
   )
   # the columns in another order
@@ -492,12 +466,13 @@ test_that("the translation cells of the Excel file are unlocked text cells", {
   for (a in c("autoFilter", "formatColumns", "formatRows")) {
     expect_identical(xml2::xml_attr(protection, a), "0", info = a)
   }
-  # the key, the hash and the text each cell started with are hidden
+  # the key, the hash, the text each cell started with and the form of the
+  # line are hidden
   cols <- xml2::xml_find_all(sheet, "//cols/col")
   hidden <- xml2::xml_attr(cols, "hidden") %in% c("1", "true")
   expect_identical(
     range(as.integer(xml2::xml_attr(cols, "min"))[hidden]),
-    c(6L, 8L)
+    c(6L, 9L)
   )
   # two colors tell the state of a translation cell, from the hidden column
   rules <- xml2::xml_text(xml2::xml_find_all(sheet, "//cfRule/formula"))
@@ -589,6 +564,14 @@ test_that("a number typed in a translation cell is read as text", {
     original = "s.lss"
   )
   wb <- openxlsx2::wb_load(path)
+  # in a line shown as it is stored, and in a line shown in plain text
+  wb$add_data(
+    sheet = "Translation",
+    x = 12,
+    start_col = 4,
+    start_row = 5,
+    col_names = FALSE
+  )
   wb$add_data(
     sheet = "Translation",
     x = 12,
@@ -597,7 +580,30 @@ test_that("a number typed in a translation cell is read as text", {
     col_names = FALSE
   )
   wb$save(path, overwrite = TRUE)
-  expect_identical(tr_read_file(path)$table$translation[1], "12")
+  expect_identical(tr_read_file(path)$table$translation[4], "12")
+  expect_identical(tr_read_file(path)$table$translation[1], "<p>12</p>")
+})
+
+test_that("a carriage return Excel keeps in a cell is a line break", {
+  tr_skip_without_openxlsx2()
+  path <- tempfile(fileext = ".xlsx")
+  tr_write_file(tr_tricky_table(), tr_meta_fixture(), path, "xlsx")
+  # a text pasted with carriage returns, as Excel writes it in the file
+  typed <- c("Ligne un_x000D_\nLigne deux", "Un_x000D_Deux")
+  wb <- openxlsx2::wb_load(path)
+  wb$add_data(
+    sheet = 1,
+    x = typed,
+    start_col = 4,
+    start_row = 3,
+    col_names = FALSE
+  )
+  wb$save(path, overwrite = TRUE)
+  expect_identical(tr_xlsx_sheet(path)[[4]][2:3], typed)
+  expect_identical(
+    tr_read_file(path)$table$translation[2:3],
+    c("Ligne un\nLigne deux", "Un\nDeux")
+  )
 })
 
 test_that("a translation file whose language is not a code is refused", {

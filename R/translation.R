@@ -42,6 +42,14 @@
 #' copy. Groups have no code: their key is their rank in the survey. The
 #' Excel file keeps the keys in a hidden column.
 #'
+#' A text of LimeSurvey is HTML. In the Excel file, a line break (`<br />`)
+#' is a line break in the cell and a blank line separates the paragraphs
+#' (`<p>`): the translator types plain text and the tags are put back when
+#' the file is read. A text whose paragraphs or line breaks cannot be put
+#' back exactly keeps its tags in the file. The other tags, such as
+#' `<strong>`, stay in every text. In the XLIFF file each tag is an inline
+#' code, which a translation tool shows as a protected tag.
+#'
 #' Where the survey already has a translation in the language `to`, the
 #' translation cell shows it, to correct or to leave as it is. A text of
 #' the survey that only repeats the source text is not a translation:
@@ -646,6 +654,15 @@ tr_has_words <- function(x) {
   grepl("\\p{L}", x, perl = TRUE)
 }
 
+#' Does a text hold anything but tags and white space?
+#' @keywords internal
+#' @noRd
+tr_has_content <- function(x) {
+  x <- gsub("<[^>]*>", " ", x)
+  x <- gsub("&(nbsp|#160|#x0*a0);", " ", x, ignore.case = TRUE)
+  nzchar(trimws(x))
+}
+
 #' A text with every run of white space reduced to one space
 #' @keywords internal
 #' @noRd
@@ -803,6 +820,13 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
       tr <- ""
       copy[j] <- TRUE
     }
+    # tags and no text, where the source text has words: the text of the
+    # target was deleted and its tags stayed, or a translation tool put the
+    # tags of the source text in a target it left untranslated
+    bare <- nzchar(tr) && tr_has_words(src_now) && !tr_has_content(tr)
+    if (bare) {
+      tr <- ""
+    }
     init <- tab$initial[i]
     recorded <- !is.na(init)
     touched <- !recorded || !identical(tr_hash(tr), init)
@@ -817,6 +841,8 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
               "The target holds the source text in place of the translation",
               "and is not marked as translated: the survey keeps its text."
             )
+          } else if (bare) {
+            "The target holds tags and no text: the survey keeps its text."
           } else {
             "The translation was deleted in the file: the survey keeps its text."
           }
