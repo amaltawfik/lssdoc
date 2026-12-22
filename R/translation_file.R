@@ -8,6 +8,10 @@
 # when the file does not carry them), and confirmed, whether the file gives
 # the text as a translation. Metadata: format, format_version, sid, title,
 # from, to, date, lssdoc_version.
+#
+# The texts of the model are the texts as the survey stores them. What a
+# file shows in their place (plain text in Excel, inline codes in XLIFF) is
+# the business of its writer and of its reader: see translation_html.R.
 
 #' Name and version of the translation file format
 #' @keywords internal
@@ -382,10 +386,11 @@ tr_abort_not_translation <- function(
 #' Write the Excel translation file
 #'
 #' The sheet of the translations shows five columns (type, code, source,
-#' translation, comment) and hides three (`key`, `hash`, and `initial`, the
-#' text each translation cell starts with). The sheet "Info" names the
-#' sheet and the columns the reader looks for, whatever the language of the
-#' headers.
+#' translation, comment) and hides four: `key`, `hash`, `initial`, the text
+#' each translation cell starts with, and `form`, which says how the
+#' paragraphs and the line breaks of a line shown in plain text are written
+#' (`tr_plain_table()`). The sheet "Info" names the sheet and the columns the
+#' reader looks for, whatever the language of the headers.
 #' @keywords internal
 #' @noRd
 tr_write_xlsx <- function(
@@ -425,22 +430,27 @@ tr_write_xlsx <- function(
     chrome$item_comment,
     "key",
     "hash",
-    "initial"
+    "initial",
+    "form"
   )
+  # a line break and a paragraph are shown as what they are, where the
+  # reader can put the tags back
+  shown <- tr_plain_table(table$source, table$translation)
   sheet <- data.frame(
     type = table$label,
     code = table$code,
-    source = table$source,
-    translation = table$translation,
+    source = shown$source,
+    translation = shown$translation,
     comment = table$comment,
     key = table$key,
     hash = table$hash,
-    initial = table$translation,
+    initial = shown$translation,
+    form = shown$form,
     stringsAsFactors = FALSE
   )
   # an empty text is a blank cell, not an empty string
   sheet[] <- lapply(sheet, function(v) {
-    v <- as.character(v)
+    v <- tr_xlsx_escape(as.character(v))
     v[!is.na(v) & !nzchar(v)] <- NA_character_
     v
   })
@@ -591,7 +601,7 @@ tr_write_xlsx <- function(
   }
   wb$set_col_widths(
     sheet = main,
-    cols = 1:8,
+    cols = 1:9,
     widths = c(
       fit(c(headers[1], table$label), 12, 28),
       fit(c(headers[2], table$code), 9, 24),
@@ -600,9 +610,10 @@ tr_write_xlsx <- function(
       28,
       30,
       18,
-      60
+      60,
+      30
     ),
-    hidden = c(rep(FALSE, 5), rep(TRUE, 3))
+    hidden = c(rep(FALSE, 5), rep(TRUE, 4))
   )
   wb$freeze_pane(sheet = main, first_row = TRUE)
   wb$add_filter(sheet = main, rows = 1, cols = 1:5)
@@ -689,12 +700,48 @@ tr_write_xlsx <- function(
     ),
     stringsAsFactors = FALSE
   )
+  info$value <- tr_xlsx_escape(info$value)
   wb$add_worksheet("Info")
   wb$add_data(sheet = "Info", x = info, na = "")
   wb$set_col_widths(sheet = "Info", cols = 1:2, widths = c(22, 60))
   wb$set_active_sheet(main)
   tr_save(path, function(p) wb$save(p, overwrite = TRUE), call = call)
   invisible(path)
+}
+
+#' The escapes of a text in an Excel file
+#'
+#' Excel writes a character as `_xHHHH_`, its code in hexadecimal, where a
+#' cell cannot hold the character itself: `_x000D_` is a carriage return.
+#' A text that reads like such an escape has its underscore written as
+#' `_x005F_`. openxlsx2 leaves both to its caller. A text is escaped when
+#' it is written, so that Excel shows it as it is, and what Excel wrote is
+#' read back from left to right, as Excel reads it: the underscore and the
+#' white space characters. Another escape stays as it is written.
+#' @keywords internal
+#' @noRd
+tr_xlsx_escape <- function(x) {
+  gsub("_(?=x[0-9A-Fa-f]{4}_)", "_x005F_", x, perl = TRUE)
+}
+
+#' @rdname tr_xlsx_escape
+#' @keywords internal
+#' @noRd
+tr_xlsx_unescape <- function(x) {
+  hit <- !is.na(x) & grepl("_x", x, fixed = TRUE)
+  if (!any(hit)) {
+    return(x)
+  }
+  y <- x[hit]
+  known <- c("005F" = "_", "000D" = "\r", "000A" = "\n", "0009" = "\t")
+  m <- gregexpr("_x[0-9A-Fa-f]{4}_", y, perl = TRUE)
+  regmatches(y, m) <- lapply(regmatches(y, m), function(found) {
+    out <- unname(known[toupper(substr(found, 3L, 6L))])
+    out[is.na(out)] <- found[is.na(out)]
+    out
+  })
+  x[hit] <- y
+  x
 }
 
 #' Read the Excel translation file
@@ -738,7 +785,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
       return(NULL)
     }
     df <- as.data.frame(df, stringsAsFactors = FALSE)
-    df[] <- lapply(df, as.character)
+    df[] <- lapply(df, function(v) tr_xlsx_unescape(as.character(v)))
     df
   }
   info <- read_sheet("Info")
@@ -821,11 +868,28 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
     tab[[j]]
   }
   blank <- rep(NA_character_, nrow(tab))
+  key <- col("key", required = TRUE)
   initial <- col("initial")
+  source <- col("source", "tr_source") %||% blank
+  translation <- col("translation", "tr_translation", required = TRUE)
+  # the lines shown in plain text: their tags are put back, in the three
+  # cells that hold a text
+  form <- col("form") %||% blank
+  for (i in which(!is.na(form) & nzchar(form))) {
+    f <- tr_form_decode(lss_eol(form[i]))
+    if (is.null(f)) {
+      next
+    }
+    source[i] <- tr_plain_read(tr_cell_text(source[i]), f)
+    translation[i] <- tr_plain_read(tr_cell_text(translation[i]), f)
+    if (!is.null(initial)) {
+      initial[i] <- tr_plain_read(tr_cell_text(initial[i]), f)
+    }
+  }
   table <- data.frame(
-    key = col("key", required = TRUE),
-    source = col("source", "tr_source") %||% blank,
-    translation = col("translation", "tr_translation", required = TRUE),
+    key = key,
+    source = source,
+    translation = translation,
     comment = col("comment", "item_comment") %||% blank,
     hash = col("hash") %||% blank,
     initial = if (is.null(initial)) blank else tr_hash(tr_cell_text(initial)),
@@ -885,6 +949,7 @@ tr_write_xliff <- function(
   )
   body <- xml2::xml_add_child(file, "body")
   initial <- tr_hash(table$translation)
+  text_node <- tr_text_node_maker()
   for (i in seq_len(nrow(table))) {
     # The key is the id of the unit and its name: a tool that keeps only one
     # of the two attributes still gives the key back. `lssdoc:initial` is
@@ -898,12 +963,14 @@ tr_write_xliff <- function(
       "xml:space" = "preserve",
       "lssdoc:initial" = initial[i]
     )
+    # the tags of a text are inline codes, which a translation tool shows
+    # as protected tags
     src <- xml2::xml_add_child(tu, "source")
-    xml2::xml_text(src) <- table$source[i]
+    tr_inline_write(src, table$source[i], text_node)
     shown <- table$translation[i]
     if (nzchar(shown)) {
       tgt <- xml2::xml_add_child(tu, "target", state = "translated")
-      xml2::xml_text(tgt) <- shown
+      tr_inline_write(tgt, shown, text_node)
     } else {
       xml2::xml_add_child(tu, "target", state = "needs-translation")
     }

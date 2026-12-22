@@ -101,6 +101,8 @@ tr_fill_xliff <- function(path, fun, out = path, state = "translated") {
       next
     }
     tgt <- xml2::xml_find_first(u, "./*[local-name()='target']")
+    # the text replaces what the target holds, its inline codes included
+    xml2::xml_remove(xml2::xml_contents(tgt))
     xml2::xml_text(tgt) <- value
     if (is.null(state) || !is.na(state)) {
       xml2::xml_set_attr(tgt, "state", state)
@@ -112,11 +114,13 @@ tr_fill_xliff <- function(path, fun, out = path, state = "translated") {
 
 # Fill the translation column of an Excel file the same way. The sheet of
 # the translations is the first one, its columns are type, code, source,
-# translation, comment.
+# translation, comment. `fun` is given the source text as the survey stores
+# it, with its paragraph and line break tags: a cell written with these
+# tags is read as it is.
 tr_fill_xlsx <- function(path, fun, out = path) {
   df <- tr_xlsx_sheet(path)
-  src <- df[[3]]
-  src[is.na(src)] <- ""
+  src <- tr_read_file(path)$table$source
+  stopifnot(length(src) == nrow(df))
   was <- df[[4]]
   was[is.na(was)] <- ""
   values <- mapply(fun, src, df$key, USE.NAMES = FALSE)
@@ -132,6 +136,39 @@ tr_fill_xlsx <- function(path, fun, out = path) {
   wb$save(out, overwrite = TRUE)
   invisible(out)
 }
+
+# What the translator types in the translation cells and in the comment
+# cells of an Excel file: `filled` holds the two columns.
+tr_type_in_xlsx <- function(path, filled) {
+  wb <- openxlsx2::wb_load(path)
+  for (col in 4:5) {
+    wb$add_data(
+      sheet = 1,
+      x = filled[[col - 3L]],
+      start_col = col,
+      start_row = 2,
+      col_names = FALSE
+    )
+  }
+  wb$save(path, overwrite = TRUE)
+}
+
+# The metadata of a translation file written from a table.
+tr_meta_fixture <- function() {
+  list(
+    format = TR_FORMAT,
+    format_version = TR_FORMAT_VERSION,
+    sid = "123456",
+    title = "Titre",
+    from = "fr",
+    to = "de",
+    date = "2026-12-21T10:00:00Z",
+    lssdoc_version = "0.5.0"
+  )
+}
+
+# Apply a translation file without its messages.
+tr_apply_quiet <- function(...) suppressMessages(apply_translation_file(...))
 
 # The sheet of the translations of an Excel file, every cell as text.
 tr_xlsx_sheet <- function(path) {

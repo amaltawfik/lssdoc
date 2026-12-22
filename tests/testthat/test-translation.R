@@ -1,5 +1,4 @@
 # End-to-end: write a file, fill it, apply it.
-tr_apply_quiet <- function(...) suppressMessages(apply_translation_file(...))
 
 tr_new_language <- function(ext, fill) {
   src <- tr_rich_path()
@@ -632,7 +631,12 @@ test_that("the Excel file shows a copy of the source text as no translation", {
   done <- tr_is_translated(texts$source, texts$current)
   expect_gt(sum(!done), 0)
   expect_identical(is.na(df[["Translation (de)"]]), !done)
-  expect_identical(df[["Translation (de)"]][done], texts$current[done])
+  # a cell shows its text without its paragraph and line break tags, and
+  # reads back as the text of the survey
+  expect_identical(
+    tr_read_file(xlsx)$table$translation[done],
+    texts$current[done]
+  )
   # the hidden column keeps the text each cell started with
   expect_identical(df[["initial"]], df[["Translation (de)"]])
 })
