@@ -44,7 +44,7 @@
   description = NULL,
   chrome_lang = NULL,
   proofing_lang = NULL,
-  variable_names = c("brackets", "underscore"),
+  variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
   show_assessments = TRUE
@@ -127,8 +127,9 @@
   # passing page_format = "A4-landscape" / "A3" widens them automatically.
   theme$content_width_in <- lss_content_width_in(page_format)
   # Response-variable naming style: "brackets" (CSV/Excel export form, the
-  # default, so the variable index matches the raw data column for column)
-  # or "underscore" (the EM / SPSS / Stata code form).
+  # default, so the variable index matches the raw data column for column),
+  # "underscore" (the SPSS / Stata / R exports) or "expression" (the names
+  # of the Expression Manager).
   theme$variable_names <- variable_names
   # The row of language names that opens the item tables of the cards, the
   # text blocks and the consent block. NULL leaves it to the number of
