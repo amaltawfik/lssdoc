@@ -80,7 +80,7 @@ Other things lssdoc takes care of for you:
   choice with comments as `parent[subqcomment]`. Pass
   `variable_names = "underscore"` for the names of the SPSS, Stata and R
   exports (`parent_subq`), or `"expression"` for those of the Expression
-  Manager, which a CSV export made with "Use ExpressionScript code"
+  Manager, which a CSV export made with “Use ExpressionScript code”
   carries.
 - **Methodological type labels.** UI distinctions like “List (radio)” vs
   “List (dropdown)” collapse into “Single choice”, because the response
@@ -370,19 +370,20 @@ The translation file is an Excel workbook, or an XLIFF file (`.xlf`) for
 translation tools. In the workbook the translator writes in a single
 column, where a cell still to translate is yellow. Each text comes with
 its type and its code, such as the answer option `2` of the question
-`Q01`, and the labels are in English, French, German, Spanish or Italian.
+`Q01`, and the labels are in English, French, German, Spanish or
+Italian.
 
 The language can be a new one or one the survey already has, to complete
-or to correct. The original `.lss` file is never modified, and in the new
-one only the translated texts differ. See `?write_translation_file` for
-the content of the file and the checks.
+or to correct. The original `.lss` file is never modified, and in the
+new one only the translated texts differ. See `?write_translation_file`
+for the content of the file and the checks.
 
-Several languages go in one call. Give one path per language to send each
-translator a file of their own, or a single `.xlsx` path for one workbook
-with a sheet per language. The files that come back are checked and
-applied together, and give one survey file with every language:
+Several languages go in one call. Give one path per language to send
+each translator a file of their own, or a single `.xlsx` path for one
+workbook with a sheet per language. The files that come back are checked
+and applied together, and give one survey file with every language:
 
-```r
+``` r
 languages <- c("de", "it", "es")
 files <- paste0("survey_", languages, ".xlsx")
 write_translation_file("survey.lss", files, to = languages)
@@ -404,7 +405,7 @@ Run `citation("lssdoc")` for the up-to-date citation, or cite as:
     Tawfik A (2026). _lssdoc: 'LimeSurvey' '.lss' Questionnaires to and
     from Word Documents_. doi:10.32614/CRAN.package.lssdoc
     <https://doi.org/10.32614/CRAN.package.lssdoc>. R package version
-    0.4.0.9000, <https://CRAN.R-project.org/package=lssdoc>.
+    0.5.0, <https://CRAN.R-project.org/package=lssdoc>.
 
 ## License
 
