@@ -21,16 +21,19 @@ apply_translation_file(input, translation, output, to = NULL, from = NULL)
 The file the object was read from is then read again.}
 
 \item{output}{For \code{write_translation_file()}, the path of the translation
-file to write, ending in \code{.xlsx}, \code{.xlf} or \code{.xliff}. For
-\code{apply_translation_file()}, the path of the new \code{.lss} file.}
+file to write, ending in \code{.xlsx}, \code{.xlf} or \code{.xliff}: one path, or one
+path per language of \code{to}. For \code{apply_translation_file()}, the path of
+the new \code{.lss} file.}
 
 \item{to}{Language code of the translation, as LimeSurvey writes it:
-\code{"de"}, \code{"de-informal"}, \code{"pt-BR"}. A code LimeSurvey does not know
-gives a warning. \code{check_translation_file()} and
-\code{apply_translation_file()} read the code from the file by default
-(\code{NULL}). Give it when a translation tool has rewritten the code in the
-file, for instance \code{"it"} as \code{"it-IT"}. An XLIFF file also keeps the
-two codes in attributes of its own, which are read first.}
+\code{"de"}, \code{"de-informal"}, \code{"pt-BR"}. \code{write_translation_file()} takes
+several codes. A code LimeSurvey does not know gives a warning.
+\code{check_translation_file()} and \code{apply_translation_file()} read the code
+from the file by default (\code{NULL}). Give it when a translation tool has
+rewritten the code in the file, for instance \code{"it"} as \code{"it-IT"}: one
+code per file of \code{translation}, \code{NA} for a file whose code is right. An
+XLIFF file also keeps the two codes in attributes of its own, which are
+read first.}
 
 \item{from}{Language code of the source texts. For
 \code{write_translation_file()}, \code{NULL} (default) is the base language of
@@ -42,7 +45,8 @@ headers, the types and the instructions of the Excel file: one of
 \code{"en"}, \code{"fr"}, \code{"de"}, \code{"es"}, \code{"it"}. \code{NULL} (default) follows the
 language of \code{from} when it is one of them and falls back to \code{"en"}.}
 
-\item{translation}{Path of a filled-in translation file.}
+\item{translation}{Path of a filled-in translation file, or the paths of
+several.}
 
 \item{x}{An \code{lss_translation_check} object.}
 
@@ -56,16 +60,18 @@ language of \code{from} when it is one of them and falls back to \code{"en"}.}
 \code{check_translation_file()} returns an object of class
 \code{lss_translation_check}, a list with:
 \itemize{
-\item \code{translation} and \code{input}, the paths of the two files;
-\item \code{from} and \code{to}, the languages;
+\item \code{translation} and \code{input}, the paths of the files;
+\item \code{from} and \code{to}, the languages, one per file and language;
 \item \code{problems}, a data frame with the columns \code{severity} (\code{"error"},
-\code{"warning"} or \code{"note"}), \code{problem}, \code{key} and \code{message}, also given
-by \code{as.data.frame()};
-\item \code{counts}: the number of texts of the survey (\code{texts}), of texts the
-file translates (\code{translated}), of those whose translation is the
-same as the source text (\code{same_as_source}), of texts that stay
-without translation (\code{untranslated}) and of lines of the file that
-are ignored (\code{ignored});
+\code{"warning"} or \code{"note"}), \code{problem}, \code{key}, \code{message}, \code{file} and
+\code{to}, also given by \code{as.data.frame()};
+\item \code{counts}, a data frame with one row per file and language: the
+\code{file}, the languages \code{from} and \code{to}, the number of texts of the
+survey (\code{texts}), of texts the file translates (\code{translated}), of
+those whose translation is the same as the source text
+(\code{same_as_source}), of texts that stay without translation
+(\code{untranslated}) and of lines of the file that are ignored
+(\code{ignored});
 \item \code{n_errors}, \code{n_warnings} and \code{n_notes}.
 }
 
@@ -84,7 +90,8 @@ cell holds the translation the survey already has, if any.
 it with the survey and lists every problem in one pass, without writing
 anything.
 \code{apply_translation_file()} writes a new \code{.lss} file that holds the
-language \code{to}, ready to import into LimeSurvey.
+language \code{to}, ready to import into LimeSurvey. The three functions take
+one language or several.
 }
 \section{The translation file}{
 
@@ -136,6 +143,28 @@ tool counts it as work to do. A text that holds no word, such as a
 number, comes filled in with the source text for a new language.
 }
 
+\section{Several languages}{
+
+\code{to} may name several languages. \code{write_translation_file()} then writes:
+\itemize{
+\item one file per language, when \code{output} gives one path per language, in
+the order of \code{to}. Each translator receives a file of their own.
+\item one Excel file with one sheet per language, when \code{output} is a single
+\code{.xlsx} path. An XLIFF file holds one language.
+}
+
+\code{check_translation_file()} and \code{apply_translation_file()} take the files
+that came back in one call, Excel and XLIFF together, and
+\code{apply_translation_file()} writes one \code{.lss} file with every language.
+The files are applied in the order given. A file changes the texts it
+translates and no other, so a language may come in several files, or in
+a file filled in part. Where two files translate the same text of a
+language differently, the last one is kept and a warning says so. In an
+Excel file of several languages, a sheet that was renamed is still read,
+and a sheet that was taken out gives a warning: the file does not
+translate that language.
+}
+
 \section{The new \code{.lss} file}{
 
 \code{to} may be a language the survey does not have yet, or one it already
@@ -183,12 +212,15 @@ kinds of problems:
 not have, or a key that appears twice.
 \item Warnings are translations that are applied and deserve a look: the
 source text has changed since the file was written, the survey has
-received another translation in the meantime, the expressions in braces
-(such as \code{{TOKEN:FIRSTNAME}}) or the HTML tags are not those of the
-source text, or the code of a new language is not one LimeSurvey knows.
-A file that has lost the record of its starting texts, as a translation
-tool may leave it, cannot tell a text the translator changed from an
-older one: each translation of the survey it replaces gives a warning.
+received another translation in the meantime, another file of the call
+translates the same text differently, the expressions in braces (such
+as \code{{TOKEN:FIRSTNAME}}) or the HTML tags are not those of the source
+text, or the code of a new language is not one LimeSurvey knows. A
+sheet taken out of an Excel file of several languages gives a warning
+too. A file that has lost the record of its starting texts, as a
+translation tool may leave it, cannot tell a text the translator
+changed from an older one: each translation of the survey it replaces
+gives a warning.
 \item Notes: a text stays without translation, a translation is the same as
 the source text or was deleted in the file, a text of the survey is not
 in the file, or the file was written from a survey with another id.
@@ -213,6 +245,15 @@ check$counts
 out <- tempfile(fileext = ".lss")
 apply_translation_file(demo, xlf, out)
 read_lss(out)$languages
+
+\donttest{
+# Several languages: one file per language, all applied in one call
+files <- file.path(tempdir(), c("demo_it.xlf", "demo_pt.xlf"))
+write_translation_file(demo, files, to = c("it", "pt"), from = "en")
+out_all <- tempfile(fileext = ".lss")
+apply_translation_file(demo, files, out_all)
+read_lss(out_all)$languages
+}
 }
 \seealso{
 \code{\link[=read_lss]{read_lss()}} and \code{\link[=audit_lss]{audit_lss()}}, which reports the texts a

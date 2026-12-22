@@ -11,7 +11,8 @@
 #' it with the survey and lists every problem in one pass, without writing
 #' anything.
 #' `apply_translation_file()` writes a new `.lss` file that holds the
-#' language `to`, ready to import into LimeSurvey.
+#' language `to`, ready to import into LimeSurvey. The three functions take
+#' one language or several.
 #'
 #' @section The translation file:
 #' The extension of `output` chooses the format:
@@ -60,6 +61,25 @@
 #' tool counts it as work to do. A text that holds no word, such as a
 #' number, comes filled in with the source text for a new language.
 #'
+#' @section Several languages:
+#' `to` may name several languages. `write_translation_file()` then writes:
+#'
+#' * one file per language, when `output` gives one path per language, in
+#'   the order of `to`. Each translator receives a file of their own.
+#' * one Excel file with one sheet per language, when `output` is a single
+#'   `.xlsx` path. An XLIFF file holds one language.
+#'
+#' `check_translation_file()` and `apply_translation_file()` take the files
+#' that came back in one call, Excel and XLIFF together, and
+#' `apply_translation_file()` writes one `.lss` file with every language.
+#' The files are applied in the order given. A file changes the texts it
+#' translates and no other, so a language may come in several files, or in
+#' a file filled in part. Where two files translate the same text of a
+#' language differently, the last one is kept and a warning says so. In an
+#' Excel file of several languages, a sheet that was renamed is still read,
+#' and a sheet that was taken out gives a warning: the file does not
+#' translate that language.
+#'
 #' @section The new `.lss` file:
 #' `to` may be a language the survey does not have yet, or one it already
 #' has, to complete or to correct:
@@ -103,12 +123,15 @@
 #'   not have, or a key that appears twice.
 #' * Warnings are translations that are applied and deserve a look: the
 #'   source text has changed since the file was written, the survey has
-#'   received another translation in the meantime, the expressions in braces
-#'   (such as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of the
-#'   source text, or the code of a new language is not one LimeSurvey knows.
-#'   A file that has lost the record of its starting texts, as a translation
-#'   tool may leave it, cannot tell a text the translator changed from an
-#'   older one: each translation of the survey it replaces gives a warning.
+#'   received another translation in the meantime, another file of the call
+#'   translates the same text differently, the expressions in braces (such
+#'   as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of the source
+#'   text, or the code of a new language is not one LimeSurvey knows. A
+#'   sheet taken out of an Excel file of several languages gives a warning
+#'   too. A file that has lost the record of its starting texts, as a
+#'   translation tool may leave it, cannot tell a text the translator
+#'   changed from an older one: each translation of the survey it replaces
+#'   gives a warning.
 #' * Notes: a text stays without translation, a translation is the same as
 #'   the source text or was deleted in the file, a text of the survey is not
 #'   in the file, or the file was written from a survey with another id.
@@ -119,15 +142,18 @@
 #' @param input Path to a `.lss` file, or an `lss` object from [read_lss()].
 #'   The file the object was read from is then read again.
 #' @param output For `write_translation_file()`, the path of the translation
-#'   file to write, ending in `.xlsx`, `.xlf` or `.xliff`. For
-#'   `apply_translation_file()`, the path of the new `.lss` file.
+#'   file to write, ending in `.xlsx`, `.xlf` or `.xliff`: one path, or one
+#'   path per language of `to`. For `apply_translation_file()`, the path of
+#'   the new `.lss` file.
 #' @param to Language code of the translation, as LimeSurvey writes it:
-#'   `"de"`, `"de-informal"`, `"pt-BR"`. A code LimeSurvey does not know
-#'   gives a warning. `check_translation_file()` and
-#'   `apply_translation_file()` read the code from the file by default
-#'   (`NULL`). Give it when a translation tool has rewritten the code in the
-#'   file, for instance `"it"` as `"it-IT"`. An XLIFF file also keeps the
-#'   two codes in attributes of its own, which are read first.
+#'   `"de"`, `"de-informal"`, `"pt-BR"`. `write_translation_file()` takes
+#'   several codes. A code LimeSurvey does not know gives a warning.
+#'   `check_translation_file()` and `apply_translation_file()` read the code
+#'   from the file by default (`NULL`). Give it when a translation tool has
+#'   rewritten the code in the file, for instance `"it"` as `"it-IT"`: one
+#'   code per file of `translation`, `NA` for a file whose code is right. An
+#'   XLIFF file also keeps the two codes in attributes of its own, which are
+#'   read first.
 #' @param from Language code of the source texts. For
 #'   `write_translation_file()`, `NULL` (default) is the base language of
 #'   the survey. The two other functions read the code from the file by
@@ -136,22 +162,25 @@
 #'   headers, the types and the instructions of the Excel file: one of
 #'   `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`. `NULL` (default) follows the
 #'   language of `from` when it is one of them and falls back to `"en"`.
-#' @param translation Path of a filled-in translation file.
+#' @param translation Path of a filled-in translation file, or the paths of
+#'   several.
 #'
 #' @return `write_translation_file()` returns `output`, invisibly.
 #'
 #'   `check_translation_file()` returns an object of class
 #'   `lss_translation_check`, a list with:
-#'   * `translation` and `input`, the paths of the two files;
-#'   * `from` and `to`, the languages;
+#'   * `translation` and `input`, the paths of the files;
+#'   * `from` and `to`, the languages, one per file and language;
 #'   * `problems`, a data frame with the columns `severity` (`"error"`,
-#'     `"warning"` or `"note"`), `problem`, `key` and `message`, also given
-#'     by `as.data.frame()`;
-#'   * `counts`: the number of texts of the survey (`texts`), of texts the
-#'     file translates (`translated`), of those whose translation is the
-#'     same as the source text (`same_as_source`), of texts that stay
-#'     without translation (`untranslated`) and of lines of the file that
-#'     are ignored (`ignored`);
+#'     `"warning"` or `"note"`), `problem`, `key`, `message`, `file` and
+#'     `to`, also given by `as.data.frame()`;
+#'   * `counts`, a data frame with one row per file and language: the
+#'     `file`, the languages `from` and `to`, the number of texts of the
+#'     survey (`texts`), of texts the file translates (`translated`), of
+#'     those whose translation is the same as the source text
+#'     (`same_as_source`), of texts that stay without translation
+#'     (`untranslated`) and of lines of the file that are ignored
+#'     (`ignored`);
 #'   * `n_errors`, `n_warnings` and `n_notes`.
 #'
 #'   `apply_translation_file()` returns the same object, invisibly.
@@ -171,6 +200,15 @@
 #' out <- tempfile(fileext = ".lss")
 #' apply_translation_file(demo, xlf, out)
 #' read_lss(out)$languages
+#'
+#' \donttest{
+#' # Several languages: one file per language, all applied in one call
+#' files <- file.path(tempdir(), c("demo_it.xlf", "demo_pt.xlf"))
+#' write_translation_file(demo, files, to = c("it", "pt"), from = "en")
+#' out_all <- tempfile(fileext = ".lss")
+#' apply_translation_file(demo, files, out_all)
+#' read_lss(out_all)$languages
+#' }
 #' @seealso [read_lss()] and [audit_lss()], which reports the texts a
 #'   language lacks.
 #' @name translation_file
@@ -186,53 +224,70 @@ write_translation_file <- function(
   chrome_lang = NULL
 ) {
   src <- tr_input_path(input)
-  format <- tr_file_format(output, arg = "output")
-  tr_check_writable(output)
+  tr_check_languages_arg(to, "to")
+  formats <- tr_check_outputs(output, to)
   doc <- tr_read_doc(src)
   info <- tr_doc_info(doc)
   from <- from %||% info$base
   tr_check_language_arg(from, "from")
-  tr_check_language_arg(to, "to")
-  tr_check_pair(from, to, info)
+  for (lang in to) {
+    tr_check_pair(from, lang, info)
+  }
   chrome <- lss_chrome_strings(
     lss_resolve_chrome_lang(chrome_lang, lss_builtin_lang(from))
   )
-  if (format == "xlsx") {
+  if (any(formats == "xlsx")) {
     tr_need_openxlsx2()
   }
-  tx <- tr_texts(doc, from, to)
-  t <- tx$texts
-  # The translation cell starts with the translation the survey has. The
-  # source text standing in the language `to` is no translation yet.
-  shown <- tr_shown(t$source, t$current)
-  n_todo <- sum(!nzchar(shown))
-  table <- data.frame(
-    type = t$type,
-    label = tr_type_labels(t$type, chrome),
-    code = t$code,
-    block = t$block,
-    source = t$source,
-    translation = shown,
-    comment = rep("", nrow(t)),
-    key = t$key,
-    hash = tr_hash(t$source),
-    stringsAsFactors = FALSE
-  )
-  meta <- tr_meta(doc, info, tx, from, to)
-  tr_write_file(
-    table,
-    meta,
-    output,
-    format,
-    original = basename(src),
-    chrome = chrome
-  )
-  n <- nrow(table)
-  cli::cli_alert_success(
-    "Wrote {.path {output}} ({n} text{?s}, {n_todo} without translation, {.val {from}} to {.val {to}})."
-  )
-  if (!to %in% info$languages) {
-    tr_warn_language(to)
+  units <- lapply(to, function(lang) {
+    tx <- tr_texts(doc, from, lang)
+    t <- tx$texts
+    # The translation cell starts with the translation the survey has. The
+    # source text standing in the language `to` is no translation yet.
+    table <- data.frame(
+      type = t$type,
+      label = tr_type_labels(t$type, chrome),
+      code = t$code,
+      block = t$block,
+      source = t$source,
+      translation = tr_shown(t$source, t$current),
+      comment = rep("", nrow(t)),
+      key = t$key,
+      hash = tr_hash(t$source),
+      stringsAsFactors = FALSE
+    )
+    list(table = table, meta = tr_meta(doc, info, tx, from, lang))
+  })
+  if (length(output) == length(to)) {
+    # one file per language
+    for (i in seq_along(to)) {
+      table <- units[[i]]$table
+      path <- output[i]
+      lang <- to[i]
+      tr_write_file(
+        table,
+        units[[i]]$meta,
+        path,
+        formats[i],
+        original = basename(src),
+        chrome = chrome
+      )
+      n <- nrow(table)
+      n_todo <- sum(!nzchar(table$translation))
+      cli::cli_alert_success(
+        "Wrote {.path {path}} ({n} text{?s}, {n_todo} without translation, {.val {from}} to {.val {lang}})."
+      )
+    }
+  } else {
+    # one Excel file, one sheet per language
+    tr_write_xlsx(units, chrome, output)
+    n <- nrow(units[[1]]$table)
+    cli::cli_alert_success(
+      "Wrote {.path {output}} ({n} text{?s}, {.val {from}} to {.val {to}}, one sheet per language)."
+    )
+  }
+  for (lang in to[!to %in% info$languages]) {
+    tr_warn_language(lang)
   }
   invisible(output)
 }
@@ -245,7 +300,7 @@ check_translation_file <- function(
   to = NULL,
   from = NULL
 ) {
-  tr_run(input, translation, to = to, from = from)$check
+  tr_run(input, translation, to = to, from = from, write = FALSE)$check
 }
 
 #' @rdname translation_file
@@ -260,17 +315,20 @@ apply_translation_file <- function(
   src <- tr_input_path(input)
   tr_check_output(output, src)
   run <- tr_run(src, translation, to = to, from = from, validated = TRUE)
-  tr_write_language(run$doc, run$tx, run$check$from, run$check$to, run$values)
   tr_write_doc(run$doc, output)
   chk <- run$check
-  cnt <- chk$counts
   cli::cli_alert_success("Wrote {.path {output}}.")
-  cli::cli_text(
-    "{cnt[['translated']]} text{?s} translated",
-    tr_same_count(cnt),
-    ", {cnt[['untranslated']]} without translation, ",
-    "{cnt[['ignored']]} line{?s} of the file ignored."
-  )
+  labels <- tr_unit_labels(chk$counts)
+  for (i in seq_len(nrow(chk$counts))) {
+    cnt <- as.list(chk$counts[i, , drop = FALSE])
+    cli::cli_text(
+      labels[i],
+      "{cnt[['translated']]} text{?s} translated",
+      tr_same_count(cnt),
+      ", {cnt[['untranslated']]} without translation, ",
+      "{cnt[['ignored']]} line{?s} of the file ignored."
+    )
+  }
   if (chk$n_errors + chk$n_warnings > 0) {
     lssdoc_warn(
       c(
@@ -348,6 +406,129 @@ tr_check_language_arg <- function(x, arg, call = rlang::caller_env()) {
   invisible(x)
 }
 
+#' Refuse target languages that are not language codes, or one named twice
+#' @keywords internal
+#' @noRd
+tr_check_languages_arg <- function(x, arg, call = rlang::caller_env()) {
+  ok <- is.character(x) &&
+    length(x) > 0L &&
+    all(vapply(x, tr_is_language_code, logical(1)))
+  if (!ok) {
+    lssdoc_abort(
+      "{.arg {arg}} must be one language code or several, such as {.val de} or {.code c(\"de\", \"it\")}.",
+      class = "lssdoc_bad_language",
+      call = call,
+      .envir = environment()
+    )
+  }
+  twice <- unique(x[duplicated(tolower(x))])
+  if (length(twice)) {
+    lssdoc_abort(
+      "{.arg {arg}} names {.val {twice}} more than once.",
+      class = "lssdoc_bad_language",
+      call = call,
+      .envir = environment()
+    )
+  }
+  invisible(x)
+}
+
+#' The language codes given for the translation files, one per file
+#' @return A character vector as long as the files, `NA` where the code is
+#'   the one of the file.
+#' @keywords internal
+#' @noRd
+tr_language_overrides <- function(x, n, arg, call = rlang::caller_env()) {
+  if (is.null(x)) {
+    return(rep(NA_character_, n))
+  }
+  if (n == 1L) {
+    tr_check_language_arg(x, arg, call = call)
+    return(x)
+  }
+  ok <- (is.character(x) || all(is.na(x))) &&
+    length(x) == n &&
+    all(is.na(x) | vapply(x, tr_is_language_code, logical(1)))
+  if (!ok) {
+    lssdoc_abort(
+      c(
+        "{.arg {arg}} must give one language code per file of {.arg translation}.",
+        "i" = "Write {.code NA} for a file whose code is right."
+      ),
+      class = "lssdoc_bad_language",
+      call = call,
+      .envir = environment()
+    )
+  }
+  as.character(x)
+}
+
+#' Check the paths of the translation files to write
+#'
+#' One path per language, or a single path for the languages together,
+#' which only an Excel file can hold.
+#' @return The format of each path.
+#' @keywords internal
+#' @noRd
+tr_check_outputs <- function(output, to, call = rlang::caller_env()) {
+  ok <- is.character(output) &&
+    length(output) > 0L &&
+    !anyNA(output) &&
+    all(nzchar(output))
+  n_out <- length(output)
+  n_to <- length(to)
+  if (!ok || (n_out != 1L && n_out != n_to)) {
+    lssdoc_abort(
+      c(
+        "{.arg output} must be one file path, or one path per language of {.arg to}.",
+        "x" = if (ok) "Got {n_out} paths for {n_to} language{?s}."
+      ),
+      class = "lssdoc_bad_path",
+      call = call,
+      .envir = environment()
+    )
+  }
+  formats <- vapply(
+    output,
+    tr_file_format,
+    character(1),
+    arg = "output",
+    call = call,
+    USE.NAMES = FALSE
+  )
+  if (n_out == 1L && n_to > 1L && formats == "xliff") {
+    lssdoc_abort(
+      c(
+        "An XLIFF file holds one language, and {.arg to} names {n_to}.",
+        "i" = "Give one path per language, or one {.file .xlsx} path for an Excel file with one sheet per language."
+      ),
+      class = "lssdoc_bad_output_ext",
+      call = call,
+      .envir = environment()
+    )
+  }
+  norm <- normalizePath(output, winslash = "/", mustWork = FALSE)
+  if (.Platform$OS.type == "windows") {
+    norm <- tolower(norm)
+  }
+  if (anyDuplicated(norm)) {
+    twice <- output[duplicated(norm)][1]
+    lssdoc_abort(
+      c(
+        "{.arg output} names a file more than once.",
+        "x" = "{.path {twice}}"
+      ),
+      class = "lssdoc_bad_path",
+      call = call,
+      .envir = environment()
+    )
+  }
+  for (path in output) {
+    tr_check_writable(path, call = call)
+  }
+  formats
+}
+
 #' The codes LimeSurvey has for the language of `code`
 #' @keywords internal
 #' @noRd
@@ -385,6 +566,7 @@ tr_check_pair <- function(
   to,
   info,
   from_file = FALSE,
+  file = NULL,
   call = rlang::caller_env()
 ) {
   if (!from %in% info$languages) {
@@ -395,6 +577,10 @@ tr_check_pair <- function(
         # a code read from a translation file
         "i" = if (from_file) {
           "If a translation tool rewrote the code in the file, give the language of the survey with {.arg from}."
+        },
+        # one file of several
+        "i" = if (!is.null(file)) {
+          "{.path {file}} translates from it. The files are applied in the order given: a file that adds a language comes before the files that translate from it."
         }
       ),
       class = "lssdoc_unknown_language",
@@ -404,7 +590,10 @@ tr_check_pair <- function(
   }
   if (identical(from, to)) {
     lssdoc_abort(
-      "The target language must differ from the source language ({.val {from}}).",
+      c(
+        "The target language must differ from the source language ({.val {from}}).",
+        "i" = if (!is.null(file)) "In {.path {file}}."
+      ),
       class = "lssdoc_same_language",
       call = call,
       .envir = environment()
@@ -483,9 +672,17 @@ tr_meta <- function(doc, info, tx, from, to) {
   )
 }
 
-#' Read both files and run the checks
+#' Read the files and run the checks
+#'
+#' The translation files are applied one after the other to the survey held
+#' in memory, in the order given, so that each one is checked against the
+#' survey as the files before it leave it: a language a file adds is there
+#' for the next one, and a text two files translate is seen.
+#' @param write `FALSE` to leave out the translations of the last file,
+#'   which no file after it needs: for a check, which writes nothing.
 #' @return A list: `check` (the `lss_translation_check`), `values` (the
-#'   translations to write, by key), `doc` and `tx`.
+#'   translations to write, by key) and `doc`, the survey with the
+#'   translations of every file.
 #' @keywords internal
 #' @noRd
 tr_run <- function(
@@ -494,41 +691,131 @@ tr_run <- function(
   to = NULL,
   from = NULL,
   validated = FALSE,
+  write = TRUE,
   call = rlang::caller_env()
 ) {
   src <- if (validated) input else tr_input_path(input, call = call)
-  # the languages are those of the file, unless the caller gives them
-  from_file <- is.null(from)
-  to_file <- is.null(to)
-  if (!is.null(to)) {
-    tr_check_language_arg(to, "to", call = call)
+  ok <- is.character(translation) &&
+    length(translation) > 0L &&
+    !anyNA(translation) &&
+    all(nzchar(translation))
+  if (!ok) {
+    lssdoc_abort(
+      "{.arg translation} must be the path of a translation file, or the paths of several.",
+      class = "lssdoc_bad_path",
+      call = call,
+      .envir = environment()
+    )
   }
-  if (!is.null(from)) {
-    tr_check_language_arg(from, "from", call = call)
+  # the languages are those of each file, unless the caller gives them
+  to <- tr_language_overrides(to, length(translation), "to", call = call)
+  from <- tr_language_overrides(from, length(translation), "from", call = call)
+  given <- function(x) if (is.na(x)) NULL else x
+  units <- list()
+  # the languages whose sheet was taken out of an Excel file of several
+  skipped <- list()
+  for (i in seq_along(translation)) {
+    read <- tr_read_units(
+      translation[i],
+      to = given(to[i]),
+      from = given(from[i]),
+      call = call
+    )
+    for (u in read) {
+      if (isTRUE(u$missing)) {
+        skipped[[length(skipped) + 1L]] <- data.frame(
+          severity = "warning",
+          problem = "sheet_missing",
+          key = NA_character_,
+          message = paste(
+            "The sheet of this language is no longer in the file:",
+            "the file does not translate it."
+          ),
+          file = translation[i],
+          to = u$meta$to %||% NA_character_,
+          stringsAsFactors = FALSE
+        )
+        next
+      }
+      u$file <- translation[i]
+      u$to_file <- is.na(to[i])
+      u$from_file <- is.na(from[i])
+      units[[length(units) + 1L]] <- u
+    }
   }
-  tf <- tr_read_file(translation, to = to, from = from, call = call)
   doc <- tr_read_doc(src, call = call)
-  info <- tr_doc_info(doc)
-  from <- tf$meta$from
-  to <- tf$meta$to
-  tr_check_pair(from, to, info, from_file = from_file, call = call)
-  tx <- tr_texts(doc, from, to)
-  res <- tr_check_table(tx$texts, tf$table, tf$meta, info, to_file = to_file)
+  problems <- vector("list", length(units))
+  counts <- vector("list", length(units))
+  values <- character(0)
+  # by language, the file that wrote each text
+  written <- list()
+  for (k in seq_along(units)) {
+    u <- units[[k]]
+    lang <- u$meta$to
+    info <- tr_doc_info(doc)
+    tr_check_pair(
+      u$meta$from,
+      lang,
+      info,
+      from_file = u$from_file,
+      file = if (length(translation) > 1L) u$file,
+      call = call
+    )
+    tx <- tr_texts(doc, u$meta$from, lang)
+    res <- tr_check_table(tx$texts, u$table, u$meta, info, to_file = u$to_file)
+    p <- res$problems
+    # a text an earlier file of the call translated too
+    before <- written[[lang]]
+    replaced <- c("translation_changed", "translation_replaced")
+    twice <- p$problem %in% replaced & p$key %in% names(before)
+    if (any(twice)) {
+      p$problem[twice] <- "translated_twice"
+      p$message[twice] <- sprintf(
+        "The file \"%s\" translates this text too: the translation of this file replaces it.",
+        basename(unname(before[p$key[twice]]))
+      )
+    }
+    p$file <- rep(u$file, nrow(p))
+    p$to <- rep(lang, nrow(p))
+    problems[[k]] <- p
+    counts[[k]] <- data.frame(
+      file = u$file,
+      from = u$meta$from,
+      to = lang,
+      as.list(res$counts),
+      stringsAsFactors = FALSE
+    )
+    if (write || k < length(units)) {
+      tr_write_language(doc, tx, u$meta$from, lang, res$values)
+    }
+    before[names(res$values)] <- u$file
+    written[[lang]] <- before
+    values <- c(values, res$values)
+  }
+  problems <- do.call(rbind, c(skipped, problems))
+  ord <- order(
+    match(problems$severity, c("error", "warning", "note")),
+    seq_len(nrow(problems))
+  )
+  problems <- problems[ord, , drop = FALSE]
+  row.names(problems) <- NULL
+  counts <- do.call(rbind, counts)
+  row.names(counts) <- NULL
   check <- structure(
     list(
       translation = translation,
       input = src,
-      from = from,
-      to = to,
-      problems = res$problems,
-      counts = res$counts,
-      n_errors = sum(res$problems$severity == "error"),
-      n_warnings = sum(res$problems$severity == "warning"),
-      n_notes = sum(res$problems$severity == "note")
+      from = counts$from,
+      to = counts$to,
+      problems = problems,
+      counts = counts,
+      n_errors = sum(problems$severity == "error"),
+      n_warnings = sum(problems$severity == "warning"),
+      n_notes = sum(problems$severity == "note")
     ),
     class = "lss_translation_check"
   )
-  list(check = check, values = res$values, doc = doc, tx = tx)
+  list(check = check, values = values, doc = doc)
 }
 
 #' The expressions in braces of a text
@@ -1050,6 +1337,26 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
   )
 }
 
+#' The label of each file and language, in front of its counts
+#'
+#' Empty for a single file of one language. Else the language, with the
+#' name of the file where a language comes in several files.
+#' @keywords internal
+#' @noRd
+tr_unit_labels <- function(counts) {
+  if (nrow(counts) < 2L) {
+    return(rep("", nrow(counts)))
+  }
+  shared <- counts$to %in% counts$to[duplicated(counts$to)]
+  paste0(
+    "{.val ",
+    esc(counts$to),
+    "}",
+    ifelse(shared, paste0(" ({.path ", esc(basename(counts$file)), "})"), ""),
+    ": "
+  )
+}
+
 #' The number of translations that are the same as the source text, in words
 #'
 #' Empty when there is none. The count is in sight at each check: a file
@@ -1085,17 +1392,29 @@ tr_count_list <- function(x) {
 #' @export
 print.lss_translation_check <- function(x, ..., n = 20L) {
   cli::cli_h1("lssdoc translation check")
-  cli::cli_text("{.field Translation file}: {.path {x$translation}}")
+  several <- nrow(x$counts) > 1L
+  label <- if (length(x$translation) > 1L) {
+    "Translation files"
+  } else {
+    "Translation file"
+  }
+  cli::cli_text("{.field {label}}: {.path {x$translation}}")
   cli::cli_text("{.field Survey file}: {.path {x$input}}")
-  cli::cli_text("{.field Languages}: {.val {x$from}} to {.val {x$to}}")
-  cnt <- x$counts
-  cli::cli_text(
-    "{.field Texts}: {cnt[['texts']]} in the survey, ",
-    "{cnt[['translated']]} translated by the file",
-    tr_same_count(cnt),
-    ", {cnt[['untranslated']]} without translation. ",
-    "{cnt[['ignored']]} line{?s} of the file ignored."
-  )
+  if (!several) {
+    cli::cli_text("{.field Languages}: {.val {x$from}} to {.val {x$to}}")
+  }
+  labels <- tr_unit_labels(x$counts)
+  for (i in seq_len(nrow(x$counts))) {
+    cnt <- as.list(x$counts[i, , drop = FALSE])
+    cli::cli_text(
+      if (several) labels[i] else "{.field Texts}: ",
+      "{cnt[['texts']]} in the survey, ",
+      "{cnt[['translated']]} translated by the file",
+      tr_same_count(cnt),
+      ", {cnt[['untranslated']]} without translation. ",
+      "{cnt[['ignored']]} line{?s} of the file ignored."
+    )
+  }
   total <- nrow(x$problems)
   if (!total) {
     cli::cli_alert_success("No problems found.")
@@ -1110,6 +1429,9 @@ print.lss_translation_check <- function(x, ..., n = 20L) {
   for (i in seq_len(cap)) {
     p <- x$problems[i, , drop = FALSE]
     where <- if (is.na(p$key)) "" else paste0("{.strong ", esc(p$key), "}: ")
+    if (several) {
+      where <- paste0("{.val ", esc(p$to), "} ", where)
+    }
     cli::cli_bullets(stats::setNames(
       paste0(where, esc(p$message)),
       symbols[[p$severity]]
