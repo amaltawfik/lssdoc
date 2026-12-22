@@ -26,18 +26,21 @@ print(x, ..., n = 20L)
 - output:
 
   For `write_translation_file()`, the path of the translation file to
-  write, ending in `.xlsx`, `.xlf` or `.xliff`. For
-  `apply_translation_file()`, the path of the new `.lss` file.
+  write, ending in `.xlsx`, `.xlf` or `.xliff`: one path, or one path
+  per language of `to`. For `apply_translation_file()`, the path of the
+  new `.lss` file.
 
 - to:
 
   Language code of the translation, as LimeSurvey writes it: `"de"`,
-  `"de-informal"`, `"pt-BR"`. A code LimeSurvey does not know gives a
-  warning. `check_translation_file()` and `apply_translation_file()`
-  read the code from the file by default (`NULL`). Give it when a
-  translation tool has rewritten the code in the file, for instance
-  `"it"` as `"it-IT"`. An XLIFF file also keeps the two codes in
-  attributes of its own, which are read first.
+  `"de-informal"`, `"pt-BR"`. `write_translation_file()` takes several
+  codes. A code LimeSurvey does not know gives a warning.
+  `check_translation_file()` and `apply_translation_file()` read the
+  code from the file by default (`NULL`). Give it when a translation
+  tool has rewritten the code in the file, for instance `"it"` as
+  `"it-IT"`: one code per file of `translation`, `NA` for a file whose
+  code is right. An XLIFF file also keeps the two codes in attributes of
+  its own, which are read first.
 
 - from:
 
@@ -54,7 +57,7 @@ print(x, ..., n = 20L)
 
 - translation:
 
-  Path of a filled-in translation file.
+  Path of a filled-in translation file, or the paths of several.
 
 - x:
 
@@ -75,19 +78,21 @@ print(x, ..., n = 20L)
 `check_translation_file()` returns an object of class
 `lss_translation_check`, a list with:
 
-- `translation` and `input`, the paths of the two files;
+- `translation` and `input`, the paths of the files;
 
-- `from` and `to`, the languages;
+- `from` and `to`, the languages, one per file and language;
 
 - `problems`, a data frame with the columns `severity` (`"error"`,
-  `"warning"` or `"note"`), `problem`, `key` and `message`, also given
-  by [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html);
+  `"warning"` or `"note"`), `problem`, `key`, `message`, `file` and
+  `to`, also given by
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html);
 
-- `counts`: the number of texts of the survey (`texts`), of texts the
-  file translates (`translated`), of those whose translation is the same
-  as the source text (`same_as_source`), of texts that stay without
-  translation (`untranslated`) and of lines of the file that are ignored
-  (`ignored`);
+- `counts`, a data frame with one row per file and language: the `file`,
+  the languages `from` and `to`, the number of texts of the survey
+  (`texts`), of texts the file translates (`translated`), of those whose
+  translation is the same as the source text (`same_as_source`), of
+  texts that stay without translation (`untranslated`) and of lines of
+  the file that are ignored (`ignored`);
 
 - `n_errors`, `n_warnings` and `n_notes`.
 
@@ -103,7 +108,8 @@ cell holds the translation the survey already has, if any.
 `check_translation_file()` reads the file once it is filled in, compares
 it with the survey and lists every problem in one pass, without writing
 anything. `apply_translation_file()` writes a new `.lss` file that holds
-the language `to`, ready to import into LimeSurvey.
+the language `to`, ready to import into LimeSurvey. The three functions
+take one language or several.
 
 ## The translation file
 
@@ -154,6 +160,27 @@ empty cell or an empty target in an XLIFF file, so that a translation
 tool counts it as work to do. A text that holds no word, such as a
 number, comes filled in with the source text for a new language.
 
+## Several languages
+
+`to` may name several languages. `write_translation_file()` then writes:
+
+- one file per language, when `output` gives one path per language, in
+  the order of `to`. Each translator receives a file of their own.
+
+- one Excel file with one sheet per language, when `output` is a single
+  `.xlsx` path. An XLIFF file holds one language.
+
+`check_translation_file()` and `apply_translation_file()` take the files
+that came back in one call, Excel and XLIFF together, and
+`apply_translation_file()` writes one `.lss` file with every language.
+The files are applied in the order given. A file changes the texts it
+translates and no other, so a language may come in several files, or in
+a file filled in part. Where two files translate the same text of a
+language differently, the last one is kept and a warning says so. In an
+Excel file of several languages, a sheet that was renamed is still read,
+and a sheet that was taken out gives a warning: the file does not
+translate that language.
+
 ## The new `.lss` file
 
 `to` may be a language the survey does not have yet, or one it already
@@ -201,10 +228,12 @@ kinds of problems:
 
 - Warnings are translations that are applied and deserve a look: the
   source text has changed since the file was written, the survey has
-  received another translation in the meantime, the expressions in
-  braces (such as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of
-  the source text, or the code of a new language is not one LimeSurvey
-  knows. A file that has lost the record of its starting texts, as a
+  received another translation in the meantime, another file of the call
+  translates the same text differently, the expressions in braces (such
+  as `{TOKEN:FIRSTNAME}`) or the HTML tags are not those of the source
+  text, or the code of a new language is not one LimeSurvey knows. A
+  sheet taken out of an Excel file of several languages gives a warning
+  too. A file that has lost the record of its starting texts, as a
   translation tool may leave it, cannot tell a text the translator
   changed from an older one: each translation of the survey it replaces
   gives a warning.
@@ -232,19 +261,36 @@ demo <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
 # The file to send to the translator, here from English to Italian
 xlf <- tempfile(fileext = ".xlf")
 write_translation_file(demo, xlf, to = "it", from = "en")
-#> ✔ Wrote /tmp/RtmpWVl6k2/file18a15845b0af.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/RtmpPru0BG/file1974d905386.xlf (215 texts, 215 without translation, "en" to "it").
 
 # Once the file is back: nothing is translated yet in this example
 check <- check_translation_file(xlf, demo)
 check$counts
-#>          texts     translated same_as_source   untranslated        ignored 
-#>            215              0              0            215              0 
+#>                                  file from to texts translated same_as_source
+#> 1 /tmp/RtmpPru0BG/file1974d905386.xlf   en it   215          0              0
+#>   untranslated ignored
+#> 1          215       0
 
 # The new survey file, with Italian added
 out <- tempfile(fileext = ".lss")
 apply_translation_file(demo, xlf, out)
-#> ✔ Wrote /tmp/RtmpWVl6k2/file18a12f4f4fd5.lss.
+#> ✔ Wrote /tmp/RtmpPru0BG/file197455634b73.lss.
 #> 0 texts translated, 215 without translation, 0 lines of the file ignored.
 read_lss(out)$languages
 #> [1] "en" "de" "es" "fr" "it"
+
+# \donttest{
+# Several languages: one file per language, all applied in one call
+files <- file.path(tempdir(), c("demo_it.xlf", "demo_pt.xlf"))
+write_translation_file(demo, files, to = c("it", "pt"), from = "en")
+#> ✔ Wrote /tmp/RtmpPru0BG/demo_it.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/RtmpPru0BG/demo_pt.xlf (215 texts, 215 without translation, "en" to "pt").
+out_all <- tempfile(fileext = ".lss")
+apply_translation_file(demo, files, out_all)
+#> ✔ Wrote /tmp/RtmpPru0BG/file19741518cdbc.lss.
+#> "it": 0 texts translated, 215 without translation, 0 lines of the file ignored.
+#> "pt": 0 texts translated, 215 without translation, 0 lines of the file ignored.
+read_lss(out_all)$languages
+#> [1] "en" "de" "es" "fr" "it" "pt"
+# }
 ```

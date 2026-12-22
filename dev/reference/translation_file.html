@@ -74,18 +74,21 @@ The file the object was read from is then read again.</p></dd>
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>For <code>write_translation_file()</code>, the path of the translation
-file to write, ending in <code>.xlsx</code>, <code>.xlf</code> or <code>.xliff</code>. For
-<code>apply_translation_file()</code>, the path of the new <code>.lss</code> file.</p></dd>
+file to write, ending in <code>.xlsx</code>, <code>.xlf</code> or <code>.xliff</code>: one path, or one
+path per language of <code>to</code>. For <code>apply_translation_file()</code>, the path of
+the new <code>.lss</code> file.</p></dd>
 
 
 <dt id="arg-to">to<a class="anchor" aria-label="anchor" href="#arg-to"></a></dt>
 <dd><p>Language code of the translation, as LimeSurvey writes it:
-<code>"de"</code>, <code>"de-informal"</code>, <code>"pt-BR"</code>. A code LimeSurvey does not know
-gives a warning. <code>check_translation_file()</code> and
-<code>apply_translation_file()</code> read the code from the file by default
-(<code>NULL</code>). Give it when a translation tool has rewritten the code in the
-file, for instance <code>"it"</code> as <code>"it-IT"</code>. An XLIFF file also keeps the
-two codes in attributes of its own, which are read first.</p></dd>
+<code>"de"</code>, <code>"de-informal"</code>, <code>"pt-BR"</code>. <code>write_translation_file()</code> takes
+several codes. A code LimeSurvey does not know gives a warning.
+<code>check_translation_file()</code> and <code>apply_translation_file()</code> read the code
+from the file by default (<code>NULL</code>). Give it when a translation tool has
+rewritten the code in the file, for instance <code>"it"</code> as <code>"it-IT"</code>: one
+code per file of <code>translation</code>, <code>NA</code> for a file whose code is right. An
+XLIFF file also keeps the two codes in attributes of its own, which are
+read first.</p></dd>
 
 
 <dt id="arg-from">from<a class="anchor" aria-label="anchor" href="#arg-from"></a></dt>
@@ -103,7 +106,8 @@ language of <code>from</code> when it is one of them and falls back to <code>"en
 
 
 <dt id="arg-translation">translation<a class="anchor" aria-label="anchor" href="#arg-translation"></a></dt>
-<dd><p>Path of a filled-in translation file.</p></dd>
+<dd><p>Path of a filled-in translation file, or the paths of
+several.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
@@ -122,16 +126,18 @@ language of <code>from</code> when it is one of them and falls back to <code>"en
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>write_translation_file()</code> returns <code>output</code>, invisibly.</p>
 <p><code>check_translation_file()</code> returns an object of class
-<code>lss_translation_check</code>, a list with:</p><ul><li><p><code>translation</code> and <code>input</code>, the paths of the two files;</p></li>
-<li><p><code>from</code> and <code>to</code>, the languages;</p></li>
+<code>lss_translation_check</code>, a list with:</p><ul><li><p><code>translation</code> and <code>input</code>, the paths of the files;</p></li>
+<li><p><code>from</code> and <code>to</code>, the languages, one per file and language;</p></li>
 <li><p><code>problems</code>, a data frame with the columns <code>severity</code> (<code>"error"</code>,
-<code>"warning"</code> or <code>"note"</code>), <code>problem</code>, <code>key</code> and <code>message</code>, also given
-by <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>;</p></li>
-<li><p><code>counts</code>: the number of texts of the survey (<code>texts</code>), of texts the
-file translates (<code>translated</code>), of those whose translation is the
-same as the source text (<code>same_as_source</code>), of texts that stay
-without translation (<code>untranslated</code>) and of lines of the file that
-are ignored (<code>ignored</code>);</p></li>
+<code>"warning"</code> or <code>"note"</code>), <code>problem</code>, <code>key</code>, <code>message</code>, <code>file</code> and
+<code>to</code>, also given by <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>;</p></li>
+<li><p><code>counts</code>, a data frame with one row per file and language: the
+<code>file</code>, the languages <code>from</code> and <code>to</code>, the number of texts of the
+survey (<code>texts</code>), of texts the file translates (<code>translated</code>), of
+those whose translation is the same as the source text
+(<code>same_as_source</code>), of texts that stay without translation
+(<code>untranslated</code>) and of lines of the file that are ignored
+(<code>ignored</code>);</p></li>
 <li><p><code>n_errors</code>, <code>n_warnings</code> and <code>n_notes</code>.</p></li>
 </ul><p><code>apply_translation_file()</code> returns the same object, invisibly.</p>
     </div>
@@ -146,7 +152,8 @@ cell holds the translation the survey already has, if any.
 it with the survey and lists every problem in one pass, without writing
 anything.
 <code>apply_translation_file()</code> writes a new <code>.lss</code> file that holds the
-language <code>to</code>, ready to import into LimeSurvey.</p>
+language <code>to</code>, ready to import into LimeSurvey. The three functions take
+one language or several.</p>
     </div>
     <div class="section level2">
     <h2 id="the-translation-file">The translation file<a class="anchor" aria-label="anchor" href="#the-translation-file"></a></h2>
@@ -193,6 +200,25 @@ tool counts it as work to do. A text that holds no word, such as a
 number, comes filled in with the source text for a new language.</p>
     </div>
     <div class="section level2">
+    <h2 id="several-languages">Several languages<a class="anchor" aria-label="anchor" href="#several-languages"></a></h2>
+
+
+<p><code>to</code> may name several languages. <code>write_translation_file()</code> then writes:</p><ul><li><p>one file per language, when <code>output</code> gives one path per language, in
+the order of <code>to</code>. Each translator receives a file of their own.</p></li>
+<li><p>one Excel file with one sheet per language, when <code>output</code> is a single
+<code>.xlsx</code> path. An XLIFF file holds one language.</p></li>
+</ul><p><code>check_translation_file()</code> and <code>apply_translation_file()</code> take the files
+that came back in one call, Excel and XLIFF together, and
+<code>apply_translation_file()</code> writes one <code>.lss</code> file with every language.
+The files are applied in the order given. A file changes the texts it
+translates and no other, so a language may come in several files, or in
+a file filled in part. Where two files translate the same text of a
+language differently, the last one is kept and a warning says so. In an
+Excel file of several languages, a sheet that was renamed is still read,
+and a sheet that was taken out gives a warning: the file does not
+translate that language.</p>
+    </div>
+    <div class="section level2">
     <h2 id="the-new-lss-file">The new <code>.lss</code> file<a class="anchor" aria-label="anchor" href="#the-new-lss-file"></a></h2>
 
 
@@ -234,12 +260,15 @@ kinds of problems:</p><ul><li><p>Errors are lines of the file that are ignored: 
 not have, or a key that appears twice.</p></li>
 <li><p>Warnings are translations that are applied and deserve a look: the
 source text has changed since the file was written, the survey has
-received another translation in the meantime, the expressions in braces
-(such as <code>{TOKEN:FIRSTNAME}</code>) or the HTML tags are not those of the
-source text, or the code of a new language is not one LimeSurvey knows.
-A file that has lost the record of its starting texts, as a translation
-tool may leave it, cannot tell a text the translator changed from an
-older one: each translation of the survey it replaces gives a warning.</p></li>
+received another translation in the meantime, another file of the call
+translates the same text differently, the expressions in braces (such
+as <code>{TOKEN:FIRSTNAME}</code>) or the HTML tags are not those of the source
+text, or the code of a new language is not one LimeSurvey knows. A
+sheet taken out of an Excel file of several languages gives a warning
+too. A file that has lost the record of its starting texts, as a
+translation tool may leave it, cannot tell a text the translator
+changed from an older one: each translation of the survey it replaces
+gives a warning.</p></li>
 <li><p>Notes: a text stays without translation, a translation is the same as
 the source text or was deleted in the file, a text of the survey is not
 in the file, or the file was written from a survey with another id.</p></li>
@@ -259,21 +288,38 @@ language lacks.</p></div>
 <span class="r-in"><span><span class="co"># The file to send to the translator, here from English to Italian</span></span></span>
 <span class="r-in"><span><span class="va">xlf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xlf"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">write_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">xlf</span>, to <span class="op">=</span> <span class="st">"it"</span>, from <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpWVl6k2/file18a15845b0af.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"it"</span>).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpPru0BG/file1974d905386.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"it"</span>).</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Once the file is back: nothing is translated yet in this example</span></span></span>
 <span class="r-in"><span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu">check_translation_file</span><span class="op">(</span><span class="va">xlf</span>, <span class="va">demo</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">check</span><span class="op">$</span><span class="va">counts</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          texts     translated same_as_source   untranslated        ignored </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            215              0              0            215              0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                  file from to texts translated same_as_source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/RtmpPru0BG/file1974d905386.xlf   en it   215          0              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   untranslated ignored</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          215       0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The new survey file, with Italian added</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".lss"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">apply_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">xlf</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpWVl6k2/file18a12f4f4fd5.lss</span>.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpPru0BG/file197455634b73.lss</span>.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 0 texts translated, 215 without translation, 0 lines of the file ignored.</span>
 <span class="r-in"><span><span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">$</span><span class="va">languages</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "en" "de" "es" "fr" "it"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># Several languages: one file per language, all applied in one call</span></span></span>
+<span class="r-in"><span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"demo_it.xlf"</span>, <span class="st">"demo_pt.xlf"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">write_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">files</span>, to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"it"</span>, <span class="st">"pt"</span><span class="op">)</span>, from <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpPru0BG/demo_it.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"it"</span>).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpPru0BG/demo_pt.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"pt"</span>).</span>
+<span class="r-in"><span><span class="va">out_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".lss"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">apply_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">files</span>, <span class="va">out_all</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpPru0BG/file19741518cdbc.lss</span>.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">"it"</span>: 0 texts translated, 215 without translation, 0 lines of the file ignored.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">"pt"</span>: 0 texts translated, 215 without translation, 0 lines of the file ignored.</span>
+<span class="r-in"><span><span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span><span class="va">out_all</span><span class="op">)</span><span class="op">$</span><span class="va">languages</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "en" "de" "es" "fr" "it" "pt"</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

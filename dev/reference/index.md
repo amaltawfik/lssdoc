@@ -82,8 +82,9 @@ in LimeSurvey can be edited through the same form.
 ## Translate
 
 Have a survey translated outside LimeSurvey: write a translation file
-(Excel or XLIFF), check it once filled in, and write a new `.lss` file
-that carries the translated language.
+(Excel or XLIFF) for one language or several, check the files once
+filled in, and write a new `.lss` file that carries the translated
+languages.
 
 - [`write_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
   [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)

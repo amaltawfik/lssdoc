@@ -26,8 +26,10 @@
   has, the translation file shows the translations in place, to correct
   or to leave as they are. The original file is never modified, and in
   the new one only the translated texts differ: the rest of a file
-  exported by LimeSurvey is written back byte for byte. The three
-  functions are experimental.
+  exported by LimeSurvey is written back byte for byte. Several
+  languages go in one call: one file per language, or one Excel file
+  with a sheet per language, and the files that come back give one
+  `.lss` file with every language. The three functions are experimental.
 
 - [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
   gains `variable_names = "expression"`, the names the Expression

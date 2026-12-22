@@ -389,6 +389,19 @@ new one only the translated texts differ. See
 [`?write_translation_file`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
 for the content of the file and the checks.
 
+Several languages go in one call. Give one path per language to send
+each translator a file of their own, or a single `.xlsx` path for one
+workbook with a sheet per language. The files that come back are checked
+and applied together, and give one survey file with every language:
+
+``` r
+
+languages <- c("de", "it", "es")
+files <- paste0("survey_", languages, ".xlsx")
+write_translation_file("survey.lss", files, to = languages)
+apply_translation_file("survey.lss", files, "survey_translated.lss")
+```
+
 ## Templates and palette
 
 The rendered `.docx` uses an editorial petrol-blue palette tuned for
