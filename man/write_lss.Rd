@@ -97,10 +97,11 @@ of a ranking, the fields of the \code{surveys} section) comes from the
 source code of that version. It was then checked on LimeSurvey 7.14.0:
 a survey with one question of each kind, display conditions and a
 quota imported without a warning, and its re-export gave back every
-question, answer option, text, attribute and quota as written. A
-bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
-well. The same survey then went through the same import and export on
-LimeSurvey 7.15.0, and the re-export matched the one from 7.14.0.
+question, answer option, text, attribute and quota as written. The
+same survey then went through the same import and export on
+LimeSurvey 7.15.0, and the re-export matched the one from 7.14.0. A
+survey in two languages with one question of each kind was imported
+and exported too, and every text came back in both languages.
 }
 
 \section{Languages}{

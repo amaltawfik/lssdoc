@@ -278,7 +278,7 @@ lss_render_compound_question <- function(doc, q, langs, theme,
     if (dual_scale) {
       for (si in seq_along(q$scales)) {
         k <- k + 1L
-        item_code <- lss_variable_name(q$code, sq$code, si,
+        item_code <- lss_variable_name(q$code, sq$code, si - 1L,
                                        theme$variable_names)
         doc <- lss_render_subq_item(
           doc, q, sq, langs, theme,

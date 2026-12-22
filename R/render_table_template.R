@@ -1013,7 +1013,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
             for (si in seq_along(q$scales)) {
               k <- k + 1L
               sub_no <- lss_item_label(state$numbers, q$qid, k)
-              item_code <- lss_variable_name(q$code, sq$code, si,
+              item_code <- lss_variable_name(q$code, sq$code, si - 1L,
                                              theme$variable_names)
               state$index_entries[[length(state$index_entries) + 1L]] <- list(
                 code = item_code, no = sub_no

@@ -386,7 +386,7 @@ lss_audit_whitespace_codes <- function(findings, lss) {
 #' "Other" of a multiple choice (`otherchecked`) is skipped by the
 #' Expression Manager (em_manager_helper.php, l. 3527-3530).
 #'
-#' @return A character vector of names, in the underscore style of
+#' @return A character vector of names, in the expression style of
 #'   `lss_variable_name()`.
 #' @keywords internal
 #' @noRd
@@ -394,7 +394,7 @@ lss_condition_names <- function(q) {
   type <- as.character(q$type)[1]
   name <- function(part, scale = NULL) {
     if (!length(part)) return(character(0))
-    lss_variable_name(q$code, part, scale, style = "underscore")
+    lss_variable_name(q$code, part, scale, style = "expression")
   }
   other <- identical(q$other, "Y")
   # The codes of the subquestions on one scale (a missing scale is 0).

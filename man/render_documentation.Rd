@@ -42,7 +42,7 @@ render_documentation(
   description = NULL,
   chrome_lang = NULL,
   proofing_lang = NULL,
-  variable_names = c("brackets", "underscore"),
+  variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
   show_assessments = TRUE
@@ -358,12 +358,17 @@ reproduces the raw data file column for column: \code{parent[subq]},
 (ranking, by rank), \code{parent[other]} (the "Other" field of a list)
 and \code{parent[comment]} (list-with-comment). A subquestion code made
 of digits keeps its leading zeros (\code{parent[001]}).
-\item \code{"underscore"} -- the sanitized code form used by the Expression
-Manager / relevance equations and the SPSS / Stata / R exports
-(\code{parent_subq}, \code{parent_subq_1}, \code{parent_CHcomment}, and
-\code{parent_comment} for the comment of a list-with-comment). The two
-scales of a dual-scale array are numbered 1 and 2, as in the SPSS
-export. The Expression Manager numbers them 0 and 1.
+\item \code{"underscore"} -- the variable names of the \strong{SPSS, Stata and R
+exports} (\code{parent_subq}, \code{parent_CHcomment}, and \code{parent_comment}
+for the comment of a list-with-comment). The two scales of a
+dual-scale array are numbered 1 and 2 (\code{parent_subq_1},
+\code{parent_subq_2}).
+\item \code{"expression"} -- the names the \strong{Expression Manager} gives the
+columns: those of the relevance equations, and the column names of
+a CSV / Excel export made with the option "Use ExpressionScript
+code". They are the \code{"underscore"} names, except that the two
+scales of a dual-scale array are numbered 0 and 1 (\code{parent_subq_0},
+\code{parent_subq_1}).
 The two-dimensional arrays (array of numbers / texts with a second
 axis) and ranking questions are expanded so every produced column
 appears as its own entry either way. Two columns LimeSurvey adds on

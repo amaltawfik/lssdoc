@@ -1,13 +1,21 @@
 # The variable_names option controls how response-variable names are
 # rendered: "brackets" (default) reproduces the CSV/Excel export column
 # names exactly, so the variable index matches the raw data file;
-# "underscore" uses the EM / SPSS / Stata code form.
+# "underscore" uses the SPSS / Stata / R code form and "expression" the
+# names of the Expression Manager.
 
-test_that("lss_variable_name assembles both styles", {
+test_that("lss_variable_name assembles the three styles", {
   expect_identical(lss_variable_name("Q", "WEEK"), "Q[WEEK]")
   expect_identical(lss_variable_name("Q", "WEEK", style = "underscore"), "Q_WEEK")
-  expect_identical(lss_variable_name("Q", "PARL", 1L), "Q[PARL][1]")
-  expect_identical(lss_variable_name("Q", "PARL", 1L, "underscore"), "Q_PARL_1")
+  expect_identical(lss_variable_name("Q", "WEEK", style = "expression"), "Q_WEEK")
+  # The scale id of a dual scale, 0 or 1: the exports count the scales
+  # from 1, the Expression Manager from 0.
+  expect_identical(lss_variable_name("Q", "PARL", 0L), "Q[PARL][1]")
+  expect_identical(lss_variable_name("Q", "PARL", 1L), "Q[PARL][2]")
+  expect_identical(lss_variable_name("Q", "PARL", 0L, "underscore"), "Q_PARL_1")
+  expect_identical(lss_variable_name("Q", "PARL", 1L, "underscore"), "Q_PARL_2")
+  expect_identical(lss_variable_name("Q", "PARL", 0L, "expression"), "Q_PARL_0")
+  expect_identical(lss_variable_name("Q", "PARL", 1L, "expression"), "Q_PARL_1")
   # A code made of digits keeps its leading zeros.
   expect_identical(lss_variable_name("Q", "001"), "Q[001]")
   expect_identical(lss_variable_name("Q", "*"), "Q[*]")
@@ -59,6 +67,32 @@ test_that("variable_names = 'underscore' switches to the code form", {
     officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
   )
   expect_true(grepl("sleephours_WEEK", txt, fixed = TRUE))
+  # The two scales of a dual scale are numbered 1 and 2, as in the SPSS,
+  # Stata and R exports.
   expect_true(grepl("trustinstitutions_PARL_1", txt, fixed = TRUE))
+  expect_true(grepl("trustinstitutions_PARL_2", txt, fixed = TRUE))
+  expect_false(grepl("trustinstitutions_PARL_0", txt, fixed = TRUE))
+  expect_false(grepl("sleephours[WEEK]", txt, fixed = TRUE))
+})
+
+test_that("variable_names = 'expression' numbers a dual scale from 0", {
+  skip_on_cran()
+  skip_if_not_installed("officer")
+  skip_if_not_installed("flextable")
+  path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
+  skip_if_not(file.exists(path))
+  out <- tempfile(fileext = ".docx")
+  on.exit(unlink(out), add = TRUE)
+  render_documentation(lss_cached(path), out, chrome_lang = "en",
+                       variable_names = "expression")
+  txt <- paste(
+    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+  )
+  # The names of a CSV export made with "Use ExpressionScript code".
+  expect_true(grepl("sleephours_WEEK", txt, fixed = TRUE))
+  expect_true(grepl("langhome_comment", txt, fixed = TRUE))
+  expect_true(grepl("trustinstitutions_PARL_0", txt, fixed = TRUE))
+  expect_true(grepl("trustinstitutions_PARL_1", txt, fixed = TRUE))
+  expect_false(grepl("trustinstitutions_PARL_2", txt, fixed = TRUE))
   expect_false(grepl("sleephours[WEEK]", txt, fixed = TRUE))
 })

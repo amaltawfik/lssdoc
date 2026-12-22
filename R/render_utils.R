@@ -29,33 +29,44 @@ lss_render_state <- function(model) {
 
 #' Build a response-variable name in the requested style
 #'
-#' Assembles the name of a response column from its parts, in one of two
+#' Assembles the name of a response column from its parts, in one of three
 #' styles:
 #' * `"brackets"` (default) -- the heading of the column in the CSV and
 #'   Excel export of LimeSurvey 7.14.0, "question code" style:
 #'   `parent[part]`, `parent[part][scale]` (e.g. `sleephours[WEEK]`,
 #'   `trustinstitutions[PARL][1]`, `devicerank[1]`).
 #' * `"underscore"` -- `parent_part`, `parent_part_scale`: the name of the
-#'   Expression Manager, used in conditions. For a dual scale the scale is
-#'   counted from 1 here, as in the SPSS export; the Expression Manager
-#'   counts it from 0.
+#'   column in the SPSS, Stata and R exports.
+#' * `"expression"` -- the name the Expression Manager gives the column,
+#'   used in conditions and as the heading of the column in a CSV or Excel
+#'   export made with the option "Use ExpressionScript code".
+#'
+#' The last two differ for a dual scale only. The Expression Manager
+#' counts its two scales from 0 (`viewHelper::getFieldCode()` with
+#' `LEMcompat`, LimeSurvey 7.14.0): `parent_part_0`, `parent_part_1`. The
+#' other exports count them from 1: `parent[part][1]`, `parent_part_1`.
 #'
 #' `part` is the subquestion code, one of the literals `"other"`,
 #' `"comment"`, `"otherchecked"` and `"filecount"`, the part of a comment
 #' variable (`lss_comment_variable()`), the rank of a ranking column, or
 #' `"*"` for the family placeholder shown in a meta band. It is used as
 #' given: a code made of digits keeps its leading zeros (`Q[001]`,
-#' `Q_001`). `scale` is the 1-based dual-scale index.
+#' `Q_001`). `scale` is the scale id of a dual scale as the survey stores
+#' it, 0 or 1.
 #'
 #' @keywords internal
 #' @noRd
 lss_variable_name <- function(parent, part = NULL, scale = NULL,
                               style = "brackets") {
-  brackets <- !identical(style, "underscore")
+  brackets <- !isTRUE(style %in% c("underscore", "expression"))
   wrap <- function(x) if (brackets) paste0("[", x, "]") else paste0("_", x)
   out <- parent
   if (!is.null(part)) out <- paste0(out, wrap(part))
-  if (!is.null(scale)) out <- paste0(out, wrap(scale))
+  if (!is.null(scale)) {
+    scale <- as.integer(scale)
+    if (!identical(style, "expression")) scale <- scale + 1L
+    out <- paste0(out, wrap(scale))
+  }
   out
 }
 

@@ -84,8 +84,9 @@ test_that("the comment of a list with comment is Q[comment]", {
 test_that("a code made of digits keeps its leading zeros", {
   expect_identical(lss_variable_name("Q", "001"), "Q[001]")
   expect_identical(lss_variable_name("Q", "001", style = "underscore"), "Q_001")
-  expect_identical(lss_variable_name("Q", "001", 1L), "Q[001][1]")
-  expect_identical(lss_variable_name("Q", "001", 2L, "underscore"), "Q_001_2")
+  expect_identical(lss_variable_name("Q", "001", 0L), "Q[001][1]")
+  expect_identical(lss_variable_name("Q", "001", 1L, "underscore"), "Q_001_2")
+  expect_identical(lss_variable_name("Q", "001", 1L, "expression"), "Q_001_1")
   expect_identical(lss_variable_name("Q", "0"), "Q[0]")
   expect_identical(lss_variable_name("Q", "10"), "Q[10]")
   expect_identical(lss_comment_variable(list(code = "Q"), "001"), "Q[001comment]")
