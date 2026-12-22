@@ -218,7 +218,8 @@ TR_FORM_PARTS <- c("open", "close", "sep", "br", "run")
 #' and ends with characters a spreadsheet keeps.
 #'
 #' @return `tr_form_encode()` gives one string. `tr_form_decode()` gives the
-#'   form, or `NULL` for a string that is not one.
+#'   form, or `NULL` for a string that is not one `tr_plain_form()` can
+#'   give: a hidden cell that was changed is not trusted.
 #' @keywords internal
 #' @noRd
 tr_form_encode <- function(form) {
@@ -251,7 +252,28 @@ tr_form_decode <- function(x) {
   if (nzchar(rest)) {
     return(NULL)
   }
-  as.list(stats::setNames(parts, TR_FORM_PARTS))
+  form <- as.list(stats::setNames(parts, TR_FORM_PARTS))
+  if (tr_form_valid(form)) form else NULL
+}
+
+#' Is a form one that `tr_plain_form()` can give?
+#' @keywords internal
+#' @noRd
+tr_form_valid <- function(form) {
+  has <- function(part) nzchar(form[[part]])
+  fits <- function(part, pattern) {
+    !has(part) || grepl(pattern, form[[part]], perl = TRUE)
+  }
+  p <- "<p(?:\\s[^<>]*)?>"
+  fits("open", paste0("(?is)^\\s*", p, "\\s*$")) &&
+    fits("close", "(?i)^\\s*</p>\\s*$") &&
+    fits("sep", paste0("(?is)^\\s*</p>\\s*", p, "\\s*$")) &&
+    fits("br", "(?i)^<br\\s*/?>\\n?\\z") &&
+    form$run %in% c("", "\n") &&
+    has("open") == has("close") &&
+    (has("open") || !has("sep")) &&
+    (has("br") || !has("run")) &&
+    (has("open") || has("br"))
 }
 
 #' The plain form of the lines of a translation file
@@ -418,6 +440,12 @@ tr_inline_write <- function(node, x, text_node) {
   }
   pieces <- tr_inline(x)
   ctype <- tr_inline_ctype(pieces$name, pieces$kind)
+  # an element that holds elements only is indented when the file is
+  # written, and the indentation would be read back as text: an empty text
+  # node makes its content mixed, which is written as it is
+  if (!any(pieces$kind == "text")) {
+    xml2::xml_add_child(node, text_node(""))
+  }
   for (i in seq_len(nrow(pieces))) {
     kind <- pieces$kind[i]
     if (kind == "text") {

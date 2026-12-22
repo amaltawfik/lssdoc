@@ -606,6 +606,49 @@ test_that("a carriage return Excel keeps in a cell is a line break", {
   )
 })
 
+test_that("a text that reads like an escape of Excel is kept as it is", {
+  tr_skip_without_openxlsx2()
+  odd <- c(
+    "x _x000D_ y",
+    "_x000D_x000D_",
+    "u _x005F_ _x000d_ v",
+    "_x0041_ and _x12_ and _xZZZZ_",
+    "plain_text_x"
+  )
+  expect_identical(
+    tr_xlsx_escape(odd),
+    c(
+      "x _x005F_x000D_ y",
+      "_x005F_x000D_x005F_x000D_",
+      "u _x005F_x005F_ _x005F_x000d_ v",
+      "_x005F_x0041_ and _x12_ and _xZZZZ_",
+      "plain_text_x"
+    )
+  )
+  expect_identical(tr_xlsx_unescape(tr_xlsx_escape(odd)), odd)
+  # what Excel writes: a carriage return, a tab, an escaped underscore, and
+  # an escape of another character, which stays
+  expect_identical(
+    tr_xlsx_unescape(c("a_x000D_b", "a_x0009_b", "a_x005F_b", "a_x0008_b", NA)),
+    c("a\rb", "a\tb", "a_b", "a_x0008_b", NA)
+  )
+  # a source text and a translation with such a text read back as they are
+  tab <- tr_tricky_table()
+  tab$source[5] <- odd[1]
+  tab$hash <- tr_hash(tab$source)
+  tab$translation[5] <- odd[3]
+  meta <- tr_meta_fixture()
+  meta$title <- "Titre _x000D_"
+  path <- tempfile(fileext = ".xlsx")
+  tr_write_file(tab, meta, path, "xlsx")
+  expect_identical(tr_xlsx_sheet(path)[[3]][5], "x _x005F_x000D_ y")
+  got <- tr_read_file(path)
+  expect_identical(got$table$source, tab$source)
+  expect_identical(got$table$translation, tab$translation)
+  expect_identical(got$table$initial, tr_hash(tab$translation))
+  expect_identical(got$meta$title, "Titre _x000D_")
+})
+
 test_that("a translation file whose language is not a code is refused", {
   path <- tempfile(fileext = ".xlf")
   meta <- tr_meta_fixture()

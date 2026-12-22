@@ -86,7 +86,6 @@ test_that("a form is kept as one string", {
   expect_identical(tr_form_decode(tr_form_encode(form)), form)
   none <- list(open = "", close = "", sep = "", br = "", run = "")
   expect_identical(tr_form_encode(none), "0:;0:;0:;0:;0:;")
-  expect_identical(tr_form_decode("0:;0:;0:;0:;0:;"), none)
   expect_identical(
     tr_form_encode(tr_plain_form("<p>One<br />Two</p>")),
     "3:<p>;4:</p>;0:;6:<br />;0:;"
@@ -99,7 +98,17 @@ test_that("a form is kept as one string", {
     "0:;0:;0:;0:;",
     "0:;0:;0:;0:;0:;x",
     "2:<p>;0:;0:;0:;0:;",
-    "99999999999999999999:;0:;0:;0:;0:;"
+    "99999999999999999999:;0:;0:;0:;0:;",
+    # a string of five parts that `tr_plain_form()` cannot give
+    "0:;0:;0:;0:;0:;",
+    "0:;0:;0:;6:<br />;1:x;",
+    "0:;0:;0:;0:;1:\n;",
+    "0:;0:;0:;8:<br />\n\n;0:;",
+    "3:<p>;0:;0:;0:;0:;",
+    "0:;0:;7:</p><p>;0:;0:;",
+    "2:ab;2:cd;0:;0:;0:;",
+    "5:<div>;6:</div>;0:;0:;0:;",
+    "0:;0:;0:;4:<hr>;0:;"
   )
   for (x in bad) {
     expect_null(tr_form_decode(x), info = x)
@@ -134,6 +143,12 @@ test_that("a cell is read back with the tags of its line", {
     tr_plain_read("Un\nDeux\n\nTrois\n\nQuatre", form),
     "<p>Un<br />Deux</p>\n<p>Trois</p>\n<p>Quatre</p>"
   )
+  # the form of a text read from a cell whose lines end as Windows writes
+  # them
+  form <- tr_plain_form("<p>One</p>\n<p>Two</p>")
+  crlf <- gsub("\n", "\r\n", tr_form_encode(form), fixed = TRUE)
+  expect_null(tr_form_decode(crlf))
+  expect_identical(tr_form_decode(lss_eol(crlf)), form)
   # line breaks only, a new line after each tag
   form <- tr_plain_form("One<br>\nTwo")
   expect_identical(
@@ -570,4 +585,93 @@ test_that("a target that holds tags and no text is no translation", {
   expect_true(tr_has_content("<p>&amp;</p>"))
   expect_false(tr_has_content("<p> &nbsp;<br />\n&#160;&#xA0;</p>"))
   expect_false(tr_has_content(""))
+})
+
+test_that("a text made of tags only reads back from the XLIFF file", {
+  tab <- tr_html_table()
+  tab$source <- c(
+    "<img src=\"logo.png\" />",
+    "<p><img src=\"a.png\"></p>",
+    "<!-- a note -->",
+    "<br>",
+    "<p><strong></strong></p>\n<p><br /></p>"
+  )
+  tab$translation <- c("<img src=\"logo_fr.png\" />", "", "", "<br>", "")
+  path <- tempfile(fileext = ".xlf")
+  tr_write_file(tab, tr_meta_fixture(), path, "xliff", original = "s.lss")
+  got <- tr_read_file(path)
+  expect_identical(got$table$source, tab$source)
+  expect_identical(got$table$translation, tab$translation)
+  expect_identical(got$table$initial, tr_hash(tab$translation))
+  # a survey whose end text is an image in both languages: the file as it
+  # was written changes nothing
+  en <- "/document/surveys_languagesettings/rows/row[surveyls_language='en']"
+  de <- "/document/surveys_languagesettings/rows/row[surveyls_language='de']"
+  src <- tr_edited_copy(
+    tr_demo_path(),
+    en,
+    "surveyls_endtext",
+    "<img src=\"logo.png\" />"
+  )
+  src <- tr_edited_copy(
+    src,
+    de,
+    "surveyls_endtext",
+    "<p><img src=\"logo_de.png\" /></p>"
+  )
+  for (ext in c(".xlf", ".xlsx")) {
+    if (ext == ".xlsx" && !requireNamespace("openxlsx2", quietly = TRUE)) {
+      next
+    }
+    file <- tempfile(fileext = ext)
+    write_translation_file(src, file, to = "de", from = "en")
+    out <- tempfile(fileext = ".lss")
+    chk <- tr_apply_quiet(src, file, out)
+    expect_identical(chk$counts[["translated"]], 0L, info = ext)
+    expect_identical(chk$n_errors + chk$n_warnings, 0L, info = ext)
+    expect_identical(tr_bytes(out), tr_bytes(src), info = ext)
+  }
+})
+
+test_that("a translation of tags only that is left as written says nothing", {
+  de <- "/document/surveys_languagesettings/rows/row[surveyls_language='de']"
+  src <- tr_edited_copy(
+    tr_html_survey(),
+    de,
+    "surveyls_endtext",
+    "<p>&nbsp;</p>"
+  )
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "de", from = "en")
+  out <- tempfile(fileext = ".lss")
+  chk <- tr_apply_quiet(src, xlf, out)
+  p <- as.data.frame(chk)
+  expect_false("translation_deleted" %in% p$problem)
+  expect_identical(chk$counts[["translated"]], 0L)
+  expect_identical(tr_bytes(out), tr_bytes(src))
+  # without the record of the text the target started with, the target is
+  # read as empty and the survey keeps its text
+  tr_drop_initial(xlf)
+  chk <- tr_apply_quiet(src, xlf, out)
+  expect_identical(chk$counts[["translated"]], 0L)
+  expect_identical(tr_bytes(out), tr_bytes(src))
+})
+
+test_that("two lists of tags that differ by a count do not print the same", {
+  expect_identical(tr_count_list(c("br", "br", "p")), "2 br, p")
+  expect_identical(tr_count_list(c("p", "br", "p", "br", "br")), "2 p, 3 br")
+  expect_identical(tr_count_list("p"), "p")
+  expect_identical(tr_count_list(character(0)), "none")
+  # a line break more than the source text has
+  src <- tr_html_survey()
+  xlf <- tempfile(fileext = ".xlf")
+  write_translation_file(src, xlf, to = "de", from = "en")
+  tr_fill_xliff(xlf, function(source, key) {
+    if (key == "survey:endtext") "Danke.<br />\nAuf<br />\nWiedersehen." else NA
+  })
+  p <- as.data.frame(check_translation_file(xlf, src))
+  expect_identical(
+    p$message[p$problem == "tags_differ"],
+    "The HTML tags differ from the source (source: br; translation: 2 br)."
+  )
 })

@@ -820,15 +820,19 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
       tr <- ""
       copy[j] <- TRUE
     }
+    init <- tab$initial[i]
+    recorded <- !is.na(init)
     # tags and no text, where the source text has words: the text of the
     # target was deleted and its tags stayed, or a translation tool put the
-    # tags of the source text in a target it left untranslated
-    bare <- nzchar(tr) && tr_has_words(src_now) && !tr_has_content(tr)
+    # tags of the source text in a target it left untranslated. A target
+    # left as it was written is the text of the survey.
+    bare <- nzchar(tr) &&
+      tr_has_words(src_now) &&
+      !tr_has_content(tr) &&
+      !(recorded && identical(tr_hash(tr), init))
     if (bare) {
       tr <- ""
     }
-    init <- tab$initial[i]
-    recorded <- !is.na(init)
     touched <- !recorded || !identical(tr_hash(tr), init)
     if (!nzchar(tr)) {
       if (recorded && touched && nzchar(own_now[j])) {
@@ -931,8 +935,8 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
         keys[i],
         sprintf(
           "The expressions in braces differ from the source (source: %s; translation: %s).",
-          tr_list(e_src),
-          tr_list(e_tr)
+          tr_count_list(e_src),
+          tr_count_list(e_tr)
         )
       )
     }
@@ -945,8 +949,8 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
         keys[i],
         sprintf(
           "The HTML tags differ from the source (source: %s; translation: %s).",
-          tr_list(t_src),
-          tr_list(t_tr)
+          tr_count_list(t_src),
+          tr_count_list(t_tr)
         )
       )
     }
@@ -1061,14 +1065,17 @@ tr_same_count <- function(counts) {
   }
 }
 
-#' A short printable list of strings
+#' A short printable list of strings, each with its count when it repeats
+#'
+#' Two lists that differ by a count only must not print the same.
 #' @keywords internal
 #' @noRd
-tr_list <- function(x) {
+tr_count_list <- function(x) {
   if (!length(x)) {
     return("none")
   }
-  paste(unique(x), collapse = ", ")
+  n <- as.vector(table(factor(x, levels = unique(x))))
+  paste0(ifelse(n > 1L, paste0(n, " "), ""), unique(x), collapse = ", ")
 }
 
 #' @param x An `lss_translation_check` object.

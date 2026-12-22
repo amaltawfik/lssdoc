@@ -450,7 +450,7 @@ tr_write_xlsx <- function(
   )
   # an empty text is a blank cell, not an empty string
   sheet[] <- lapply(sheet, function(v) {
-    v <- as.character(v)
+    v <- tr_xlsx_escape(as.character(v))
     v[!is.na(v) & !nzchar(v)] <- NA_character_
     v
   })
@@ -700,12 +700,48 @@ tr_write_xlsx <- function(
     ),
     stringsAsFactors = FALSE
   )
+  info$value <- tr_xlsx_escape(info$value)
   wb$add_worksheet("Info")
   wb$add_data(sheet = "Info", x = info, na = "")
   wb$set_col_widths(sheet = "Info", cols = 1:2, widths = c(22, 60))
   wb$set_active_sheet(main)
   tr_save(path, function(p) wb$save(p, overwrite = TRUE), call = call)
   invisible(path)
+}
+
+#' The escapes of a text in an Excel file
+#'
+#' Excel writes a character as `_xHHHH_`, its code in hexadecimal, where a
+#' cell cannot hold the character itself: `_x000D_` is a carriage return.
+#' A text that reads like such an escape has its underscore written as
+#' `_x005F_`. openxlsx2 leaves both to its caller. A text is escaped when
+#' it is written, so that Excel shows it as it is, and what Excel wrote is
+#' read back from left to right, as Excel reads it: the underscore and the
+#' white space characters. Another escape stays as it is written.
+#' @keywords internal
+#' @noRd
+tr_xlsx_escape <- function(x) {
+  gsub("_(?=x[0-9A-Fa-f]{4}_)", "_x005F_", x, perl = TRUE)
+}
+
+#' @rdname tr_xlsx_escape
+#' @keywords internal
+#' @noRd
+tr_xlsx_unescape <- function(x) {
+  hit <- !is.na(x) & grepl("_x", x, fixed = TRUE)
+  if (!any(hit)) {
+    return(x)
+  }
+  y <- x[hit]
+  known <- c("005F" = "_", "000D" = "\r", "000A" = "\n", "0009" = "\t")
+  m <- gregexpr("_x[0-9A-Fa-f]{4}_", y, perl = TRUE)
+  regmatches(y, m) <- lapply(regmatches(y, m), function(found) {
+    out <- unname(known[toupper(substr(found, 3L, 6L))])
+    out[is.na(out)] <- found[is.na(out)]
+    out
+  })
+  x[hit] <- y
+  x
 }
 
 #' Read the Excel translation file
@@ -749,10 +785,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
       return(NULL)
     }
     df <- as.data.frame(df, stringsAsFactors = FALSE)
-    # Excel writes the carriage return of a cell as "_x000D_"
-    df[] <- lapply(df, function(v) {
-      gsub("(?<!_x005F)_x000D_", "\r", as.character(v), perl = TRUE)
-    })
+    df[] <- lapply(df, function(v) tr_xlsx_unescape(as.character(v)))
     df
   }
   info <- read_sheet("Info")
@@ -843,7 +876,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
   # cells that hold a text
   form <- col("form") %||% blank
   for (i in which(!is.na(form) & nzchar(form))) {
-    f <- tr_form_decode(form[i])
+    f <- tr_form_decode(lss_eol(form[i]))
     if (is.null(f)) {
       next
     }
