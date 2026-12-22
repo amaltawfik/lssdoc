@@ -330,6 +330,7 @@ test_that("the Excel file reads back as it was written", {
 })
 
 test_that("the Excel file finds its columns by their header", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   tab <- tr_tricky_table()
   filled <- tr_tricky_filled()

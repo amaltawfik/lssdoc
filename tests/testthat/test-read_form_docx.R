@@ -2008,6 +2008,7 @@ test_that("a survey read from a .lss keeps every setting through the form", {
 })
 
 test_that("a one-language survey keeps its settings through the form", {
+  skip_on_cran()
   skip_if_no_docx()
   lss_path <- tempfile(fileext = ".lss")
   path <- tempfile(fileext = ".docx")

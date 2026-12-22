@@ -472,6 +472,7 @@ rd_privacy_lss <- function(values) {
 }
 
 test_that("the row of allowsave reads allowsave, under its new label", {
+  skip_on_cran()
   skip_if_not_installed("officer")
   skip_if_not_installed("flextable")
   expect_identical(

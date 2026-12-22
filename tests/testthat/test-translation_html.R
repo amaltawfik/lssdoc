@@ -313,6 +313,7 @@ tr_html_survey <- function() {
 }
 
 test_that("an Excel file of plain texts changes nothing until a cell is typed", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_html_survey()
   texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
@@ -368,6 +369,7 @@ test_that("an Excel file of plain texts changes nothing until a cell is typed", 
 })
 
 test_that("a plain text typed as the source text is the same as the source", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_html_survey()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -498,6 +500,7 @@ test_that("the XLIFF file writes the tags of a text as inline codes", {
 })
 
 test_that("an XLIFF file with inline codes applies as it is translated", {
+  skip_on_cran()
   src <- tr_html_survey()
   xlf <- tempfile(fileext = ".xlf")
   write_translation_file(src, xlf, to = "de", from = "en")
@@ -543,6 +546,7 @@ test_that("an XLIFF file with inline codes applies as it is translated", {
 })
 
 test_that("a target that holds tags and no text is no translation", {
+  skip_on_cran()
   src <- tr_html_survey()
   xlf <- tempfile(fileext = ".xlf")
   write_translation_file(src, xlf, to = "de", from = "en")
@@ -588,6 +592,7 @@ test_that("a target that holds tags and no text is no translation", {
 })
 
 test_that("a text made of tags only reads back from the XLIFF file", {
+  skip_on_cran()
   tab <- tr_html_table()
   tab$source <- c(
     "<img src=\"logo.png\" />",
@@ -634,6 +639,7 @@ test_that("a text made of tags only reads back from the XLIFF file", {
 })
 
 test_that("a translation of tags only that is left as written says nothing", {
+  skip_on_cran()
   de <- "/document/surveys_languagesettings/rows/row[surveyls_language='de']"
   src <- tr_edited_copy(
     tr_html_survey(),
@@ -658,6 +664,7 @@ test_that("a translation of tags only that is left as written says nothing", {
 })
 
 test_that("two lists of tags that differ by a count do not print the same", {
+  skip_on_cran()
   expect_identical(tr_count_list(c("br", "br", "p")), "2 br, p")
   expect_identical(tr_count_list(c("p", "br", "p", "br", "br")), "2 p, 3 br")
   expect_identical(tr_count_list("p"), "p")

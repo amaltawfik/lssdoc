@@ -49,15 +49,18 @@ tr_expect_new_language <- function(res) {
 }
 
 test_that("a new language is written from a filled XLIFF file", {
+  skip_on_cran()
   tr_expect_new_language(tr_new_language(".xlf", tr_fill_xliff))
 })
 
 test_that("a new language is written from a filled Excel file", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   tr_expect_new_language(tr_new_language(".xlsx", tr_fill_xlsx))
 })
 
 test_that("quotas, assessments and attributes are translated", {
+  skip_on_cran()
   res <- tr_new_language(".xlf", tr_fill_xliff)
   lss <- read_lss(res$out)
   as <- lss$assessments[lss$assessments$language == "it", ]
@@ -76,6 +79,7 @@ test_that("quotas, assessments and attributes are translated", {
 })
 
 test_that("an empty file applied to an existing language changes no byte", {
+  skip_on_cran()
   for (f in c("demo_survey.lss", "audit_demo.lss")) {
     src <- system.file("extdata", f, package = "lssdoc")
     langs <- read_lss(src)$languages
@@ -111,6 +115,7 @@ test_that("a translation deleted in the file is noted and kept in the survey", {
 })
 
 test_that("a cell left as written does not replace a translation of the survey", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- tempfile(fileext = ".xlf")
   write_translation_file(src, xlf, to = "de", from = "en")
@@ -157,6 +162,7 @@ test_that("a cell left as written does not replace a translation of the survey",
 })
 
 test_that("a file applies to a copy of the survey that lacks the language", {
+  skip_on_cran()
   src <- tr_demo_path()
   bare <- tr_without_language(src, "de")
   expect_false("de" %in% read_lss(bare)$languages)
@@ -179,6 +185,7 @@ test_that("a file applies to a copy of the survey that lacks the language", {
 })
 
 test_that("a text without a word needs no translator", {
+  skip_on_cran()
   src <- tr_demo_path()
   # an answer that is a number in English
   aid <- "/document/answer_l10ns/rows/row[language='en'][answer='French']"
@@ -225,6 +232,7 @@ test_that("a text without a word needs no translator", {
 })
 
 test_that("an existing language: three corrections change nothing else", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- tempfile(fileext = ".xlf")
   write_translation_file(src, xlf, to = "de", from = "en")
@@ -274,6 +282,7 @@ test_that("input may be an lss object, and a vanished file is an error", {
 })
 
 test_that("fatal errors stop everything", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- tempfile(fileext = ".xlf")
   expect_error(
@@ -326,6 +335,7 @@ test_that("fatal errors stop everything", {
 })
 
 test_that("an output that cannot be written gives one error", {
+  skip_on_cran()
   src <- tr_demo_path()
   dir <- tempfile("tr_out_")
   dir.create(dir)
@@ -464,6 +474,7 @@ test_that("each problem of the checks is reported with its severity", {
 })
 
 test_that("the Excel file detects a changed source by its hash", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_demo_path()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -503,6 +514,7 @@ test_that("apply_translation_file() warns when problems remain", {
 })
 
 test_that("print() summarizes the check and caps the problems", {
+  skip_on_cran()
   chk <- tr_problem_check()
   out <- paste(cli::cli_fmt(print(chk)), collapse = "\n")
   expect_match(out, "translation check")
@@ -512,6 +524,7 @@ test_that("print() summarizes the check and caps the problems", {
 })
 
 test_that("a new language on a file with carriage returns keeps every other line", {
+  skip_on_cran()
   for (kind in c("crlf", "mixed")) {
     src <- tr_cr_path(kind)
     xlf <- tempfile(fileext = ".xlf")
@@ -538,6 +551,7 @@ test_that("a new language on a file with carriage returns keeps every other line
 })
 
 test_that("an empty file applied to a file with carriage returns changes no byte", {
+  skip_on_cran()
   for (kind in c("crlf", "mixed", "bom")) {
     src <- tr_cr_path(kind)
     xlf <- tempfile(fileext = ".xlf")
@@ -550,6 +564,7 @@ test_that("an empty file applied to a file with carriage returns changes no byte
 })
 
 test_that("only the texts that stay without translation are noted", {
+  skip_on_cran()
   src <- tr_demo_path()
   texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
   xlf <- tempfile(fileext = ".xlf")
@@ -642,6 +657,7 @@ test_that("the Excel file shows a copy of the source text as no translation", {
 })
 
 test_that("a source text copied into the target is no translation", {
+  skip_on_cran()
   # Translation tools often write the source text in the targets they
   # leave untranslated: with no state, with the state of a new text, or
   # with the state the file was written with.
@@ -668,6 +684,7 @@ test_that("a source text copied into the target is no translation", {
 })
 
 test_that("a source text a tool wrote in a target reads as an empty target", {
+  skip_on_cran()
   # the translator emptied the German title in a tool, which wrote the
   # source text in its place
   src <- tr_demo_path()
@@ -700,6 +717,7 @@ test_that("a source text a tool wrote in a target reads as an empty target", {
 })
 
 test_that("an XLIFF target that repeats the source text is a translation by its state", {
+  skip_on_cran()
   # a text that reads the same in both languages, which the translator
   # confirmed in a translation tool
   src <- tr_demo_path()
@@ -749,6 +767,7 @@ test_that("an XLIFF target that repeats the source text is a translation by its 
 })
 
 test_that("an Excel cell that repeats the source text is a translation", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_demo_path()
   texts <- tr_texts(tr_read_doc(src), "en", "de")$texts
@@ -792,6 +811,7 @@ test_that("an Excel cell that repeats the source text is a translation", {
 })
 
 test_that("a copy of the source text is one, white space apart", {
+  skip_on_cran()
   src <- tr_demo_path()
   texts <- tr_texts(tr_read_doc(src), "en", "it")$texts
   keys <- texts$key[grepl(" ", texts$source, fixed = TRUE)][1:2]
@@ -830,6 +850,7 @@ test_that("a copy of the source text is one, white space apart", {
 })
 
 test_that("a copy of a source text the survey has changed since follows its state", {
+  skip_on_cran()
   src <- tr_demo_path()
   en_row <- "/document/surveys_languagesettings/rows/row[surveyls_language='en']"
   later <- tr_edited_copy(src, en_row, "surveyls_title", "A new title")
@@ -856,6 +877,7 @@ test_that("a copy of a source text the survey has changed since follows its stat
 })
 
 test_that("the languages can be given when a translation tool rewrote them", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- tempfile(fileext = ".xlf")
   write_translation_file(src, xlf, to = "it", from = "en")
@@ -929,6 +951,7 @@ test_that("the languages can be given when a translation tool rewrote them", {
 })
 
 test_that("a text without a word follows the file, or the source of the survey", {
+  skip_on_cran()
   src <- tr_demo_path()
   aid <- xml2::xml_text(xml2::xml_find_first(
     tr_read_doc(src),
@@ -1033,6 +1056,7 @@ test_that("tr_type_labels() names every type in the five languages", {
 })
 
 test_that("the labels of the file follow chrome_lang, and the file reads back", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_demo_path()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -1105,6 +1129,7 @@ test_that("tr_has_words() tells a text to translate from digits and markup", {
 })
 
 test_that("a new language LimeSurvey does not know gives a warning", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- tempfile(fileext = ".xlf")
   expect_warning(

@@ -31,6 +31,7 @@ test_that("one file per language is written, in the order of `to`", {
 })
 
 test_that("the files of several languages apply in one call, as one after the other", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_rich_path()
   files <- c(tempfile(fileext = ".xlsx"), tempfile(fileext = ".xlf"))
@@ -64,6 +65,7 @@ test_that("the files of several languages apply in one call, as one after the ot
 })
 
 test_that("one Excel file holds one sheet per language", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_rich_path()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -104,6 +106,7 @@ test_that("one Excel file holds one sheet per language", {
 })
 
 test_that("the sheets of one Excel file apply as separate files would", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_rich_path()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -129,6 +132,7 @@ test_that("the sheets of one Excel file apply as separate files would", {
 })
 
 test_that("a sheet renamed is read, a sheet taken out is reported", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_rich_path()
   xlsx <- tempfile(fileext = ".xlsx")
@@ -161,6 +165,7 @@ test_that("a sheet renamed is read, a sheet taken out is reported", {
 })
 
 test_that("two files of one language: the last one wins where they differ", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   src <- tr_rich_path()
   files <- c(tempfile(fileext = ".xlsx"), tempfile(fileext = ".xlf"))
@@ -204,6 +209,7 @@ test_that("two files of one language: the last one wins where they differ", {
 })
 
 test_that("a file may translate from a language an earlier file of the call adds", {
+  skip_on_cran()
   src <- tr_rich_path()
   it <- tempfile(fileext = ".xlf")
   suppressMessages(write_translation_file(src, it, to = "it", from = "en"))
@@ -234,6 +240,7 @@ test_that("a file may translate from a language an earlier file of the call adds
 })
 
 test_that("the paths and the codes of several languages are checked", {
+  skip_on_cran()
   src <- tr_demo_path()
   xlf <- function() tempfile(fileext = ".xlf")
   expect_error(
