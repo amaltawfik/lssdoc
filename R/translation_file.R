@@ -3,11 +3,14 @@
 #
 # Table written: type, label (the type in words), code, block, source,
 # translation (the text the translation cell starts with), comment, key,
-# hash (of the source). Table read: key, source, translation, comment, hash
-# and initial, the hash of the text the translation cell started with (`NA`
-# when the file does not carry them), and confirmed, whether the file gives
-# the text as a translation. Metadata: format, format_version, sid, title,
-# from, to, date, lssdoc_version.
+# hash (of the source) and basis, the hash of the earlier source text a
+# translation carried over from a previous file was made for (empty when it
+# is the source the file shows). Table read: key, source, translation,
+# comment, hash, initial, the hash of the text the translation cell started
+# with (`NA` when the file does not carry them), confirmed, whether the file
+# gives the text as a translation, and basis (`NA` once the translator has
+# revised the line). Metadata: format, format_version, sid, title, from, to,
+# date, lssdoc_version.
 #
 # The texts of the model are the texts as the survey stores them. What a
 # file shows in their place (plain text in Excel, inline codes in XLIFF) is
@@ -58,9 +61,11 @@ TR_XLSX_COLORS <- c(
   block_line = "FF808080",
   header = "FFD9D9D9",
   group = "FFE7E6E6",
-  # a translation cell still empty, and one filled in or changed
+  # a translation cell still empty, one filled in or changed, and one that
+  # holds a translation made for an earlier source text
   todo = "FFFFF2CC",
-  changed = "FFE2EFDA"
+  changed = "FFE2EFDA",
+  review = "FFFCE4D6"
 )
 
 #' The largest text an Excel cell holds
@@ -208,7 +213,8 @@ tr_hash <- function(x) {
 #' Write the translation file
 #'
 #' @param table Data frame with the columns `type`, `label`, `code`,
-#'   `block`, `source`, `translation`, `comment`, `key`, `hash`.
+#'   `block`, `source`, `translation`, `comment`, `key`, `hash` and, for a
+#'   file written from a previous one, `basis`.
 #' @param meta Named list of metadata.
 #' @param path Output path.
 #' @param format `"xlsx"` or `"xliff"`.
@@ -240,9 +246,9 @@ tr_write_file <- function(
 #' @param to,from Language codes to use in place of those of the file, or
 #'   `NULL`.
 #' @return A list: `table` (key, source, translation, comment, hash,
-#'   initial, confirmed) and `meta`. `confirmed` says whether the file gives
-#'   the text of a line as a translation: always in an Excel file, by the
-#'   state of the target in an XLIFF file.
+#'   initial, confirmed, basis) and `meta`. `confirmed` says whether the file
+#'   gives the text of a line as a translation: always in an Excel file, by
+#'   the state of the target in an XLIFF file.
 #' @keywords internal
 #' @noRd
 tr_read_file <- function(
@@ -259,6 +265,7 @@ tr_read_file <- function(
 #' An XLIFF file holds one language. An Excel file holds one, or several
 #' with a sheet each. `to` and `from` replace the codes of a file of one
 #' language.
+#' @param arg Name of the argument that gave the path, for the errors.
 #' @return A list with one element per language, each a list of `table` and
 #'   `meta` as `tr_read_file()` gives them. A language whose sheet was taken
 #'   out of an Excel file of several has no table and `missing = TRUE`.
@@ -268,9 +275,10 @@ tr_read_units <- function(
   path,
   to = NULL,
   from = NULL,
+  arg = "translation",
   call = rlang::caller_env()
 ) {
-  format <- tr_file_format(path, arg = "translation", call = call)
+  format <- tr_file_format(path, arg = arg, call = call)
   if (!file.exists(path)) {
     lssdoc_abort(
       "Cannot find a file at {.path {path}}.",
@@ -311,6 +319,9 @@ tr_read_units <- function(
     tab$key <- trimws(tab$key)
     tab$translation <- tr_cell_text(tab$translation)
     tab$confirmed <- !is.na(tab$confirmed) & tab$confirmed
+    basis <- trimws(as.character(tab$basis %||% rep(NA, nrow(tab))))
+    basis[!is.na(basis) & !nzchar(basis)] <- NA_character_
+    tab$basis <- basis
     # a line with neither a key nor a translation says nothing
     tab <- tab[nzchar(tab$key) | nzchar(tab$translation), , drop = FALSE]
     row.names(tab) <- NULL
@@ -426,10 +437,11 @@ tr_abort_not_translation <- function(
 #'
 #' One sheet of translations per language, then the instructions and the
 #' sheet "Info". A sheet of translations shows five columns (type, code,
-#' source, translation, comment) and hides four: `key`, `hash`, `initial`,
-#' the text each translation cell starts with, and `form`, which says how
-#' the paragraphs and the line breaks of a line shown in plain text are
-#' written (`tr_plain_table()`). The sheet "Info" names the sheets and the
+#' source, translation, comment) and hides five: `key`, `hash`, `initial`,
+#' the text each translation cell starts with, `form`, which says how the
+#' paragraphs and the line breaks of a line shown in plain text are written
+#' (`tr_plain_table()`), and `basis`, the hash of the earlier source text of
+#' a translation to check. The sheet "Info" names the sheets and the
 #' columns the reader looks for, whatever the language of the headers: the
 #' rows common to the languages, then for each language its code (`to`), its
 #' sheet and the header of its translation column.
@@ -447,31 +459,43 @@ tr_write_xlsx <- function(units, chrome, path, call = rlang::caller_env()) {
   color <- function(name) openxlsx2::wb_color(hex = TR_XLSX_COLORS[[name]])
   wb <- openxlsx2::wb_workbook(creator = "lssdoc")
   wb$set_base_font(font_size = 11, font_name = TR_XLSX_FONT)
-  # The two states of a translation cell are styles of the workbook, which
-  # every sheet of translations uses.
-  wb$add_style(
-    openxlsx2::create_dxfs_style(bg_fill = color("todo")),
-    "lssdoc_todo"
-  )
-  wb$add_style(
-    openxlsx2::create_dxfs_style(bg_fill = color("changed")),
-    "lssdoc_changed"
-  )
+  # The states of a translation cell are styles of the workbook, which every
+  # sheet of translations uses.
+  for (state in c("todo", "changed", "review")) {
+    wb$add_style(
+      openxlsx2::create_dxfs_style(bg_fill = color(state)),
+      paste0("lssdoc_", state)
+    )
+  }
   layouts <- lapply(units, function(u) {
     tr_xlsx_translation_sheet(wb, u$table, u$meta, chrome, several)
   })
+  # lines to check, carried over from a previous file
+  review <- any(vapply(
+    units,
+    function(u) any(tr_has_basis(u$table$basis)),
+    logical(1)
+  ))
 
-  # The instructions, then the legend of the two colors
+  # The instructions, then the legend of the colors
+  steps <- unlist(chrome[paste0("tr_readme_", 1:8)], use.names = FALSE)
+  if (review) {
+    steps <- append(steps, chrome$tr_readme_review, after = 2L)
+  }
+  legend_lines <- c(
+    chrome$tr_legend_todo,
+    chrome$tr_legend_changed,
+    if (review) chrome$tr_legend_review
+  )
   lines <- c(
     chrome$tr_readme_title,
     if (several) chrome$tr_readme_sheets,
-    unlist(chrome[paste0("tr_readme_", 1:8)], use.names = FALSE),
+    steps,
     NA_character_,
     chrome$tr_legend_title,
-    chrome$tr_legend_todo,
-    chrome$tr_legend_changed
+    legend_lines
   )
-  legend <- length(lines) - 2L
+  legend <- length(lines) - length(legend_lines)
   wb$add_worksheet(readme, grid_lines = FALSE)
   wb$add_data(
     sheet = readme,
@@ -495,16 +519,14 @@ tr_write_xlsx <- function(units, chrome, path, call = rlang::caller_env()) {
       bold = TRUE
     )
   }
-  wb$add_fill(
-    sheet = readme,
-    dims = paste0("A", legend + 1L),
-    color = color("todo")
-  )
-  wb$add_fill(
-    sheet = readme,
-    dims = paste0("A", legend + 2L),
-    color = color("changed")
-  )
+  fills <- c("todo", "changed", if (review) "review")
+  for (k in seq_along(fills)) {
+    wb$add_fill(
+      sheet = readme,
+      dims = paste0("A", legend + k),
+      color = color(fills[k])
+    )
+  }
   wb$set_col_widths(sheet = readme, cols = 1:2, widths = c(4, 100))
   wb$page_setup(sheet = readme, fit_to_width = TRUE, fit_to_height = FALSE)
 
@@ -596,7 +618,8 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
     "key",
     "hash",
     "initial",
-    "form"
+    "form",
+    "basis"
   )
   # a line break and a paragraph are shown as what they are, where the
   # reader can put the tags back
@@ -611,6 +634,7 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
     hash = table$hash,
     initial = shown$translation,
     form = shown$form,
+    basis = table$basis %||% rep("", nrow(table)),
     stringsAsFactors = FALSE
   )
   # an empty text is a blank cell, not an empty string
@@ -732,7 +756,9 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
       )
     }
     # The state of a translation cell: still empty, or not the text it
-    # started with, which the hidden column H keeps.
+    # started with, which the hidden column H keeps. A cell that still holds
+    # a translation made for an earlier source text (hidden column J) is to
+    # check, until the translator changes it or writes OK in its comment.
     wb$add_conditional_formatting(
       sheet = main,
       dims = paste0("D2:D", last),
@@ -745,6 +771,17 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
       rule = "AND(LEN(TRIM($D2))>0,NOT(EXACT($D2,$H2)))",
       style = "lssdoc_changed"
     )
+    if (any(tr_has_basis(table$basis))) {
+      wb$add_conditional_formatting(
+        sheet = main,
+        dims = paste0("D2:D", last),
+        rule = paste0(
+          "AND(LEN(TRIM($J2))>0,LEN(TRIM($D2))>0,EXACT($D2,$H2),",
+          "UPPER(TRIM($E2))<>\"OK\")"
+        ),
+        style = "lssdoc_review"
+      )
+    }
   }
   fit <- function(x, min, max) {
     w <- nchar(x[!is.na(x)], type = "width", allowNA = TRUE)
@@ -756,7 +793,7 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
   }
   wb$set_col_widths(
     sheet = main,
-    cols = 1:9,
+    cols = 1:10,
     widths = c(
       fit(c(headers[1], table$label), 12, 28),
       fit(c(headers[2], table$code), 9, 24),
@@ -766,9 +803,10 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
       30,
       18,
       60,
-      30
+      30,
+      18
     ),
-    hidden = c(rep(FALSE, 5), rep(TRUE, 4))
+    hidden = c(rep(FALSE, 5), rep(TRUE, 5))
   )
   wb$freeze_pane(sheet = main, first_row = TRUE)
   wb$add_filter(sheet = main, rows = 1, cols = 1:5)
@@ -1012,15 +1050,24 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
         initial[i] <- tr_plain_read(tr_cell_text(initial[i]), f)
       }
     }
+    comment <- col("comment", "item_comment") %||% blank
+    # a translation to check that the translator confirmed by writing OK in
+    # its comment: the line is revised, and the comment has served
+    basis <- col("basis") %||% blank
+    ok <- tr_has_basis(basis) &
+      toupper(trimws(ifelse(is.na(comment), "", comment))) == "OK"
+    basis[ok] <- NA_character_
+    comment[ok] <- NA_character_
     table <- data.frame(
       key = key,
       source = source,
       translation = translation,
-      comment = col("comment", "item_comment") %||% blank,
+      comment = comment,
       hash = col("hash") %||% blank,
       initial = if (is.null(initial)) blank else tr_hash(tr_cell_text(initial)),
       # a text in a cell was put there by the translator, or by lssdoc
       confirmed = rep(TRUE, nrow(tab)),
+      basis = basis,
       stringsAsFactors = FALSE
     )
     list(table = table, meta = meta)
@@ -1085,27 +1132,35 @@ tr_write_xliff <- function(
   )
   body <- xml2::xml_add_child(file, "body")
   initial <- tr_hash(table$translation)
+  basis <- table$basis %||% rep("", nrow(table))
+  review <- tr_has_basis(basis)
+  comment <- table$comment %||% rep("", nrow(table))
   text_node <- tr_text_node_maker()
   for (i in seq_len(nrow(table))) {
     # The key is the id of the unit and its name: a tool that keeps only one
     # of the two attributes still gives the key back. `lssdoc:initial` is
     # the hash of the target as written, to tell a target the translator
-    # changed from one left as it was.
-    tu <- xml2::xml_add_child(
-      body,
-      "trans-unit",
+    # changed from one left as it was. `lssdoc:basis` is the hash of the
+    # earlier source text of a translation to check.
+    attrs <- list(
       id = table$key[i],
       resname = table$key[i],
       "xml:space" = "preserve",
       "lssdoc:initial" = initial[i]
     )
+    if (review[i]) {
+      attrs[["lssdoc:basis"]] <- basis[i]
+    }
+    tu <- do.call(xml2::xml_add_child, c(list(body, "trans-unit"), attrs))
     # the tags of a text are inline codes, which a translation tool shows
     # as protected tags
     src <- xml2::xml_add_child(tu, "source")
     tr_inline_write(src, table$source[i], text_node)
     shown <- table$translation[i]
     if (nzchar(shown)) {
-      tgt <- xml2::xml_add_child(tu, "target", state = "translated")
+      # a translation made for an earlier source text is to review
+      state <- if (review[i]) "needs-review-translation" else "translated"
+      tgt <- xml2::xml_add_child(tu, "target", state = state)
       tr_inline_write(tgt, shown, text_node)
     } else {
       xml2::xml_add_child(tu, "target", state = "needs-translation")
@@ -1116,6 +1171,11 @@ tr_write_xliff <- function(
       table$label[i],
       if (nzchar(table$code[i])) paste0(" [", table$code[i], "]")
     )
+    # the comment of the translator, carried over from a previous file
+    if (!is.na(comment[i]) && nzchar(comment[i])) {
+      remark <- xml2::xml_add_child(tu, "note")
+      xml2::xml_text(remark) <- comment[i]
+    }
   }
   tr_save(
     path,
@@ -1211,6 +1271,16 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
     character(1)
   )
   approved <- as.character(xml2::xml_attr(units, "approved"))
+  # a translation to check stays so until its state says it is done
+  basis <- as.character(xml2::xml_attr(
+    units,
+    "lssdoc:basis",
+    ns = c(lssdoc = TR_LSSDOC_NS)
+  ))
+  revised <- state %in%
+    c("translated", "final", "signed-off") |
+    approved %in% "yes"
+  basis[revised] <- NA_character_
   table <- data.frame(
     key = vapply(
       units,
@@ -1233,7 +1303,21 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
       ns = c(lssdoc = TR_LSSDOC_NS)
     )),
     confirmed = state %in% TR_XLIFF_DONE | approved %in% "yes",
+    basis = basis,
     stringsAsFactors = FALSE
   )
   list(table = table, meta = meta)
+}
+
+#' Does a line hold a translation to check?
+#'
+#' The hash of an earlier source text is there: the translation was carried
+#' over from a previous file and made for that text.
+#' @keywords internal
+#' @noRd
+tr_has_basis <- function(basis) {
+  if (is.null(basis)) {
+    return(logical(0))
+  }
+  !is.na(basis) & nzchar(trimws(basis))
 }

@@ -22,8 +22,15 @@
   texts differ: the rest of a file exported by LimeSurvey is written back
   byte for byte. Several languages go in one call: one file per language,
   or one Excel file with a sheet per language, and the files that come
-  back give one `.lss` file with every language. The three functions are
-  experimental.
+  back give one `.lss` file with every language. For a new version of the
+  survey, `write_translation_file(previous = )` starts from the files
+  filled in for the earlier one. Translations and comments are kept,
+  including a translation that reads as the source text. A translation
+  whose source text has changed stays in its cell as a starting point,
+  orange in the Excel file and `needs-review-translation` in the XLIFF
+  file. `check_translation_file()` warns about it until the translator
+  corrects it or confirms it, with OK in its comment or a translated state
+  in a translation tool. The three functions are experimental.
 
 * `render_documentation()` gains `variable_names = "expression"`, the names
   the Expression Manager gives the columns. They are the names used in the

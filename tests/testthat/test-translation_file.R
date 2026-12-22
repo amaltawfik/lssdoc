@@ -348,7 +348,8 @@ test_that("the Excel file finds its columns by their header", {
       "key",
       "hash",
       "initial",
-      "form"
+      "form",
+      "basis"
     )
   )
   # the columns in another order
@@ -472,7 +473,7 @@ test_that("the translation cells of the Excel file are unlocked text cells", {
   hidden <- xml2::xml_attr(cols, "hidden") %in% c("1", "true")
   expect_identical(
     range(as.integer(xml2::xml_attr(cols, "min"))[hidden]),
-    c(6L, 9L)
+    c(6L, 10L)
   )
   # two colors tell the state of a translation cell, from the hidden column
   rules <- xml2::xml_text(xml2::xml_find_all(sheet, "//cfRule/formula"))
