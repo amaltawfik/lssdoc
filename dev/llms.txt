@@ -70,8 +70,10 @@ Other things lssdoc takes care of for you:
   expanded into one column per rank (`parent[1]`), list-with-comment
   into `parent[comment]`, and the comment of each option of a multiple
   choice with comments as `parent[subqcomment]`. Pass
-  `variable_names = "underscore"` for the Expression Manager / SPSS /
-  Stata code form (`parent_subq`) instead.
+  `variable_names = "underscore"` for the names of the SPSS, Stata and R
+  exports (`parent_subq`), or `"expression"` for those of the Expression
+  Manager, which a CSV export made with “Use ExpressionScript code”
+  carries.
 - **Methodological type labels.** UI distinctions like “List (radio)” vs
   “List (dropdown)” collapse into “Single choice”, because the response
   semantics are identical and the actual codes appear in the Value

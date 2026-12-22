@@ -52,7 +52,7 @@ render_documentation(
   description = NULL,
   chrome_lang = NULL,
   proofing_lang = NULL,
-  variable_names = c("brackets", "underscore"),
+  variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
   show_assessments = TRUE
@@ -430,19 +430,25 @@ render_documentation(
     (list-with-comment). A subquestion code made of digits keeps its
     leading zeros (`parent[001]`).
 
-  - `"underscore"` – the sanitized code form used by the Expression
-    Manager / relevance equations and the SPSS / Stata / R exports
-    (`parent_subq`, `parent_subq_1`, `parent_CHcomment`, and
-    `parent_comment` for the comment of a list-with-comment). The two
-    scales of a dual-scale array are numbered 1 and 2, as in the SPSS
-    export. The Expression Manager numbers them 0 and 1. The
-    two-dimensional arrays (array of numbers / texts with a second axis)
-    and ranking questions are expanded so every produced column appears
-    as its own entry either way. Two columns LimeSurvey adds on its own
-    are listed too: `parent[otherchecked]`, the "Other" box of a
-    multiple choice, present in the data of a survey activated in
-    LimeSurvey 7.10.0 or later, and `parent[filecount]`, the number of
-    files of a file upload.
+  - `"underscore"` – the variable names of the **SPSS, Stata and R
+    exports** (`parent_subq`, `parent_CHcomment`, and `parent_comment`
+    for the comment of a list-with-comment). The two scales of a
+    dual-scale array are numbered 1 and 2 (`parent_subq_1`,
+    `parent_subq_2`).
+
+  - `"expression"` – the names the **Expression Manager** gives the
+    columns: those of the relevance equations, and the column names of a
+    CSV / Excel export made with the option "Use ExpressionScript code".
+    They are the `"underscore"` names, except that the two scales of a
+    dual-scale array are numbered 0 and 1 (`parent_subq_0`,
+    `parent_subq_1`). The two-dimensional arrays (array of numbers /
+    texts with a second axis) and ranking questions are expanded so
+    every produced column appears as its own entry either way. Two
+    columns LimeSurvey adds on its own are listed too:
+    `parent[otherchecked]`, the "Other" box of a multiple choice,
+    present in the data of a survey activated in LimeSurvey 7.10.0 or
+    later, and `parent[filecount]`, the number of files of a file
+    upload.
 
 - base_size:
 

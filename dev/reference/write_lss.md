@@ -120,10 +120,11 @@ the fields of the `surveys` section) comes from the source code of that
 version. It was then checked on LimeSurvey 7.14.0: a survey with one
 question of each kind, display conditions and a quota imported without a
 warning, and its re-export gave back every question, answer option,
-text, attribute and quota as written. A bilingual survey of the three
-kinds added in lssdoc 0.4.0 imported as well. The same survey then went
-through the same import and export on LimeSurvey 7.15.0, and the
-re-export matched the one from 7.14.0.
+text, attribute and quota as written. The same survey then went through
+the same import and export on LimeSurvey 7.15.0, and the re-export
+matched the one from 7.14.0. A survey in two languages with one question
+of each kind was imported and exported too, and every text came back in
+both languages.
 
 ## Languages
 
@@ -186,11 +187,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/Rtmpmf4xdq/file189550ffb3fe.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpWVl6k2/file18a19f0ee7.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpmf4xdq/file189550ffb3fe.lss
+#> File: /tmp/RtmpWVl6k2/file18a19f0ee7.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

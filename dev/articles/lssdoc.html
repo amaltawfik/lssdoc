@@ -151,7 +151,7 @@ broken fixture is included to show the output:</p>
 <span><span class="fu"><a href="../reference/audit_lss.html">audit_lss</a></span><span class="op">(</span><span class="fu"><a href="../reference/read_lss.html">read_lss</a></span><span class="op">(</span><span class="va">broken</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">lssdoc audit</span> <span style="color: #00BBBB;">────────────────────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/Rtmp3ImO7V/temp_libpath183f326e394c/lssdoc/extdata/audit_demo.lss</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmphZcupF/temp_libpath184b7069518d/lssdoc/extdata/audit_demo.lss</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">Languages</span>: <span style="color: #0000BB;">"en"</span> and <span style="color: #0000BB;">"fr"</span></span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">12</span> findings: 5 errors, 7 warnings, 0 notes.</span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> <span style="font-weight: bold;">Survey</span>: Duplicate question code: 'age'.</span></span>
@@ -260,7 +260,9 @@ languages.</li>
 <code>variable_names</code> – <code>"brackets"</code> (default)
 reproduces the column names of the LimeSurvey 7.14.0 CSV/Excel export,
 so the variable index matches the raw data file;
-<code>"underscore"</code> uses the SPSS/Stata code form.</li>
+<code>"underscore"</code> uses the SPSS/Stata code form and
+<code>"expression"</code> the names of the Expression Manager, those of
+a CSV export made with “Use ExpressionScript code”.</li>
 <li>
 <code>base_size</code> – body type size in points (default
 <code>10</code>); raise it (e.g. <code>12</code>) for a roomier

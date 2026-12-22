@@ -29,6 +29,18 @@
   exported by LimeSurvey is written back byte for byte. The three
   functions are experimental.
 
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/dev/reference/render_documentation.md)
+  gains `variable_names = "expression"`, the names the Expression
+  Manager gives the columns. They are the names used in the conditions
+  and the headings of a CSV or Excel export made with the option “Use
+  ExpressionScript code”. They differ from the `"underscore"` names for
+  a dual-scale array only: its two scales are numbered 0 and 1
+  (`Q_SQ_0`, `Q_SQ_1`), where the SPSS, Stata and R exports number them
+  1 and 2. The three styles were compared with real exports of the demo
+  survey: CSV with question codes, CSV with ExpressionScript code, SPSS
+  (`.sps` and `.sav`), R and Stata. Every column of these files carries
+  the name lssdoc gives it.
+
 ### Minor improvements and bug fixes
 
 - [`write_lss()`](https://amaltawfik.github.io/lssdoc/dev/reference/write_lss.md)

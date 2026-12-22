@@ -232,7 +232,7 @@ demo <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
 # The file to send to the translator, here from English to Italian
 xlf <- tempfile(fileext = ".xlf")
 write_translation_file(demo, xlf, to = "it", from = "en")
-#> ✔ Wrote /tmp/Rtmpmf4xdq/file189539f2276f.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/RtmpWVl6k2/file18a15845b0af.xlf (215 texts, 215 without translation, "en" to "it").
 
 # Once the file is back: nothing is translated yet in this example
 check <- check_translation_file(xlf, demo)
@@ -243,7 +243,7 @@ check$counts
 # The new survey file, with Italian added
 out <- tempfile(fileext = ".lss")
 apply_translation_file(demo, xlf, out)
-#> ✔ Wrote /tmp/Rtmpmf4xdq/file18957657843c.lss.
+#> ✔ Wrote /tmp/RtmpWVl6k2/file18a12f4f4fd5.lss.
 #> 0 texts translated, 215 without translation, 0 lines of the file ignored.
 read_lss(out)$languages
 #> [1] "en" "de" "es" "fr" "it"
