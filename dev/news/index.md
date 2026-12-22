@@ -13,8 +13,11 @@
   translation tools. In the Excel file the translator writes in a single
   column, where a cell still to translate is yellow. Two columns say
   what each text is, such as the answer option `2` of the question
-  `Q01`. The labels of the file are in English, French, German, Spanish
-  or Italian (`chrome_lang`).
+  `Q01`. A line break of a text is a line break in its cell and a blank
+  line separates the paragraphs: the `<br />` and `<p>` tags are put
+  back when the file is read. In the XLIFF file the HTML tags are inline
+  codes, which a translation tool protects. The labels of the file are
+  in English, French, German, Spanish or Italian (`chrome_lang`).
   [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)
   lists every problem of the filled-in file in one pass.
   [`apply_translation_file()`](https://amaltawfik.github.io/lssdoc/dev/reference/translation_file.md)

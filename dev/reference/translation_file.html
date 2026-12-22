@@ -175,6 +175,13 @@ database. LimeSurvey renumbers the ids on every import and keeps the
 codes, so a file written from one copy of a survey applies to another
 copy. Groups have no code: their key is their rank in the survey. The
 Excel file keeps the keys in a hidden column.</p>
+<p>A text of LimeSurvey is HTML. In the Excel file, a line break (<code>&lt;br /&gt;</code>)
+is a line break in the cell and a blank line separates the paragraphs
+(<code>&lt;p&gt;</code>): the translator types plain text and the tags are put back when
+the file is read. A text whose paragraphs or line breaks cannot be put
+back exactly keeps its tags in the file. The other tags, such as
+<code>&lt;strong&gt;</code>, stay in every text. In the XLIFF file each tag is an inline
+code, which a translation tool shows as a protected tag.</p>
 <p>Where the survey already has a translation in the language <code>to</code>, the
 translation cell shows it, to correct or to leave as it is. A text of
 the survey that only repeats the source text is not a translation:
@@ -252,7 +259,7 @@ language lacks.</p></div>
 <span class="r-in"><span><span class="co"># The file to send to the translator, here from English to Italian</span></span></span>
 <span class="r-in"><span><span class="va">xlf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".xlf"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">write_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">xlf</span>, to <span class="op">=</span> <span class="st">"it"</span>, from <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmphw386A/file18a93676757a.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"it"</span>).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmpmf4xdq/file189539f2276f.xlf</span> (215 texts, 215 without translation, <span style="color: #0000BB;">"en"</span> to <span style="color: #0000BB;">"it"</span>).</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Once the file is back: nothing is translated yet in this example</span></span></span>
 <span class="r-in"><span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu">check_translation_file</span><span class="op">(</span><span class="va">xlf</span>, <span class="va">demo</span><span class="op">)</span></span></span>
@@ -263,7 +270,7 @@ language lacks.</p></div>
 <span class="r-in"><span><span class="co"># The new survey file, with Italian added</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".lss"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">apply_translation_file</span><span class="op">(</span><span class="va">demo</span>, <span class="va">xlf</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmphw386A/file18a93352ecdf.lss</span>.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmpmf4xdq/file18957657843c.lss</span>.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 0 texts translated, 215 without translation, 0 lines of the file ignored.</span>
 <span class="r-in"><span><span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">$</span><span class="va">languages</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "en" "de" "es" "fr" "it"</span>

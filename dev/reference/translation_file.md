@@ -136,6 +136,14 @@ codes, so a file written from one copy of a survey applies to another
 copy. Groups have no code: their key is their rank in the survey. The
 Excel file keeps the keys in a hidden column.
 
+A text of LimeSurvey is HTML. In the Excel file, a line break (`<br />`)
+is a line break in the cell and a blank line separates the paragraphs
+(`<p>`): the translator types plain text and the tags are put back when
+the file is read. A text whose paragraphs or line breaks cannot be put
+back exactly keeps its tags in the file. The other tags, such as
+`<strong>`, stay in every text. In the XLIFF file each tag is an inline
+code, which a translation tool shows as a protected tag.
+
 Where the survey already has a translation in the language `to`, the
 translation cell shows it, to correct or to leave as it is. A text of
 the survey that only repeats the source text is not a translation:
@@ -224,7 +232,7 @@ demo <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
 # The file to send to the translator, here from English to Italian
 xlf <- tempfile(fileext = ".xlf")
 write_translation_file(demo, xlf, to = "it", from = "en")
-#> ✔ Wrote /tmp/Rtmphw386A/file18a93676757a.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/Rtmpmf4xdq/file189539f2276f.xlf (215 texts, 215 without translation, "en" to "it").
 
 # Once the file is back: nothing is translated yet in this example
 check <- check_translation_file(xlf, demo)
@@ -235,7 +243,7 @@ check$counts
 # The new survey file, with Italian added
 out <- tempfile(fileext = ".lss")
 apply_translation_file(demo, xlf, out)
-#> ✔ Wrote /tmp/Rtmphw386A/file18a93352ecdf.lss.
+#> ✔ Wrote /tmp/Rtmpmf4xdq/file18957657843c.lss.
 #> 0 texts translated, 215 without translation, 0 lines of the file ignored.
 read_lss(out)$languages
 #> [1] "en" "de" "es" "fr" "it"
