@@ -283,8 +283,10 @@
 #'     Manager / relevance equations and the SPSS / Stata / R exports
 #'     (`parent_subq`, `parent_subq_1`, `parent_CHcomment`, and
 #'     `parent_comment` for the comment of a list-with-comment). The two
-#'     scales of a dual-scale array are numbered 1 and 2, as in the SPSS
-#'     export. The Expression Manager numbers them 0 and 1.
+#'     scales of a dual-scale array are numbered 1 and 2, as in the SPSS,
+#'     Stata and R exports. The Expression Manager numbers them 0 and 1,
+#'     and so does a CSV export made with the option "Use ExpressionScript
+#'     code": `parent_subq_0` there is `parent_subq_1` here.
 #'   The two-dimensional arrays (array of numbers / texts with a second
 #'   axis) and ranking questions are expanded so every produced column
 #'   appears as its own entry either way. Two columns LimeSurvey adds on
