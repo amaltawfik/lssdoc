@@ -398,6 +398,15 @@ write_translation_file("survey.lss", files, to = languages)
 apply_translation_file("survey.lss", files, "survey_translated.lss")
 ```
 
+When the survey changes after the translation, give the filled-in files
+to `previous`. The new file keeps their translations and comments, and a
+translation whose source text has changed is marked to check:
+
+```r
+write_translation_file("survey_v2.lss", "survey_de_v2.xlsx",
+                       previous = "survey_de.xlsx")
+```
+
 ## Templates and palette
 
 The rendered `.docx` uses an editorial petrol-blue palette tuned for
