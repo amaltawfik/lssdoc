@@ -9,14 +9,15 @@
 #' the type, the filter expression and the attributes of every question and
 #' with several languages side by side, see [render_documentation()].
 #' lssdoc writes the Word document itself and needs no other package for
-#' it. When \pkg{gdtools} is installed, it measures the text to align the
-#' codes. Without it the widths are estimated.
+#' it. A PDF file is laid out by Typst from the same document (see the
+#' section on PDF files). When \pkg{gdtools} is installed, it measures the
+#' text to align the codes. Without it the widths are estimated.
 #'
 #' @param input Either a path to a `.lss` file or an `lss` object returned
 #'   by [read_lss()].
 #' @param output Path of the file to create. The extension sets the
-#'   format, as in [render_documentation()]: `.docx` writes a Word
-#'   document, `.pdf` converts that document locally with LibreOffice.
+#'   format: `.docx` writes a Word document, `.pdf` a PDF file of the same
+#'   document, which needs Typst (see the section on PDF files).
 #' @param language Language code of the questionnaire to render, one only.
 #'   `NULL` (default) takes the base language of the survey. A survey in
 #'   three languages gives three calls and three files. To see languages
@@ -83,16 +84,16 @@
 #'   is one of them and falls back to `"en"`. With `language = "de"` and
 #'   `chrome_lang = "fr"` the questions are in German and the labels in
 #'   French.
-#' @param proofing_lang Language declared to Word for its spelling checker
-#'   and its hyphenation, as a tag such as `"fr-CH"` or `"de-CH"`. `NULL`
-#'   (default) derives it from `language`: `fr` gives `fr-FR`.
+#' @param proofing_lang Language declared in the document, as a tag such
+#'   as `"fr-CH"` or `"de-CH"`. Word takes it for its spelling checker and
+#'   its hyphenation, and a PDF file is hyphenated in it. `NULL` (default)
+#'   derives it from `language`: `fr` gives `fr-FR`.
 #' @param base_size Size of the question text in points, `10` by default.
 #'   Every other size follows from it. Accepted range: 7 to 16.
 #' @param toc_page_numbers Logical. If `TRUE`, each entry of the table of
-#'   contents ends with its page number, after a dot leader. Word fills
-#'   in the numbers when it updates the fields of the document, which it
-#'   offers to do on opening. LibreOffice computes them when it lays out
-#'   the document, so a PDF has them. Default `FALSE`.
+#'   contents ends with its page number, after a dot leader. A PDF file
+#'   has the numbers. In a Word document, Word fills them in when it
+#'   updates the fields, which it offers to do on opening. Default `FALSE`.
 #' @param ... Not used. It catches the arguments of the function that
 #'   carried this name before lssdoc 0.4.0, now [render_documentation()],
 #'   so that the error can name that function.
@@ -136,6 +137,29 @@
 #'
 #' The type of a question, its attributes, the audit and the variable
 #' index belong to [render_documentation()].
+#'
+#' @section PDF files:
+#' A PDF file is laid out by Typst (<https://typst.app>) from the same
+#' document as the Word file, with the same fonts and the same measures.
+#' On the surveys lssdoc is tested with, it has the pages of the Word file
+#' opened in Word, and a few lines break elsewhere: Word tightens the
+#' spaces of a justified line to fit one more word, and the two programs
+#' do not hyphenate alike. Its headings are bookmarks, and it is tagged for
+#' screen readers.
+#'
+#' Typst is a program, not an R package. Quarto brings it, from version
+#' 1.9 on a recent enough one, and it can be installed on its own. lssdoc
+#' takes the program named by the option `lssdoc.typst` or by the
+#' environment variable `LSSDOC_TYPST`, or else looks for `typst` and then
+#' for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
+#' runs on your machine: nothing is uploaded.
+#'
+#' The fonts of the document must be installed on the machine that writes
+#' the PDF. Calibri and Consolas, the default ones, come with Windows and
+#' with Microsoft Office. Carlito, a free font with the metrics of
+#' Calibri, takes its place where Calibri is missing. A font that is not
+#' found gives a warning of class `lssdoc_missing_font`, and the PDF is
+#' set in another font.
 #'
 #' @section Change in lssdoc 0.4.0:
 #' Before 0.4.0, `render_questionnaire()` rendered the full documentation
@@ -366,6 +390,7 @@ render_questionnaire <- function(
   args <- list(
     lss = lss,
     output = output,
+    format = format,
     language = language,
     show_codes = show_codes,
     show_hidden = show_hidden,
@@ -392,23 +417,5 @@ render_questionnaire <- function(
     toc_page_numbers = toc_page_numbers,
     call = rlang::current_env()
   )
-  do.call(
-    if (identical(format, "pdf")) {
-      .render_questionnaire_pdf
-    } else {
-      .render_questionnaire_docx
-    },
-    args
-  )
-}
-
-#' Render the readable questionnaire as PDF via a temporary .docx
-#'
-#' @keywords internal
-#' @noRd
-.render_questionnaire_pdf <- function(lss, output, ...) {
-  tmp <- tempfile(fileext = ".docx")
-  on.exit(unlink(tmp), add = TRUE)
-  .render_questionnaire_docx(lss, tmp, ...)
-  .docx_to_pdf(tmp, output)
+  do.call(.render_questionnaire_file, args)
 }

@@ -2080,17 +2080,29 @@ test_that("the demo survey numbers its questions as the full document", {
   )))
 })
 
-test_that("a .pdf output goes through the .docx builder", {
+test_that("a .pdf output hands the document of the .docx to the PDF writer", {
   skip_on_cran()
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".pdf")
-  called <- NULL
-  local_mocked_bindings(.docx_to_pdf = function(docx, pdf) {
-    called <<- c(file.exists(docx), pdf)
-    invisible(pdf)
+  got <- NULL
+  local_mocked_bindings(typst_write = function(doc, path, call) {
+    got <<- list(doc = doc, path = path)
+    invisible(path)
   })
   suppressWarnings(suppressMessages(render_questionnaire(lss, out)))
-  expect_identical(called, c("TRUE", out))
+  expect_identical(got$path, out)
+  expect_silent(doc_check(got$doc))
+
+  # The same document as the one docx_write() receives.
+  docx <- NULL
+  local_mocked_bindings(docx_write = function(doc, path, call) {
+    docx <<- doc
+    invisible(path)
+  })
+  suppressWarnings(suppressMessages(
+    render_questionnaire(lss, tempfile(fileext = ".docx"))
+  ))
+  expect_identical(got$doc, docx)
 })
 
 test_that("the mention of the question type does not depend on the help text", {

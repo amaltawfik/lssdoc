@@ -162,9 +162,11 @@ render_documentation(
 
 ## PDF output
 
-Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally with LibreOffice, which must be installed. No
-upload, no network call.
+Pass a `.pdf` path. The PDF of `render_questionnaire()` is laid out by
+Typst, a program that Quarto brings (see the help page of the function).
+`render_documentation()` and `render_audit()` write a `.docx` to a
+temporary location and convert it locally with LibreOffice, which must
+be installed. No upload, no network call.
 
 ```{r, eval = FALSE}
 render_questionnaire(lss, "questionnaire.pdf")

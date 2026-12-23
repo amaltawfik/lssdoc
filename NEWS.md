@@ -43,7 +43,33 @@
   (`.sps` and `.sav`), R and Stata. Every column of these files carries
   the name lssdoc gives it.
 
+* `render_questionnaire()` writes its files without the officer and
+  flextable packages, and its PDF without LibreOffice (#56). A `.docx`
+  needs no suggested package, and the demo survey renders in about one
+  second where it took 5 to 10. A `.pdf` is laid out by Typst
+  (<https://typst.app>) from the same document as the Word file. Quarto
+  brings Typst from its version 1.9 on, and the option `lssdoc.typst` or
+  the environment variable `LSSDOC_TYPST` names another one. On the
+  surveys lssdoc is tested with, the PDF has the pages of the Word file
+  opened in Word. Its headings are bookmarks and it is tagged for screen
+  readers. The fonts of the document must be installed on the machine
+  that writes the PDF: Carlito takes the place of Calibri where Calibri
+  is missing, and a font that is not found gives a warning of class
+  `lssdoc_missing_font`. Two renders of the same survey give the same
+  file, which states no date and no user name. `render_documentation()`
+  and `render_audit()` still use officer, flextable and LibreOffice.
+
 ## Minor improvements and bug fixes
+
+* `render_questionnaire()` checks its logo before it writes. `logo_width`
+  and `logo_height` must fit between the margins of the page
+  (`lssdoc_bad_logo_size`), and the logo must be a PNG or a JPEG by its
+  content, whatever its extension (`lssdoc_bad_logo_format`).
+  `render_documentation()` checks the format too.
+
+* In the table of contents of `render_questionnaire()`, the dots that
+  lead to a page number take the font, the size and the color of the
+  number. They were in 12 pt black Cambria.
 
 * The conversion to `.pdf` starts LibreOffice with a profile of its own,
   in a temporary folder. The PDF no longer depends on the settings saved

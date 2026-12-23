@@ -5,18 +5,21 @@
 # of paragraphs (runs and a layout kind), counting what they print;
 # lss_q_document() then turns them into a document of the model
 # (R/doc_model.R), once the width of the left column is known, and
-# docx_write() writes it. The numbers come from lss_item_numbers(), the
-# table render_documentation() reads.
+# docx_write() or typst_write() writes it. The numbers come from
+# lss_item_numbers(), the table render_documentation() reads.
 
-#' Render the readable questionnaire to a Word document (internal)
+#' Render the readable questionnaire to a Word or a PDF file (internal)
 #'
-#' The arguments are validated by [render_questionnaire()].
+#' The arguments are validated by [render_questionnaire()]. The two
+#' formats are written from the same document.
 #'
+#' @param format `"docx"` or `"pdf"`.
 #' @keywords internal
 #' @noRd
-.render_questionnaire_docx <- function(
+.render_questionnaire_file <- function(
   lss,
   output,
+  format = "docx",
   language,
   show_codes = TRUE,
   show_hidden = show_codes,
@@ -99,7 +102,11 @@
     # ask it to offer that on opening, as the documentation does.
     update_fields = isTRUE(toc_page_numbers)
   )
-  docx_write(doc, output, call = call)
+  if (identical(format, "pdf")) {
+    typst_write(doc, output, call = call)
+  } else {
+    docx_write(doc, output, call = call)
+  }
 
   abs_path <- tryCatch(
     normalizePath(output, winslash = "/", mustWork = TRUE),

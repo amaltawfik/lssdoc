@@ -1,0 +1,479 @@
+typst_blocks <- function(blocks, ...) {
+  typst_data(doc_fixture(blocks, ...), tempdir())[["blocks"]]
+}
+
+# A machine without the fonts of the fixture warns about them.
+quiet_fonts <- function(expr) {
+  withCallingHandlers(
+    expr,
+    lssdoc_missing_font = function(w) invokeRestart("muffleWarning")
+  )
+}
+
+skip_if_no_typst <- function() {
+  skip_on_cran()
+  found <- tryCatch(typst_find(), lssdoc_missing_typst = function(e) NULL)
+  if (is.null(found)) {
+    skip("Typst is not found.")
+  }
+}
+
+# The number of pages Typst lays `doc` out on: it draws one image a page.
+typst_pages <- function(doc) {
+  typst <- typst_find()
+  dir <- tempfile("lssdoc-typst-")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  data <- typst_data(doc, dir, fonts = typst_fonts(typst))
+  writeBin(charToRaw(enc2utf8(typst_json(data))), file.path(dir, "data.json"))
+  file.copy(typst_template(), file.path(dir, "lssdoc.typ"))
+  typst_run(
+    typst,
+    c(
+      "compile",
+      "--root",
+      shQuote(dir),
+      "--ppi",
+      "10",
+      shQuote(file.path(dir, "lssdoc.typ")),
+      shQuote(file.path(dir, "page-{0p}.png"))
+    )
+  )
+  length(list.files(dir, pattern = "^page-[0-9]+[.]png$"))
+}
+
+warning_classes <- function(expr) {
+  seen <- character()
+  withCallingHandlers(
+    expr,
+    warning = function(w) {
+      seen <<- c(seen, class(w)[[1]])
+      invokeRestart("muffleWarning")
+    }
+  )
+  seen
+}
+
+test_that("typst_json() writes objects, arrays, strings, flags and numbers", {
+  expect_identical(
+    typst_json(list(a = list(1, "x"), b = list(), c = TRUE, d = FALSE)),
+    "{\"a\":[1,\"x\"],\"b\":[],\"c\":true,\"d\":false}"
+  )
+  expect_identical(
+    typst_json("caf\u00e9 \"q\" a\\b"),
+    "\"caf\u00e9 \\\"q\\\" a\\\\b\""
+  )
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  expect_identical(typst_json(list(1.23456, 0.5, 10)), "[1.2346,0.5,10]")
+})
+
+test_that("a measure lands on the twentieth of a point, a size on the half", {
+  expect_equal(typst_pt(c(595.44, 70.56, 28.8)), c(595.45, 70.55, 28.8))
+  expect_equal(typst_size(c(10.2, 10.3, 11)), c(10, 10.5, 11))
+})
+
+test_that("typst_lang() gives a language and a region of two letters", {
+  st <- new.env()
+  st$langs <- list()
+  expect_identical(typst_lang("fr", st), list(lang = "fr"))
+  expect_identical(typst_lang("fr-CH", st), list(lang = "fr", region = "CH"))
+  expect_identical(
+    typst_lang("de-Latn-CH", st),
+    list(lang = "de", region = "CH")
+  )
+  expect_identical(typst_lang("zh-Hans", st), list(lang = "zh"))
+  expect_identical(typst_lang("es-419", st), list(lang = "es"))
+})
+
+test_that("typst_font() takes the family or one with the same metrics", {
+  calibri <- list(top = 0.952, bottom = 0.269)
+  expect_identical(
+    typst_font("Calibri"),
+    c(list(family = list("Calibri", "Carlito")), calibri)
+  )
+  expect_identical(
+    typst_font("Calibri", c("calibri", "carlito")),
+    c(list(family = list("Calibri")), calibri)
+  )
+  expect_identical(
+    typst_font("Calibri", "carlito"),
+    c(list(family = list("Carlito")), calibri)
+  )
+  expect_identical(
+    typst_font("Consolas", c("arial", "dejavu sans mono"), "DejaVu Sans Mono"),
+    list(
+      family = list("Consolas", "DejaVu Sans Mono"),
+      top = 0.93,
+      bottom = 0.27,
+      missing = list("Consolas")
+    )
+  )
+})
+
+test_that("typst_warn_fonts() warns once for each missing font", {
+  fonts <- list(
+    body = typst_font("Calibri", "arial"),
+    code = typst_font("Consolas", "arial")
+  )
+  expect_identical(
+    warning_classes(typst_warn_fonts(fonts)),
+    rep("lssdoc_missing_font", 2L)
+  )
+  expect_identical(
+    warning_classes(typst_warn_fonts(fonts["body"])),
+    "lssdoc_missing_font"
+  )
+  expect_silent(typst_warn_fonts(list(body = typst_font("Calibri"))))
+})
+
+test_that("typst_data() gives the page, the language and the first page", {
+  doc <- doc_fixture()
+  doc$meta$lang <- "fr-CH"
+  data <- typst_data(doc, tempdir())
+  expect_identical(
+    data$meta,
+    list(title = "A survey", lang = "fr", region = "CH")
+  )
+  expect_equal(
+    data$page,
+    list(
+      width = 595.45,
+      height = 841.7,
+      top = 72,
+      right = 70.55,
+      bottom = 72,
+      left = 70.55,
+      header = 28.8,
+      footer = 28.8
+    )
+  )
+  expect_false(data$first_page)
+  expect_null(data$header_first)
+  # Without a color of its own the text is black.
+  expect_null(doc$defaults$color)
+  expect_identical(data$color, "#000000")
+
+  data <- typst_data(
+    doc_fixture(
+      header = list(doc_par("Head")),
+      footer = list(doc_par("Foot")),
+      header_first = list()
+    ),
+    tempdir()
+  )
+  expect_true(data$first_page)
+  expect_identical(data$header_first, list())
+  expect_identical(data$footer_first, data$footer)
+  expect_identical(
+    data$footer,
+    list(list(
+      kind = "par",
+      segs = list(list(list(kind = "text", text = "Foot")))
+    ))
+  )
+})
+
+test_that("a paragraph takes its style and leaves out the defaults", {
+  styles <- list(doc_style(
+    "Q",
+    level = 2,
+    par = list(space_before = 6, indent = 20, hanging = 10, align = "center"),
+    run = list(bold = TRUE)
+  ))
+  par <- doc_par(
+    "a",
+    style = "Q",
+    space_after = 3,
+    align = "left",
+    keep_next = TRUE,
+    keep_lines = TRUE,
+    rule_below = doc_rule(0.6, "#133B52"),
+    id = "q1",
+    dir = "rtl"
+  )
+  expect_identical(
+    typst_blocks(list(par), styles = styles)[[1]],
+    list(
+      kind = "par",
+      segs = list(list(list(kind = "text", text = "a", bold = TRUE))),
+      above = 6,
+      below = 3,
+      start = 10,
+      hang = 10,
+      sticky = TRUE,
+      whole = TRUE,
+      rule = list(width = 0.625, color = "#133B52"),
+      id = "q1",
+      level = 2,
+      rtl = TRUE
+    )
+  )
+  plain <- list(
+    kind = "par",
+    segs = list(list(list(kind = "text", text = "a")))
+  )
+  expect_identical(
+    typst_blocks(list(
+      doc_par("a"),
+      doc_par(
+        "a",
+        space_before = 0,
+        space_after = 0,
+        indent = 0,
+        align = "left"
+      )
+    )),
+    list(plain, plain)
+  )
+})
+
+test_that("a run keeps what differs from the default text", {
+  styles <- list(doc_style(
+    "Note",
+    run = list(italic = TRUE, color = "#6E6E6E", size = 9)
+  ))
+  runs <- typst_blocks(
+    list(
+      doc_par(list(
+        doc_text(
+          "a",
+          bold = TRUE,
+          italic = TRUE,
+          underline = TRUE,
+          color = "#FF0000",
+          size = 11.2,
+          font = "code",
+          vert = "super",
+          lang = "fr-CH"
+        ),
+        doc_text("b", color = "#000000", size = 10, lang = "en", font = "body")
+      )),
+      doc_par(
+        list("c", doc_text("d", italic = FALSE, size = 10)),
+        style = "Note"
+      )
+    ),
+    styles = styles
+  )
+  expect_identical(
+    runs[[1]]$segs[[1]],
+    list(
+      list(
+        kind = "text",
+        text = "a",
+        bold = TRUE,
+        italic = TRUE,
+        underline = TRUE,
+        color = "#FF0000",
+        size = 11,
+        font = "code",
+        vert = "super",
+        lang = "fr",
+        region = "CH"
+      ),
+      list(kind = "text", text = "b")
+    )
+  )
+  expect_identical(
+    runs[[2]]$segs[[1]],
+    list(
+      list(
+        kind = "text",
+        text = "c",
+        italic = TRUE,
+        color = "#6E6E6E",
+        size = 9
+      ),
+      list(kind = "text", text = "d", color = "#6E6E6E")
+    )
+  )
+})
+
+test_that("tabs cut the runs into segments, each with its stop", {
+  par <- doc_par(
+    list(
+      "1.",
+      doc_tab(),
+      "Text",
+      doc_tab(),
+      "x",
+      doc_tab(),
+      doc_text("9", bold = TRUE)
+    ),
+    indent = 30,
+    hanging = 10,
+    tabs = list(doc_tabstop(100), doc_tabstop("end", "right", "dot"))
+  )
+  block <- typst_blocks(list(par))[[1]]
+  expect_length(block$segs, 4L)
+  expect_identical(
+    block$segs[[4]],
+    list(list(kind = "text", text = "9", bold = TRUE))
+  )
+  expect_identical(
+    block$stops,
+    list(
+      list(width = 10),
+      list(width = 70),
+      list(end = TRUE, dots = TRUE, bold = TRUE)
+    )
+  )
+  dotted <- doc_par(
+    list("a", doc_tab(), "b"),
+    tabs = list(doc_tabstop("end", "right", "dot"))
+  )
+  expect_identical(
+    typst_blocks(list(dotted))[[1]]$stops,
+    list(list(end = TRUE, dots = TRUE))
+  )
+  plain <- doc_par(
+    list("a", doc_tab(), "b"),
+    tabs = list(doc_tabstop("end", "right"))
+  )
+  expect_identical(typst_blocks(list(plain))[[1]]$stops, list(list(end = TRUE)))
+})
+
+test_that("a space, a page break and a running mark are blocks of their own", {
+  blocks <- typst_blocks(
+    list(
+      doc_space(0.01),
+      doc_space(6, keep_next = TRUE),
+      doc_page_break(),
+      doc_par(list("Group ", doc_text("one", bold = TRUE)), style = "Group")
+    ),
+    styles = list(doc_style("Group")),
+    header = list(doc_par(doc_field("running", style = "Group")))
+  )
+  expect_identical(blocks[[1]], list(kind = "space", height = 0.05))
+  expect_identical(blocks[[2]], list(kind = "space", height = 6, sticky = TRUE))
+  expect_identical(blocks[[3]], list(kind = "page_break"))
+  expect_identical(blocks[[4]]$mark, "Group")
+  expect_identical(blocks[[4]]$mark_text, "Group one")
+})
+
+test_that("an image is copied once into the folder", {
+  png <- doc_png_file()
+  jpg <- tempfile(fileext = ".jpg")
+  writeBin(as.raw(c(0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10)), jpg)
+  dir <- tempfile("typst")
+  dir.create(dir)
+  on.exit(unlink(c(png, jpg, dir), recursive = TRUE), add = TRUE)
+  doc <- doc_fixture(list(
+    doc_par(list(doc_image(png, 72, 36, "Logo"), doc_image(png, 10, 10))),
+    doc_par(doc_image(jpg, 10, 10))
+  ))
+  blocks <- typst_data(doc, dir)$blocks
+  expect_identical(sort(list.files(dir)), c("image-1.png", "image-2.jpg"))
+  expect_identical(
+    blocks[[1]]$segs[[1]],
+    list(
+      list(
+        kind = "image",
+        path = "image-1.png",
+        width = 72,
+        height = 36,
+        alt = "Logo"
+      ),
+      list(
+        kind = "image",
+        path = "image-1.png",
+        width = 10,
+        height = 10,
+        alt = ""
+      )
+    )
+  )
+  expect_identical(blocks[[2]]$segs[[1]][[1]]$path, "image-2.jpg")
+})
+
+test_that("a table cannot be laid out yet", {
+  table <- doc_table(100, list(doc_row(list("a"))))
+  expect_error(typst_blocks(list(table)), class = "lssdoc_not_implemented")
+})
+
+test_that("typst_write() checks the path before it looks for Typst", {
+  local_mocked_bindings(typst_find = function(...) {
+    stop("Typst was looked for.")
+  })
+  expect_error(
+    typst_write(doc_fixture(), tempdir()),
+    class = "lssdoc_cannot_write"
+  )
+})
+
+test_that("typst_write() reports Typst that fails or cannot be found", {
+  path <- tempfile(fileext = ".pdf")
+  local_mocked_bindings(
+    typst_find = function(...) {
+      list(command = "typst", prefix = character(), version = "0.15.1")
+    },
+    typst_fonts = function(...) NULL,
+    typst_run = function(...) list(status = 1L, output = c("error: no", ""))
+  )
+  expect_error(typst_write(doc_fixture(), path), class = "lssdoc_typst_failed")
+  expect_false(file.exists(path))
+})
+
+test_that("typst_write() says when there is no Typst", {
+  rm(list = ls(typst_cache), envir = typst_cache)
+  on.exit(rm(list = ls(typst_cache), envir = typst_cache), add = TRUE)
+  local_mocked_bindings(typst_candidates = function() list())
+  expect_error(
+    typst_write(doc_fixture(), tempfile(fileext = ".pdf")),
+    class = "lssdoc_missing_typst"
+  )
+})
+
+test_that("typst_write() writes the same PDF twice", {
+  skip_if_no_typst()
+  path <- tempfile(fileext = ".pdf")
+  again <- tempfile(fileext = ".pdf")
+  on.exit(unlink(c(path, again)), add = TRUE)
+  doc <- doc_fixture(
+    list(doc_par("Group", style = "Group", level = 1), "Text."),
+    styles = list(doc_style("Group", run = list(bold = TRUE))),
+    footer = list(doc_par(doc_field("page")))
+  )
+  expect_identical(quiet_fonts(typst_write(doc, path)), path)
+  expect_identical(readBin(path, "raw", 5L), charToRaw("%PDF-"))
+  quiet_fonts(typst_write(doc, again))
+  size <- file.size(path)
+  expect_identical(readBin(path, "raw", size), readBin(again, "raw", size + 1))
+})
+
+test_that("typst_write() warns about a missing font and still writes", {
+  skip_if_no_typst()
+  path <- tempfile(fileext = ".pdf")
+  on.exit(unlink(path), add = TRUE)
+  doc <- doc_fixture()
+  doc$defaults$font_body <- "No Such Font lssdoc"
+  expect_true(
+    "lssdoc_missing_font" %in% warning_classes(typst_write(doc, path))
+  )
+  expect_true(file.exists(path))
+})
+
+test_that("render_questionnaire() writes a PDF of the demo survey", {
+  skip_if_no_typst()
+  path <- tempfile(fileext = ".pdf")
+  on.exit(unlink(path), add = TRUE)
+  quiet_fonts(suppressMessages(render_questionnaire(
+    system.file("extdata", "demo_survey.lss", package = "lssdoc"),
+    path
+  )))
+  expect_identical(readBin(path, "raw", 5L), charToRaw("%PDF-"))
+})
+
+test_that("a paragraph kept whole and taller than a page goes on the next", {
+  skip_if_no_typst()
+  lines <- rep(list(doc_text("A line."), doc_break()), 80L)
+  doc <- doc_fixture(list(doc_par(lines, keep_lines = TRUE)))
+  expect_gt(typst_pages(doc), 1L)
+})
+
+test_that("a word wider than the line is cut and stays on the page", {
+  skip_if_no_typst()
+  doc <- doc_fixture(list(doc_par(doc_text(strrep("abcdefghij", 1200L)))))
+  expect_gt(typst_pages(doc), 1L)
+})
