@@ -40,8 +40,7 @@ by \code{\link[=read_lss]{read_lss()}}.}
 
 \item{output}{Path of the file to create. The extension sets the
 format, as in \code{\link[=render_documentation]{render_documentation()}}: \code{.docx} writes a Word
-document, \code{.pdf} converts that document locally with LibreOffice (or
-Word, on Windows).}
+document, \code{.pdf} converts that document locally with LibreOffice.}
 
 \item{language}{Language code of the questionnaire to render, one only.
 \code{NULL} (default) takes the base language of the survey. A survey in

@@ -14,7 +14,7 @@
 #' @param output Character. Path to the file to create. The extension
 #'   determines the output format: `.docx` writes a Word document
 #'   directly, `.pdf` writes a Word document into a temporary location
-#'   and converts it locally via LibreOffice (or Word, on Windows).
+#'   and converts it locally with LibreOffice.
 #'   Any other extension is rejected with `lssdoc_bad_output_ext`.
 #' @param languages Character vector of language codes used on the
 #'   cover page. `NULL` (default) keeps all languages of the survey in

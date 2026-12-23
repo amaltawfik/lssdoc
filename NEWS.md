@@ -45,6 +45,14 @@
 
 ## Minor improvements and bug fixes
 
+* The conversion to `.pdf` starts LibreOffice with a profile of its own,
+  in a temporary folder. The PDF no longer depends on the settings saved
+  in the user's LibreOffice, such as the options last chosen in its PDF
+  export dialog, and the conversion no longer runs inside a LibreOffice
+  already open. A folder or user name with a space no longer breaks the
+  conversion. The documentation no longer says that Word can do the
+  conversion: only LibreOffice does.
+
 * `write_lss()` writes the same file on every system. Its lines end with a
   line feed alone, as in a file exported by LimeSurvey. On Windows they
   ended with a carriage return and a line feed. A line break inside a text

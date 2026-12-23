@@ -1,8 +1,9 @@
 #' Convert a `.docx` to `.pdf` locally (internal)
 #'
 #' Internal `.docx` -> `.pdf` converter used by the `.pdf` branch of
-#' [render_documentation()] and [render_audit()]. Calls LibreOffice
-#' headless (or Word, on Windows). All processing stays on the user's
+#' [render_documentation()], [render_questionnaire()] and
+#' [render_audit()]. Calls LibreOffice headless, in a user profile of its
+#' own (`lss_soffice_args()`). All processing stays on the user's
 #' machine: no upload, no network call.
 #'
 #' @keywords internal
@@ -23,12 +24,13 @@
   # nocov start
   # LibreOffice-dependent conversion: not exercised in CI/coverage
   # environments that have no `soffice` (tested locally where it is
-  # installed). The argument validation above stays covered.
+  # installed). The argument validation above stays covered, and so do
+  # the arguments of the command (`lss_soffice_args()`).
   soffice <- lss_find_soffice()
   if (is.null(soffice)) {
     lssdoc_abort(
       c(
-        "Converting to PDF requires LibreOffice (or Word) installed locally.",
+        "Converting to PDF requires LibreOffice installed locally.",
         "i" = "Install LibreOffice from {.url https://www.libreoffice.org/}, then retry.",
         "i" = "All processing stays on your machine."
       ),
@@ -40,10 +42,21 @@
   if (!dir.exists(outdir)) {
     dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   }
+  # With the default profile, soffice hands the job over to a LibreOffice
+  # already running, and the export takes the PDF options saved in that
+  # profile, such as the last ones chosen in the export dialog. A new
+  # profile starts an instance of its own, with the default options, for
+  # about four seconds more per conversion.
+  profile <- tempfile("lssdoc-soffice-")
+  dir.create(profile)
+  on.exit(unlink(profile, recursive = TRUE), add = TRUE)
   status <- suppressWarnings(system2(
     soffice,
-    c("--headless", "--convert-to", "pdf", "--outdir", outdir,
-      normalizePath(docx)),
+    lss_soffice_args(
+      docx = normalizePath(docx),
+      outdir = outdir,
+      profile = normalizePath(profile, winslash = "/")
+    ),
     stdout = FALSE, stderr = FALSE
   ))
   produced <- file.path(
@@ -66,6 +79,48 @@
   }
   invisible(pdf)
   # nocov end
+}
+
+#' The arguments of a headless LibreOffice conversion
+#'
+#' `-env:UserInstallation` gives LibreOffice the folder `profile` as its
+#' user profile, so the conversion runs in an instance of its own, with
+#' the default PDF options, even when LibreOffice is open. `system2()` does not quote its arguments:
+#' every path is quoted, since a folder name can hold a space. A folder
+#' that ends with a separator, such as a drive root `C:\`, takes a final
+#' `.`, or its backslash would escape the closing quote on Windows.
+#'
+#' @param docx,outdir Paths of the document and of the folder that
+#'   receives the PDF.
+#' @param profile Path of the profile folder, with forward slashes.
+#' @return A character vector for `system2(args = )`.
+#' @keywords internal
+#' @noRd
+lss_soffice_args <- function(docx, outdir, profile) {
+  if (grepl("[\\\\/]$", outdir)) outdir <- paste0(outdir, ".")
+  c(
+    shQuote(paste0("-env:UserInstallation=", lss_file_url(profile))),
+    "--headless", "--norestore",
+    "--convert-to", "pdf",
+    "--outdir", shQuote(outdir),
+    shQuote(docx)
+  )
+}
+
+#' A local path as a `file://` URL
+#'
+#' Percent-encodes the UTF-8 bytes of every character but the letters,
+#' the digits, `-._~`, the slash and the colon. `C:/Users/Jean Dupont`
+#' gives `file:///C:/Users/Jean%20Dupont`, `/tmp/x` gives `file:///tmp/x`.
+#'
+#' @param path A path with forward slashes.
+#' @keywords internal
+#' @noRd
+lss_file_url <- function(path) {
+  url <- utils::URLencode(enc2utf8(path), reserved = TRUE, repeated = TRUE)
+  url <- gsub("%2F", "/", url, fixed = TRUE)
+  url <- gsub("%3A", ":", url, fixed = TRUE)
+  paste0("file://", if (!startsWith(url, "/")) "/", url)
 }
 
 #' Locate the LibreOffice `soffice` executable
