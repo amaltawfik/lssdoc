@@ -21,11 +21,16 @@ cw_lss <- function() {
 # The grid of the widest table of a document (the dense table of the table
 # layout), in inches.
 cw_table_grid <- function(doc) {
-  grids <- lapply(xml2::xml_find_all(doc$xml, "//w:tbl/w:tblGrid", parity_w),
-                  function(g) {
-    as.numeric(xml2::xml_attr(xml2::xml_find_all(g, "w:gridCol", parity_w),
-                              "w")) / 1440
-  })
+  grids <- lapply(
+    xml2::xml_find_all(doc$xml, "//w:tbl/w:tblGrid", parity_w),
+    function(g) {
+      as.numeric(xml2::xml_attr(
+        xml2::xml_find_all(g, "w:gridCol", parity_w),
+        "w"
+      )) /
+        1440
+    }
+  )
   grids[[which.max(lengths(grids))]]
 }
 
@@ -34,23 +39,39 @@ cw_table_grid <- function(doc) {
 cw_card_grids <- function(doc, chrome = "en") {
   word <- lss_chrome_strings(chrome)$item_language
   tbls <- xml2::xml_find_all(doc$xml, "//w:tbl", parity_w)
-  head_text <- vapply(tbls, function(t) {
-    parity_node_text(xml2::xml_find_first(t, "w:tr/w:tc", parity_w))
-  }, "")
+  head_text <- vapply(
+    tbls,
+    function(t) {
+      parity_node_text(xml2::xml_find_first(t, "w:tr/w:tc", parity_w))
+    },
+    ""
+  )
   lapply(tbls[head_text == word], function(t) {
     as.numeric(xml2::xml_attr(
-      xml2::xml_find_all(t, "w:tblGrid/w:gridCol", parity_w), "w"
-    )) / 1440
+      xml2::xml_find_all(t, "w:tblGrid/w:gridCol", parity_w),
+      "w"
+    )) /
+      1440
   })
 }
 
-cw_render <- function(lss, template, ..., languages = c("fr", "de"),
-                      chrome_lang = "en") {
+cw_render <- function(
+  lss,
+  template,
+  ...,
+  languages = c("fr", "de"),
+  chrome_lang = "en"
+) {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(suppressWarnings(render_documentation(
-    lss, out, languages = languages, template = template,
-    chrome_lang = chrome_lang, show_audit = FALSE, ...
+    lss,
+    out,
+    languages = languages,
+    template = template,
+    chrome_lang = chrome_lang,
+    show_audit = FALSE,
+    ...
   )))
   parity_read_docx(out)
 }
@@ -70,8 +91,13 @@ cw_has_calibri <- function() {
 # What a word needs, as the columns measure it (body font, padding of the
 # cell, 1 pt, rounded up to 0.01 in).
 cw_need <- function(word, size, padding, bold = FALSE) {
-  lss_filter_label_width(word, lss_render_theme()$font_body, size, padding,
-                         bold = bold)
+  lss_filter_label_width(
+    word,
+    lss_render_theme()$font_body,
+    size,
+    padding,
+    bold = bold
+  )
 }
 
 # ---- the rule ----------------------------------------------------------------
@@ -94,8 +120,6 @@ test_that("lss_grow_columns() serves the columns in order, within the cap", {
 
 test_that("table: the Variable column keeps 1.30 in when every name fits", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   g <- cw_table_grid(cw_render(cw_lss(), "table"))
   expect_length(g, 9L)
   expect_equal(g[[3]], 1.30, tolerance = 1e-3)
@@ -104,8 +128,6 @@ test_that("table: the Variable column keeps 1.30 in when every name fits", {
 
 test_that("table: the Variable column grows for a long name", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- cw_lss()
   name <- "satisfactionwithpublicservices"
   lss$questions$title[3] <- name
@@ -126,8 +148,6 @@ test_that("table: the Variable column grows for a long name", {
 
 test_that("table: the Variable column stops at the cap", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- cw_lss()
   lss$questions$title[3] <- strrep("abcdefghij", 8)
   g <- cw_table_grid(cw_render(lss, "table"))
@@ -156,8 +176,6 @@ test_that("table: the Variable column stops at the cap", {
 
 test_that("table: the Filter column grows for a long word of a condition", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- cw_lss()
   word <- "satisfactionwith"
   lss$questions$relevance[3] <- sprintf("((%s.NAOK == 1))", word)
@@ -175,8 +193,6 @@ test_that("table: the Filter column grows for a long word of a condition", {
 
 test_that("table: the Filter column takes what the Variable column leaves", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   word <- strrep("abcdefghij", 8)
   lss <- cw_lss()
   lss$questions$relevance[3] <- sprintf("((%s.NAOK == 1))", word)
@@ -208,13 +224,13 @@ test_that("table: the Filter column takes what the Variable column leaves", {
 
 test_that("cards: the Label column keeps 1.0 in at the default theme", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   # Measured with Calibri every word fits in 1.0 in; the estimate of a
   # machine without the measure may need a little more.
   for (chrome in c("en", "fr", "de")) {
-    grids <- cw_card_grids(cw_render(cw_lss(), "cards", chrome_lang = chrome),
-                           chrome)
+    grids <- cw_card_grids(
+      cw_render(cw_lss(), "cards", chrome_lang = chrome),
+      chrome
+    )
     expect_gt(length(grids), 0L)
     first <- vapply(grids, function(g) g[[1]], 0)
     expect_lt(diff(range(first)), 1e-3)
@@ -228,10 +244,10 @@ test_that("cards: the Label column keeps 1.0 in at the default theme", {
 
 test_that("cards: one wider Label column for a larger base_size", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
-  grids <- cw_card_grids(cw_render(cw_lss(), "cards", chrome_lang = "fr",
-                                   base_size = 12), "fr")
+  grids <- cw_card_grids(
+    cw_render(cw_lss(), "cards", chrome_lang = "fr", base_size = 12),
+    "fr"
+  )
   first <- vapply(grids, function(g) g[[1]], 0)
   # One width for every card of the document.
   expect_lt(diff(range(first)), 1e-3)
@@ -247,8 +263,6 @@ test_that("cards: one wider Label column for a larger base_size", {
 
 test_that("cards: the Label column grows for a long code, up to the cap", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- cw_lss()
   code <- "satisfactionwith"
   lss$subquestions$title[1] <- code
@@ -283,13 +297,21 @@ test_that("cards: lss_cards_label_width() counts labels, names and codes", {
   # A name of show_attrs printed as its own label counts, in bold.
   m2 <- model
   q <- m2$groups[[1]]$questions[[1]]
-  q$attributes <- data.frame(attribute = "averylongattribute",
-                             value = "x", language = "",
-                             stringsAsFactors = FALSE)
+  q$attributes <- data.frame(
+    attribute = "averylongattribute",
+    value = "x",
+    language = "",
+    stringsAsFactors = FALSE
+  )
   m2$groups[[1]]$questions[[1]] <- q
-  need <- lss_filter_label_width("averylongattribute", th$font_body,
-                                 th$size_question, 8, measure = FALSE,
-                                 bold = TRUE)
+  need <- lss_filter_label_width(
+    "averylongattribute",
+    th$font_body,
+    th$size_question,
+    8,
+    measure = FALSE,
+    bold = TRUE
+  )
   expect_gt(need, base)
   expect_equal(w(model_ = m2, attrs = "averylongattribute"), need)
   # Without the name in show_attrs, the row is not printed and not counted.
