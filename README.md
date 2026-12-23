@@ -414,7 +414,7 @@ Run `citation("lssdoc")` for the up-to-date citation, or cite as:
     Tawfik A (2026). _lssdoc: 'LimeSurvey' '.lss' Questionnaires to and
     from Word Documents_. doi:10.32614/CRAN.package.lssdoc
     <https://doi.org/10.32614/CRAN.package.lssdoc>. R package version
-    0.4.0.9000, <https://CRAN.R-project.org/package=lssdoc>.
+    0.5.0, <https://CRAN.R-project.org/package=lssdoc>.
 
 ## License
 

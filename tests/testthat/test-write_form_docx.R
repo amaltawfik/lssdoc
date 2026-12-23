@@ -104,6 +104,7 @@ test_that("lss_template_docx() writes a document with one table per block", {
 })
 
 test_that("the first table is the Survey block, in the chrome language", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -399,6 +400,7 @@ test_that("no cell is ever merged and every table has two grid columns", {
 })
 
 test_that("the template carries the lssdoc-template-version document property", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1019,6 +1021,7 @@ test_that("the Type hint names the three types in every chrome language", {
 })
 
 test_that("the wording of an equation is written in the code font, out of proofing", {
+  skip_on_cran()
   skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)

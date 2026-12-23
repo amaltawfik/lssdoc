@@ -441,6 +441,7 @@ test_that("!= and the box of a multiple choice are accepted", {
 })
 
 test_that("!= and a box are checked like = and count()", {
+  skip_on_cran()
   # the message, its line breaks undone: a refusal is a spec error
   why <- function(rel, ...) {
     tryCatch({

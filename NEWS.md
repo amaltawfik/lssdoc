@@ -1,4 +1,4 @@
-# lssdoc (development version)
+# lssdoc 0.5.0
 
 ## New features
 

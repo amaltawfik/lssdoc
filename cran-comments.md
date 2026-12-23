@@ -1,34 +1,33 @@
 ## Submission
 
-This is lssdoc 0.4.0, a minor release. What changes for users:
+This is lssdoc 0.5.0, a minor release with no breaking change. What
+changes for users:
 
-* `render_questionnaire()` is renamed `render_documentation()`. The old
-  name now belongs to a new function that renders the questionnaire as
-  respondents read it, in one language. A call written for 0.3.0 that
-  passes an argument of the former function stops with an error that
-  names `render_documentation()`, and the first call of a session
-  prints a message about the change. No package on CRAN depends on
-  lssdoc.
-* `read_lss()` reads, and `write_lss()` writes, the structure of
-  LimeSurvey 7.15.0, the current release, which is that of 7.14.0
-  (DBVersion 724). `read_lss()` reads the files of later releases of
-  LimeSurvey 7 without a warning, unless they hold a section it does not
-  read.
-* `lss_spec()`, `write_lss()` and the Word form gain three question
-  types: arrays of texts, arrays of numbers and equations.
-* `render_documentation()` documents more of a survey: the conditions on
-  groups and subquestions, default values, the order of presentation,
-  validation rules and assessments.
-* The argument `show_technical_attrs` of `render_documentation()`, which
-  never had an effect, is deprecated.
+* Three new functions let a survey be translated outside LimeSurvey.
+  `write_translation_file()` writes the texts of the survey to a file
+  for the translator, `check_translation_file()` lists every problem of
+  the filled-in file, and `apply_translation_file()` writes a new `.lss`
+  file with the translations. The file is an Excel workbook or an XLIFF
+  1.2 file, for one language or several. The three functions are marked
+  experimental.
+* `render_documentation()` gains `variable_names = "expression"`, the
+  variable names of the LimeSurvey Expression Manager.
+* `write_lss()` ends its lines with a line feed alone on every system,
+  as LimeSurvey does.
+
+The Excel format uses the suggested package \pkg{openxlsx2}, new in this
+release. Its use is guarded with `requireNamespace()` and a classed,
+actionable error. The XLIFF format needs only \pkg{xml2}, already
+imported.
 
 ### Check time
 
 The first submission of 0.3.0 was refused for a check time of 13
-minutes. This release follows the rule adopted then: the exhaustive
-render and round-trip tests call `skip_on_cran()` and run on GitHub
-Actions. With `NOT_CRAN` unset, `R CMD check --as-cran` takes
-6 minutes (357 s) on my machine, of which 184 s for the tests.
+minutes. The exhaustive render and round-trip tests still call
+`skip_on_cran()` and run on GitHub Actions, and so do the tests of the
+translation functions that take 1.5 s or more. With `NOT_CRAN` unset,
+`R CMD check --as-cran` takes 6 minutes (363 s) on my machine, of which
+152 s for the tests.
 
 ## R CMD check results
 
@@ -48,8 +47,6 @@ Actions. With `NOT_CRAN` unset, `R CMD check --as-cran` takes
 
 * Local: Windows 11, R 4.6.2, `R CMD check --as-cran` on the built
   tarball, `NOT_CRAN` unset.
-* win-builder, R-devel (2026-12-15 r91103) and R-release (4.6.2):
-  1 note each, the ROR note above. Tests 241 s and 234 s.
 * GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`):
   * macOS-latest (R release)
   * windows-latest (R release)
@@ -69,18 +66,20 @@ Actions. With `NOT_CRAN` unset, `R CMD check --as-cran` takes
   LibreOffice install. The example of `render_questionnaire()` is in
   `\donttest{}`. The authoring examples run on check, guarded by
   `requireNamespace()`, and write only to `tempfile()`.
+* The example of the translation functions runs on check: it writes an
+  XLIFF file and a `.lss` file to `tempdir()`. The example with several
+  languages is in `\donttest{}`.
 * The `.lss` output follows the structure of LimeSurvey 7.15.0, the same
-  as that of 7.14.0. It was checked against a real LimeSurvey 7.14.0
-  instance: a generated survey covering every supported question type,
-  with display conditions and a quota, imported without a warning and
-  re-exported with every question, answer option, localised text,
-  attribute and quota as written. A bilingual survey of the three
-  question types added in this version imported as well. The demo survey
-  shipped in `inst/extdata` went through the same import and export and
-  came back with every row as shipped. The generated survey then went
-  through the same import and export on LimeSurvey 7.15.0, and the
-  re-export matched the one from 7.14.0. The output of 0.3.0 had been
-  checked the same way against LimeSurvey 7.0.0-beta1.
+  as that of 7.14.0. It was checked against real LimeSurvey instances: a
+  generated survey covering every supported question type, with display
+  conditions and a quota, imported into 7.14.0 and 7.15.0 without a
+  warning and re-exported with every question, answer option, localised
+  text, attribute and quota as written. A survey in two languages with
+  one question of each type imported as well, and so did the demo survey
+  shipped in `inst/extdata`. A survey translated with the new functions
+  was imported into LimeSurvey 7.15.0, and its re-export holds every
+  translated text as written. The XLIFF files validate against the
+  XLIFF 1.2 strict schema.
 * All processing is local: the package makes no network calls and never
   uploads questionnaire content to a third-party service.
 
