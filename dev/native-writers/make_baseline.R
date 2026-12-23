@@ -1,5 +1,6 @@
-# Baseline documents of the current rendering engine, for comparison with
-# the native writers. Run from the repository root.
+# Baseline documents of the working tree, to compare two versions of
+# lssdoc with parity_docx.R or compare_docx.R. Run from the repository
+# root.
 devtools::load_all(quiet = TRUE)
 
 out_dir <- "dev/examples/native-writers/baseline"

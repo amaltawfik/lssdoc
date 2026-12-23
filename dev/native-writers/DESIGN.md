@@ -1,9 +1,9 @@
 # Native writers: design
 
-Working document for #56. It fixes the internal document model and what
-the two writers do with it. The inventories next to this file
-(`inventory-*.md`) list what the officer and flextable code emits today;
-this design covers all of it and nothing more.
+Design of the writers lssdoc uses since 0.5.0 (#56): the internal
+document model and what the two writers do with it. It also records what
+was measured in the documents of lssdoc 0.4, written with officer and
+flextable, wherever a value of the new documents comes from them.
 
 Nothing here is exported. The model can change between versions.
 
@@ -19,8 +19,8 @@ render_*()  ->  plan (content, unchanged)  ->  doc_*() nodes  ->  docx_write()  
 - `docx_*`: the WordprocessingML writer, plain R, no dependency.
 - `typst_*`: the Typst writer. It serializes the model to JSON, copies a
   fixed template (`inst/typst/lssdoc.typ`) next to it and runs Typst.
-- A renderer keeps its content functions (class C in the inventories) and
-  replaces its emitters (classes E and M) by functions that return nodes.
+- A renderer has content functions, which compute what is shown, and
+  builders, which return nodes.
   Widths that depend on the whole survey (number column, label column) are
   resolved by the renderer before it builds nodes: the model holds final
   values only.
@@ -132,8 +132,13 @@ line below and the lower row a line above, the lower row wins:
 on the last row keeps the table with the block that follows it. Cells
 merge across columns only, since no document of lssdoc merges rows.
 
-`space`: `height`; `keep_next`. An empty paragraph of that exact height in
-Word, `v()` in Typst. It replaces the one-space paragraphs used as gaps.
+`space`: `height`; `keep_next`; `space_before` (0 when absent). An empty
+paragraph of that exact height in Word, a block of that height in Typst.
+`space_before` follows the rules of the space before a paragraph: the
+larger of it and the space after the paragraph before wins, and it is
+dropped at the top of a page. It is `w:before` on the paragraph in Word,
+`above` on the block in Typst. It replaces the one-space paragraphs used
+as gaps.
 
 `page_break`: between two blocks that are not page breaks. Word carries
 it on the block that follows (`w:pageBreakBefore`). A paragraph that held
@@ -305,20 +310,20 @@ properties, `word/document.xml`, `word/styles.xml`, `word/settings.xml`,
 - The same document gives the same file: no date, no random id, bookmark
   and relationship ids in document order.
 
-## What the current engine writes
+## What the engine of lssdoc 0.4 wrote
 
-`baseline-questionnaire-xml.md` records the XML officer writes for the
-questionnaire. Three facts matter for the port.
+Three facts about the XML officer wrote for the questionnaire mattered
+for the port.
 
-- The paragraph mark and the tabs carry no run properties and fall back
+- The paragraph mark and the tabs carried no run properties and fell back
   to the defaults of officer's template: Cambria at 12 pt, in black. That
-  changes no line height (see Inline nodes: an earlier version of this
-  document said the opposite, before it was measured). What it changes is
-  the leader of a tab: the dots of the table of contents are large and
-  black beside small gray page numbers.
-- The page is 11909 by 16834 twips, a rounded A4, and the text is 9087
-  twips wide while the right tab stops sit at 9072.
-- The file is not reproducible (random bookmark ids, dates) and holds the
+  changed no line height where the line held text (see Inline nodes: an
+  earlier version of this document said the opposite, before it was
+  measured). What it changed is the leader of a tab: the dots of the
+  table of contents were large and black beside small gray page numbers.
+- The page was 11909 by 16834 twips, a rounded A4, and the text was 9087
+  twips wide while the right tab stops sat at 9072.
+- The file was not reproducible (random bookmark ids, dates) and held the
   login name of the machine that rendered it.
 
 ## The pilot: the readable questionnaire
@@ -350,7 +355,8 @@ three ways), each pair exported to PDF by Word and compared page by page
 with `compare_docx.R`:
 
 - Same number of pages, same text on each page, and the same pixels once
-  `mimic_officer.R` has given the new file the two habits below. In
+  the new file was given the two habits below, which a script did for the
+  comparison. In
   LibreOffice the lines of the demo sit at the same positions in both.
 - The right tab stops are at the edge of the text, 0.75 pt further right
   than officer put them. The page counter of the footer and the page
@@ -473,6 +479,11 @@ What the old files showed that the old code did not say:
 - The header row of the meta band and of an item table repeats on each
   page, and the short rows of an item table cannot be cut, the header
   row included.
+- The gaps were paragraphs holding one space, whose mark officer left at
+  its default, Cambria 12 pt: Word gave each a line of 14.1 pt, whatever
+  the size of the space. The gaps keep that height (`lss_blank_line`).
+  The space before a card had 14 pt before it, which absorbed the 8 pt
+  after a banner: `doc_space(space_before = 14)` does the same.
 
 Differences from the old document, on purpose:
 
@@ -489,9 +500,6 @@ Differences from the old document, on purpose:
   Filter and Variable columns is given back when a language column
   reaches 0.40 in, and under 0.25 in the call stops
   (`lssdoc_page_too_narrow`).
-- The space before a card and between its band and its table is a
-  `doc_space()` of the height the one-space paragraph had in Calibri,
-  whatever the font of the document.
 - Word is asked to update the fields only when the table of contents
   shows page numbers. The old engine asked in every document, because
   LibreOffice needed it to number the pages of the PDF.
@@ -643,6 +651,11 @@ of each line in the pixels of a page rendered at 600 dpi.
   indent. The template states each paragraph with `par()`.
 - An empty paragraph is as tall as a line of the default text, or of
   the size it states: the template gives it a zero-width space.
+- A paragraph that ends with a line break has an empty line after it in
+  Word, where its mark sits, as tall as the mark: the size and the font
+  of the last run, or of the style. Typst draws nothing after a trailing
+  break, so the template adds a zero-width space at that size and in that
+  font (`tail` in the data).
 - The header starts at its distance from the top of the page and the
   footer ends at its distance from the bottom. Of the spaces around them,
   two move text in Word and in LibreOffice: the space before the first
@@ -807,9 +820,9 @@ come out 12.12 and 12.24 pt apart in turn.
   that has one.
 - Paragraphs kept with the next one over more than a page.
 - The shares of a line for the fonts outside the table.
-- Only Typst 0.15.1 was run. The checks on GitHub install neither Typst
-  nor Quarto: a job with Typst 0.14 and Carlito is to add, so that the
-  oldest version accepted is tested.
+- Typst 0.15.1 was run locally. The checks on GitHub install Typst, so
+  the tests that write a PDF run there: the latest version on every
+  job but one, which runs 0.14.0, the oldest version accepted.
 - Through Quarto a PDF takes about one second more than its layout.
   `render_questionnaire()` is to time on a quiet machine with the
   installed package.
@@ -829,15 +842,17 @@ come out 12.12 and 12.24 pt apart in turn.
   `w:rPr` come in any order, and it accepts any of its global elements as
   the root of a part. The script checks both itself: the children of
   `w:rPr` follow the order Word writes, and each part has its own root.
-- For the record, the files of the current engine do not pass: 115 to
-  6,665 errors in each of the four checked, mostly properties out of
-  order and bookmark ids that are not numbers. Word tolerates them.
+- For the record, the files of lssdoc 0.4 did not pass: 115 to 6,665
+  errors in each of the four checked, mostly properties out of order and
+  bookmark ids that are not numbers. Word tolerates them.
 - Opening in Word (hidden instance, repair refused) and in LibreOffice,
   with a count of pages, paragraphs and tables.
-- For the port of each renderer: the document of the old engine and the
-  new one are both exported to PDF by Word and compared page by page.
+- For the port of each renderer, the document of lssdoc 0.4 and the new
+  one were both exported to PDF by Word and compared page by page.
 
-## Order of work
+## Order of the work
+
+Done, in this order.
 
 1. Model and checker.
 2. `docx_write()` for paragraphs, fields, links, images, headers and
