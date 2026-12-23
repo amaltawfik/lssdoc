@@ -46,6 +46,10 @@ render_*()  ->  plan (content, unchanged)  ->  doc_*() nodes  ->  docx_write()  
   U+FFFE, U+FFFF). Nothing else changes: the text of the survey is shown
   as it is. `doc_clean()` does the same for a string outside a paragraph
   (a title, an alternative text), where a line break becomes a space.
+  The constructors convert to UTF-8 the strings a user may have typed in
+  the encoding of the session: text, the alternative text of an image,
+  the address of a link, the fonts, the title and the properties of the
+  document.
 - Anchors (`id`) match `^[A-Za-z][A-Za-z0-9_]{0,39}$`, the rule Word sets
   for bookmark names.
 
@@ -69,12 +73,18 @@ stops belong to the paragraph), no image, no other link. A `running`
 field sits in a header or a footer only.
 
 A `tab` and a `break` have no formatting of their own. For Word they are
-characters with a font and a size, like the mark that ends a paragraph,
-and the tallest character of a line sets its height. The writer gives
-each of them the font, the size and the color of a neighboring run, so
-that none makes a line taller than its text: the run before for the
-paragraph mark and for a line break, the run after for a tab. The leader
-of a tab is drawn with those, and Typst draws it the same way.
+characters with a font, a size and a color, like the mark that ends a
+paragraph. Measured on 2026-12-23 with a mark, a tab and a break in
+Cambria at 30 pt among text in Calibri at 10 pt, in Word and in
+LibreOffice alike: in a line that holds text none of them changes a
+height, but an empty paragraph is as tall as its mark (35 pt against 12),
+an empty line is as tall as the break that makes it, and the leader of a
+tab is drawn with the font, the size and the color of the tab. The
+writer gives each of them the font, the size and the color of a
+neighboring run: the run before for the paragraph mark and for a line
+break, the run after for a tab. The leader is then drawn like the text
+it leads to, and Typst draws it the same way. A mark written that way is
+what Word writes itself for a paragraph formatted as a whole.
 
 An image whose `alt` is empty carries no information. Word marks it as
 decorative (the extension it writes since 2019) and Typst makes it an
@@ -91,7 +101,9 @@ artifact.
 the positions of the tab stops. `align` is what the reader sees: `left`
 is the left of the page in both directions. In a paragraph written right
 to left Word reads `w:jc` from the side where the text starts, so the
-writer swaps `left` and `right` there.
+writer swaps `left` and `right` there. A style has no direction: when
+such a paragraph takes `left` or `right` from its style, the writer
+states the swapped value on the paragraph itself.
 
 `table`: `widths` (one per grid column); `rows`; `header_rows` (the first
 n rows repeat on each page); `align` (`left`, `center`); `grid` (width and
@@ -117,7 +129,7 @@ Mapping of the layout rules:
 |---|---|---|
 | `keep_next` (paragraph) | `w:keepNext` | `block(sticky: true)` |
 | `keep_lines` | `w:keepLines` | `block(breakable: false)` |
-| `hyphenate` | document setting plus `w:suppressAutoHyphens` | `text(hyphenate:)` |
+| `hyphenate` | `w:autoHyphenation` for the document (`settings`), `w:suppressAutoHyphens` on a paragraph that opts out | `text(hyphenate:)` |
 | `level` | style plus `w:outlineLvl` | `heading(level:)`, hence outline and tags |
 | `id` | `w:bookmarkStart` / `End`, numeric ids in order | a label |
 | `dir` | `w:bidi` on the paragraph; a run is `w:rtl` when its language is | `text(dir: rtl)` |
@@ -200,6 +212,15 @@ run the check first and then assume a sound tree.
    what such a paragraph looks like.
 8. An image file exists and is PNG or JPEG, by its first bytes.
 9. The margins leave room for the text.
+10. Numbers stay within what the file can hold. A measure is at most
+    1584 pt: Word takes no page over 22 inches. One that must not be
+    zero is at least 0.05 pt, the twentieth of a point Word counts in. A
+    font size goes from 1 to 1638 pt. Within these bounds nothing
+    overflows or rounds to zero in the units of the file.
+11. `hyphenate = TRUE`, on a paragraph or in a style, needs
+    `settings$hyphenate`. Word hyphenates a document or none of it, and
+    a paragraph can only opt out, while Typst would hyphenate the one
+    paragraph that asks: the two files would differ.
 
 The check cannot tell that the style a `running` field names is used only
 for what the header must repeat: that stays with the renderer.
@@ -269,18 +290,63 @@ properties, `word/document.xml`, `word/styles.xml`, `word/settings.xml`,
 questionnaire. Three facts matter for the port.
 
 - The paragraph mark and the tabs carry no run properties and fall back
-  to the defaults of officer's template: Cambria at 12 pt. Word counts
-  them in the height of a line, so the last line of every paragraph, and
-  every line that holds a tab, is as tall as a line of 12 pt Cambria
-  (about 14 pt) whatever the size of its text. The vertical rhythm of the
-  current documents comes in part from that accident. The new writer does
-  not reproduce it: lines are as tall as their text, and the space between
-  paragraphs is what the renderer asks for. The rhythm is to be set on
-  purpose at the pilot.
+  to the defaults of officer's template: Cambria at 12 pt, in black. That
+  changes no line height (see Inline nodes: an earlier version of this
+  document said the opposite, before it was measured). What it changes is
+  the leader of a tab: the dots of the table of contents are large and
+  black beside small gray page numbers.
 - The page is 11909 by 16834 twips, a rounded A4, and the text is 9087
   twips wide while the right tab stops sit at 9072.
 - The file is not reproducible (random bookmark ids, dates) and holds the
   login name of the machine that rendered it.
+
+## The pilot: the readable questionnaire
+
+`render_questionnaire()` is the first renderer on the new writer
+(2026-12-23). What was decided on the way:
+
+- The builder is edited in place. The plan of the content
+  (`lss_q_plan_body()`, `lss_q_plan_top()`) keeps its paragraphs and their
+  layout kinds; its runs are nodes of the model. `lss_q_document()` turns
+  the plan into a document and replaces the emitter and the two helpers
+  that patched the XML of officer.
+- Every run states all its properties and one named style exists, the one
+  of the headings, which the running header refers to. The file is larger
+  than it needs to be (275 KB of XML for 270 paragraphs, 15 KB once
+  zipped). Named styles a user can restyle are an open decision.
+- The page keeps the rounded A4 of the documents so far (8.27 by 11.69
+  inches), so that the two engines can be compared.
+- What a user types is checked before it reaches the model, since a
+  breach of the model is reported as a bug in lssdoc. The logo must be a
+  PNG or a JPEG by its content and fit between the margins
+  (`lssdoc_bad_logo_format`, `lssdoc_bad_logo_size`). A three-digit color
+  is spelled out. A language code of the survey that is no language tag
+  gives the proofing language `und`.
+
+Compared with the old engine on nine documents (the demo in its four
+languages, the audit demo, the demo with every option, the test fixture
+three ways), each pair exported to PDF by Word and compared page by page
+with `compare_docx.R`:
+
+- Same number of pages, same text on each page, and the same pixels once
+  `mimic_officer.R` has given the new file the two habits below. In
+  LibreOffice the lines of the demo sit at the same positions in both.
+- The right tab stops are at the edge of the text, 0.75 pt further right
+  than officer put them. The page counter of the footer and the page
+  numbers of the table of contents move by one pixel at 100 dpi (0.008 %
+  of the pixels of a page).
+- With page numbers in the table of contents, the dots that lead to them
+  take the font, the size and the color of the number. That is 0.6 % of
+  the pixels of the first page, and the only change a reader notices.
+
+The demo renders in 0.8 to 1.4 s with the installed package and the audit
+demo in 0.2 s, against 5 to 10 s and 1.2 s for the old engine. Two
+renders give the same bytes, and the file states the title, the language
+and the version of lssdoc: no date, no user name.
+
+For NEWS, once the PDF follows: the questionnaire needs no suggested
+package for a `.docx`; the two checks of the logo; the look of the
+leaders; a file that is reproducible and names no user.
 
 ## The PDF
 
@@ -331,6 +397,37 @@ questionnaire. Three facts matter for the port.
 5. Tables in both writers; then the form, the audit document and the
    documentation.
 6. Removal of officer, flextable and LibreOffice.
+
+## Not settled in the Word writer
+
+A review of 2026-12-23 wrote 500 documents, one feature at a time and at
+random, and validated each. It found four defects, fixed since: lengths
+that overflowed and sizes that rounded to zero (rule 10 of the checker),
+a hyphenation Word would not apply (rule 11), and the alignment a style
+gives to a paragraph written right to left. What it could not settle
+without Word:
+
+- A style named like a built-in style of Word (`Title`, `heading 1`,
+  `header`, `Hyperlink`) may be merged with it. Only `Normal` is refused.
+  lssdoc names its styles itself and none collides today: to test before a
+  renderer takes such a name.
+- The characters U+007F to U+009F pass, as XML allows them. What Word
+  does with them is not known.
+- A right-aligned tab stop in a paragraph written right to left is
+  assumed to be read from the side where the text starts, like `w:jc`.
+- In such a paragraph Word puts on the wrong side the space that
+  separates a run in Arabic from a run in Latin letters, when the space
+  belongs to the Latin run. LibreOffice follows the Unicode algorithm and
+  shows the gap. A rule to try: the spaces at the edges of a run whose
+  direction is not that of the paragraph go into a run of the direction
+  of the paragraph.
+- The names of custom properties (255 characters in Word) and of fonts
+  (31) have no bound.
+- `docx_zip()` writes a plain archive: under 65,536 entries and 4 GiB,
+  which it does not test.
+
+The two points on text written right to left wait for the first document
+in that direction: the renderers set no `dir` yet.
 
 ## Open decisions
 

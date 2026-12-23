@@ -9,11 +9,13 @@
 # What Word needs and the model leaves open is decided here.
 #
 # - For Word the end of a paragraph, a tab and a line break are characters
-#   with a font and a size, and the tallest character of a line sets its
-#   height. Each of them borrows the font, the size and the color of a
-#   neighboring run, so that none makes a line taller than its text: the
-#   paragraph mark and the line break from the run before, the tab from the
-#   run after, whose leader is then drawn like the text it leads to.
+#   with a font, a size and a color. In a line that holds text they change
+#   no height, but an empty line is as tall as the break that makes it,
+#   and the leader of a tab is drawn like the tab (measured in Word and in
+#   LibreOffice, see DESIGN.md). Each of them borrows the font, the size
+#   and the color of a neighboring run: the paragraph mark and the line
+#   break from the run before, the tab from the run after, whose leader is
+#   then drawn like the text it leads to.
 # - A page break is carried by the block that follows it
 #   (w:pageBreakBefore). A paragraph holding the break would open an empty
 #   page whenever the page before it is full.
@@ -580,9 +582,9 @@ docx_rpr <- function(run, st) {
 
 #' What the paragraph mark, a tab or a line break borrows from a run
 #'
-#' Its font, its size and its color: what sets the height of a line and
-#' the look of a leader. Not its underline, which Word would draw along a
-#' tab.
+#' Its font, its size and its color: what sets the height of an empty
+#' line and the look of a leader. Not its underline, which Word would draw
+#' along a tab.
 #' @param run A run of text or a field, or `NULL`.
 #' @return `w:rPr`, or `""`.
 #' @keywords internal

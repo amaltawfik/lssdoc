@@ -496,12 +496,12 @@ Office Word, `DocSecurity` 0, `ScaleCrop` false, `HeadingPairs` (lpstr "Titre", 
 
 ## 12. Other things a new writer needs to know
 
-- **Tab runs and paragraph marks are 12 pt Cambria.** They have no rPr and take docDefaults. In
-  Word the paragraph mark's size counts in the height of the last line, and a tab's size in the
-  height of its line. Every line holding a tab, and the last line of every paragraph, is
-  therefore probably sized for 12 pt Cambria, not 8-10 pt Calibri. To keep the same vertical
-  rhythm, keep these docDefaults and leave those runs bare; setting Calibri on them would
-  tighten the lines. To confirm by a side-by-side render.
+- **Tab runs and paragraph marks are 12 pt Cambria.** They have no rPr and take docDefaults.
+  This note first supposed that their size counted in the height of their line. The
+  side-by-side render of 2026-12-23 says it does not: with marks and tabs in the font of the
+  neighboring run, the new writer gives the same pages and the same line positions, in Word
+  and in LibreOffice. Only the leader of a tab is drawn with the font, the size and the color
+  of the tab (see DESIGN.md, "Inline nodes" and "The pilot").
 - No `w:rsid*` attributes in document, headers or footers; settings keeps the template's
   `w:rsids` and a fixed `w15:docId`.
 - `w:document` declares 31 namespaces, most unused, with `mc:Ignorable="w14 w15 w16se w16cid
