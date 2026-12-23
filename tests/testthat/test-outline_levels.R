@@ -41,14 +41,17 @@ expect_outline <- function(x, sections, n_groups) {
   expect_identical(names(grp), as.character(seq_len(n_groups)))
   expect_identical(unname(grp), rep("1", n_groups))
   expect_length(
-    xml2::xml_find_all(x, "//w:outlineLvl", w_ns), length(sections) + n_groups
+    xml2::xml_find_all(x, "//w:outlineLvl", w_ns),
+    length(sections) + n_groups
   )
   expect_length(xml2::xml_find_all(x, "//w:tbl//w:outlineLvl", w_ns), 0L)
   expect_length(
     xml2::xml_find_all(
       x,
-      paste0("//w:pPr/w:outlineLvl[preceding-sibling::w:rPr or ",
-             "preceding-sibling::w:sectPr or preceding-sibling::w:pPrChange]"),
+      paste0(
+        "//w:pPr/w:outlineLvl[preceding-sibling::w:rPr or ",
+        "preceding-sibling::w:sectPr or preceding-sibling::w:pPrChange]"
+      ),
       w_ns
     ),
     0L
@@ -57,79 +60,64 @@ expect_outline <- function(x, sections, n_groups) {
 
 test_that("cards: sections are at outline level 1 and groups at level 2", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- small_lss()
   lss$surveys$showsurveypolicynotice <- "2"
   lss$survey_language_settings$surveyls_policy_notice <- "Data protection."
   x <- outline_document_xml(lss)
   expect_outline(
-    x, c("toc", "consent", "questionnaire", "quotas", "index"),
+    x,
+    c("toc", "consent", "questionnaire", "quotas", "index"),
     n_groups = length(lss_model(lss)$groups)
   )
 })
 
 test_that("cards with show_groups = FALSE: only the sections get a level", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   x <- outline_document_xml(flawed_lss(), show_groups = FALSE)
   expect_outline(
-    x, c("toc", "audit", "questionnaire", "index"), n_groups = 0L
+    x,
+    c("toc", "audit", "questionnaire", "index"),
+    n_groups = 0L
   )
 })
 
 test_that("table: group rows stay in the table, only the sections get a level", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   x <- outline_document_xml(small_lss(), template = "table")
   expect_outline(
-    x, c("toc", "questionnaire", "quotas", "index"), n_groups = 0L
+    x,
+    c("toc", "questionnaire", "quotas", "index"),
+    n_groups = 0L
   )
 })
 
-test_that("lss_set_outline_level() keeps the CT_PPr order and one level", {
-  skip_on_cran()
-  skip_if_not_installed("officer")
-  pPr_children <- function(doc) {
-    p <- officer::docx_current_block_xml(doc)
+test_that("the writer writes the level a paragraph states, in the CT_PPr order", {
+  blocks <- list(
+    doc_par(doc_text("Heading", size = 14), level = 2L, keep_next = TRUE),
+    doc_par("Section", level = 1L),
+    doc_par("No level", space_after = 4),
+    doc_table(
+      doc_in(c(1, 1)),
+      list(doc_row(list(doc_cell(doc_par("a")), doc_cell(doc_par("b")))))
+    )
+  )
+  x <- read_docx_part(blocks_docx(blocks))
+  pars <- xml2::xml_find_all(x, "/w:document/w:body/w:p", w_ns)
+  txt <- vapply(pars, xml2::xml_text, "")
+  kids <- function(p) {
     xml2::xml_name(xml2::xml_children(xml2::xml_find_first(p, "w:pPr", w_ns)))
   }
-  doc <- officer::body_add_fpar(
-    officer::read_docx(), officer::fpar(officer::ftext("Heading"))
-  )
-  ppr <- xml2::xml_find_first(
-    officer::docx_current_block_xml(doc), "w:pPr", w_ns
-  )
-  xml2::xml_add_child(ppr, xml2::as_xml_document(
-    sprintf("<w:rPr xmlns:w=\"%s\"><w:b/></w:rPr>", w_ns[["w"]])
-  ))
-  doc <- lss_set_outline_level(doc, 1L)
-  doc <- lss_set_outline_level(doc, 2L)
-  kids <- pPr_children(doc)
-  expect_identical(utils::tail(kids, 2L), c("outlineLvl", "rPr"))
-  expect_identical(sum(kids == "outlineLvl"), 1L)
-  expect_identical(
-    xml2::xml_attr(xml2::xml_find_first(ppr, "w:outlineLvl", w_ns),
-                   "w:val", w_ns),
-    "1"
-  )
-
-  doc <- lss_set_outline_level(officer::body_end_section_continuous(doc), 1L)
-  expect_identical(pPr_children(doc), c("outlineLvl", "sectPr"))
-
-  doc <- officer::body_add_par(doc, "No properties")
-  xml2::xml_remove(xml2::xml_find_first(
-    officer::docx_current_block_xml(doc), "w:pPr", w_ns
-  ))
-  doc <- lss_set_outline_level(doc, 1L)
-  expect_identical(pPr_children(doc), "outlineLvl")
-
-  doc <- officer::body_add_table(doc, data.frame(a = 1))
-  n <- length(xml2::xml_find_all(officer::docx_body_xml(doc), "//w:outlineLvl", w_ns))
-  doc <- lss_set_outline_level(doc, 1L)
-  expect_length(
-    xml2::xml_find_all(officer::docx_body_xml(doc), "//w:outlineLvl", w_ns), n
-  )
+  heading <- kids(pars[[which(txt == "Heading")]])
+  expect_identical(utils::tail(heading, 2L), c("outlineLvl", "rPr"))
+  expect_identical(sum(heading == "outlineLvl"), 1L)
+  lvl <- function(p) {
+    xml2::xml_attr(xml2::xml_find_first(p, "w:pPr/w:outlineLvl", w_ns), "val")
+  }
+  expect_identical(lvl(pars[[which(txt == "Heading")]]), "1")
+  expect_identical(kids(pars[[which(txt == "Section")]]), "outlineLvl")
+  expect_identical(lvl(pars[[which(txt == "Section")]]), "0")
+  expect_true(is.na(lvl(pars[[which(txt == "No level")]])))
+  # Only the two paragraphs that state a level carry one: none in the table.
+  expect_length(xml2::xml_find_all(x, "//w:outlineLvl", w_ns), 2L)
+  expect_length(xml2::xml_find_all(x, "//w:tbl//w:outlineLvl", w_ns), 0L)
 })

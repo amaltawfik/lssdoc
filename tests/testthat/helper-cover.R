@@ -35,3 +35,23 @@ cover_par_text <- function(par) {
   )
   paste(texts, collapse = "")
 }
+
+# `blocks` followed by one empty paragraph anchored on each target their
+# links and page fields point to, for blocks_docx(): docx_write() wants the
+# target of a link among the blocks.
+blocks_anchored <- function(blocks) {
+  targets <- character(0)
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(invisible())
+    }
+    if (identical(x$kind, "ref") || identical(x$kind, "field")) {
+      targets <<- c(targets, x$target)
+    }
+    for (el in x) {
+      walk(el)
+    }
+  }
+  walk(blocks)
+  c(blocks, lapply(unique(targets), function(t) doc_par(list(), id = t)))
+}

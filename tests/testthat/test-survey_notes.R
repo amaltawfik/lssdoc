@@ -16,7 +16,10 @@ sn_lss <- function(mandatory = "S", noanswer = "N", errors = c("", "")) {
   lss$surveys$showsurveypolicynotice <- "2"
   ls <- lss$survey_language_settings
   ix <- match(ls$surveyls_language, c("en", "fr"))
-  ls$surveyls_policy_notice <- c("Notice in English", "Notice en fran\u00E7ais")[ix]
+  ls$surveyls_policy_notice <- c(
+    "Notice in English",
+    "Notice en fran\u00E7ais"
+  )[ix]
   ls$surveyls_policy_notice_label <- c("I agree", "J'accepte")[ix]
   ls$surveyls_policy_error <- errors[ix]
   lss$survey_language_settings <- ls
@@ -35,22 +38,36 @@ sn_render <- function(lss, template, chrome_lang = "en", key = NULL) {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(suppressWarnings(render_documentation(
-    lss, out, languages = c("en", "fr"), template = template,
-    chrome_lang = chrome_lang, show_audit = FALSE
+    lss,
+    out,
+    languages = c("en", "fr"),
+    template = template,
+    chrome_lang = chrome_lang,
+    show_audit = FALSE
   )))
   res <- parity_read_docx(out)
   res$kids <- xml2::xml_find_all(res$xml, "/w:document/w:body/*", parity_w)
-  if (!is.null(key)) lss_fixture_cache[[key]] <- res
+  if (!is.null(key)) {
+    lss_fixture_cache[[key]] <- res
+  }
   res
 }
 
 # The position, among the elements of the body, of the one that holds the
 # bookmark of the section `name`.
 sn_at <- function(doc, name) {
-  marks <- vapply(doc$kids, function(k) {
-    b <- xml2::xml_find_first(k, ".//w:bookmarkStart", parity_w)
-    if (inherits(b, "xml_missing")) NA_character_ else xml2::xml_attr(b, "name")
-  }, character(1))
+  marks <- vapply(
+    doc$kids,
+    function(k) {
+      b <- xml2::xml_find_first(k, ".//w:bookmarkStart", parity_w)
+      if (inherits(b, "xml_missing")) {
+        NA_character_
+      } else {
+        xml2::xml_attr(b, "name")
+      }
+    },
+    character(1)
+  )
   which(marks %in% lss_section_bookmark(name))[1]
 }
 
@@ -58,9 +75,13 @@ sn_at <- function(doc, name) {
 # "Questionnaire", "<tbl>" for a table.
 sn_after_heading <- function(doc, n = 3L) {
   i <- sn_at(doc, "questionnaire")
-  vapply(doc$kids[i + seq_len(n)], function(k) {
-    if (identical(xml2::xml_name(k), "tbl")) "<tbl>" else parity_node_text(k)
-  }, "")
+  vapply(
+    doc$kids[i + seq_len(n)],
+    function(k) {
+      if (identical(xml2::xml_name(k), "tbl")) "<tbl>" else parity_node_text(k)
+    },
+    ""
+  )
 }
 
 # How many paragraphs of the body read `text`.
@@ -89,21 +110,34 @@ sn_style <- function(k) {
   rpr <- xml2::xml_find_all(k, ".//w:r/w:rPr", parity_w)
   list(
     color = unique(xml2::xml_attr(
-      xml2::xml_find_first(rpr, "w:color", parity_w), "val"
+      xml2::xml_find_first(rpr, "w:color", parity_w),
+      "val"
     )),
-    italic = unique(vapply(rpr, function(x) {
-      !inherits(xml2::xml_find_first(x, "w:i", parity_w), "xml_missing")
-    }, logical(1)))
+    italic = unique(vapply(
+      rpr,
+      function(x) {
+        !inherits(xml2::xml_find_first(x, "w:i", parity_w), "xml_missing")
+      },
+      logical(1)
+    ))
   )
 }
 
-SN_SOFT <- c(en = "Soft", fr = "Souple", de = "Sanft", es = "Suave",
-             it = "Soft")
+SN_SOFT <- c(
+  en = "Soft",
+  fr = "Souple",
+  de = "Sanft",
+  es = "Suave",
+  it = "Soft"
+)
 
 test_that("the word of a soft mandatory question is mandatory_soft, one per pack", {
   for (lg in names(SN_SOFT)) {
-    expect_identical(lss_chrome_strings(lg)$mandatory_soft, SN_SOFT[[lg]],
-                     info = lg)
+    expect_identical(
+      lss_chrome_strings(lg)$mandatory_soft,
+      SN_SOFT[[lg]],
+      info = lg
+    )
   }
 })
 
@@ -127,81 +161,107 @@ test_that("lss_yes_no() gives the soft word only for a Mandatory cell", {
 
 test_that("a soft mandatory question prints the soft word and its note, five chrome languages, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- sn_lss(mandatory = "S")
   for (lg in names(SN_SOFT)) {
     ch <- lss_chrome_strings(lg)
-    note <- sprintf(ch$note_mandatory_soft_fmt, ch$meta_mandatory,
-                    SN_SOFT[[lg]])
+    note <- sprintf(
+      ch$note_mandatory_soft_fmt,
+      ch$meta_mandatory,
+      SN_SOFT[[lg]]
+    )
     for (tpl in c("cards", "table")) {
       info <- paste(lg, tpl)
       doc <- sn_render(lss, tpl, lg, key = "soft")
-      expect_identical(sn_mandatory(doc, "Q01Single"), SN_SOFT[[lg]],
-                       info = info)
+      expect_identical(
+        sn_mandatory(doc, "Q01Single"),
+        SN_SOFT[[lg]],
+        info = info
+      )
       # The other rows keep their word: the "Other" field of the question
       # is never mandatory, Q03Text is not.
-      expect_identical(sn_mandatory(doc, "Q01Single[other]"), ch$mandatory_no,
-                       info = info)
-      expect_identical(sn_mandatory(doc, "Q03Text"), ch$mandatory_no,
-                       info = info)
+      expect_identical(
+        sn_mandatory(doc, "Q01Single[other]"),
+        ch$mandatory_no,
+        info = info
+      )
+      expect_identical(
+        sn_mandatory(doc, "Q03Text"),
+        ch$mandatory_no,
+        info = info
+      )
       # The note, once, right under the heading, in the muted italic.
       expect_identical(sn_after_heading(doc, 1L), note, info = info)
       expect_identical(sn_count(doc, note), 1L, info = info)
       i <- sn_at(doc, "questionnaire")
       expect_identical(
         sn_style(doc$kids[[i + 1L]]),
-        list(color = sub("^#", "", lss_render_theme()$color_muted),
-             italic = TRUE),
+        list(
+          color = sub("^#", "", lss_render_theme()$color_muted),
+          italic = TRUE
+        ),
         info = info
       )
     }
   }
   # The note names the column with its full label, in the French typography.
   expect_identical(
-    sprintf(lss_chrome_strings("fr")$note_mandatory_soft_fmt,
-            lss_chrome_strings("fr")$meta_mandatory, "Souple"),
-    paste0("Obligatoire \u00AB\u00A0Souple\u00A0\u00BB\u00A0: un rappel ",
-           "invite \u00E0 r\u00E9pondre, mais la question peut rester sans ",
-           "r\u00E9ponse.")
+    sprintf(
+      lss_chrome_strings("fr")$note_mandatory_soft_fmt,
+      lss_chrome_strings("fr")$meta_mandatory,
+      "Souple"
+    ),
+    paste0(
+      "Obligatoire \u00AB\u00A0Souple\u00A0\u00BB\u00A0: un rappel ",
+      "invite \u00E0 r\u00E9pondre, mais la question peut rester sans ",
+      "r\u00E9ponse."
+    )
   )
   expect_identical(
-    sprintf(lss_chrome_strings("en")$note_mandatory_soft_fmt, "Mandatory",
-            "Soft"),
-    paste0("Mandatory \"Soft\": a reminder asks for an answer, but the ",
-           "question can stay unanswered.")
+    sprintf(
+      lss_chrome_strings("en")$note_mandatory_soft_fmt,
+      "Mandatory",
+      "Soft"
+    ),
+    paste0(
+      "Mandatory \"Soft\": a reminder asks for an answer, but the ",
+      "question can stay unanswered."
+    )
   )
 })
 
 test_that("without a soft mandatory question, Yes and No and no note", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- sn_lss(mandatory = "Y")
   ch <- lss_chrome_strings("en")
   for (tpl in c("cards", "table")) {
     doc <- sn_render(lss, tpl, key = "hard")
     expect_identical(sn_mandatory(doc, "Q01Single"), "Yes", info = tpl)
     expect_identical(sn_mandatory(doc, "Q03Text"), "No", info = tpl)
-    expect_false(any(grepl("a reminder asks", doc$content, fixed = TRUE)),
-                 info = tpl)
-    expect_false(any(grepl(ch$note_no_answer, doc$content, fixed = TRUE)),
-                 info = tpl)
+    expect_false(
+      any(grepl("a reminder asks", doc$content, fixed = TRUE)),
+      info = tpl
+    )
+    expect_false(
+      any(grepl(ch$note_no_answer, doc$content, fixed = TRUE)),
+      info = tpl
+    )
   }
 })
 
 test_that("the cover keeps its Y/N words", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- sn_lss(mandatory = "S")
   lss$surveys$anonymized <- "S"
   lss$surveys$datestamp <- "Y"
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(suppressWarnings(render_documentation(
-    lss, out, languages = c("en", "fr"), chrome_lang = "en",
-    show_audit = FALSE, show_privacy_settings = TRUE
+    lss,
+    out,
+    languages = c("en", "fr"),
+    chrome_lang = "en",
+    show_audit = FALSE,
+    show_privacy_settings = TRUE
   )))
   doc <- parity_read_docx(out)
   ch <- lss_chrome_strings("en")
@@ -214,8 +274,6 @@ test_that("the cover keeps its Y/N words", {
 
 test_that("shownoanswer = Y prints the No answer note under the heading, once, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   expect_identical(
     ch$note_no_answer,
@@ -223,9 +281,11 @@ test_that("shownoanswer = Y prints the No answer note under the heading, once, b
   )
   expect_identical(
     lss_chrome_strings("fr")$note_no_answer,
-    paste0("R\u00E9glage de l\u2019enqu\u00EAte\u00A0: les questions ",
-           "facultatives \u00E0 choix unique proposent l\u2019option ",
-           "\u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB.")
+    paste0(
+      "R\u00E9glage de l\u2019enqu\u00EAte\u00A0: les questions ",
+      "facultatives \u00E0 choix unique proposent l\u2019option ",
+      "\u00AB\u00A0Sans r\u00E9ponse\u00A0\u00BB."
+    )
   )
   lss <- sn_lss(mandatory = "Y", noanswer = "Y")
   for (tpl in c("cards", "table")) {
@@ -235,19 +295,22 @@ test_that("shownoanswer = Y prints the No answer note under the heading, once, b
     i <- sn_at(doc, "questionnaire")
     expect_identical(
       sn_style(doc$kids[[i + 1L]]),
-      list(color = sub("^#", "", lss_render_theme()$color_muted), italic = TRUE),
+      list(
+        color = sub("^#", "", lss_render_theme()$color_muted),
+        italic = TRUE
+      ),
       info = tpl
     )
     # Nothing else is added: the questionnaire goes on as before.
-    expect_false(any(grepl("a reminder asks", doc$content, fixed = TRUE)),
-                 info = tpl)
+    expect_false(
+      any(grepl("a reminder asks", doc$content, fixed = TRUE)),
+      info = tpl
+    )
   }
 })
 
 test_that("shownoanswer N, I or absent prints no note", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   cases <- list(N = "N", I = "I", absent = NULL)
   for (nm in names(cases)) {
@@ -255,9 +318,15 @@ test_that("shownoanswer N, I or absent prints no note", {
     if (identical(nm, "absent")) {
       expect_false("shownoanswer" %in% names(lss$surveys))
     }
-    expect_identical(lss_survey_notes(lss, lss_model(lss, c("en", "fr")),
-                                      list(chrome = lss_chrome_strings("en"))),
-                     character(0), info = nm)
+    expect_identical(
+      lss_survey_notes(
+        lss,
+        lss_model(lss, c("en", "fr")),
+        list(chrome = lss_chrome_strings("en"))
+      ),
+      character(0),
+      info = nm
+    )
   }
   # The render of N: no paragraph between the heading and what follows it.
   for (tpl in c("cards", "table")) {
@@ -268,14 +337,15 @@ test_that("shownoanswer N, I or absent prints no note", {
 
 test_that("both notes: No answer first, then the soft mandatory note, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   soft <- sprintf(ch$note_mandatory_soft_fmt, "Mandatory", "Soft")
   lss <- sn_lss(mandatory = "S", noanswer = "Y")
   expect_identical(
-    lss_survey_notes(lss, lss_model(lss, c("en", "fr")),
-                     list(chrome = lss_chrome_strings("en"))),
+    lss_survey_notes(
+      lss,
+      lss_model(lss, c("en", "fr")),
+      list(chrome = lss_chrome_strings("en"))
+    ),
     c(ch$note_no_answer, soft)
   )
   for (tpl in c("cards", "table")) {
@@ -305,12 +375,12 @@ sn_consent <- function(doc) {
 
 test_that("the consent block prints the error message in each language, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   expect_identical(ch$consent_error, "Message if the box is not ticked")
-  expect_identical(lss_chrome_strings("de")$consent_error,
-                   "Meldung, wenn das K\u00E4stchen nicht angekreuzt ist")
+  expect_identical(
+    lss_chrome_strings("de")$consent_error,
+    "Meldung, wenn das K\u00E4stchen nicht angekreuzt ist"
+  )
   lss <- sn_lss(errors = c("You must <strong>tick</strong> the box", ""))
   for (tpl in c("cards", "table")) {
     doc <- sn_render(lss, tpl, key = "error_en")
@@ -320,21 +390,31 @@ test_that("the consent block prints the error message in each language, both lay
     # shows a sentence of its own, which the document names.
     n <- length(blk)
     expect_identical(blk[[n - 1L]], ch$consent_error, info = tpl)
-    expect_identical(blk[[n]],
-                     list(c("English", "Fran\u00E7ais"),
-                          c("You must tick the box",
-                            ch$consent_default_label)),
-                     info = tpl)
+    expect_identical(
+      blk[[n]],
+      list(
+        c("English", "Fran\u00E7ais"),
+        c("You must tick the box", ch$consent_default_label)
+      ),
+      info = tpl
+    )
     # The checkbox and the notice share one table, under the names.
-    expect_identical(blk[[n - 2L]][c(1L, 3L)],
-                     list(c("English", "Fran\u00E7ais"),
-                          c("Notice in English", "Notice en fran\u00E7ais")),
-                     info = tpl)
+    expect_identical(
+      blk[[n - 2L]][c(1L, 3L)],
+      list(
+        c("English", "Fran\u00E7ais"),
+        c("Notice in English", "Notice en fran\u00E7ais")
+      ),
+      info = tpl
+    )
     # The label of the part, in the muted italic of a label.
     k <- doc$kids[[sn_at(doc, "questionnaire") - 2L]]
     expect_identical(
       sn_style(k),
-      list(color = sub("^#", "", lss_render_theme()$color_muted), italic = TRUE),
+      list(
+        color = sub("^#", "", lss_render_theme()$color_muted),
+        italic = TRUE
+      ),
       info = tpl
     )
   }
@@ -342,24 +422,27 @@ test_that("the consent block prints the error message in each language, both lay
 
 test_that("an error message in both languages; none when no language has one", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   lss <- sn_lss(errors = c("Tick the box", "Cochez la case"))
   doc <- sn_render(lss, "cards", key = "error_both")
   blk <- sn_consent(doc)
-  expect_identical(blk[[length(blk)]],
-                   list(c("English", "Fran\u00E7ais"),
-                        c("Tick the box", "Cochez la case")))
+  expect_identical(
+    blk[[length(blk)]],
+    list(c("English", "Fran\u00E7ais"), c("Tick the box", "Cochez la case"))
+  )
   for (tpl in c("cards", "table")) {
     doc <- sn_render(sn_lss(errors = c("", " ")), tpl, key = "error_none")
     blk <- sn_consent(doc)
     expect_false(ch$consent_error %in% unlist(blk), info = tpl)
     # The heading, then the checkbox and the notice in one table.
     expect_length(blk, 2L)
-    expect_identical(blk[[2]][c(1L, 3L)],
-                     list(c("English", "Fran\u00E7ais"),
-                          c("Notice in English", "Notice en fran\u00E7ais")),
-                     info = tpl)
+    expect_identical(
+      blk[[2]][c(1L, 3L)],
+      list(
+        c("English", "Fran\u00E7ais"),
+        c("Notice in English", "Notice en fran\u00E7ais")
+      ),
+      info = tpl
+    )
   }
 })

@@ -2,13 +2,11 @@
 
 test_that("show_consent renders the policy notice and consent checkbox", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out <- demo_docx(chrome_lang = "en", from_path = TRUE)
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text,
+    read_docx_summary(out)$text,
     collapse = " | "
   )
   expect_true(grepl("Data protection and consent", txt, fixed = TRUE))
@@ -21,8 +19,6 @@ test_that("show_consent renders the policy notice and consent checkbox", {
 
 test_that("show_consent = FALSE omits the consent block", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   # A small survey that shows the policy notice: the block is there by
@@ -33,13 +29,13 @@ test_that("show_consent = FALSE omits the consent block", {
   on.exit(unlink(out), add = TRUE)
   render_documentation(lss, out, chrome_lang = "en")
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text,
+    read_docx_summary(out)$text,
     collapse = " | "
   )
   expect_true(grepl("Data protection and consent", txt, fixed = TRUE))
   render_documentation(lss, out, chrome_lang = "en", show_consent = FALSE)
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text,
+    read_docx_summary(out)$text,
     collapse = " | "
   )
   expect_false(grepl("Data protection and consent", txt, fixed = TRUE))
@@ -134,8 +130,6 @@ test_that("lss_consent_present() follows showsurveypolicynotice", {
 
 test_that("the setting at 1 or 2 without any text prints the box and the marker, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   cell <- paste0("\u25a1  ", ch$consent_default_label)
   for (show in c("1", "2")) {
@@ -181,8 +175,6 @@ test_that("the setting at 1 or 2 without any text prints the box and the marker,
 
 test_that("a label in one language of two: the other has the marker", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   doc <- cs_render(cs_lss("1", labels = c("I agree", "")))
   expect_identical(
@@ -204,8 +196,6 @@ test_that("a label in one language of two: the other has the marker", {
 
 test_that("the setting at 0 prints no block, whatever the texts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   doc <- cs_render(cs_lss(
     "0",
@@ -218,8 +208,6 @@ test_that("the setting at 0 prints no block, whatever the texts", {
 
 test_that("without the column the box is printed as before", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   doc <- cs_render(cs_lss(NULL, labels = c("I agree", "")))
   expect_identical(
@@ -238,8 +226,9 @@ test_that("without the column the box is printed as before", {
 cs_cells <- function(lss) {
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
-  doc <- lss_render_consent(officer::read_docx(), lss, c("en", "fr"), theme)
-  sm <- officer::docx_summary(doc)
+  sm <- read_docx_summary(blocks_docx(
+    lss_consent_blocks(lss, c("en", "fr"), theme)
+  ))
   sm$text[sm$content_type %in% "table cell" & sm$is_header %in% FALSE]
 }
 
@@ -254,8 +243,6 @@ cs_errors <- function(lss, errors) {
 
 test_that("a language without a message of its own reads the marker", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   both <- c("\u25a1  I agree", "\u25a1  J'accepte")
   lss <- cs_lss("1", labels = c("I agree", "J'accepte"))
@@ -282,8 +269,6 @@ test_that("a language without a message of its own reads the marker", {
 })
 
 test_that("only a text PHP reads as empty takes LimeSurvey's sentence", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   marker <- paste0("\u25a1  ", ch$consent_default_label)
   # An empty text, a missing one and "0" are empty for PHP.
