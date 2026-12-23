@@ -20,7 +20,9 @@ lss_line_ratio <- 1.2207
 #' In the order the old `lss_render_group()` wrote them: the banner, the
 #' condition of the group and its shared randomization group (only with the
 #' banner), the table of the names (several languages, with the banner) or
-#' of the description, then the cards of each question. The group index of
+#' of the description, then the cards of each question. Without its banner
+#' the table of the description opens the group, after the space of a
+#' card: two tables never touch. The group index of
 #' `state` advances even when the banner is hidden, since the table of
 #' contents counts the groups; the cards add their variables to
 #' `state$index_entries`, in the same order as the old engine.
@@ -67,6 +69,9 @@ lss_group_blocks <- function(
   if (isTRUE(show_groups) && length(langs) > 1L) {
     add(lss_group_names_table(group, langs, theme, show_desc))
   } else if (show_desc) {
+    if (!isTRUE(show_groups)) {
+      add(lss_card_spacer(theme))
+    }
     add(lss_group_description_table(group, langs, theme))
   }
   for (q in group$questions) {

@@ -206,9 +206,10 @@ test_that("a description has its table, under the names with several languages",
   g <- s$model$groups[[1L]]
   g$descriptions <- stats::setNames(list("<p>Une <b>note</b></p>", NA), s$langs)
   one <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, FALSE, TRUE, s$state)
-  expect_identical(one[[1L]]$kind, "table")
-  expect_length(one[[1L]]$rows, 1L)
-  expect_true(one[[1L]]$rows[[1L]]$cells[[1L]]$blocks[[1L]]$runs[[1L]]$italic)
+  expect_identical(one[[1L]], lss_card_spacer(s$theme))
+  expect_identical(one[[2L]]$kind, "table")
+  expect_length(one[[2L]]$rows, 1L)
+  expect_true(one[[2L]]$rows[[1L]]$cells[[1L]]$blocks[[1L]]$runs[[1L]]$italic)
   both <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, TRUE, TRUE, s$state)
   expect_length(both[[2L]]$rows, 2L)
   none <- lss_group_blocks(
