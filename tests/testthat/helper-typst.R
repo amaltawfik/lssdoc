@@ -14,6 +14,16 @@ skip_if_no_typst <- function() {
   }
 }
 
+# A test that counts on the height of a line needs Calibri or Carlito,
+# which has the same measures.
+skip_if_no_calibri <- function() {
+  skip_if_no_typst()
+  fonts <- typst_fonts(typst_find())
+  if (!any(c("calibri", "carlito") %in% fonts)) {
+    skip("Typst finds neither Calibri nor Carlito.")
+  }
+}
+
 # The number of pages Typst lays `doc` out on: it draws one image a page.
 typst_pages <- function(doc) {
   typst <- typst_find()

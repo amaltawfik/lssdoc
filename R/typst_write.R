@@ -506,6 +506,8 @@ typst_par <- function(par, st) {
       segs[[length(segs) + 1L]] <- seg
       seg <- list()
       tabs <- c(tabs, i)
+    } else if (run[["kind"]] == "break") {
+      seg[[length(seg) + 1L]] <- typst_break(runs, i, base, st)
     } else {
       seg[[length(seg) + 1L]] <- typst_inline(run, base, st)
     }
@@ -571,7 +573,37 @@ typst_par <- function(par, st) {
 #' @keywords internal
 #' @noRd
 typst_tail <- function(runs, base, st) {
-  look <- typst_look(typst_last_run(runs) %||% list(), base, st)
+  typst_line_look(typst_last_run(runs), base, st)
+}
+
+#' A line break, with the look of its line when it stands alone on it
+#'
+#' In Word a line that holds only a line break is as tall as the break,
+#' which takes its size and its font from the run before it, or from the
+#' run after it when none comes before (`docx_inline()`). Typst gives such
+#' a line the height of the default text: the template draws a zero-width
+#' space before the break, at the size and in the font given here.
+#'
+#' @param at The position of the break among `runs`.
+#' @return The data of the break, with `line` when the break starts the
+#'   paragraph or follows another break.
+#' @keywords internal
+#' @noRd
+typst_break <- function(runs, at, base, st) {
+  if (at > 1L && runs[[at - 1L]][["kind"]] != "break") {
+    return(list(kind = "break"))
+  }
+  near <- typst_last_run(runs[seq_len(at - 1L)]) %||% typst_next_run(runs, at)
+  list(kind = "break", line = typst_line_look(near, base, st))
+}
+
+#' The size and the font of a line that holds no text
+#' @param run The run the line takes them from, or `NULL` for the style.
+#' @return A list: `size`, and `font` when it is the code font.
+#' @keywords internal
+#' @noRd
+typst_line_look <- function(run, base, st) {
+  look <- typst_look(run %||% list(), base, st)
   c(
     list(size = look[["size"]] %||% st$size),
     if (!is.null(look[["font"]])) list(font = "code")

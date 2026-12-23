@@ -111,6 +111,10 @@
   if k == "text" {
     dress(r, r.text)
   } else if k == "break" {
+    // A line that holds only a break is as tall as the default text for
+    // Typst, and as tall as the break for Word: line gives its size and its
+    // font.
+    if "line" in r { text(..look(r.line), "\u{200B}") }
     linebreak()
   } else if k == "field" {
     field(r)
@@ -440,6 +444,11 @@
   out
 }
 
+// Word keeps a row on its page while the line that closes it runs no
+// further than this into the bottom margin. Measured with the 0.5 pt lines
+// of a grid: Typst breaks where Word does for 0.05 to 0.08 pt.
+#let line-hang = 0.07pt
+
 // The most rows can be tall together.
 #let rows-bound(t, rows) = {
   let height = 0pt
@@ -491,6 +500,14 @@
       .enumerate()
       .map(((i, r)) => if (i, 1) in tall { r + (whole: false) } else { r })
     let keeps = chains.len() > 0
+    // Where a table runs over a page, Typst closes the page with the line
+    // under the last row of the table, and Word with the line under the row
+    // that ends the page. When the rows do not all end with the same line,
+    // a last row of no height and without lines makes Typst do as Word.
+    let last = t.rows.last().at("bottom", default: none)
+    let mixed = (
+      last != false and body.any(r => r.at("bottom", default: none) != last)
+    )
     let it = table(
       columns: if keeps { (0pt, ..cols) } else { cols },
       stroke: none,
@@ -506,22 +523,38 @@
         )
       },
       ..table-cells(t, rows, grid, held: if keeps { held }),
+      ..if mixed {
+        (
+          table.cell(
+            colspan: cols.len() + if keeps { 1 } else { 0 },
+            stroke: none,
+            inset: 0pt,
+            [],
+          ),
+        )
+      },
     )
-    // Half of the first line above the table, half of the last one below
-    // it, and half of the left one before it: a table that starts at the
-    // margin has the outer edge of its left line there. A centered table is
-    // centered with its lines.
+    // Half of the first line above the table and half of the left one
+    // before it: a table that starts at the margin has the outer edge of its
+    // left line there. A centered table is centered with its lines. At the
+    // foot of each page the table runs over, the room kept lets a line of
+    // the grid run into the margin as far as Word lets it (line-hang). What
+    // is left of half of the last line comes after the table.
     let centered = t.at("align", default: "left") == "center"
+    let foot = calc.max(edge-width(none, t) / 2 - line-hang, 0pt)
     let it = block(
       above: 0pt,
       below: 0pt,
       sticky: t.at("sticky", default: false),
-      pad(
-        top: edge-width(t.rows.first().at("top", default: none), t) / 2,
-        bottom: edge-width(t.rows.last().at("bottom", default: none), t) / 2,
-        left: if centered { 0pt } else { side-width(t) / 2 },
-        it,
-      ),
+      {
+        pad(
+          top: edge-width(t.rows.first().at("top", default: none), t) / 2,
+          bottom: foot,
+          left: if centered { 0pt } else { side-width(t) / 2 },
+          it,
+        )
+        v(edge-width(last, t) / 2 - foot)
+      },
     )
     if centered { align(center, it) } else { it }
   }

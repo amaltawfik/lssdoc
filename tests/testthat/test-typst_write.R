@@ -351,7 +351,7 @@ test_that("a line break that ends a paragraph has the line of the mark after it"
   expect_identical(blocks[[3]]$tail, list(size = 10, font = "code"))
   expect_identical(blocks[[4]]$tail, list(size = 8))
   expect_null(blocks[[5]]$tail)
-  skip_if_no_typst()
+  skip_if_no_calibri()
   # Lines of 8 pt in Calibri are 9.77 pt tall, and a page holds 697.7 pt of
   # text. Two lines a paragraph: 35 paragraphs fit, 36 do not. Without the
   # line of the mark 36 would fit, with a line of 10 pt 35 would not.
@@ -359,6 +359,26 @@ test_that("a line break that ends a paragraph has the line of the mark after it"
   pages <- function(n) quiet_fonts(typst_pages(doc_fixture(rep(list(par), n))))
   expect_identical(pages(35), 1L)
   expect_identical(pages(36), 2L)
+})
+
+test_that("a line that holds only a line break is as tall as the break", {
+  seg <- function(...) typst_blocks(list(doc_par(list(...))))[[1]]$segs[[1]]
+  small <- doc_text("a", size = 8)
+  between <- seg(small, doc_break(), doc_break(), "b")
+  expect_identical(between[[2]], list(kind = "break"))
+  expect_identical(between[[3]], list(kind = "break", line = list(size = 8)))
+  first <- seg(doc_break(), doc_text("a", font = "code"))
+  expect_identical(
+    first[[1]],
+    list(kind = "break", line = list(size = 10, font = "code"))
+  )
+  skip_if_no_calibri()
+  # Three lines of 9.77 pt a paragraph on a page of 697.7 pt: 23 paragraphs
+  # fit, 24 do not. With an empty line of 10 pt, 22 would not fit.
+  par <- doc_par(list(small, doc_break(), doc_break(), small))
+  pages <- function(n) quiet_fonts(typst_pages(doc_fixture(rep(list(par), n))))
+  expect_identical(pages(23), 1L)
+  expect_identical(pages(24), 2L)
 })
 
 test_that("an image is copied once into the folder", {
@@ -554,6 +574,29 @@ test_that("rows kept with the next that cannot share a page are let go", {
   })
   doc <- doc_fixture(list(doc_table(100, rows)))
   expect_gt(quiet_fonts(typst_pages(doc)), 1L)
+})
+
+test_that("a row stays on its page while its line runs 0.07 pt into the margin", {
+  skip_if_no_calibri()
+  # As in Word. The rows need 50.37 pt on a page of 60 pt, of which 0.18 pt
+  # stay free at the foot: they fit under a space of 9.4 pt and not under
+  # one of 9.5 pt. With the whole line inside the page, 9.4 pt was too much.
+  pages <- function(space) {
+    rows <- lapply(1:3, \(i) doc_row(list(as.character(i))))
+    doc <- doc_fixture(list(
+      doc_space(space),
+      doc_table(
+        100,
+        rows,
+        grid = doc_rule(0.5, "#000000"),
+        padding = c(2, 4, 2, 4)
+      )
+    ))
+    doc$page <- doc_page(200, 100, c(20, 20, 20, 20), header = 10, footer = 10)
+    quiet_fonts(typst_pages(doc))
+  }
+  expect_identical(pages(9.4), 1L)
+  expect_identical(pages(9.5), 2L)
 })
 
 test_that("typst_write() checks the path before it looks for Typst", {
