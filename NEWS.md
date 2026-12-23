@@ -45,6 +45,12 @@
 
 ## Minor improvements and bug fixes
 
+* Rendering to `.pdf` now works while LibreOffice is open. The conversion
+  runs in a LibreOffice profile of its own: it used to hand the document
+  over to the open LibreOffice, which made no PDF. A folder or user name
+  with a space no longer breaks the conversion either. The documentation
+  no longer says that Word can do the conversion: only LibreOffice does.
+
 * `write_lss()` writes the same file on every system. Its lines end with a
   line feed alone, as in a file exported by LimeSurvey. On Windows they
   ended with a carriage return and a line feed. A line break inside a text
