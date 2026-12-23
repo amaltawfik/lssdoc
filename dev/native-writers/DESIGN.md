@@ -111,10 +111,18 @@ color of every cell edge, or absent for none); `vlines` (`FALSE` leaves
 horizontal lines only); `padding` (top, right, bottom, left).
 
 - row: `cells`; `keep_next`; `keep_together`; `rule_above`, `rule_below`
-  (a line that replaces the grid line on that edge).
+  (a line that replaces the grid line on that edge, or `FALSE` for no
+  line there); `padding` (for the cells of this row, in place of the
+  padding of the table).
 - cell: `blocks` (paragraphs only, at least one: `doc_cell()` adds an
   empty one); `colspan`; `fill`; `valign` (`top`, `center`, `bottom`);
   `id`.
+
+An edge between two rows belongs to both. When the upper row states a
+line below and the lower row a line above, the lower row wins:
+`doc_table_edges()` gives the line of each edge to both writers. `keep_next`
+on the last row keeps the table with the block that follows it. Cells
+merge across columns only, since no document of lssdoc merges rows.
 
 `space`: `height`; `keep_next`. An empty paragraph of that exact height in
 Word, `v()` in Typst. It replaces the one-space paragraphs used as gaps.
@@ -134,8 +142,13 @@ Mapping of the layout rules:
 | `id` | `w:bookmarkStart` / `End`, numeric ids in order | a label |
 | `dir` | `w:bidi` on the paragraph; a run is `w:rtl` when its language is | `text(dir: rtl)` |
 | row `keep_together` | `w:cantSplit` | `table.cell(breakable: false)` |
+| row `keep_next` | `w:keepNext` on the paragraphs of the row | a cell of no width that spans the rows of the chain, `breakable: false` |
 | `header_rows` | `w:tblHeader` | `table.header()` |
 | table widths | `w:tblLayout` fixed, `w:tblGrid`, `w:tcW` | `columns:` |
+| `grid`, `vlines` | `w:tblBorders` | the stroke of each cell |
+| row `rule_above`, `rule_below` | `w:tcBorders` in the cells on both sides, `nil` for no line | the stroke of each cell |
+| `padding` | `w:tblCellMar`, `w:tcMar` for a row | the inset of each cell |
+| cell `id` | a bookmark around the first paragraph of the cell | a label in the cell |
 
 Row `keep_together` stays the renderer's decision, with today's rule
 (rows estimated at ten lines or fewer): Word loses the text of an
@@ -344,6 +357,33 @@ demo in 0.2 s, against 5 to 10 s and 1.2 s for the old engine. Two
 renders give the same bytes, and the file states the title, the language
 and the version of lssdoc: no date, no user name.
 
+## The audit document
+
+`render_audit()` is the second renderer on the writers
+(`R/audit_build.R`). Its cover comes from `R/cover_build.R`, which the
+documentation will take when it is ported. Until then `R/render_cover.R`
+writes the same cover with officer, from the same rows
+(`lss_cover_fields()`) and the same links (`lss_text_urls()`).
+
+Compared on 2026-12-23 with the files of the old engine on the two demo
+surveys, each exported to PDF by Word:
+
+- On the cover the titles were at the same place and the rest 2.1 pt
+  higher: the blank line of the old cover is 14.1 pt tall and follows the
+  2 pt after a title. The space above the subtitle is 16 pt since.
+- The twelve findings of the flawed demo are all there. Their tables
+  changed on purpose. They are 6.30 in wide, where they were 7.9 in on a
+  text of 6.30 in and ran into both margins. The column of the checks
+  holds the longest identifier on one line (1.85 in), and the heading of
+  the language column is no longer cut. The headings lost the numbers of
+  officer's heading styles and look like the section headings of the
+  documentation.
+- Word opens the new files without a repair and they validate against the
+  schema.
+- Word against Typst: two pages in both for each survey, every line
+  broken at the same characters, every baseline within 0.17 pt and the
+  lines of the tables within 0.12 pt.
+
 ## The PDF
 
 `typst_write()` writes a document of the model as a PDF with Typst. The
@@ -468,6 +508,58 @@ of each line in the pixels of a page rendered at 600 dpi.
 - An image is stretched to the size the model states. Without an
   alternative text it is marked as an artifact.
 
+### Tables
+
+Measured on 2026-12-23 in the PDF Word writes and in LibreOffice, which
+agree within 0.12 pt, on eleven documents: a table of three columns
+between two paragraphs with a grid of 0.5 pt, of 3 pt and without one,
+with paddings of 0, 2 and 6 to 10 pt, rows with their own padding and
+rules, a centered table, and tables of 40 and 70 rows over several pages.
+
+- Without lines the three programs agree. A row is as tall as its tallest
+  cell with its padding, and the text starts at the padding from the edge
+  of the column.
+- Word counts the lines of a table in its measures. A horizontal line lies
+  below the edge it is on and the row starts after it: a row of one line
+  of 10 pt between paddings of 2 pt is 16.2 pt tall without lines, 16.7 pt
+  under a line of 0.5 pt and 19.2 pt under a line of 3 pt. The line that
+  closes the table lies below the last row, and what follows the table
+  starts after it.
+- A vertical line lies to the right of its edge. A table that starts at
+  the margin has the outer edge of its left line there, and its last line
+  lies past the right edge of the table. The text of a cell starts at the
+  padding from the middle of the line on its left, or right after the line
+  when the padding is thinner than half of it. `docx_write()` places the
+  tab stop at the end of a cell by the same rule, taken to hold on the
+  right side too.
+- A centered table is centered with its lines.
+- Typst draws a line over an edge, half on each side, and makes no room
+  for it. The template gives each cell half of the lines above and below
+  it as padding, takes the larger of the padding and half a line on the
+  sides, and moves the table by half of its first line down and half of
+  its left line to the right. With that, every baseline, start of text and
+  line of the seven small documents is within 0.12 pt of Word's.
+- In a cell Word keeps the space before the first paragraph and the space
+  after the last one. Typst drops both, so the template states them.
+  Between two paragraphs of a cell the larger space wins, as in the body.
+- A text centered or set at the bottom of its cell sits on the same line
+  in both.
+- The header rows come again on each page in both, and the pages hold the
+  same rows: 37 rows then 33 for the table of 70, three pages for the 40
+  rows of three lines.
+- Rows kept with the next go to the next page together in both. Typst has
+  no such rule for rows: a cell of no width, in a first column of 0 pt,
+  spans the rows of a chain and cannot break (`table.cell(rowspan: n,
+  breakable: false)`). A table whose rows are all kept goes to the next
+  page with the paragraph that follows it, in both.
+- Typst would let rows that cannot break run off the page when they are
+  taller than one. A chain or a whole row that could be that tall is
+  measured, and let go when it is.
+
+Not seen: a row cut between two pages. The rows of the test left no room
+for a part of one, so whether Word and Typst cut a row at the same line is
+not known. The renderers keep short rows whole.
+
 ### Fonts
 
 - Typst is given the family the theme asks for or, when it is not
@@ -551,7 +643,6 @@ come out 12.12 and 12.24 pt apart in turn.
 
 ### Not settled in the PDF writer
 
-- Tables.
 - What Word does after a text that runs past the last stop of its
   paragraph was not measured. It should go to the next default stop,
   every 36 pt.
@@ -560,7 +651,9 @@ come out 12.12 and 12.24 pt apart in turn.
   one line.
 - Word stretches the line before a forced break in a justified paragraph
   unless the file says otherwise (`w:doNotExpandShiftReturn`). Typst does
-  not. The questionnaire has no forced break: to settle with the tables.
+  not. The questionnaire has no forced break and the cells of the audit
+  document are not justified: to settle when a document justifies a text
+  that has one.
 - Paragraphs kept with the next one over more than a page.
 - The shares of a line for the fonts outside the table.
 - Only Typst 0.15.1 was run. The checks on GitHub install neither Typst
