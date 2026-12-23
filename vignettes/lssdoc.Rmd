@@ -109,8 +109,7 @@ render_questionnaire(
 
 `render_documentation()` writes the full documentation of the survey:
 every question with its variable, its type, its filter and its
-attributes, in up to four languages side by side. Rendering uses the
-suggested packages **officer** and **flextable**.
+attributes, in up to four languages side by side.
 
 ```{r, eval = FALSE}
 render_documentation(lss, "documentation.docx")
@@ -161,11 +160,10 @@ render_documentation(
 
 ## PDF output
 
-Pass a `.pdf` path. The PDF of `render_questionnaire()` and of
-`render_audit()` is laid out by Typst, a program that Quarto brings (see
-the help page of `render_questionnaire()`). `render_documentation()`
-writes a `.docx` to a temporary location and converts it locally with
-LibreOffice, which must be installed. No upload, no network call.
+Pass a `.pdf` path. The PDF is laid out by Typst, a program that Quarto
+brings (see the help page of `render_questionnaire()`), from the same
+document as the Word file. Typst runs on your machine: no upload, no
+network call.
 
 ```{r, eval = FALSE}
 render_questionnaire(lss, "questionnaire.pdf")

@@ -128,8 +128,9 @@ Or with **remotes**:
 remotes::install_github("amaltawfik/lssdoc")
 ```
 
-`render_documentation()` uses **officer** and **flextable** (declared as
-`Suggests`). The rest of the package works without them.
+lssdoc writes its Word files itself: a `.docx` needs no other package. A
+`.pdf` is laid out by [Typst](https://typst.app), a program that Quarto
+brings from its version 1.9 on.
 
 ## Quick tour
 
@@ -311,10 +312,8 @@ audit_lss(read_lss(demo))
 ### PDF output
 
 ``` r
-# Same call, just pass a .pdf path. The questionnaire and the audit
-# document are laid out by Typst, which Quarto brings. The
-# documentation is written as a .docx in a temp file and converted
-# locally with LibreOffice, which must be installed.
+# Same call, just pass a .pdf path. The PDF is laid out by Typst, which
+# Quarto brings, from the same document as the Word file.
 render_questionnaire("survey.lss", "questionnaire.pdf")
 render_documentation("survey.lss", "documentation.pdf", template = "table")
 render_audit("survey.lss", "qa.pdf")

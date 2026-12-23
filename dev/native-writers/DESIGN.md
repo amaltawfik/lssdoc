@@ -369,9 +369,7 @@ and the version of lssdoc: no date, no user name.
 
 `render_audit()` is the second renderer on the writers
 (`R/audit_build.R`). Its cover comes from `R/cover_build.R`, which the
-documentation will take when it is ported. Until then `R/render_cover.R`
-writes the same cover with officer, from the same rows
-(`lss_cover_fields()`) and the same links (`lss_text_urls()`).
+documentation shares.
 
 Compared on 2026-12-23 with the files of the old engine on the two demo
 surveys, each exported to PDF by Word:
@@ -438,10 +436,110 @@ exported to PDF by Word:
 - The blank template is written in 0.8 s and the form of the demo survey
   in 1.4 s. The old engine took 40 to 45 s for the latter.
 
+## The documentation
+
+`render_documentation()` is the fourth and last on the writers
+(`R/documentation_build.R`). `.render_documentation_file()` validates,
+prepares the theme and the state (`lss_documentation_context()`), builds
+the document (`lss_documentation_document()`) and writes it as a Word
+file or as a PDF. The blocks come from three files:
+
+- `R/cards_build.R`: one group of the cards layout
+  (`lss_group_blocks()`). A card is a space, the optional heading, the
+  meta band, a space and the item table.
+- `R/dense_build.R`: the table layout as one table
+  (`lss_dense_blocks()`).
+- `R/sections_build.R`: the table of contents, the audit findings, the
+  consent, the notes, the texts of the survey, the quotas, the
+  assessments and the index.
+
+The functions that compute what is drawn are those of the old engine,
+unchanged: the row records of an item table and of the table layout, the
+lines of a filter, the numbers, the widths. Only the drawing is new.
+`R/render_parts.R` holds the parts the builders share
+(`lss_grid_table()`, `lss_lang_table()`, `lss_keep_short_rows()`), and
+`R/rich_text.R` turns HTML and filter lines into runs.
+
+What the old files showed that the old code did not say:
+
+- flextable wrote black (000000) on every text whose color the code did
+  not set. Those texts now state no color and take the text color of the
+  theme, so they follow `colors`.
+- A row of headers has no line above it, in every table. The tables go
+  through `lss_grid_table()`, which leaves that line out.
+- An empty cell had its paragraph mark at the size of the body of its
+  table. `doc_par(size = )` states it. Without it the empty cells of a
+  table in 7 or 8 pt were as tall as a line of 10 pt.
+- The header row of the meta band and of an item table repeats on each
+  page, and the short rows of an item table cannot be cut, the header
+  row included.
+
+Differences from the old document, on purpose:
+
+- The consent box and the notice are one table of two rows. The old
+  document set two tables that touched, each with its row of language
+  names.
+- The table of the group names has a line on its top edge.
+- The title of a description, a welcome or an end text stays with its
+  table.
+- Without the banners (`show_groups = FALSE`), the description of a
+  group opens after the space of a card. The old engine set its table
+  against the table before it, and Word joined the two.
+- The table layout never runs into the right margin. The growth of the
+  Filter and Variable columns is given back when a language column
+  reaches 0.40 in, and under 0.25 in the call stops
+  (`lssdoc_page_too_narrow`).
+- The space before a card and between its band and its table is a
+  `doc_space()` of the height the one-space paragraph had in Calibri,
+  whatever the font of the document.
+- Word is asked to update the fields only when the table of contents
+  shows page numbers. The old engine asked in every document, because
+  LibreOffice needed it to number the pages of the PDF.
+
+`dev/native-writers/parity_docx.R` compares two Word files by their XML,
+with the inherited values resolved, and lists the differences by kind.
+On the seven documents of the baseline it leaves only the differences
+above, the date of the cover and the empty paragraph `docx_write()` adds
+after a table that ends a document.
+
+### Speed of the documentation
+
+Building the blocks was slow for a reason outside the model. `trimws()`
+runs two `sub()` with `perl = TRUE`, and on Windows such a call costs
+about 100 microseconds on an ASCII string, against about 10 with the
+default engine: R builds the tables of the locale at each call. The
+documentation of the demo survey in four languages made 21,000 of them.
+Three changes, none of which changes a document:
+
+- `lss_trim()` looks at the first and last characters of its strings
+  before it runs a regular expression. It replaces `trimws()` in `R/`.
+- `lss_attr_items()` reads only the attributes a question stores. It
+  went through the 35 names `show_attrs` stands for, for each question.
+- `lss_html_to_blocks()` gives the one plain paragraph of a text without
+  markup without calling the HTML parser. A test compares the two paths.
+
+Measured on 2026-12-23 on the demo survey in four languages, on a loaded
+machine:
+
+| Step | Before | After |
+|---|---|---|
+| Blocks of the cards | 8 to 9 s | 1.3 s |
+| Rows of the table layout | 6 s | 0.2 s |
+| Table of the table layout | 5 s | 1.4 s |
+
+Writing that document takes `docx_write()` 1.5 s, half of it in
+`doc_check()`. `typst_write()` takes 7 s: 2 s in R (the check, the data,
+1 s to write 463,000 characters of JSON) and 5 s in Typst, one of which
+starts the program. Not done: memoising `lss_humanize_relevance()`
+(about 25 `gsub()` with `perl = TRUE` per call, 0.2 s on this survey),
+writing the JSON by vectors, and checking the document once when both
+formats are written.
+
 ## The PDF
 
-`typst_write()` writes a document of the model as a PDF with Typst. The
-questionnaire and the audit document are on it (2026-12-23).
+`typst_write()` writes a document of the model as a PDF with Typst.
+Every PDF of lssdoc goes through it: the questionnaire, the audit
+document and the documentation.
 
 ### Finding Typst
 
