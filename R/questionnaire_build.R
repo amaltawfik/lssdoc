@@ -1633,14 +1633,7 @@ lss_q_heading_style <- function() {
 #' @keywords internal
 #' @noRd
 lss_q_page <- function() {
-  side <- doc_in(lss_margin_side_in)
-  doc_page(
-    width = doc_in(8.27),
-    height = doc_in(11.69),
-    margin = c(doc_in(1), side, doc_in(1), side),
-    header = doc_in(0.4),
-    footer = doc_in(0.4)
-  )
+  lss_doc_page("A4-portrait")
 }
 
 #' Turn the planned paragraphs into a document of the model
