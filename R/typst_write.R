@@ -360,8 +360,10 @@ typst_flow <- function(blocks, st) {
         out[[i]] <- typst_par(block, st)
       },
       space = {
+        above <- typst_pt(block[["space_before"]] %||% 0)
         out[[i]] <- c(
           list(kind = "space", height = max(0.05, typst_pt(block[["height"]]))),
+          if (above > 0) list(above = above),
           if (isTRUE(block[["keep_next"]])) list(sticky = TRUE)
         )
       },
@@ -549,8 +551,51 @@ typst_par <- function(par, st) {
     if (identical(par[["dir"]], "rtl")) list(rtl = TRUE),
     if (length(runs) == 0L && !is.null(par[["size"]])) {
       list(size = par[["size"]])
+    },
+    if (length(runs) > 0L && runs[[length(runs)]][["kind"]] == "break") {
+      list(tail = typst_tail(runs, base, st))
     }
   )
+}
+
+#' The look of the line after a trailing line break
+#'
+#' In Word the mark of a paragraph that ends with a line break sits on a
+#' line of its own, as tall as the mark. The mark takes its size and its
+#' font from the last run that has a look (`docx_inline()`), or else from
+#' the style. Typst draws nothing after that break: the template draws the
+#' line, a zero-width space at the size and in the font given here.
+#'
+#' @param base The run properties of the style of the paragraph, or `NULL`.
+#' @return A list: `size`, and `font` when it is the code font.
+#' @keywords internal
+#' @noRd
+typst_tail <- function(runs, base, st) {
+  look <- typst_look(typst_last_run(runs) %||% list(), base, st)
+  c(
+    list(size = look[["size"]] %||% st$size),
+    if (!is.null(look[["font"]])) list(font = "code")
+  )
+}
+
+#' The last run that has a look of its own, as `docx_inline()` finds it
+#' @return A run of text or a field, or `NULL`.
+#' @keywords internal
+#' @noRd
+typst_last_run <- function(runs) {
+  for (run in rev(runs)) {
+    kind <- run[["kind"]]
+    if (kind == "text" || kind == "field") {
+      return(run)
+    }
+    if (kind == "link" || kind == "ref") {
+      inner <- typst_last_run(run[["runs"]])
+      if (!is.null(inner)) {
+        return(inner)
+      }
+    }
+  }
+  NULL
 }
 
 #' The stop each tab of a paragraph runs to

@@ -324,6 +324,41 @@ test_that("a space, a page break and a running mark are blocks of their own", {
   expect_identical(blocks[[3]], list(kind = "page_break"))
   expect_identical(blocks[[4]]$mark, "Group")
   expect_identical(blocks[[4]]$mark_text, "Group one")
+  expect_identical(
+    typst_blocks(list(doc_space(14.1, space_before = 14)))[[1]],
+    list(kind = "space", height = 14.1, above = 14)
+  )
+})
+
+test_that("a line break that ends a paragraph has the line of the mark after it", {
+  url <- "https://example.org"
+  blocks <- typst_blocks(
+    list(
+      doc_par(list("a", doc_break())),
+      doc_par(list(doc_text("a", size = 8), doc_break(), doc_break())),
+      doc_par(list(
+        doc_text("a", size = 8),
+        doc_link(url, doc_text("b", font = "code")),
+        doc_break()
+      )),
+      doc_par(list(doc_break()), style = "Small"),
+      doc_par(list("a", doc_break(), "b"))
+    ),
+    styles = list(doc_style("Small", run = list(size = 8)))
+  )
+  expect_identical(blocks[[1]]$tail, list(size = 10))
+  expect_identical(blocks[[2]]$tail, list(size = 8))
+  expect_identical(blocks[[3]]$tail, list(size = 10, font = "code"))
+  expect_identical(blocks[[4]]$tail, list(size = 8))
+  expect_null(blocks[[5]]$tail)
+  skip_if_no_typst()
+  # Lines of 8 pt in Calibri are 9.77 pt tall, and a page holds 697.7 pt of
+  # text. Two lines a paragraph: 35 paragraphs fit, 36 do not. Without the
+  # line of the mark 36 would fit, with a line of 10 pt 35 would not.
+  par <- doc_par(list(doc_text("a", size = 8), doc_break()))
+  pages <- function(n) quiet_fonts(typst_pages(doc_fixture(rep(list(par), n))))
+  expect_identical(pages(35), 1L)
+  expect_identical(pages(36), 2L)
 })
 
 test_that("an image is copied once into the folder", {

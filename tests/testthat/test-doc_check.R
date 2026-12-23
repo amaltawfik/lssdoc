@@ -59,7 +59,7 @@ test_that("a document that uses every node passes", {
       keep_lines = TRUE,
       rule_below = doc_rule(0.5, "#D3DCE2")
     ),
-    doc_space(6, keep_next = TRUE),
+    doc_space(6, keep_next = TRUE, space_before = 14),
     doc_table(
       c(100, 200),
       list(
@@ -206,6 +206,10 @@ test_that("a node holds only the fields of its kind, with sound values", {
     )
   }
   expect_breach(doc_fixture(list(doc_space(0))), "blocks[[1]]$height")
+  expect_breach(
+    doc_fixture(list(doc_space(4, space_before = -1))),
+    "blocks[[1]]$space_before"
+  )
 })
 
 test_that("a measure stays within what the file can hold", {

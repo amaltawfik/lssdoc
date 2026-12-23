@@ -120,7 +120,7 @@ doc_fields <- list(
     valign = "valign",
     id = "id"
   ),
-  space = c(height = "size", keep_next = "flag"),
+  space = c(height = "size", keep_next = "flag", space_before = "length"),
   page_break = character(),
   text = c(
     text = "text",

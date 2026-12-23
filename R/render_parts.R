@@ -3,6 +3,15 @@
 # the tables of the documentation drawn on a grid (one column per language)
 # and the rule that keeps their short rows on one page.
 
+#' The height of an empty line in the documents of lssdoc 0.4, in points
+#'
+#' Their gaps were paragraphs holding one space, whose mark officer left at
+#' Cambria 12 pt: Word gave each a line of 14.1 pt, whatever the size of the
+#' space. The gaps of the documentation keep that height.
+#' @keywords internal
+#' @noRd
+lss_blank_line <- 14.1
+
 #' A heading of the first level: a section of the document
 #'
 #' The look of the group headings: the body font in bold and in the primary

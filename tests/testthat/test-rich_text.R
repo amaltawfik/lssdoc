@@ -89,6 +89,26 @@ test_that("blocks are separated by a line break, list items get a marker", {
   expect_true(runs[[4]]$italic)
 })
 
+test_that("the empty blocks at the ends of a text draw no line", {
+  theme <- rich_theme()
+  expect_identical(
+    texts(lss_rich_runs("\n<p>a</p>\n<p>b</p>\n", theme)),
+    c("a", "\n", "\n", "b")
+  )
+  expect_identical(
+    texts(lss_rich_runs("<p>a</p>\n<p>&nbsp;</p>", theme)),
+    c("a", "\n", "\n", "\u00a0")
+  )
+  expect_identical(
+    texts(lss_rich_runs("<ul><li>a</li><li> </li></ul>", theme)),
+    c("\u2022 ", "a", "\n", "\u2022 ")
+  )
+  expect_identical(
+    texts(lss_rich_runs("<p> </p>\n<p> </p>", theme)),
+    theme$empty_marker
+  )
+})
+
 test_that("an empty text prints the muted marker, or nothing when asked", {
   theme <- rich_theme()
   for (empty in list(NULL, NA_character_, "", "  ", "<p></p>")) {

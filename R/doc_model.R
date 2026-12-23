@@ -647,10 +647,20 @@ doc_cell <- function(
 }
 
 #' A vertical gap of an exact height
+#'
+#' @param keep_next Stay on the page of the next block.
+#' @param space_before Points of space before the gap, as before a
+#'   paragraph: the larger of it and the space after the paragraph before
+#'   wins, and it is dropped at the top of a page. Left out of the node when
+#'   it is 0.
 #' @keywords internal
 #' @noRd
-doc_space <- function(height, keep_next = NULL) {
-  doc_node(list(kind = "space", height = height), keep_next = keep_next)
+doc_space <- function(height, keep_next = NULL, space_before = 0) {
+  doc_node(
+    list(kind = "space", height = height),
+    keep_next = keep_next,
+    space_before = if (!identical(space_before, 0)) space_before
+  )
 }
 
 #' A page break

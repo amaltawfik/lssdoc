@@ -277,12 +277,17 @@
     } else { left })
     // Stated as a paragraph: text alone in a block is not one for Typst,
     // and would take no hanging indent. An empty paragraph is as tall as
-    // a line of the default text, or of the size it states.
+    // a line of the default text, or of the size it states. After a line
+    // break that ends the paragraph Typst draws nothing, and Word a line
+    // as tall as the mark: tail gives its size and its font.
     let runs = par(
       justify: align-to == "justify",
       hanging-indent: pt(p.at("hang", default: 0)),
       if empty {
         if "size" in p { text(size: pt(p.size), "\u{200B}") } else { "\u{200B}" }
+      } else if "tail" in p {
+        segments(p)
+        text(..look(p.tail), "\u{200B}")
       } else { segments(p) },
     )
     if "start" in p { pad(left: pt(p.start), runs) } else { runs }
@@ -542,10 +547,10 @@
 
 #let flow(blocks) = {
   // Typst drops the space above a block that starts a page. Word drops it
-  // too, except before the first paragraph of the document: that one is
-  // stated here.
+  // too, except before the first paragraph of the document, which a space
+  // also is in Word: that one is stated here.
   let first = blocks.at(0, default: (:))
-  if first.at("kind", default: "") == "par" and "above" in first {
+  if first.at("kind", default: "") in ("par", "space") and "above" in first {
     v(pt(first.above))
   }
   for b in blocks {
@@ -557,7 +562,7 @@
     } else if k == "space" {
       block(
         height: pt(b.height),
-        above: 0pt,
+        above: pt(b.at("above", default: 0)),
         below: 0pt,
         sticky: b.at("sticky", default: false),
       )

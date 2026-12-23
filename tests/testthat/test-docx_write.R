@@ -249,6 +249,21 @@ test_that("a page break is carried by the block that follows", {
   expect_false(st$break_before)
 })
 
+test_that("a space writes its space before", {
+  expect_identical(
+    docx_blocks(
+      list(doc_space(14.1, space_before = 14)),
+      docx_fixture_state(),
+      9000L
+    ),
+    paste0(
+      "<w:p><w:pPr><w:spacing w:before=\"280\" w:after=\"0\" w:line=\"282\"",
+      " w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/>",
+      "</w:rPr></w:pPr></w:p>"
+    )
+  )
+})
+
 test_that("an image is stored once and described, or marked as decorative", {
   png <- doc_png_file()
   on.exit(unlink(png), add = TRUE)

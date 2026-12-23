@@ -216,7 +216,7 @@ test_that("a description has its table, under the names with several languages",
   g <- s$model$groups[[1L]]
   g$descriptions <- stats::setNames(list("<p>Une <b>note</b></p>", NA), s$langs)
   one <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, FALSE, TRUE, s$state)
-  expect_identical(one[[1L]], lss_card_spacer(s$theme))
+  expect_identical(one[[1L]], lss_card_spacer())
   expect_identical(one[[2L]]$kind, "table")
   expect_length(one[[2L]]$rows, 1L)
   expect_true(one[[2L]]$rows[[1L]]$cells[[1L]]$blocks[[1L]]$runs[[1L]]$italic)
@@ -240,6 +240,16 @@ test_that("each kind of card has its rows", {
   ch <- s$theme$chrome
   leaf <- cards_of(s, cards_question(s, "age"))
   expect_identical(kinds(leaf), c("space", "table", "space", "table"))
+  # The gaps of the old documents: 14 pt before an empty line of 14.1 pt,
+  # and an empty line between the band and the table.
+  expect_identical(
+    leaf[[1L]],
+    list(kind = "space", height = 14.1, keep_next = TRUE, space_before = 14)
+  )
+  expect_identical(
+    leaf[[3L]],
+    list(kind = "space", height = 14.1, keep_next = TRUE)
+  )
   leaf_labels <- row_labels(item_tables(leaf)[[1L]])
   expect_identical(leaf_labels[[2L]], ch$item_question)
   expect_true(ch$item_value %in% leaf_labels)

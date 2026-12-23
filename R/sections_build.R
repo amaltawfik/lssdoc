@@ -443,7 +443,7 @@ lss_consent_blocks <- function(lss, langs, theme) {
   }
 
   out <- list(
-    doc_space(14.1),
+    doc_space(lss_blank_line),
     lss_section_heading(
       theme,
       theme$chrome$consent_title,
@@ -581,7 +581,7 @@ lss_localized_blocks <- function(lss, langs, theme, field, title) {
     return(list())
   }
   list(
-    doc_space(14.1),
+    doc_space(lss_blank_line),
     doc_par(
       lss_run(
         title,
@@ -824,7 +824,7 @@ lss_assessments_blocks <- function(lss, model, langs, theme) {
     out <- c(
       out,
       list(
-        doc_space(14.1),
+        doc_space(lss_blank_line),
         lss_section_table(
           c(1.60, theme$content_width_in - 1.60),
           c(chrome$assess_question, chrome$assess_scores),

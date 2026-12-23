@@ -45,11 +45,15 @@ lss_run_look <- function(text, theme, role, look) {
 #' The blocks of `lss_html_to_blocks()` one under the other in a single
 #' paragraph: a line break between two blocks, an item of a list opened by
 #' its bullet or its number ("2. "), indented by two spaces for each level
-#' below the first. The bold, underline, superscript and subscript of the
-#' author are kept. An italic of the author is set upright in an italic
-#' base, so that it stays visible. The bullets and numbers take the base,
-#' upright. When nothing prints, the muted `empty` marker stands in its
-#' place, so that a cell never looks blank by accident.
+#' below the first. The empty blocks at the start and at the end of the
+#' text (`lss_block_empty()`), which the white space around its block
+#' elements gives, are left out: they would draw an empty line there. Those
+#' between two blocks stay, as the blank line between two paragraphs. The
+#' bold, underline, superscript and subscript of the author are kept. An
+#' italic of the author is set upright in an italic base, so that it stays
+#' visible. The bullets and numbers take the base, upright. When nothing
+#' prints, the muted `empty` marker stands in its place, so that a cell
+#' never looks blank by accident.
 #'
 #' @param html One HTML fragment; `NULL`, `NA` and blank print nothing.
 #' @param size,color,bold,italic The base of every run.
@@ -71,6 +75,8 @@ lss_rich_runs <- function(
   empty = theme$empty_marker
 ) {
   blocks <- lss_html_to_blocks(html)
+  filled <- !vapply(blocks, lss_block_empty, logical(1))
+  blocks <- blocks[cumsum(filled) > 0L & rev(cumsum(rev(filled))) > 0L]
   runs <- list()
   add <- function(x) runs[[length(runs) + 1L]] <<- x
   for (bi in seq_along(blocks)) {
@@ -121,6 +127,21 @@ lss_rich_runs <- function(
     ))
   }
   doc_runs_of(runs)
+}
+
+#' Whether a block of `lss_html_to_blocks()` prints nothing
+#'
+#' A paragraph none of whose runs is a line break or holds text. A no-break
+#' space is text. An item of a list always prints its bullet or its number.
+#' @keywords internal
+#' @noRd
+lss_block_empty <- function(block) {
+  !identical(block$type, "list_item") &&
+    !any(vapply(
+      block$runs,
+      \(r) isTRUE(r$linebreak) || nzchar(r$text),
+      logical(1)
+    ))
 }
 
 #' The run of a plain text, never read as HTML

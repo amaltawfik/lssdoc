@@ -4,16 +4,6 @@
 # heading, the meta band, a gap and the item table). The rows of the item
 # tables are the records of R/render_item.R.
 
-#' The height of a line of Calibri, as a multiple of its size
-#'
-#' An ascent of 0.952 and a descent of 0.269 of the size. The spacer and
-#' the gap of a card were one-space paragraphs in the documents of lssdoc
-#' 0.4: their height in Word was their space before plus one such line. The
-#' two keep that height whatever the font of the document.
-#' @keywords internal
-#' @noRd
-lss_line_ratio <- 1.2207
-
 #' The blocks of one group of the cards layout
 #'
 #' In this order: the banner, the condition of the group and its shared
@@ -68,7 +58,7 @@ lss_group_blocks <- function(
     add(lss_group_names_table(group, langs, theme, show_desc))
   } else if (show_desc) {
     if (!isTRUE(show_groups)) {
-      add(lss_card_spacer(theme))
+      add(lss_card_spacer())
     }
     add(lss_group_description_table(group, langs, theme))
   }
@@ -374,30 +364,34 @@ lss_card_index <- function(state, code, no) {
 lss_card_blocks <- function(theme, state, item_no, code, band, rows, langs) {
   table <- lss_item_table(rows, langs, theme)
   c(
-    list(lss_card_spacer(theme)),
+    list(lss_card_spacer()),
     if (isTRUE(state$show_item_heading)) {
       list(lss_card_heading(theme, item_no, code))
     },
     list(band),
-    if (!is.null(table)) list(lss_card_gap(theme), table)
+    if (!is.null(table)) list(lss_card_gap(), table)
   )
 }
 
-#' The space before a card: 14 pt and one line at the size of the meta
-#' texts, kept with the card
+#' The space before a card: 14 pt and an empty line (`lss_blank_line`),
+#' kept with the card
+#'
+#' The 14 pt are a space before: the 8 pt after a banner do not add to
+#' them.
 #' @return A `doc_space()`.
 #' @keywords internal
 #' @noRd
-lss_card_spacer <- function(theme) {
-  doc_space(14 + lss_line_ratio * theme$size_meta, keep_next = TRUE)
+lss_card_spacer <- function() {
+  doc_space(lss_blank_line, keep_next = TRUE, space_before = 14)
 }
 
-#' The space between the meta band and the item table: one line of 4 pt
+#' The space between the meta band and the item table: an empty line
+#' (`lss_blank_line`), kept with the table
 #' @return A `doc_space()`.
 #' @keywords internal
 #' @noRd
-lss_card_gap <- function(theme) {
-  doc_space(lss_line_ratio * 4, keep_next = TRUE)
+lss_card_gap <- function() {
+  doc_space(lss_blank_line, keep_next = TRUE)
 }
 
 #' The heading of a card: "<no>. <variable>", bold, kept with the card

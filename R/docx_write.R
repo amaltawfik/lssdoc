@@ -643,7 +643,8 @@ docx_cell_margins <- function(tag, pad) {
   )
 }
 
-#' A gap: an empty paragraph whose one line has an exact height
+#' A gap: an empty paragraph whose one line has an exact height, after the
+#' space before the gap
 #' @keywords internal
 #' @noRd
 docx_space <- function(block, st) {
@@ -655,7 +656,9 @@ docx_space <- function(block, st) {
     "<w:p><w:pPr>",
     if (isTRUE(block[["keep_next"]])) "<w:keepNext/>",
     if (break_before) "<w:pageBreakBefore/>",
-    "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"",
+    "<w:spacing w:before=\"",
+    docx_twips(block[["space_before"]] %||% 0),
+    "\" w:after=\"0\" w:line=\"",
     max(1L, docx_twips(block[["height"]])),
     "\" w:lineRule=\"exact\"/>",
     "<w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>"

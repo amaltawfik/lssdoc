@@ -116,6 +116,14 @@ test_that("doc_blocks() takes strings as paragraphs", {
   expect_error(doc_blocks(1), class = "lssdoc_bad_document")
 })
 
+test_that("a space states its space before when it has one", {
+  expect_identical(doc_space(6), list(kind = "space", height = 6))
+  expect_identical(
+    doc_space(6, keep_next = TRUE, space_before = 14),
+    list(kind = "space", height = 6, keep_next = TRUE, space_before = 14)
+  )
+})
+
 test_that("a cell always holds a paragraph", {
   expect_identical(doc_cell()$blocks, list(doc_par()))
   expect_identical(doc_cell("a")$blocks, list(doc_par("a")))
