@@ -1,5 +1,75 @@
 # Changelog
 
+## lssdoc 0.5.0
+
+### New features
+
+- A survey can be translated outside LimeSurvey, by someone who has no
+  account there
+  ([\#48](https://github.com/amaltawfik/lssdoc/issues/48)).
+  [`write_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  writes one line per text of the survey, in an Excel file (`.xlsx`,
+  with the openxlsx2 package) or in an XLIFF 1.2 file (`.xlf`) for
+  translation tools. In the Excel file the translator writes in a single
+  column, where a cell still to translate is yellow. Two columns say
+  what each text is, such as the answer option `2` of the question
+  `Q01`. A line break of a text is a line break in its cell and a blank
+  line separates the paragraphs: the `<br />` and `<p>` tags are put
+  back when the file is read. In the XLIFF file the HTML tags are inline
+  codes, which a translation tool protects. The labels of the file are
+  in English, French, German, Spanish or Italian (`chrome_lang`).
+  [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  lists every problem of the filled-in file in one pass.
+  [`apply_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  writes a new `.lss` file with the translated language, which can be a
+  new language or one the survey already has. For a language the survey
+  has, the translation file shows the translations in place, to correct
+  or to leave as they are. The original file is never modified, and in
+  the new one only the translated texts differ: the rest of a file
+  exported by LimeSurvey is written back byte for byte. Several
+  languages go in one call: one file per language, or one Excel file
+  with a sheet per language, and the files that come back give one
+  `.lss` file with every language. For a new version of the survey,
+  `write_translation_file(previous = )` starts from the files filled in
+  for the earlier one. Translations and comments are kept, including a
+  translation that reads as the source text. A translation whose source
+  text has changed stays in its cell as a starting point, orange in the
+  Excel file and `needs-review-translation` in the XLIFF file.
+  [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  warns about it until the translator corrects it or confirms it, with
+  OK in its comment or a translated state in a translation tool. The
+  three functions are experimental.
+
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  gains `variable_names = "expression"`, the names the Expression
+  Manager gives the columns. They are the names used in the conditions
+  and the headings of a CSV or Excel export made with the option “Use
+  ExpressionScript code”. They differ from the `"underscore"` names for
+  a dual-scale array only: its two scales are numbered 0 and 1
+  (`Q_SQ_0`, `Q_SQ_1`), where the SPSS, Stata and R exports number them
+  1 and 2. The three styles were compared with real exports of the demo
+  survey: CSV with question codes, CSV with ExpressionScript code, SPSS
+  (`.sps` and `.sav`), R and Stata. Every column of these files carries
+  the name lssdoc gives it.
+
+### Minor improvements and bug fixes
+
+- The conversion to `.pdf` starts LibreOffice with a profile of its own,
+  in a temporary folder. The PDF no longer depends on the settings saved
+  in the user’s LibreOffice, such as the options last chosen in its PDF
+  export dialog, and the conversion no longer runs inside a LibreOffice
+  already open. A folder or user name with a space no longer breaks the
+  conversion. The documentation no longer says that Word can do the
+  conversion: only LibreOffice does.
+
+- [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  writes the same file on every system. Its lines end with a line feed
+  alone, as in a file exported by LimeSurvey. On Windows they ended with
+  a carriage return and a line feed. A line break inside a text is
+  written as a line feed too, whether the text was typed with `\n` or
+  with `\r\n`: a carriage return used to reach LimeSurvey as a character
+  of the text.
+
 ## lssdoc 0.4.0
 
 CRAN release: 2026-12-16

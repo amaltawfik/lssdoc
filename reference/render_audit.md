@@ -41,9 +41,9 @@ render_audit(
 
   Character. Path to the file to create. The extension determines the
   output format: `.docx` writes a Word document directly, `.pdf` writes
-  a Word document into a temporary location and converts it locally via
-  LibreOffice (or Word, on Windows). Any other extension is rejected
-  with `lssdoc_bad_output_ext`.
+  a Word document into a temporary location and converts it locally with
+  LibreOffice. Any other extension is rejected with
+  `lssdoc_bad_output_ext`.
 
 - languages:
 

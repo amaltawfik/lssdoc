@@ -101,6 +101,11 @@ Mapping choices:
 - A mandatory or capped ranking also receives `min_answers = 1`,
   overridable through the question's `attributes`.
 
+The same specification gives the same file on every system. The lines of
+the file end with a line feed alone, as in a file exported by
+LimeSurvey, also on Windows. A line break inside a text is written as a
+line feed, whether the text was typed with `"\n"` or with `"\r\n"`.
+
 ## LimeSurvey version
 
 The file follows the structure of LimeSurvey 7.15.0, the same as that of
@@ -115,10 +120,11 @@ the fields of the `surveys` section) comes from the source code of that
 version. It was then checked on LimeSurvey 7.14.0: a survey with one
 question of each kind, display conditions and a quota imported without a
 warning, and its re-export gave back every question, answer option,
-text, attribute and quota as written. A bilingual survey of the three
-kinds added in lssdoc 0.4.0 imported as well. The same survey then went
-through the same import and export on LimeSurvey 7.15.0, and the
-re-export matched the one from 7.14.0.
+text, attribute and quota as written. The same survey then went through
+the same import and export on LimeSurvey 7.15.0, and the re-export
+matched the one from 7.14.0. A survey in two languages with one question
+of each kind was imported and exported too, and every text came back in
+both languages.
 
 ## Languages
 
@@ -181,11 +187,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/Rtmpy5BfUE/file1bcd3d8d48ee.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpUDKxdT/file19415524a3e.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmpy5BfUE/file1bcd3d8d48ee.lss
+#> File: /tmp/RtmpUDKxdT/file19415524a3e.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

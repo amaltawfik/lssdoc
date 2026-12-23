@@ -52,7 +52,7 @@ render_documentation(
   description = NULL,
   chrome_lang = NULL,
   proofing_lang = NULL,
-  variable_names = c("brackets", "underscore"),
+  variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
   show_assessments = TRUE
@@ -74,9 +74,9 @@ render_documentation(
 
   Character. Path to the file to create. The extension determines the
   output format: `.docx` writes a Word document directly, `.pdf` writes
-  a Word document into a temporary location and converts it locally via
-  LibreOffice (or Word, on Windows). Any other extension is rejected
-  with `lssdoc_bad_output_ext`.
+  a Word document into a temporary location and converts it locally with
+  LibreOffice. Any other extension is rejected with
+  `lssdoc_bad_output_ext`.
 
 - languages:
 
@@ -430,19 +430,25 @@ render_documentation(
     (list-with-comment). A subquestion code made of digits keeps its
     leading zeros (`parent[001]`).
 
-  - `"underscore"` – the sanitized code form used by the Expression
-    Manager / relevance equations and the SPSS / Stata / R exports
-    (`parent_subq`, `parent_subq_1`, `parent_CHcomment`, and
-    `parent_comment` for the comment of a list-with-comment). The two
-    scales of a dual-scale array are numbered 1 and 2, as in the SPSS
-    export. The Expression Manager numbers them 0 and 1. The
-    two-dimensional arrays (array of numbers / texts with a second axis)
-    and ranking questions are expanded so every produced column appears
-    as its own entry either way. Two columns LimeSurvey adds on its own
-    are listed too: `parent[otherchecked]`, the "Other" box of a
-    multiple choice, present in the data of a survey activated in
-    LimeSurvey 7.10.0 or later, and `parent[filecount]`, the number of
-    files of a file upload.
+  - `"underscore"` – the variable names of the **SPSS, Stata and R
+    exports** (`parent_subq`, `parent_CHcomment`, and `parent_comment`
+    for the comment of a list-with-comment). The two scales of a
+    dual-scale array are numbered 1 and 2 (`parent_subq_1`,
+    `parent_subq_2`).
+
+  - `"expression"` – the names the **Expression Manager** gives the
+    columns: those of the relevance equations, and the column names of a
+    CSV / Excel export made with the option "Use ExpressionScript code".
+    They are the `"underscore"` names, except that the two scales of a
+    dual-scale array are numbered 0 and 1 (`parent_subq_0`,
+    `parent_subq_1`). The two-dimensional arrays (array of numbers /
+    texts with a second axis) and ranking questions are expanded so
+    every produced column appears as its own entry either way. Two
+    columns LimeSurvey adds on its own are listed too:
+    `parent[otherchecked]`, the "Other" box of a multiple choice,
+    present in the data of a survey activated in LimeSurvey 7.10.0 or
+    later, and `parent[filecount]`, the number of files of a file
+    upload.
 
 - base_size:
 
@@ -676,15 +682,17 @@ update.
 ## PDF output
 
 When `output` ends in `.pdf`, the function first renders a `.docx` to a
-temporary location and then converts it locally via LibreOffice headless
-(or Word on Windows). LibreOffice (`soffice` executable) must be
-installed and on `PATH`; otherwise a classed error explains how to
-install it. Conversion stays on the user's machine: no upload, no
-network call. LibreOffice headless does not refresh Word field values
-(TOC, page counts) during conversion, so the table of contents may
-appear empty in the converted PDF. To obtain a PDF with a populated TOC,
-render to `.docx` instead, open it in Word (the TOC refreshes
-automatically) and use `File > Save As > PDF`.
+temporary location and then converts it locally with LibreOffice
+headless. LibreOffice must be installed: the package looks for its
+`soffice` program on the `PATH` and in the usual installation folders,
+and otherwise a classed error explains how to install it. The conversion
+runs in a LibreOffice profile of its own: the settings saved in the
+user's LibreOffice, such as its PDF export options, do not apply, and a
+LibreOffice already open is left alone. The conversion stays on the
+user's machine: no upload, no network call. LibreOffice lays out the
+pages itself, so a page can break at another place than in Word. For a
+PDF paginated as in Word, render to `.docx`, open the document in Word
+and use `File > Save As > PDF`.
 
 ## See also
 

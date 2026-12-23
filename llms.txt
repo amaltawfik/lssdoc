@@ -70,8 +70,10 @@ Other things lssdoc takes care of for you:
   expanded into one column per rank (`parent[1]`), list-with-comment
   into `parent[comment]`, and the comment of each option of a multiple
   choice with comments as `parent[subqcomment]`. Pass
-  `variable_names = "underscore"` for the Expression Manager / SPSS /
-  Stata code form (`parent_subq`) instead.
+  `variable_names = "underscore"` for the names of the SPSS, Stata and R
+  exports (`parent_subq`), or `"expression"` for those of the Expression
+  Manager, which a CSV export made with “Use ExpressionScript code”
+  carries.
 - **Methodological type labels.** UI distinctions like “List (radio)” vs
   “List (dropdown)” collapse into “Single choice”, because the response
   semantics are identical and the actual codes appear in the Value
@@ -316,8 +318,8 @@ audit_lss(read_lss(demo))
 ``` r
 
 # Same call, just pass a .pdf path. The package writes the .docx
-# into a temp file and converts it locally via LibreOffice
-# (must be installed and on PATH).
+# into a temp file and converts it locally with LibreOffice,
+# which must be installed.
 render_questionnaire("survey.lss", "questionnaire.pdf")
 render_documentation("survey.lss", "documentation.pdf", template = "table")
 render_audit("survey.lss", "qa.pdf")
@@ -357,6 +359,59 @@ LimeSurvey, edited in Word and re-imported. See
 [`vignette("write-in-word")`](https://amaltawfik.github.io/lssdoc/articles/write-in-word.md)
 for the conventions, the question types and the filter syntax.
 
+## Translate a survey outside LimeSurvey
+
+A translator often has no LimeSurvey account. Send a file, get it back
+filled in, and write a survey file that holds the new language.
+
+``` r
+
+# 1. the file to send: one line per text of the survey
+write_translation_file("survey.lss", "survey_de.xlsx", to = "de")
+
+# 2. the translator fills in the column "Translation"
+
+# 3. check the file, then write the translated survey
+check_translation_file("survey_de.xlsx", "survey.lss")   # every problem at once
+apply_translation_file("survey.lss", "survey_de.xlsx", "survey_translated.lss")
+```
+
+The translation file is an Excel workbook, or an XLIFF file (`.xlf`) for
+translation tools. In the workbook the translator writes in a single
+column, where a cell still to translate is yellow. Each text comes with
+its type and its code, such as the answer option `2` of the question
+`Q01`, and the labels are in English, French, German, Spanish or
+Italian.
+
+The language can be a new one or one the survey already has, to complete
+or to correct. The original `.lss` file is never modified, and in the
+new one only the translated texts differ. See
+[`?write_translation_file`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+for the content of the file and the checks.
+
+Several languages go in one call. Give one path per language to send
+each translator a file of their own, or a single `.xlsx` path for one
+workbook with a sheet per language. The files that come back are checked
+and applied together, and give one survey file with every language:
+
+``` r
+
+languages <- c("de", "it", "es")
+files <- paste0("survey_", languages, ".xlsx")
+write_translation_file("survey.lss", files, to = languages)
+apply_translation_file("survey.lss", files, "survey_translated.lss")
+```
+
+When the survey changes after the translation, give the filled-in files
+to `previous`. The new file keeps their translations and comments, and a
+translation whose source text has changed is marked to check:
+
+``` r
+
+write_translation_file("survey_v2.lss", "survey_de_v2.xlsx",
+                       previous = "survey_de.xlsx")
+```
+
 ## Templates and palette
 
 The rendered `.docx` uses an editorial petrol-blue palette tuned for
@@ -373,7 +428,7 @@ Run `citation("lssdoc")` for the up-to-date citation, or cite as:
 Tawfik A (2026). _lssdoc: 'LimeSurvey' '.lss' Questionnaires to and
 from Word Documents_. doi:10.32614/CRAN.package.lssdoc
 <https://doi.org/10.32614/CRAN.package.lssdoc>. R package version
-0.4.0, <https://CRAN.R-project.org/package=lssdoc>.
+0.5.0, <https://CRAN.R-project.org/package=lssdoc>.
 ```
 
 ## License
@@ -461,6 +516,20 @@ in LimeSurvey can be edited through the same form.
   [`print(`*`<lss_form_check>`*`)`](https://amaltawfik.github.io/lssdoc/reference/check_form_docx.md)
   **\[experimental\]** : Report every problem of a Word authoring form
   at once
+
+## Translate
+
+Have a survey translated outside LimeSurvey: write a translation file
+(Excel or XLIFF) for one language or several, check the files once
+filled in, and write a new `.lss` file that carries the translated
+languages.
+
+- [`write_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  [`check_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  [`apply_translation_file()`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  [`print(`*`<lss_translation_check>`*`)`](https://amaltawfik.github.io/lssdoc/reference/translation_file.md)
+  **\[experimental\]** : Translate a survey outside LimeSurvey with a
+  translation file
 
 ## Package overview
 

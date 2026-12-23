@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Write a survey specification to an importable <code>.lss</code> file</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.4.0/R/write_lss.R" class="external-link"><code>R/write_lss.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/write_lss.R" class="external-link"><code>R/write_lss.R</code></a></small>
       <div class="d-none name"><code>write_lss.Rd</code></div>
     </div>
 
@@ -132,7 +132,11 @@ separated by <code>;</code>.</p></li>
 <code>group_l10ns.description</code> (empty when the spec gives none).</p></li>
 <li><p>A mandatory or capped ranking also receives <code>min_answers = 1</code>,
 overridable through the question's <code>attributes</code>.</p></li>
-</ul></div>
+</ul><p>The same specification gives the same file on every system. The lines
+of the file end with a line feed alone, as in a file exported by
+LimeSurvey, also on Windows. A line break inside a text is written as a
+line feed, whether the text was typed with <code>"\n"</code> or with <code>"\r\n"</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="limesurvey-version">LimeSurvey version<a class="anchor" aria-label="anchor" href="#limesurvey-version"></a></h2>
 
@@ -149,10 +153,11 @@ of a ranking, the fields of the <code>surveys</code> section) comes from the
 source code of that version. It was then checked on LimeSurvey 7.14.0:
 a survey with one question of each kind, display conditions and a
 quota imported without a warning, and its re-export gave back every
-question, answer option, text, attribute and quota as written. A
-bilingual survey of the three kinds added in lssdoc 0.4.0 imported as
-well. The same survey then went through the same import and export on
-LimeSurvey 7.15.0, and the re-export matched the one from 7.14.0.</p>
+question, answer option, text, attribute and quota as written. The
+same survey then went through the same import and export on
+LimeSurvey 7.15.0, and the re-export matched the one from 7.14.0. A
+survey in two languages with one question of each kind was imported
+and exported too, and every text came back in both languages.</p>
     </div>
     <div class="section level2">
     <h2 id="languages">Languages<a class="anchor" aria-label="anchor" href="#languages"></a></h2>
@@ -210,11 +215,11 @@ wording.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".lss"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">write_lss</span><span class="op">(</span><span class="va">spec</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmpy5BfUE/file1bcd3d8d48ee.lss</span> (1 question, 1 group, 0 quotas).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpUDKxdT/file19415524a3e.lss</span> (1 question, 1 group, 0 quotas).</span>
 <span class="r-in"><span><span class="fu"><a href="audit_lss.html">audit_lss</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">lssdoc audit</span> <span style="color: #00BBBB;">────────────────────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/Rtmpy5BfUE/file1bcd3d8d48ee.lss</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">File</span>: <span style="color: #0000BB;">/tmp/RtmpUDKxdT/file19415524a3e.lss</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">Languages</span>: <span style="color: #0000BB;">"fr"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> No anomalies detected.</span>
 </code></pre></div>

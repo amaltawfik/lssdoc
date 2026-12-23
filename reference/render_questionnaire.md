@@ -59,7 +59,7 @@ render_questionnaire(
   Path of the file to create. The extension sets the format, as in
   [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md):
   `.docx` writes a Word document, `.pdf` converts that document locally
-  with LibreOffice (or Word, on Windows).
+  with LibreOffice.
 
 - language:
 
@@ -287,7 +287,7 @@ if (requireNamespace("officer", quietly = TRUE)) {
 }
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/Rtmpy5BfUE/file1bcd2085112e.docx (28 KB)
-#> ✔ Saved /tmp/Rtmpy5BfUE/file1bcd45f6db37.docx (26 KB)
+#> ✔ Saved /tmp/RtmpUDKxdT/file1941669cd00e.docx (28 KB)
+#> ✔ Saved /tmp/RtmpUDKxdT/file19414471c8d.docx (26 KB)
 # }
 ```

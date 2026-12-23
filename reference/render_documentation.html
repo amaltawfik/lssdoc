@@ -31,7 +31,7 @@ flextable; both must be installed."><meta property="og:image" content="https://a
 
     <a class="navbar-brand me-2" href="../index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ flextable; both must be installed."><meta property="og:image" content="https://a
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Render the documentation of a LimeSurvey questionnaire to Word or PDF</h1>
-      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/v0.4.0/R/render_documentation.R" class="external-link"><code>R/render_documentation.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/amaltawfik/lssdoc/blob/main/R/render_documentation.R" class="external-link"><code>R/render_documentation.R</code></a></small>
       <div class="d-none name"><code>render_documentation.Rd</code></div>
     </div>
 
@@ -118,7 +118,7 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span><span class="op">)</span>,</span>
+<span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span>, <span class="st">"expression"</span><span class="op">)</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  show_assessments <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -141,7 +141,7 @@ multiple language subsets) in the same session.</p></dd>
 <dd><p>Character. Path to the file to create. The extension
 determines the output format: <code>.docx</code> writes a Word document
 directly, <code>.pdf</code> writes a Word document into a temporary location
-and converts it locally via LibreOffice (or Word, on Windows).
+and converts it locally with LibreOffice.
 Any other extension is rejected with <code>lssdoc_bad_output_ext</code>.</p></dd>
 
 
@@ -501,12 +501,17 @@ reproduces the raw data file column for column: <code>parent[subq]</code>,
 (ranking, by rank), <code>parent[other]</code> (the "Other" field of a list)
 and <code>parent[comment]</code> (list-with-comment). A subquestion code made
 of digits keeps its leading zeros (<code>parent[001]</code>).</p></li>
-<li><p><code>"underscore"</code> – the sanitized code form used by the Expression
-Manager / relevance equations and the SPSS / Stata / R exports
-(<code>parent_subq</code>, <code>parent_subq_1</code>, <code>parent_CHcomment</code>, and
-<code>parent_comment</code> for the comment of a list-with-comment). The two
-scales of a dual-scale array are numbered 1 and 2, as in the SPSS
-export. The Expression Manager numbers them 0 and 1.
+<li><p><code>"underscore"</code> – the variable names of the <strong>SPSS, Stata and R
+exports</strong> (<code>parent_subq</code>, <code>parent_CHcomment</code>, and <code>parent_comment</code>
+for the comment of a list-with-comment). The two scales of a
+dual-scale array are numbered 1 and 2 (<code>parent_subq_1</code>,
+<code>parent_subq_2</code>).</p></li>
+<li><p><code>"expression"</code> – the names the <strong>Expression Manager</strong> gives the
+columns: those of the relevance equations, and the column names of
+a CSV / Excel export made with the option "Use ExpressionScript
+code". They are the <code>"underscore"</code> names, except that the two
+scales of a dual-scale array are numbered 0 and 1 (<code>parent_subq_0</code>,
+<code>parent_subq_1</code>).
 The two-dimensional arrays (array of numbers / texts with a second
 axis) and ranking questions are expanded so every produced column
 appears as its own entry either way. Two columns LimeSurvey adds on
@@ -763,16 +768,17 @@ on update.</p>
 
 
 <p>When <code>output</code> ends in <code>.pdf</code>, the function first renders a <code>.docx</code>
-to a temporary location and then converts it locally via
-LibreOffice headless (or Word on Windows). LibreOffice
-(<code>soffice</code> executable) must be installed and on <code>PATH</code>; otherwise
-a classed error explains how to install it. Conversion stays on
-the user's machine: no upload, no network call. LibreOffice
-headless does not refresh Word field values (TOC, page counts)
-during conversion, so the table of contents may appear empty in
-the converted PDF. To obtain a PDF with a populated TOC, render to
-<code>.docx</code> instead, open it in Word (the TOC refreshes automatically)
-and use <code>File &gt; Save As &gt; PDF</code>.</p>
+to a temporary location and then converts it locally with
+LibreOffice headless. LibreOffice must be installed: the package
+looks for its <code>soffice</code> program on the <code>PATH</code> and in the usual
+installation folders, and otherwise a classed error explains how to
+install it. The conversion runs in a LibreOffice profile of its own:
+the settings saved in the user's LibreOffice, such as its PDF export
+options, do not apply, and a LibreOffice already open is left alone.
+The conversion stays on the user's machine: no upload, no network
+call. LibreOffice lays out the pages itself, so a page can break at
+another place than in Word. For a PDF paginated as in Word, render to
+<code>.docx</code>, open the document in Word and use <code>File &gt; Save As &gt; PDF</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="index.html">lssdoc</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,7 @@
 <li>
 <strong>Multilingual chrome.</strong> Column headers, row labels, type labels (Single choice / Multiple choice / Text / Number …), Value descriptors, the audit section – everything outside the survey content – is translated to English, French, German, Spanish or Italian. Independent from the survey’s content languages, so you can keep your FR/DE questionnaire and switch the document scaffolding to English (or vice versa) with a single argument.</li>
 <li>
-<strong>Variable-centric compound rendering, matching the data file.</strong> Every response variable is documented under the column name of the LimeSurvey 7.14.0 <strong>CSV / Excel export</strong>, so the variable index lines up with the raw data file column for column: arrays and multiple choice as <code>parent[subq]</code> / <code>parent[other]</code>, dual-scale arrays split into one block per scale (<code>parent[subq][1]</code>), two-dimensional arrays as the row x column cross-product (<code>parent[row_col]</code>), ranking expanded into one column per rank (<code>parent[1]</code>), list-with-comment into <code>parent[comment]</code>, and the comment of each option of a multiple choice with comments as <code>parent[subqcomment]</code>. Pass <code>variable_names = "underscore"</code> for the Expression Manager / SPSS / Stata code form (<code>parent_subq</code>) instead.</li>
+<strong>Variable-centric compound rendering, matching the data file.</strong> Every response variable is documented under the column name of the LimeSurvey 7.14.0 <strong>CSV / Excel export</strong>, so the variable index lines up with the raw data file column for column: arrays and multiple choice as <code>parent[subq]</code> / <code>parent[other]</code>, dual-scale arrays split into one block per scale (<code>parent[subq][1]</code>), two-dimensional arrays as the row x column cross-product (<code>parent[row_col]</code>), ranking expanded into one column per rank (<code>parent[1]</code>), list-with-comment into <code>parent[comment]</code>, and the comment of each option of a multiple choice with comments as <code>parent[subqcomment]</code>. Pass <code>variable_names = "underscore"</code> for the names of the SPSS, Stata and R exports (<code>parent_subq</code>), or <code>"expression"</code> for those of the Expression Manager, which a CSV export made with “Use ExpressionScript code” carries.</li>
 <li>
 <strong>Methodological type labels.</strong> UI distinctions like “List (radio)” vs “List (dropdown)” collapse into “Single choice”, because the response semantics are identical and the actual codes appear in the Value section. The Type cell reads in the methodologist’s vocabulary, not LimeSurvey’s.</li>
 <li>
@@ -337,8 +337,8 @@
 </h3>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Same call, just pass a .pdf path. The package writes the .docx</span></span>
-<span><span class="co"># into a temp file and converts it locally via LibreOffice</span></span>
-<span><span class="co"># (must be installed and on PATH).</span></span>
+<span><span class="co"># into a temp file and converts it locally with LibreOffice,</span></span>
+<span><span class="co"># which must be installed.</span></span>
 <span><span class="fu"><a href="reference/render_questionnaire.html">render_questionnaire</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"questionnaire.pdf"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/render_documentation.html">render_documentation</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"documentation.pdf"</span>, template <span class="op">=</span> <span class="st">"table"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/render_audit.html">render_audit</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"qa.pdf"</span><span class="op">)</span></span></code></pre></div>
@@ -364,6 +364,32 @@
 <p>An existing survey can enter the same loop: <code><a href="reference/write_form_docx.html">write_form_docx()</a></code> renders it as the form, so a questionnaire can be exported from LimeSurvey, edited in Word and re-imported. See <code><a href="articles/write-in-word.html">vignette("write-in-word")</a></code> for the conventions, the question types and the filter syntax.</p>
 </div>
 <div class="section level2">
+<h2 id="translate-a-survey-outside-limesurvey">Translate a survey outside LimeSurvey<a class="anchor" aria-label="anchor" href="#translate-a-survey-outside-limesurvey"></a>
+</h2>
+<p>A translator often has no LimeSurvey account. Send a file, get it back filled in, and write a survey file that holds the new language.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># 1. the file to send: one line per text of the survey</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">write_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"survey_de.xlsx"</span>, to <span class="op">=</span> <span class="st">"de"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 2. the translator fills in the column "Translation"</span></span>
+<span></span>
+<span><span class="co"># 3. check the file, then write the translated survey</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">check_translation_file</a></span><span class="op">(</span><span class="st">"survey_de.xlsx"</span>, <span class="st">"survey.lss"</span><span class="op">)</span>   <span class="co"># every problem at once</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">apply_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"survey_de.xlsx"</span>, <span class="st">"survey_translated.lss"</span><span class="op">)</span></span></code></pre></div>
+<p>The translation file is an Excel workbook, or an XLIFF file (<code>.xlf</code>) for translation tools. In the workbook the translator writes in a single column, where a cell still to translate is yellow. Each text comes with its type and its code, such as the answer option <code>2</code> of the question <code>Q01</code>, and the labels are in English, French, German, Spanish or Italian.</p>
+<p>The language can be a new one or one the survey already has, to complete or to correct. The original <code>.lss</code> file is never modified, and in the new one only the translated texts differ. See <code><a href="reference/translation_file.html">?write_translation_file</a></code> for the content of the file and the checks.</p>
+<p>Several languages go in one call. Give one path per language to send each translator a file of their own, or a single <code>.xlsx</code> path for one workbook with a sheet per language. The files that come back are checked and applied together, and give one survey file with every language:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">languages</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"de"</span>, <span class="st">"it"</span>, <span class="st">"es"</span><span class="op">)</span></span>
+<span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"survey_"</span>, <span class="va">languages</span>, <span class="st">".xlsx"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">write_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="va">files</span>, to <span class="op">=</span> <span class="va">languages</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/translation_file.html">apply_translation_file</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="va">files</span>, <span class="st">"survey_translated.lss"</span><span class="op">)</span></span></code></pre></div>
+<p>When the survey changes after the translation, give the filled-in files to <code>previous</code>. The new file keeps their translations and comments, and a translation whose source text has changed is marked to check:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/translation_file.html">write_translation_file</a></span><span class="op">(</span><span class="st">"survey_v2.lss"</span>, <span class="st">"survey_de_v2.xlsx"</span>,</span>
+<span>                       previous <span class="op">=</span> <span class="st">"survey_de.xlsx"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="templates-and-palette">Templates and palette<a class="anchor" aria-label="anchor" href="#templates-and-palette"></a>
 </h2>
 <p>The rendered <code>.docx</code> uses an editorial petrol-blue palette tuned for publication-grade output (<code>#133B52</code> primary, <code>#3A7C8C</code> accent, <code>#E9F2F6</code> and <code>#F4F8FA</code> for tinted bands, <code>#D3DCE2</code> for the soft grid). Calibri body / Consolas monospace by default; the <code>font</code> and <code>font_code</code> arguments accept any string to override.</p>
@@ -372,10 +398,10 @@
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>Run <code>citation("lssdoc")</code> for the up-to-date citation, or cite as:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>Tawfik <span class="fu">A</span> (<span class="dv">2026</span>). _lssdoc<span class="sc">:</span> <span class="st">'LimeSurvey'</span> <span class="st">'.lss'</span> Questionnaires to and</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>from Word Documents_. doi<span class="sc">:</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>doi.org<span class="sc">/</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc<span class="sc">&gt;</span>. R package version</span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="dv">0</span>.<span class="fl">4.0</span>, <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>CRAN.R<span class="sc">-</span>project.org<span class="sc">/</span>package<span class="ot">=</span>lssdoc<span class="sc">&gt;</span>.</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>Tawfik <span class="fu">A</span> (<span class="dv">2026</span>). _lssdoc<span class="sc">:</span> <span class="st">'LimeSurvey'</span> <span class="st">'.lss'</span> Questionnaires to and</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>from Word Documents_. doi<span class="sc">:</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>doi.org<span class="sc">/</span><span class="fl">10.32614</span><span class="sc">/</span>CRAN.package.lssdoc<span class="sc">&gt;</span>. R package version</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="dv">0</span>.<span class="fl">5.0</span>, <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>CRAN.R<span class="sc">-</span>project.org<span class="sc">/</span>package<span class="ot">=</span>lssdoc<span class="sc">&gt;</span>.</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>

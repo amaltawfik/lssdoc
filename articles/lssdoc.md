@@ -54,7 +54,7 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp1juNbi/temp_libpath1b754ce8f6e1/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpE8YGwV/temp_libpath18ec5b15fc20/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
@@ -161,7 +161,8 @@ render_documentation(lss, "documentation.docx", template = "table")
 - `variable_names` – `"brackets"` (default) reproduces the column names
   of the LimeSurvey 7.14.0 CSV/Excel export, so the variable index
   matches the raw data file; `"underscore"` uses the SPSS/Stata code
-  form.
+  form and `"expression"` the names of the Expression Manager, those of
+  a CSV export made with “Use ExpressionScript code”.
 - `base_size` – body type size in points (default `10`); raise it
   (e.g. `12`) for a roomier single-language render.
 - `page_format` – `"auto"`, `"A4-portrait"`, `"A4-landscape"` or `"A3"`.
@@ -179,8 +180,8 @@ render_documentation(
 ## PDF output
 
 Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally via LibreOffice (which must be installed and on
-the `PATH`). No upload, no network call.
+and converts it locally with LibreOffice, which must be installed. No
+upload, no network call.
 
 ``` r
 
