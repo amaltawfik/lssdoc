@@ -6,13 +6,7 @@
 # not an R field order.
 #
 # The reader itself needs only xml2 and utils::unzip. Fixtures are written
-# with the writer's own builders; officer and flextable appear here only to
-# build documents the reader must refuse, never to read one.
-
-skip_if_no_docx <- function() {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
-}
+# with the writer's own builders and the package's own Word writer.
 
 # Build an arbitrary form document with the writer's own block builder, so a
 # fixture can only differ from a real form in the cells this file changes.
@@ -130,7 +124,6 @@ test_that("a specification of every kind survives the round trip", {
   # It stays exhaustive locally and in CI; on CRAN the refusals below
   # cover the reader, and the smaller round trips cover the contract.
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
 
@@ -160,7 +153,6 @@ test_that("the round trip holds in each of the five chrome languages", {
   # It stays exhaustive locally and in CI; on CRAN the refusals below
   # cover the reader, and the smaller round trips cover the contract.
   skip_on_cran()
-  skip_if_no_docx()
   kinds <- c("single", "multiple", "array", "ranking", "text", "display")
   for (lang in c("en", "fr", "de", "es", "it")) {
     path <- tempfile(fileext = ".docx")
@@ -178,7 +170,6 @@ test_that("the round trip holds in each of the five chrome languages", {
 
 test_that("a two-language form reads its suffixed keys back", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
 
@@ -242,7 +233,6 @@ test_that("the blank template reads back as the example specification", {
   # It stays exhaustive locally and in CI; on CRAN the refusals below
   # cover the reader, and the smaller round trips cover the contract.
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   kinds <- c(
@@ -267,7 +257,6 @@ test_that("the blank template reads back as the example specification", {
 })
 
 test_that("a fixture built row by row reads back", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks())
@@ -286,7 +275,6 @@ test_that("a fixture built row by row reads back", {
 })
 
 test_that("a key in the former spelling of the French pack still reads", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   # The keys as the pack wrote them before its typography: "Texte d'accueil"
@@ -330,7 +318,6 @@ test_that("a file that is not a .docx is refused", {
 })
 
 test_that("a document without the version property is refused by cause", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks(), version = NA_character_)
@@ -343,7 +330,6 @@ test_that("a document without the version property is refused by cause", {
 })
 
 test_that("a document of another contract version is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks(), version = "99")
@@ -408,7 +394,6 @@ test_that("a later version says to update lssdoc, any other to regenerate", {
 })
 
 test_that("form_marker() reads the property from a path alone", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks())
@@ -538,51 +523,56 @@ test_that("a nested table and a merged cell are refused, with the row named", {
   )
 })
 
-test_that("a merged cell written by flextable is refused end to end", {
-  skip_if_no_docx()
+# One table of `rows` between two empty paragraphs, with the contract
+# version as the only custom property.
+bare_form <- function(path, rows, ncol) {
+  docx_write(
+    doc_document(
+      list(
+        doc_par(list()),
+        doc_table(doc_in(rep(6 / ncol, ncol)), rows),
+        doc_par(list())
+      ),
+      page = lss_q_page(),
+      defaults = list(font_body = "Calibri", font_code = "Consolas", size = 10),
+      meta = list(
+        title = "Questionnaire",
+        lang = "fr-FR",
+        custom = c("lssdoc-template-version" = as.character(LSS_FORM_VERSION))
+      )
+    ),
+    path
+  )
+}
+
+test_that("a merged cell is refused end to end", {
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
-
-  df <- data.frame(
-    key = c(chrome$form_block_survey, chrome$form_title),
-    value = c("", "Titre"),
-    stringsAsFactors = FALSE
+  bare_form(
+    path,
+    list(
+      doc_row(list(chrome$form_block_survey, "")),
+      doc_row(list(doc_cell(chrome$form_title, colspan = 2L)))
+    ),
+    2L
   )
-  ft <- flextable::delete_part(flextable::flextable(df), part = "header")
-  ft <- flextable::merge_at(ft, i = 2L, j = 1:2, part = "body")
-  doc <- officer::read_docx()
-  doc <- flextable::body_add_flextable(doc, ft)
-  doc <- officer::set_doc_properties(
-    doc,
-    values = list(`lssdoc-template-version` = as.character(LSS_FORM_VERSION))
-  )
-  print(doc, target = path)
-
+  expect_identical(read_docx_summary(path)$col_span, c(1L, 2L))
   expect_error(read_form_docx(path), class = "lssdoc_bad_form_layout")
 })
 
-test_that("a three-column block written by flextable is refused end to end", {
-  skip_if_no_docx()
+test_that("a three-column block is refused end to end", {
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
-
-  df <- data.frame(
-    key = c(chrome$form_block_survey, chrome$form_title),
-    value = c("", "Titre"),
-    extra = c("", "de trop"),
-    stringsAsFactors = FALSE
+  bare_form(
+    path,
+    list(
+      doc_row(list(chrome$form_block_survey, "", "")),
+      doc_row(list(chrome$form_title, "Titre", "de trop"))
+    ),
+    3L
   )
-  ft <- flextable::delete_part(flextable::flextable(df), part = "header")
-  doc <- officer::read_docx()
-  doc <- flextable::body_add_flextable(doc, ft)
-  doc <- officer::set_doc_properties(
-    doc,
-    values = list(`lssdoc-template-version` = as.character(LSS_FORM_VERSION))
-  )
-  print(doc, target = path)
-
   expect_error(read_form_docx(path), class = "lssdoc_bad_form_layout")
   expect_error(read_form_docx(path), regexp = "column")
 })
@@ -638,7 +628,6 @@ test_that("a paragraph is cut on soft returns and keeps its runs together", {
 # ---- block and key errors -----------------------------------------------------
 
 test_that("a table that does not open a block is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -649,7 +638,6 @@ test_that("a table that does not open a block is refused", {
 })
 
 test_that("an unknown field is refused and the accepted labels are listed", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_add_row(form_blocks(), 3L, "Couleur", "bleue")
@@ -659,7 +647,6 @@ test_that("an unknown field is refused and the accepted labels are listed", {
 })
 
 test_that("the same field twice in one block is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -670,7 +657,6 @@ test_that("the same field twice in one block is refused", {
 })
 
 test_that("a value without a label is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_add_row(form_blocks(), 3L, "", "une note egaree")
@@ -679,7 +665,6 @@ test_that("a value without a label is refused", {
 })
 
 test_that("a language suffix that is not declared is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -696,7 +681,6 @@ test_that("a language suffix that is not declared is refused", {
 })
 
 test_that("a language suffix on a field that takes none is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -713,7 +697,6 @@ test_that("a language suffix on a field that takes none is refused", {
 })
 
 test_that("a question before any group block is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_blocks()
@@ -723,7 +706,6 @@ test_that("a question before any group block is refused", {
 })
 
 test_that("a group with no question is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_blocks()
@@ -733,7 +715,6 @@ test_that("a group with no question is refused", {
 })
 
 test_that("a duplicate question code is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_blocks()
@@ -751,7 +732,6 @@ test_that("a question block with no code, or a bad one, is refused", {
   # Exhaustive locally and in CI; the single-document refusals around
   # it keep the reader covered on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   blocks <- form_blocks()
 
   no_code <- tempfile(fileext = ".docx")
@@ -770,7 +750,6 @@ test_that("a question block with no code, or a bad one, is refused", {
 })
 
 test_that("text next to a block title that is not a question is refused", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   blocks <- form_blocks()
@@ -787,7 +766,6 @@ test_that("a required field left empty is refused", {
   # Exhaustive locally and in CI; the single-document refusals around
   # it keep the reader covered on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
 
   no_wording <- tempfile(fileext = ".docx")
@@ -829,7 +807,6 @@ test_that("an unknown or ambiguous type is refused", {
   # Exhaustive locally and in CI; the single-document refusals around
   # it keep the reader covered on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
 
   unknown <- tempfile(fileext = ".docx")
@@ -869,7 +846,6 @@ test_that("a malformed option line is refused, line by line", {
   # One whole Word document per malformed line, eight of them: the
   # battery is worth its seconds locally and in CI, not on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
 
   # Wider than any code LimeSurvey stores anywhere: the reader itself refuses
@@ -972,7 +948,6 @@ test_that("a field that does not apply to the kind is refused when filled", {
   # Exhaustive locally and in CI; the single-document refusals around
   # it keep the reader covered on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   blocks <- form_set_row(form_blocks(chrome), 3L, chrome$meta_type, "text")
   blocks <- form_set_row(blocks, 3L, chrome$item_options, "1 = Oui")
@@ -1134,7 +1109,6 @@ test_that("LimeSurvey's caption of the default position reads as none", {
 
 test_that("what lss_spec() refuses comes back as a form error", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1165,7 +1139,6 @@ test_that("what lss_spec() refuses comes back as a form error", {
 
 test_that("a spec error names the question it is about, not a shorter code", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1198,7 +1171,6 @@ test_that("a spec error names the question it is about, not a shorter code", {
 # ---- stray text and the dry run ------------------------------------------------
 
 test_that("text outside the blocks warns without blocking the read", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks(), stray = "Note pour plus tard")
@@ -1208,7 +1180,6 @@ test_that("text outside the blocks warns without blocking the read", {
 })
 
 test_that("check_form_docx() collects every problem and prints them", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1253,7 +1224,6 @@ test_that("check_form_docx() collects every problem and prints them", {
 })
 
 test_that("check_form_docx() reports a clean document as clean", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks())
@@ -1267,7 +1237,6 @@ test_that("check_form_docx() reports a clean document as clean", {
 })
 
 test_that("check_form_docx() reports a fatal problem alone", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture(path, form_blocks(), version = NA_character_)
@@ -1278,7 +1247,6 @@ test_that("check_form_docx() reports a fatal problem alone", {
 
 test_that("a table that does not open a block is refused, wherever it sits", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1359,7 +1327,6 @@ test_that("a bad row does not discard the blocks of a pasted table", {
 })
 
 test_that("a first group that fails to parse does not orphan its questions", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1499,7 +1466,6 @@ test_that("a filter with != or a box reads as the spec writes it", {
 
 test_that("a filter typed with != or a box in a form reaches the spec", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   blocks <- form_set_row(
     form_blocks(chrome),
@@ -1542,7 +1508,6 @@ test_that("a filter typed with != or a box in a form reaches the spec", {
 })
 
 test_that("a curly-quoted label round-trips through a real document", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   # curly quotes, guillemets and an em dash are CONTENT and come back untouched
@@ -1622,7 +1587,6 @@ test_that("a value cell keeps its no-break spaces, a structural value not", {
 
 test_that("a French form keeps the no-break spaces of its texts", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   # Word's French typography: a no-break space before `?` and `:` and inside
@@ -1667,7 +1631,6 @@ test_that("a French form keeps the no-break spaces of its texts", {
 })
 
 test_that("a no-break space changes no key, code, filter or closed word", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -1759,7 +1722,6 @@ flags_of <- function(spec) {
 
 test_that("the storage flag goes through the form and back", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   spec <- encrypted_spec()
@@ -1817,7 +1779,6 @@ test_that("a whole form in each chrome language keeps the storage flag", {
   # Five Word documents written and read: local and CI keep it, the CRAN
   # budget does not; the test above covers the words on CRAN.
   skip_on_cran()
-  skip_if_no_docx()
   spec <- encrypted_spec()
   for (lang in FORM_CHROME_LANGS) {
     path <- tempfile(fileext = ".docx")
@@ -1833,7 +1794,6 @@ test_that("a whole form in each chrome language keeps the storage flag", {
 
 test_that("a form written before the Encrypted row reads as not encrypted", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   # `form_blocks()` has the rows of a form written before the Encrypted row,
   # and lssdoc 0.3.0 wrote such a form as version 1
@@ -1862,7 +1822,6 @@ test_that("a form written before the Encrypted row reads as not encrypted", {
 
 test_that("a bad Encrypted value is reported as a bad Mandatory value is", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   check_one <- function(blocks) {
     path <- tempfile(fileext = ".docx")
@@ -2486,7 +2445,6 @@ form_fixture_no_lang <- function(path, blocks, chrome_lang = "fr") {
 
 test_that("without the language property the first block word gives the chrome", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   form_fixture_no_lang(
@@ -2507,7 +2465,6 @@ test_that("check_form_docx reads every block past a block-level problem", {
   # a refusal records the problem and the read goes on to the next block --
   # the path a strict read never takes.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   base <- form_blocks(chrome)
   survey <- base[[1L]]
@@ -2596,7 +2553,6 @@ settings_ctx <- function(languages = "fr") {
 
 test_that("a survey read from a .lss keeps every setting through the form", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss <- read_lss(system.file("extdata", "demo_survey.lss", package = "lssdoc"))
@@ -2627,7 +2583,6 @@ test_that("a survey read from a .lss keeps every setting through the form", {
 
 test_that("a one-language survey keeps its settings through the form", {
   skip_on_cran()
-  skip_if_no_docx()
   lss_path <- tempfile(fileext = ".lss")
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(c(lss_path, path)), add = TRUE)
@@ -2680,7 +2635,6 @@ test_that("a one-language survey keeps its settings through the form", {
 
 test_that("write_lss() writes the settings read back from a form", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   a <- tempfile(fileext = ".lss")
   b <- tempfile(fileext = ".lss")
@@ -2781,7 +2735,6 @@ test_that("a malformed Settings line is refused, naming the row", {
 
 test_that("a refused Settings line takes its place in the check report", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   chrome <- lss_chrome_strings("fr")
@@ -2816,7 +2769,6 @@ test_that("a refused Settings line takes its place in the check report", {
 
 test_that("arrays of texts and numbers and an equation survive the form", {
   skip_on_cran()
-  skip_if_no_docx()
   for (languages in list("fr", c("fr", "en"))) {
     path <- tempfile(fileext = ".docx")
     spec <- kinds_spec(languages)
@@ -2841,7 +2793,6 @@ test_that("an equation takes no Mandatory row", {
 })
 
 test_that("the quotes Word curls in an equation are read back straight", {
-  skip_if_no_docx()
   lq <- "\u201C"
   rq <- "\u201D"
   typed <- paste0(
@@ -2898,7 +2849,6 @@ test_that("form_straighten_braces() leaves strings and plain text alone", {
 
 test_that("an equation may leave its Wording empty when Settings gives it", {
   skip_on_cran()
-  skip_if_no_docx()
   spec <- lss_spec(
     title = "T",
     groups = list(list(

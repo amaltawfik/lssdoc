@@ -825,17 +825,13 @@ test_that("a run can declare its own language", {
   expect_null(lss_q_run(ctx, "Answer", prop, chrome = TRUE)[["lang"]])
 })
 
-test_that("an officer run without properties still declares its language", {
-  skip_if_not_installed("officer")
-  bare <- structure(
-    list(value = "x", pr = NULL, lang = "de-CH"),
-    class = c("lssdoc_lang_run", "ftext", "cot", "run")
+test_that("a run without other properties still declares its language", {
+  path <- blocks_docx(list(doc_par(list(doc_text("x", lang = "de-CH")))))
+  rpr <- xml2::xml_children(
+    xml2::xml_find_first(read_docx_part(path), "//w:r/w:rPr")
   )
-  expect_match(
-    officer::to_wml(bare),
-    "<w:r><w:rPr><w:lang w:val=\"de-CH\"/></w:rPr>",
-    fixed = TRUE
-  )
+  expect_identical(xml2::xml_name(rpr), "lang")
+  expect_identical(xml2::xml_attr(rpr, "val"), "de-CH")
 })
 
 # Plain text of runs of the document model, a tab as "\t".

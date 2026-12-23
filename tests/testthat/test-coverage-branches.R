@@ -5,22 +5,29 @@
 
 # A small survey with a value the tests can edit, parsed through write/read.
 branch_small_lss <- function() {
-  spec <- lss_example_spec(kinds = c("single", "multiple", "text"),
-                           languages = c("fr", "de"))
+  spec <- lss_example_spec(
+    kinds = c("single", "multiple", "text"),
+    languages = c("fr", "de")
+  )
   file <- tempfile(fileext = ".lss")
   on.exit(unlink(file), add = TRUE)
   suppressMessages(write_lss(spec, file))
   read_lss(file)
 }
 
-# The value cell next to a label cell of a rendered table.
-branch_cell_value <- function(doc, label) {
-  sm <- officer::docx_summary(doc)
+# The value cell next to a label cell of a table among `blocks`.
+branch_cell_value <- function(blocks, label) {
+  sm <- read_docx_summary(blocks_docx(blocks))
   cells <- sm[sm$content_type %in% "table cell", , drop = FALSE]
   hit <- cells[cells$text %in% label & cells$cell_id == 1L, , drop = FALSE]
-  if (!nrow(hit)) return(NA_character_)
-  row <- cells[cells$row_id == hit$row_id[[1L]] & cells$cell_id == 2L, ,
-               drop = FALSE]
+  if (!nrow(hit)) {
+    return(NA_character_)
+  }
+  row <- cells[
+    cells$row_id == hit$row_id[[1L]] & cells$cell_id == 2L,
+    ,
+    drop = FALSE
+  ]
   row$text[[1L]]
 }
 
@@ -29,20 +36,31 @@ branch_cell_value <- function(doc, label) {
 test_that("conv_structural names a subquestion by its code and a quota setting by its quota", {
   lss <- list(
     questions = data.frame(qid = "10", title = "Q1", stringsAsFactors = FALSE),
-    subquestions = data.frame(qid = "11", parent_qid = "10", title = "SQ001",
-                              relevance = "Q1 == 'A1'",
-                              stringsAsFactors = FALSE),
-    quota_languagesettings = data.frame(quotals_quota_id = "7",
-                                        quotals_language = "en",
-                                        quotals_urldescrip = "See the site",
-                                        stringsAsFactors = FALSE))
+    subquestions = data.frame(
+      qid = "11",
+      parent_qid = "10",
+      title = "SQ001",
+      relevance = "Q1 == 'A1'",
+      stringsAsFactors = FALSE
+    ),
+    quota_languagesettings = data.frame(
+      quotals_quota_id = "7",
+      quotals_language = "en",
+      quotals_urldescrip = "See the site",
+      stringsAsFactors = FALSE
+    )
+  )
   st <- conv_state()
   conv_structural(st, lss)
   refused <- conv_table(st)
   expect_identical(refused$code, "SQ001")
   expect_identical(refused$item, "subquestions.relevance")
   expect_length(st$notes, 1L)
-  expect_match(st$notes, "quota_languagesettings.quotals_urldescrip", fixed = TRUE)
+  expect_match(
+    st$notes,
+    "quota_languagesettings.quotals_urldescrip",
+    fixed = TRUE
+  )
   expect_match(st$notes, "on quota 7", fixed = TRUE)
 })
 
@@ -84,10 +102,15 @@ test_that("a quota without a name is refused under its id", {
 
 test_that("lss_audit_orphans flags every subquestion of a survey without questions", {
   findings <- lss_finding_collector()
-  lss <- list(questions = NULL,
-              subquestions = data.frame(qid = "11", parent_qid = "10",
-                                        title = "SQ001",
-                                        stringsAsFactors = FALSE))
+  lss <- list(
+    questions = NULL,
+    subquestions = data.frame(
+      qid = "11",
+      parent_qid = "10",
+      title = "SQ001",
+      stringsAsFactors = FALSE
+    )
+  )
   lss_audit_orphans(findings, lss)
   out <- findings$as_data_frame()
   expect_identical(out$check, "orphan_subquestion")
@@ -101,11 +124,20 @@ test_that("print.lss_audit with n = Inf lists every finding and its language", {
     location = c("Question 'Q1'", "Question 'Q2'"),
     language = c(NA, "fr"),
     message = c("first problem", "second problem"),
-    stringsAsFactors = FALSE)
+    stringsAsFactors = FALSE
+  )
   audit <- structure(
-    list(file = "fake.lss", languages = c("en", "fr"), n_findings = 2L,
-         n_errors = 1L, n_warnings = 1L, n_notes = 0L, findings = df),
-    class = "lss_audit")
+    list(
+      file = "fake.lss",
+      languages = c("en", "fr"),
+      n_findings = 2L,
+      n_errors = 1L,
+      n_warnings = 1L,
+      n_notes = 0L,
+      findings = df
+    ),
+    class = "lss_audit"
+  )
   out <- cli::cli_fmt(print(audit, n = Inf))
   expect_true(any(grepl("Question 'Q2' [fr]", out, fixed = TRUE)))
   expect_true(any(grepl("first problem", out, fixed = TRUE)))
@@ -139,42 +171,62 @@ branch_form_ctx <- function() {
 
 test_that("a Languages row holding only separators is refused on its own text", {
   ctx <- branch_form_ctx()
-  raw <- list(list(field = "languages", lang = NA_character_, lines = " , ; ",
-                   row = 1L, numbered = FALSE))
-  err <- expect_error(form_set_languages(raw, ctx),
-                      class = "lssdoc_bad_form_value")
+  raw <- list(list(
+    field = "languages",
+    lang = NA_character_,
+    lines = " , ; ",
+    row = 1L,
+    numbered = FALSE
+  ))
+  err <- expect_error(
+    form_set_languages(raw, ctx),
+    class = "lssdoc_bad_form_value"
+  )
   expect_match(conditionMessage(err), "is not a language code", fixed = TRUE)
   expect_identical(err$form_field, ctx$chrome$cover_languages)
 })
 
 test_that("form_check_count reads a missing minimum as one", {
   ctx <- branch_form_ctx()
-  err <- expect_error(form_check_count(list(), NA, ctx, "Options", "single"),
-                      class = "lssdoc_bad_form_value")
+  err <- expect_error(
+    form_check_count(list(), NA, ctx, "Options", "single"),
+    class = "lssdoc_bad_form_value"
+  )
   expect_match(conditionMessage(err), "needs at least 1", fixed = TRUE)
   expect_null(form_check_count(list("a"), NA, ctx, "Options", "single"))
 })
 
 test_that("a spec refusal on the question text is reported under the form's word", {
   ctx <- branch_form_ctx()
-  groups <- list(list(title = list(fr = "G"),
-                      questions = list(list(code = "Q1", kind = "text",
-                                            text = list(fr = "")))))
+  groups <- list(list(
+    title = list(fr = "G"),
+    questions = list(list(code = "Q1", kind = "text", text = list(fr = "")))
+  ))
   err <- expect_error(
     form_assemble(list(title = list(fr = "T")), groups, list(), ctx),
-    class = "lssdoc_bad_form_spec")
+    class = "lssdoc_bad_form_spec"
+  )
   expect_identical(err$form_code, "Q1")
-  expect_identical(err$form_field, form_label_of("question", "wording", ctx$chrome))
+  expect_identical(
+    err$form_field,
+    form_label_of("question", "wording", ctx$chrome)
+  )
 })
 
 test_that("a spec refusal that names no question is placed on the whole form", {
   ctx <- branch_form_ctx()
-  groups <- list(list(title = list(fr = "G"),
-                      questions = list(list(code = "Q1", kind = "text",
-                                            text = list(fr = "Question ?")))))
+  groups <- list(list(
+    title = list(fr = "G"),
+    questions = list(list(
+      code = "Q1",
+      kind = "text",
+      text = list(fr = "Question ?")
+    ))
+  ))
   err <- expect_error(
     form_assemble(list(title = list(fr = "")), groups, list(), ctx),
-    class = "lssdoc_bad_form_spec")
+    class = "lssdoc_bad_form_spec"
+  )
   expect_true(is.na(err$form_block))
   expect_true(is.na(err$form_code))
   expect_match(conditionMessage(err), "^The form")
@@ -183,12 +235,23 @@ test_that("a spec refusal that names no question is placed on the whole form", {
 test_that("print.lss_form_check with n = Inf lists every problem", {
   ctx <- form_new_ctx("form.docx", collect = TRUE)
   ctx$problems <- list(
-    list(severity = "error", class = "lssdoc_bad_form_value",
-         block = "Question Q1", code = "Q1", field = "Type",
-         message = "first problem"),
-    list(severity = "warning", class = "lssdoc_warning",
-         block = NA_character_, code = NA_character_, field = NA_character_,
-         message = "second problem"))
+    list(
+      severity = "error",
+      class = "lssdoc_bad_form_value",
+      block = "Question Q1",
+      code = "Q1",
+      field = "Type",
+      message = "first problem"
+    ),
+    list(
+      severity = "warning",
+      class = "lssdoc_warning",
+      block = NA_character_,
+      code = NA_character_,
+      field = NA_character_,
+      message = "second problem"
+    )
+  )
   check <- form_check_result(ctx)
   out <- cli::cli_fmt(print(check, n = Inf))
   expect_true(any(grepl("Question Q1: first problem", out, fixed = TRUE)))
@@ -211,7 +274,6 @@ test_that("print.lss counts zero for the tables a survey does not carry", {
 # ---- render_cover.R ----------------------------------------------------------
 
 test_that("the cover shows zero counts and the empty marker for a bare survey", {
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   lss <- branch_small_lss()
   model <- lss_model(lss)
   theme <- lss_render_theme()
@@ -219,17 +281,19 @@ test_that("the cover shows zero counts and the empty marker for a bare survey", 
   lss$subquestions <- NULL
   lss$answers <- NULL
   lss$surveys$sid <- ""
-  doc <- lss_render_cover(officer::read_docx(), lss, model, theme)
+  doc <- lss_cover_blocks(lss, model, theme)
   ch <- theme$chrome
   expect_identical(branch_cell_value(doc, ch$cover_subquestions), "0")
   expect_identical(branch_cell_value(doc, ch$cover_answer_options), "0")
-  expect_identical(branch_cell_value(doc, ch$cover_survey_id), theme$empty_marker)
+  expect_identical(
+    branch_cell_value(doc, ch$cover_survey_id),
+    theme$empty_marker
+  )
 })
 
 # ---- render_toc.R ------------------------------------------------------------
 
 test_that("the quota table spells out an inactive quota and every action", {
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   lss <- demo_lss()
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
@@ -237,42 +301,49 @@ test_that("the quota table spells out an inactive quota and every action", {
   lss$quotas$active <- c("0", "1")
   lss$quotas$action <- c("2", "9")
   lss$quota_members <- NULL
-  doc <- lss_render_quotas(officer::read_docx(), lss, "en", theme)
-  sm <- officer::docx_summary(doc)
+  sm <- read_docx_summary(blocks_docx(lss_quotas_blocks(lss, "en", theme)))
   cells <- sm[sm$content_type %in% "table cell" & sm$is_header %in% FALSE, ]
   # row 1 is the header: the two quotas sit on rows 2 and 3
   name_1 <- cells$text[cells$row_id == 2L & cells$cell_id == 1L]
   expect_match(name_1, ch$quota_inactive, fixed = TRUE)
-  expect_identical(cells$text[cells$row_id == 2L & cells$cell_id == 3L],
-                   ch$quota_action_confirm)
+  expect_identical(
+    cells$text[cells$row_id == 2L & cells$cell_id == 3L],
+    ch$quota_action_confirm
+  )
   expect_identical(cells$text[cells$row_id == 3L & cells$cell_id == 3L], "9")
-  expect_identical(cells$text[cells$cell_id == 4L],
-                   rep(theme$empty_marker, 2L))
+  expect_identical(cells$text[cells$cell_id == 4L], rep(theme$empty_marker, 2L))
 })
 
 test_that("a language without a label row: the box and the marker, or an empty cell", {
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
   other_cell <- function(lss) {
-    doc <- lss_render_consent(officer::read_docx(), lss, c("en", "xx"), theme)
-    sm <- officer::docx_summary(doc)
+    sm <- read_docx_summary(
+      blocks_docx(lss_consent_blocks(lss, c("en", "xx"), theme))
+    )
     label <- lss$survey_language_settings$surveyls_policy_notice_label[
-      lss$survey_language_settings$surveyls_language == "en"]
+      lss$survey_language_settings$surveyls_language == "en"
+    ]
     body <- sm[sm$content_type %in% "table cell" & sm$is_header %in% FALSE, ]
-    row <- body[vapply(body$text, function(t) grepl(label, t, fixed = TRUE),
-                       logical(1)), , drop = FALSE]
+    row <- body[
+      vapply(body$text, function(t) grepl(label, t, fixed = TRUE), logical(1)),
+      ,
+      drop = FALSE
+    ]
     expect_identical(nrow(row), 1L)
     body[body$row_id == row$row_id & body$cell_id == 2L, , drop = FALSE]$text
   }
   lss <- demo_lss()
   # The demo sets showsurveypolicynotice to 2: LimeSurvey draws the box in
   # every language, with its own sentence where the survey has no label.
-  expect_identical(other_cell(lss),
-                   paste0("\u25a1  ", theme$chrome$consent_default_label))
-  # Without the setting, the cell stays empty.
+  expect_identical(
+    other_cell(lss),
+    paste0("\u25a1  ", theme$chrome$consent_default_label)
+  )
+  # Without the setting, the cell stays empty: an empty paragraph has no
+  # row in the summary.
   lss$surveys$showsurveypolicynotice <- NULL
-  expect_identical(other_cell(lss), "")
+  expect_identical(other_cell(lss), character(0))
 })
 
 # ---- write_lss.R -------------------------------------------------------------

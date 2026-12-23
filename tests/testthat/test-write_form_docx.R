@@ -1,7 +1,6 @@
 # The Word authoring form is half of a contract: everything asserted here is
 # something `read_form_docx()` relies on. Every check goes through the raw
-# WML, and the writer needs no suggested package, so nothing here is skipped
-# for want of officer or flextable.
+# WML, and the writer needs no suggested package, so nothing here is skipped.
 
 # One row per Word paragraph of a table cell, read from the WML as the
 # reader reads it: the text of the `w:t`, a `w:br` as a line break. An empty

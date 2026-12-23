@@ -12,20 +12,20 @@ test_that("print.lss summarizes the structure", {
   expect_invisible(print(lss))
 })
 
-test_that(".render_documentation_docx validates lss and output", {
+test_that(".render_documentation_file validates lss and output", {
   expect_error(
-    lssdoc:::.render_documentation_docx(list(), tempfile(fileext = ".docx")),
+    lssdoc:::.render_documentation_file(list(), tempfile(fileext = ".docx")),
     class = "lssdoc_bad_lss"
   )
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
   expect_error(
-    lssdoc:::.render_documentation_docx(lss, 123),
+    lssdoc:::.render_documentation_file(lss, 123),
     class = "lssdoc_bad_output"
   )
   expect_error(
-    lssdoc:::.render_documentation_docx(lss, c("a", "b")),
+    lssdoc:::.render_documentation_file(lss, c("a", "b")),
     class = "lssdoc_bad_output"
   )
 })
@@ -52,13 +52,13 @@ test_that("lss_header_titles falls back when the survey has no language settings
   expect_identical(lssdoc:::lss_header_titles(lss, "en"), "")
 })
 
-test_that("lss_build_header skips blank titles and returns NULL when all are blank", {
-  skip_if_not_installed("officer")
+test_that("lss_doc_header skips blank titles and returns NULL when all are blank", {
   theme <- lss_render_theme()
-  expect_null(lssdoc:::lss_build_header(theme, character(0)))
-  expect_null(lssdoc:::lss_build_header(theme, c("", NA_character_, "  ")))
-  hdr <- lssdoc:::lss_build_header(theme, c("Real title", "", NA_character_))
-  expect_false(is.null(hdr))
+  langs <- c("en", "fr", "de")
+  expect_null(lss_doc_header(theme, character(0), langs))
+  expect_null(lss_doc_header(theme, c("", NA_character_, "  "), langs))
+  hdr <- lss_doc_header(theme, c("Real title", "", NA_character_), langs)
+  expect_length(hdr, 1L)
 })
 
 test_that("lss_content_width_in returns a positive width for each page format", {
