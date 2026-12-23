@@ -59,10 +59,10 @@
   survey, the documentation in four languages is written in about 5
   seconds where it took more than 3 minutes, the questionnaire in about
   one second where it took 5 to 10, and the form in about two seconds
-  where it took about 40. On the surveys lssdoc is tested with, the PDF of
-  the questionnaire has the pages of the Word file opened in Word. The
-  headings of a PDF are bookmarks and the file is tagged for screen
-  readers. The fonts of the document must be installed on the machine
+  where it took about 40. On the surveys lssdoc is tested with, a PDF has
+  as many pages as its Word file opened in Word, and each page starts at
+  the same line. The headings of a PDF are bookmarks and the file is
+  tagged for screen readers. The fonts of the document must be installed on the machine
   that writes the PDF: Carlito takes the place of Calibri where Calibri is
   missing, and a font that is not found gives a warning of class
   `lssdoc_missing_font`. The files state no user name, and two renders of
@@ -86,9 +86,12 @@
   group starts after a space: its table touched the table before it, and
   Word joined the two. A text no longer shows an empty line at the end of
   its cell when its HTML goes on with white space after the last
-  paragraph. Word asks to update the fields only when the table of
-  contents shows page numbers (`toc_page_numbers = TRUE`), where it asked
-  each time the file was opened.
+  paragraph. The blank line between two paragraphs of a text is as tall
+  as the text around it, where it was as tall as a line of 10 pt whatever
+  the size of the text. The text of a cell has half a point more room, so
+  a line may hold one more word. Word asks to update the fields only when
+  the table of contents shows page numbers (`toc_page_numbers = TRUE`),
+  where it asked each time the file was opened.
 
 * The table layout of `render_documentation()` never runs into the right
   margin. The Filter and Variable columns give back the width they took

@@ -656,6 +656,13 @@ of each line in the pixels of a page rendered at 600 dpi.
   of the last run, or of the style. Typst draws nothing after a trailing
   break, so the template adds a zero-width space at that size and in that
   font (`tail` in the data).
+- A line that holds only a line break, such as the blank line between two
+  paragraphs of a text, is as tall as the break in Word: the size and the
+  font of the run before it. Typst gives it the height of the default
+  text, so the template draws a zero-width space at that size and in that
+  font before the break (`line` in the data). The documents of lssdoc 0.4
+  left such a break at the default size: in a text of 7 pt the blank line
+  was 12.2 pt tall, and it is now 8.5 pt.
 - The header starts at its distance from the top of the page and the
   footer ends at its distance from the bottom. Of the spaces around them,
   two move text in Word and in LibreOffice: the space before the first
@@ -719,6 +726,24 @@ rules, a centered table, and tables of 40 and 70 rows over several pages.
 - Typst would let rows that cannot break run off the page when they are
   taller than one. A chain or a whole row that could be that tall is
   measured, and let go when it is.
+- Word keeps a row on its page while the line that closes it runs no more
+  than about 0.07 pt into the bottom margin. Measured on 2026-12-24 on
+  four documents with grid lines of 0.5 pt, each a series of tables that
+  end 0.05 or 0.1 pt lower from one page to the next: a value between
+  0.05 and 0.08 pt gives the breaks of Word in all four. The template
+  keeps half of the grid line less 0.07 pt free at the foot of each page a
+  table runs over (`line-hang`), and puts what is left of half of the last
+  line after the table. It used to keep half of the last line of the
+  table, which sent a chain of four rows of the demo to the next page.
+- Where a table runs over a page, Word closes the page with the line
+  under the row that ends it. Typst draws there the bottom line of the
+  last row of the table, and the one of the row that ends the page only
+  when the last row has none. The table layout of the documentation ends
+  with a row that has a 1 pt line in the accent color under it, which came
+  at the foot of every page. When the rows of a table do not all end with
+  the same line, the template adds a last row of no height and without
+  lines. At the top of a page a table continues on, both programs draw the
+  line of the grid.
 
 Not seen: a row cut between two pages. The rows of the test left no room
 for a part of one, so whether Word and Typst cut a row at the same line is
@@ -769,6 +794,29 @@ two PDFs were compared line by line.
   contents and of the footers are right.
 - About ten paragraphs of justified text break at another word, and a
   few words are hyphenated at another point (see below).
+
+The seven documents of the documentation and of the audit were compared
+on 2026-12-24: the demo survey in the cards layout in one, two and four
+languages and in the table layout in one and four languages, and the
+audit demo in both layouts. Word exported each `.docx` to PDF.
+
+- Word opens the seven files without repair. Each has as many pages as
+  the document of lssdoc 0.4, in Word and in the PDF: 30, 34 and 40 for
+  the cards, 22 and 25 for the tables, 6 and 5 for the audit.
+- In each of the seven, every page starts with the same text in the PDF
+  and in the Word file.
+- From a band to the word "Question" under it and from one card to the
+  next, Word measures 32 and 45 pt, as in the documents of lssdoc 0.4, and
+  so does the PDF.
+- Against the documents of lssdoc 0.4, pages start at another text in
+  three of the seven, for three reasons. The consent block has one header
+  row less. The blank line between two paragraphs of a text is as tall as
+  the text (see Laying out like Word), which moves the pages of the table
+  layout in four languages. The text of a cell has about 0.5 pt more
+  room: flextable set the padding as an indent of the paragraph, which
+  starts after the line, and the cell margin of Word is counted from the
+  middle of the line. Two lines of the seven documents hold one more
+  word, and a row moves to the page before in two of them.
 
 Comparing pixels with Word's PDF makes no sense. Word exports through a
 grid of 600 dpi: its positions are multiples of 0.12 pt, a text of 10 pt
@@ -823,6 +871,8 @@ come out 12.12 and 12.24 pt apart in turn.
 - Typst 0.15.1 was run locally. The checks on GitHub install Typst, so
   the tests that write a PDF run there: the latest version on every
   job but one, which runs 0.14.0, the oldest version accepted.
+- The table layout of the demo takes Typst 14 to 24 s, against 7 to 14 s
+  for the cards. Why was not looked into.
 - Through Quarto a PDF takes about one second more than its layout.
   `render_questionnaire()` is to time on a quiet machine with the
   installed package.
