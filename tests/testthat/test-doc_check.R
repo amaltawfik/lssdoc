@@ -169,6 +169,11 @@ test_that("a node holds only the fields of its kind, with sound values", {
     doc_fixture(list(list(kind = "par", runs = list(), align = NULL))),
     "blocks[[1]]$align"
   )
+  expect_no_error(doc_check(doc_fixture(list(doc_par(list(), size = 8)))))
+  expect_breach(
+    doc_fixture(list(doc_par(list(), size = 0))),
+    "blocks[[1]]$size"
+  )
 
   run_with <- function(...) doc_fixture(list(doc_par(doc_text("a", ...))))
   expect_breach(run_with(bold = NA), "blocks[[1]]$runs[[1]]$bold")

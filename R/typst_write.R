@@ -546,7 +546,10 @@ typst_par <- function(par, st) {
     if (!is.null(id) && id %in% st$running) {
       list(mark = id, mark_text = typst_plain(runs))
     },
-    if (identical(par[["dir"]], "rtl")) list(rtl = TRUE)
+    if (identical(par[["dir"]], "rtl")) list(rtl = TRUE),
+    if (length(runs) == 0L && !is.null(par[["size"]])) {
+      list(size = par[["size"]])
+    }
   )
 }
 

@@ -265,7 +265,13 @@ docx_blocks <- function(blocks, st, end) {
 
 docx_par <- function(par, st, end) {
   inline <- docx_inline(par[["runs"]], st)
-  mark <- docx_borrowed(inline$last, st)
+  # An empty paragraph has no run to borrow from: its mark takes the size
+  # the paragraph states, which sets the height of its line.
+  mark <- if (length(par[["runs"]]) == 0L && !is.null(par[["size"]])) {
+    docx_borrowed(list(kind = "text", text = "", size = par[["size"]]), st)
+  } else {
+    docx_borrowed(inline$last, st)
+  }
   props <- if (length(par) > 2L || nzchar(mark) || st$break_before) {
     docx_ppr(par, st, end, mark)
   }

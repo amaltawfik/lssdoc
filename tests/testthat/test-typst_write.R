@@ -188,6 +188,20 @@ test_that("a paragraph takes its style and leaves out the defaults", {
   )
 })
 
+test_that("an empty paragraph states the size of its line", {
+  blocks <- typst_blocks(list(
+    doc_par(list(), size = 8),
+    doc_par("a", size = 8),
+    doc_par(list())
+  ))
+  expect_identical(blocks[[1L]][["size"]], 8)
+  expect_null(blocks[[2L]][["size"]])
+  expect_null(blocks[[3L]][["size"]])
+  skip_if_no_typst()
+  doc <- doc_fixture(list(doc_par(list(), size = 8), "Text."))
+  expect_identical(quiet_fonts(typst_pages(doc)), 1L)
+})
+
 test_that("a run keeps what differs from the default text", {
   styles <- list(doc_style(
     "Note",

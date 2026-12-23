@@ -277,11 +277,13 @@
     } else { left })
     // Stated as a paragraph: text alone in a block is not one for Typst,
     // and would take no hanging indent. An empty paragraph is as tall as
-    // a line of the default text.
+    // a line of the default text, or of the size it states.
     let runs = par(
       justify: align-to == "justify",
       hanging-indent: pt(p.at("hang", default: 0)),
-      if empty { "\u{200B}" } else { segments(p) },
+      if empty {
+        if "size" in p { text(size: pt(p.size), "\u{200B}") } else { "\u{200B}" }
+      } else { segments(p) },
     )
     if "start" in p { pad(left: pt(p.start), runs) } else { runs }
   }

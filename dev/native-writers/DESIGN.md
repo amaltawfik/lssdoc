@@ -95,7 +95,15 @@ artifact.
 `par`: `runs`; `style`; `level` (1 to 9, makes it a heading); `align`
 (`left`, `center`, `right`, `justify`); `space_before`, `space_after`;
 `indent`, `hanging`; `keep_next`, `keep_lines`; `hyphenate`; `rule_below`
-(width from 0.25 to 12 pt, color); `tabs`; `id`; `dir` (`"rtl"`).
+(width from 0.25 to 12 pt, color); `tabs`; `id`; `dir` (`"rtl"`); `size`.
+
+`size` is the size of the text of an empty paragraph. An empty paragraph
+has no run to borrow from, and its one line would be as tall as a line
+of the default size. The empty cells of a table set in 8 pt need 8 pt:
+at 10 pt they would make every row of the table taller than its text.
+Word reads it on the paragraph mark, Typst on the zero-width space the
+template gives an empty paragraph. A paragraph that holds text ignores
+it.
 
 `indent` and `hanging` are on the side where the text starts, and so are
 the positions of the tab stops. `align` is what the reader sees: `left`
@@ -535,8 +543,8 @@ of each line in the pixels of a page rendered at 600 dpi.
   zero-width spaces, and they stay in the text of the PDF.
 - Text alone in a block is not a paragraph for Typst and takes no hanging
   indent. The template states each paragraph with `par()`.
-- An empty paragraph is as tall as a line of the default text: the
-  template gives it a zero-width space.
+- An empty paragraph is as tall as a line of the default text, or of
+  the size it states: the template gives it a zero-width space.
 - The header starts at its distance from the top of the page and the
   footer ends at its distance from the bottom. Of the spaces around them,
   two move text in Word and in LibreOffice: the space before the first

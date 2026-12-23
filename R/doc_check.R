@@ -91,7 +91,8 @@ doc_fields <- list(
     rule_below = "rule",
     tabs = "tree",
     id = "id",
-    dir = "dir"
+    dir = "dir",
+    size = "font_size"
   ),
   tabstop = c(pos = "stop_pos", align = "stop_align", leader = "leader"),
   rule = c(width = "stroke", color = "color"),

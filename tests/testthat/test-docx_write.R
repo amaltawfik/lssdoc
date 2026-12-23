@@ -134,6 +134,22 @@ test_that("the paragraph mark, a tab and a line break borrow from a run", {
   )
 })
 
+test_that("an empty paragraph states the size of its line", {
+  st <- docx_fixture_state()
+  expect_identical(
+    docx_par(doc_par(list(), size = 8), st, 9000L),
+    paste0(
+      "<w:p><w:pPr><w:rPr><w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/></w:rPr>",
+      "</w:pPr></w:p>"
+    )
+  )
+  expect_identical(docx_par(doc_par(list()), st, 9000L), "<w:p></w:p>")
+  expect_identical(
+    docx_par(doc_par("a", size = 8), st, 9000L),
+    paste0("<w:p>", w_t("a"), "</w:p>")
+  )
+})
+
 test_that("a field is three runs, and only the page of an anchor is dirty", {
   st <- docx_fixture_state(styles = list(doc_style("Group", "Question group")))
   field <- function(code, props = "", dirty = "") {

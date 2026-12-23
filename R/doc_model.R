@@ -411,6 +411,10 @@ doc_bytes_nonchar <- function(bytes) {
 #' @param tabs A list of `doc_tabstop()`.
 #' @param id An anchor, target of `doc_ref()` and of page references.
 #' @param dir `"rtl"` for a paragraph written right to left.
+#' @param size The size of the text of an empty paragraph: its one line is
+#'   as tall as a line of that size, where it would have the default size
+#'   of the document. A paragraph that holds text takes its heights from
+#'   its runs.
 #' @keywords internal
 #' @noRd
 doc_par <- function(
@@ -428,7 +432,8 @@ doc_par <- function(
   rule_below = NULL,
   tabs = NULL,
   id = NULL,
-  dir = NULL
+  dir = NULL,
+  size = NULL
 ) {
   doc_node(
     list(kind = "par", runs = doc_runs_of(list(runs))),
@@ -445,7 +450,8 @@ doc_par <- function(
     rule_below = rule_below,
     tabs = unname(tabs),
     id = id,
-    dir = dir
+    dir = dir,
+    size = size
   )
 }
 
