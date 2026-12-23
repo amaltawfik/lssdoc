@@ -1,5 +1,14 @@
 # lssdoc 0.5.0
 
+## Breaking changes
+
+* A `.pdf` now needs Typst (<https://typst.app>), where it needed
+  LibreOffice (#56). Quarto brings Typst from its version 1.9 on, and the
+  option `lssdoc.typst` or the environment variable `LSSDOC_TYPST` names
+  another one. Without Typst, a call that asks for a `.pdf` stops with an
+  error of class `lssdoc_missing_typst`. A `.docx` needs nothing more than
+  lssdoc.
+
 ## New features
 
 * A survey can be translated outside LimeSurvey, by someone who has no
@@ -43,33 +52,49 @@
   (`.sps` and `.sav`), R and Stata. Every column of these files carries
   the name lssdoc gives it.
 
-* `render_questionnaire()`, `render_audit()`, `write_form_docx()` and
-  `lss_template_docx()` write their files without the officer and
-  flextable packages, and the PDF of the first two no longer goes through
-  LibreOffice (#56). A `.docx` needs no suggested package. The
-  questionnaire of the demo survey renders in about one second where it
-  took 5 to 10, and its form is written in about two seconds where it
-  took about 40. A `.pdf` is laid out by Typst (<https://typst.app>) from
-  the same document as the Word file. Quarto brings Typst from its
-  version 1.9 on, and the option `lssdoc.typst` or the environment
-  variable `LSSDOC_TYPST` names another one. On the surveys lssdoc is
-  tested with, the PDF of the questionnaire has the pages of the Word
-  file opened in Word. The headings of a PDF are bookmarks and the file is
-  tagged for screen readers. The fonts of the document must be installed
-  on the machine that writes the PDF: Carlito takes the place of Calibri
-  where Calibri is missing, and a font that is not found gives a warning
-  of class `lssdoc_missing_font`. The files state no user name, and two
-  renders of a questionnaire give the same file. `render_documentation()`
-  still uses officer and flextable, and its PDF still goes through
-  LibreOffice.
+* lssdoc writes its Word and PDF files itself (#56). The officer and
+  flextable packages are no longer used, and a `.docx` needs no suggested
+  package. A `.pdf` is laid out by Typst from the same document as the
+  Word file, where the Word file was converted by LibreOffice. On the demo
+  survey, the documentation in four languages is written in about 5
+  seconds where it took more than 3 minutes, the questionnaire in about
+  one second where it took 5 to 10, and the form in about two seconds
+  where it took about 40. On the surveys lssdoc is tested with, the PDF of
+  the questionnaire has the pages of the Word file opened in Word. The
+  headings of a PDF are bookmarks and the file is tagged for screen
+  readers. The fonts of the document must be installed on the machine
+  that writes the PDF: Carlito takes the place of Calibri where Calibri is
+  missing, and a font that is not found gives a warning of class
+  `lssdoc_missing_font`. The files state no user name, and two renders of
+  a questionnaire give the same file.
 
 ## Minor improvements and bug fixes
 
-* `render_questionnaire()` and `render_audit()` check their logo before
-  they write. `logo_width` and `logo_height` must fit between the margins
-  of the page (`lssdoc_bad_logo_size`), and the logo must be a PNG or a
-  JPEG by its content, whatever its extension (`lssdoc_bad_logo_format`).
-  `render_documentation()` checks the format too.
+* `render_documentation()`, `render_questionnaire()` and `render_audit()`
+  check their logo before they write. `logo_width` and `logo_height` must
+  fit between the margins of the page (`lssdoc_bad_logo_size`), and the
+  logo must be a PNG or a JPEG by its content, whatever its extension
+  (`lssdoc_bad_logo_format`).
+
+* The document of `render_documentation()` changes in a few places. Texts
+  that were black whatever `colors` said now take the text color, which
+  `colors = list(text = )` sets. In the consent section, the box and the
+  notice are one table under one row of language names, where two tables
+  touched. The table of the group names has a line on its top edge. The
+  title of a description, of a welcome text or of an end text stays on
+  the page of its table. With `show_groups = FALSE`, the description of a
+  group starts after a space: its table touched the table before it, and
+  Word joined the two. A text no longer shows an empty line at the end of
+  its cell when its HTML goes on with white space after the last
+  paragraph. Word asks to update the fields only when the table of
+  contents shows page numbers (`toc_page_numbers = TRUE`), where it asked
+  each time the file was opened.
+
+* The table layout of `render_documentation()` never runs into the right
+  margin. The Filter and Variable columns give back the width they took
+  when a language column gets narrow. When a language column would be
+  narrower than a quarter of an inch, the call stops with an error of
+  class `lssdoc_page_too_narrow`: pass a wider page or fewer languages.
 
 * In the document of `render_audit()`, the tables of findings fit between
   the margins. They were 7.9 in wide on a text of 6.3 in and ran into both
@@ -83,14 +108,6 @@
 * In the table of contents of `render_questionnaire()`, the dots that
   lead to a page number take the font, the size and the color of the
   number. They were in 12 pt black Cambria.
-
-* The conversion to `.pdf` starts LibreOffice with a profile of its own,
-  in a temporary folder. The PDF no longer depends on the settings saved
-  in the user's LibreOffice, such as the options last chosen in its PDF
-  export dialog, and the conversion no longer runs inside a LibreOffice
-  already open. A folder or user name with a space no longer breaks the
-  conversion. The documentation no longer says that Word can do the
-  conversion: only LibreOffice does.
 
 * `write_lss()` writes the same file on every system. Its lines end with a
   line feed alone, as in a file exported by LimeSurvey. On Windows they
