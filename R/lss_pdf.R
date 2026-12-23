@@ -3,8 +3,8 @@
 #' Internal `.docx` -> `.pdf` converter used by the `.pdf` branch of
 #' [render_documentation()], [render_questionnaire()] and
 #' [render_audit()]. Calls LibreOffice headless, in a user profile of its
-#' own, so the conversion also works while LibreOffice is open. All
-#' processing stays on the user's machine: no upload, no network call.
+#' own (`lss_soffice_args()`). All processing stays on the user's
+#' machine: no upload, no network call.
 #'
 #' @keywords internal
 #' @noRd
@@ -42,9 +42,11 @@
   if (!dir.exists(outdir)) {
     dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   }
-  # With its default profile, soffice hands the job over to a LibreOffice
-  # already running, and no PDF comes out. A new profile starts an
-  # instance of its own.
+  # With the default profile, soffice hands the job over to a LibreOffice
+  # already running, and the export takes the PDF options saved in that
+  # profile, such as the last ones chosen in the export dialog. A new
+  # profile starts an instance of its own, with the default options, for
+  # about four seconds more per conversion.
   profile <- tempfile("lssdoc-soffice-")
   dir.create(profile)
   on.exit(unlink(profile, recursive = TRUE), add = TRUE)
@@ -82,8 +84,8 @@
 #' The arguments of a headless LibreOffice conversion
 #'
 #' `-env:UserInstallation` gives LibreOffice the folder `profile` as its
-#' user profile, so the conversion runs in an instance of its own even
-#' when LibreOffice is open. `system2()` does not quote its arguments:
+#' user profile, so the conversion runs in an instance of its own, with
+#' the default PDF options, even when LibreOffice is open. `system2()` does not quote its arguments:
 #' every path is quoted, since a folder name can hold a space. A folder
 #' that ends with a separator, such as a drive root `C:\`, takes a final
 #' `.`, or its backslash would escape the closing quote on Windows.

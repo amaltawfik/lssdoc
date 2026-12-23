@@ -634,12 +634,13 @@ to a temporary location and then converts it locally with
 LibreOffice headless. LibreOffice must be installed: the package
 looks for its \code{soffice} program on the \code{PATH} and in the usual
 installation folders, and otherwise a classed error explains how to
-install it. The conversion runs in a LibreOffice profile of its own,
-so it works while LibreOffice is open. It stays on the user's
-machine: no upload, no network call. LibreOffice lays out the pages
-itself, so a page can break at another place than in Word. For a PDF
-paginated as in Word, render to \code{.docx}, open the document in Word
-and use \verb{File > Save As > PDF}.
+install it. The conversion runs in a LibreOffice profile of its own:
+the settings saved in the user's LibreOffice, such as its PDF export
+options, do not apply, and a LibreOffice already open is left alone.
+The conversion stays on the user's machine: no upload, no network
+call. LibreOffice lays out the pages itself, so a page can break at
+another place than in Word. For a PDF paginated as in Word, render to
+\code{.docx}, open the document in Word and use \verb{File > Save As > PDF}.
 }
 
 \examples{
