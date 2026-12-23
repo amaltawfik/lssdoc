@@ -55,8 +55,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-bug-fixes-development-version">Minor improvements and bug fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-bug-fixes-development-version"></a></h3>
-<ul><li>
-<code><a href="../reference/write_lss.html">write_lss()</a></code> writes the same file on every system. Its lines end with a line feed alone, as in a file exported by LimeSurvey. On Windows they ended with a carriage return and a line feed. A line break inside a text is written as a line feed too, whether the text was typed with <code>\n</code> or with <code>\r\n</code>: a carriage return used to reach LimeSurvey as a character of the text.</li>
+<ul><li><p>The conversion to <code>.pdf</code> starts LibreOffice with a profile of its own, in a temporary folder. The PDF no longer depends on the settings saved in the user’s LibreOffice, such as the options last chosen in its PDF export dialog, and the conversion no longer runs inside a LibreOffice already open. A folder or user name with a space no longer breaks the conversion. The documentation no longer says that Word can do the conversion: only LibreOffice does.</p></li>
+<li><p><code><a href="../reference/write_lss.html">write_lss()</a></code> writes the same file on every system. Its lines end with a line feed alone, as in a file exported by LimeSurvey. On Windows they ended with a carriage return and a line feed. A line break inside a text is written as a line feed too, whether the text was typed with <code>\n</code> or with <code>\r\n</code>: a carriage return used to reach LimeSurvey as a character of the text.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

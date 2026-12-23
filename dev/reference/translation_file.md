@@ -311,20 +311,20 @@ demo <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
 # The file to send to the translator, here from English to Italian
 xlf <- tempfile(fileext = ".xlf")
 write_translation_file(demo, xlf, to = "it", from = "en")
-#> ✔ Wrote /tmp/Rtmp0cY3nY/file198d5bb6fbdb.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/RtmptcUvvx/file189c1bbd832.xlf (215 texts, 215 without translation, "en" to "it").
 
 # Once the file is back: nothing is translated yet in this example
 check <- check_translation_file(xlf, demo)
 check$counts
-#>                                   file from to texts translated same_as_source
-#> 1 /tmp/Rtmp0cY3nY/file198d5bb6fbdb.xlf   en it   215          0              0
+#>                                  file from to texts translated same_as_source
+#> 1 /tmp/RtmptcUvvx/file189c1bbd832.xlf   en it   215          0              0
 #>   untranslated ignored
 #> 1          215       0
 
 # The new survey file, with Italian added
 out <- tempfile(fileext = ".lss")
 apply_translation_file(demo, xlf, out)
-#> ✔ Wrote /tmp/Rtmp0cY3nY/file198d36057f97.lss.
+#> ✔ Wrote /tmp/RtmptcUvvx/file189c25156a2f.lss.
 #> 0 texts translated, 215 without translation, 0 lines of the file ignored.
 read_lss(out)$languages
 #> [1] "en" "de" "es" "fr" "it"
@@ -333,11 +333,11 @@ read_lss(out)$languages
 # Several languages: one file per language, all applied in one call
 files <- file.path(tempdir(), c("demo_it.xlf", "demo_pt.xlf"))
 write_translation_file(demo, files, to = c("it", "pt"), from = "en")
-#> ✔ Wrote /tmp/Rtmp0cY3nY/demo_it.xlf (215 texts, 215 without translation, "en" to "it").
-#> ✔ Wrote /tmp/Rtmp0cY3nY/demo_pt.xlf (215 texts, 215 without translation, "en" to "pt").
+#> ✔ Wrote /tmp/RtmptcUvvx/demo_it.xlf (215 texts, 215 without translation, "en" to "it").
+#> ✔ Wrote /tmp/RtmptcUvvx/demo_pt.xlf (215 texts, 215 without translation, "en" to "pt").
 out_all <- tempfile(fileext = ".lss")
 apply_translation_file(demo, files, out_all)
-#> ✔ Wrote /tmp/Rtmp0cY3nY/file198d4fcb6ec1.lss.
+#> ✔ Wrote /tmp/RtmptcUvvx/file189c70a98cf2.lss.
 #> "it": 0 texts translated, 215 without translation, 0 lines of the file ignored.
 #> "pt": 0 texts translated, 215 without translation, 0 lines of the file ignored.
 read_lss(out_all)$languages

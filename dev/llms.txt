@@ -318,8 +318,8 @@ audit_lss(read_lss(demo))
 ``` r
 
 # Same call, just pass a .pdf path. The package writes the .docx
-# into a temp file and converts it locally via LibreOffice
-# (must be installed and on PATH).
+# into a temp file and converts it locally with LibreOffice,
+# which must be installed.
 render_questionnaire("survey.lss", "questionnaire.pdf")
 render_documentation("survey.lss", "documentation.pdf", template = "table")
 render_audit("survey.lss", "qa.pdf")

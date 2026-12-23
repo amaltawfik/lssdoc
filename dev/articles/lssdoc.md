@@ -54,7 +54,7 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp87kbum/temp_libpath193719c188b6/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpMnNlas/temp_libpath18451d6c38c2/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
@@ -180,8 +180,8 @@ render_documentation(
 ## PDF output
 
 Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally via LibreOffice (which must be installed and on
-the `PATH`). No upload, no network call.
+and converts it locally with LibreOffice, which must be installed. No
+upload, no network call.
 
 ``` r
 
