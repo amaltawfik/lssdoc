@@ -344,23 +344,231 @@ demo in 0.2 s, against 5 to 10 s and 1.2 s for the old engine. Two
 renders give the same bytes, and the file states the title, the language
 and the version of lssdoc: no date, no user name.
 
-For NEWS, once the PDF follows: the questionnaire needs no suggested
-package for a `.docx`; the two checks of the logo; the look of the
-leaders; a file that is reproducible and names no user.
-
 ## The PDF
 
-- `typst_find()` looks for, in this order: the option `lssdoc.typst` or
-  the variable `LSSDOC_TYPST`, `typst` on the PATH, then Quarto
-  (`quarto typst`). Nothing is ever downloaded. Without Typst the error
-  `lssdoc_missing_typst` says how to get it.
-- A minimum version is enforced. 0.14 is the candidate: tagged PDF by
-  default, PDF/UA-1, sub-headers in tables. To settle in the pilot.
-- The template never receives markup. Checked on 2026-12-23 with Typst
-  0.15.1: 540 tables and 8,100 cells compile in 2.5 to 3 s, PDF/A-2b and
-  PDF/UA-1 pass, special characters stay plain (`spike/`).
-- A Typst function cannot call one defined after it, so the template
-  walks the tree with one recursive function.
+`typst_write()` writes a document of the model as a PDF with Typst. The
+questionnaire is the first document on it (2026-12-23). Tables are not
+written yet.
+
+### Finding Typst
+
+- `typst_find()` looks for, in this order: the program named by the
+  option `lssdoc.typst` or the variable `LSSDOC_TYPST`, `typst` on the
+  PATH, then Quarto (`QUARTO_PATH`, `quarto` on the PATH,
+  `RSTUDIO_QUARTO`), run as `quarto typst`. Only that public command of
+  Quarto is used, never the program Quarto keeps inside. Nothing is ever
+  downloaded. Without Typst the error `lssdoc_missing_typst` says how to
+  get it.
+- The oldest Typst accepted is 0.14.0: it tags the PDF by default and has
+  `pdf.artifact`. Quarto brings 0.14.2 from its version 1.9 on. A program
+  the user names is taken or refused. Among the others, one that is too
+  old is passed over.
+- What was found is kept for the session, with the list of the font
+  families Typst sees (`typst fonts`). Through Quarto each call costs
+  about one second of Quarto's own start (measured on Windows): the first
+  PDF of a session makes three calls, the next ones one.
+
+### From the model to Typst
+
+`typst_data()` turns the document into a tree of plain values,
+`typst_json()` writes it, and the template `inst/typst/lssdoc.typ` draws
+it. The template never receives markup: every text of a document is a
+string in the data. Checked on 2026-12-23 with Typst 0.15.1 in `spike/`:
+special characters stay plain, and 540 tables with 8,100 cells compile in
+2.5 to 3 s.
+
+The template only draws. What the model leaves open is decided in R:
+
+- A style is merged into the paragraphs that name it, and what equals
+  the default of the document is left out.
+- Every measure is rounded as the Word writer rounds it: a length to the
+  twentieth of a point, a font size to the half point, a rule to the
+  eighth of a point. Word counts in those units and Typst takes any
+  length. Without this the text of the questionnaire was 454.32 pt wide
+  for Typst and 454.35 pt for Word (11909 twips less two margins of
+  1411), and a line of 454.324 pt fit in Word and not in Typst.
+  `docx_write()` now places the stop at the right edge from the rounded
+  measures too: 9087 twips, where it wrote 9086.
+- The runs of a paragraph are cut at its tabs into segments. The stops of
+  a paragraph are its hanging indent, when it has one, then those it
+  names. A segment before a left stop sits in a box that ends at the
+  stop. Before the stop at the right edge comes a gap that takes the room
+  left, filled with dots when the stop has a leader. The dots look like
+  the run that follows the tab, as in the Word file.
+- A language tag gives Typst a language and a region.
+- An image is copied next to the data under a name of ours, since Typst
+  reads no file outside its folder.
+
+### Laying out like Word
+
+Each point below was measured in the PDF Word writes, and for most of
+them in LibreOffice as well. The tool is a script that finds the baseline
+of each line in the pixels of a page rendered at 600 dpi.
+
+- In single spacing Word puts a fixed share of the font size above the
+  baseline of a line and another below it, whatever the text: 0.952 and
+  0.269 for Calibri, 0.920 and 0.251 for Consolas. A line that mixes sizes
+  or fonts takes the largest share on each side. The template gives Typst
+  these two shares as the top and the bottom edge of the text, and sets
+  the leading and the paragraph spacing to zero. On a test page of 21
+  lines (8, 10 and 20 pt, bold, both fonts, mixed lines) every baseline is
+  within 0.12 pt of Word's.
+- Word does not add the space after a paragraph to the space before the
+  next: it keeps the larger. With 16 pt before and 3 pt after, paragraphs
+  of one line follow each other every 28.2 pt, in Word and in LibreOffice.
+  Typst does the same with the space below a block and the space above
+  the next, so each block takes its two spaces as they are.
+- Word drops the space before a paragraph that starts a page, after a
+  full page and after a forced break alike. It keeps it before the first
+  paragraph of the document. Typst drops it in all three cases, so the
+  template states the space above the first block of a flow as a fixed
+  space. On a test document of 150 paragraphs the seven pages hold the
+  same paragraphs in both, and every baseline is within 0.12 pt.
+- Word fills each line and moves on. It uses the advance widths of the
+  font as they are, without kerning and without ligatures: over a line of
+  454 pt its positions match the sum of the advances within 0.02 pt. The
+  template asks Typst for the same: `linebreaks: "simple"`, no kerning, no
+  ligatures, no overhang.
+- A paragraph that must stay whole (`keep_lines`) and is taller than a
+  page starts a page in Word and in LibreOffice, then breaks where the
+  page is full: 57 lines and 23 in the test. Typst would leave such a
+  block whole and let it run off the page: 16 of 30 lines were lost in a
+  trial. The template measures a paragraph that could be that tall. When
+  it is taller than the text of a page, it gets a page break and may
+  break. The test document then has the lines of Word on the same three
+  pages.
+- A word wider than the line starts a line in Word and in LibreOffice and
+  is cut where the line is full. Typst lets it run off the page. The
+  template gives such a word places to break: after a slash, a hyphen or
+  a no-break space when the line holds one, where the line is full
+  otherwise. A word starts at a space a line can break at, so a sentence
+  whose spaces are all no-break spaces is one word: the editor of
+  LimeSurvey writes such texts. Chinese, Japanese, Korean, Thai, Lao,
+  Khmer and Burmese text is left to Typst, which breaks it by its own
+  rules. A word of 240 characters is cut at the same characters as in
+  Word, in a full line and in a line of 154 pt. The places to break are
+  zero-width spaces, and they stay in the text of the PDF.
+- Text alone in a block is not a paragraph for Typst and takes no hanging
+  indent. The template states each paragraph with `par()`.
+- An empty paragraph is as tall as a line of the default text: the
+  template gives it a zero-width space.
+- The header starts at its distance from the top of the page and the
+  footer ends at its distance from the bottom. Of the spaces around them,
+  two move text in Word and in LibreOffice: the space before the first
+  paragraph of the header pushes it down, and the space after the last
+  paragraph of the footer lifts it. Typst drops the second, so the
+  template states it. With 10 pt and 9 pt, the header and the two lines
+  of the footer are within 0.24 pt of Word's.
+- The page, the number of pages and the page of a target come from
+  Typst's counters. A running header takes the first paragraph of the
+  named style on its page, or else the last one before it, which is what
+  `STYLEREF` gives in Word.
+- A paragraph with a level is a Typst heading drawn as the paragraph it
+  is: it gives the PDF its bookmarks and its tags.
+- An image is stretched to the size the model states. Without an
+  alternative text it is marked as an artifact.
+
+### Fonts
+
+- Typst is given the family the theme asks for or, when it is not
+  installed, the first installed family with the same metrics: Carlito
+  for Calibri, Caladea for Cambria, Liberation Sans or Arimo for Arial,
+  Liberation Serif or Tinos for Times New Roman, Liberation Mono or
+  Cousine for Courier New. Such a font breaks its lines at the same
+  places.
+- When none is installed, the warning `lssdoc_missing_font` names the
+  font, and Typst falls back on its own choice (DejaVu Sans Mono, which
+  it carries, for the font of the codes). The list of fonts is then asked
+  again at the next render, in case the font was installed meanwhile.
+- The shares of a line above and below the baseline are in a table, for
+  Calibri, Carlito and Consolas. Another font takes 0.93 and 0.27, which
+  is a guess: with such a font the lines of the PDF may sit a little
+  higher or lower than in Word, and a page may end elsewhere.
+- A character the font does not have is drawn by each program in its own
+  way. Calibri has no em space and no en space. Word gives them the
+  widths of the em dash and the en dash (8.16 and 4.44 pt at 9 pt),
+  Typst and LibreOffice an em and half an em. The numbers of a scale,
+  which those two spaces separate, are 0.9 pt further apart in the PDF.
+
+### The file
+
+- Two renders give the same bytes: the document states no date.
+- The PDF is tagged and passes Typst's check for PDF/UA-1 on the demo
+  with every option. PDF/A needs a date and is refused without one.
+- The title and the language are in the metadata, and the fonts are
+  embedded as subsets.
+
+### Compared with Word
+
+Nine questionnaires were written as `.docx` and as PDF: the demo survey
+in four languages, the audit demo, the demo with every option and three
+renders of the test fixture. Word exported each `.docx` to PDF and the
+two PDFs were compared line by line.
+
+- The nine pairs have the same number of pages (1 to 6) and the same
+  number of lines (29 to 294).
+- No line sits more than 1 pt higher or lower than in Word, and the left
+  edges are the same.
+- The bookmarks match the headings. The page numbers of the table of
+  contents and of the footers are right.
+- About ten paragraphs of justified text break at another word, and a
+  few words are hyphenated at another point (see below).
+
+Comparing pixels with Word's PDF makes no sense. Word exports through a
+grid of 600 dpi: its positions are multiples of 0.12 pt, a text of 10 pt
+is drawn at 9.96 pt and one of 8 pt at 8.04 pt, and lines 12.2 pt apart
+come out 12.12 and 12.24 pt apart in turn.
+
+### Known differences from the Word file
+
+- Word tightens the spaces of a justified line to fit one more word, or
+  one more part of a hyphenated word. Typst fills a line by the natural
+  width of its text (`linebreak_simple` in the source of 0.14.2) and
+  breaks earlier. On one line of the German demo, Word fits a text 6.89
+  pt wider than the line by taking 0.45 pt from each of its 13 spaces, a
+  fifth of their width, and nothing from the letters. Each paragraph
+  concerned keeps its number of lines. Typst never tightens, so a
+  paragraph is as long in the PDF or longer. How much Word may take from
+  a space was not measured. Giving the spaces of a justified paragraph
+  their smallest width would make Typst break like Word, but the last
+  line of each paragraph would keep those narrow spaces. To correct
+  that, the template would have to find where the last line starts by
+  measuring the paragraph several times. This is not done.
+- Each program hyphenates with its own patterns: three lines of the
+  English demo differ.
+- Typst follows the Unicode rules for line breaks, Word breaks at any
+  space. A question mark typed after an ordinary space, as in French,
+  stays with its word in the PDF and may start a line in Word.
+- Typst may break a web address after a slash. Word moves it whole to the
+  next line, and cuts it only when it is wider than the line.
+- The numbers of a scale are 0.9 pt further apart (see Fonts).
+- A text that runs past a left tab stop is followed by half an em in the
+  PDF. Word goes on to the next stop of the paragraph. When that is the
+  stop at the right edge, the text meant for the left stop is set against
+  the right edge and what follows the next tab starts a line. In the
+  questionnaire this takes a section name wider than 5.05 in in the table
+  of contents.
+
+### Not settled in the PDF writer
+
+- Tables.
+- What Word does after a text that runs past the last stop of its
+  paragraph was not measured. It should go to the next default stop,
+  every 36 pt.
+- A header taller than the top margin pushes the text down in Word. In
+  the PDF it would run over the text. The header of the questionnaire is
+  one line.
+- Word stretches the line before a forced break in a justified paragraph
+  unless the file says otherwise (`w:doNotExpandShiftReturn`). Typst does
+  not. The questionnaire has no forced break: to settle with the tables.
+- Paragraphs kept with the next one over more than a page.
+- The shares of a line for the fonts outside the table.
+- Only Typst 0.15.1 was run. The checks on GitHub install neither Typst
+  nor Quarto: a job with Typst 0.14 and Carlito is to add, so that the
+  oldest version accepted is tested.
+- Through Quarto a PDF takes about one second more than its layout.
+  `render_questionnaire()` is to time on a quiet machine with the
+  installed package.
 
 ## How a file is proved sound
 
@@ -396,7 +604,8 @@ leaders; a file that is reproducible and names no user.
    `.pdf`. Decision point: house style, fonts, go on or stop.
 5. Tables in both writers; then the form, the audit document and the
    documentation.
-6. Removal of officer, flextable and LibreOffice.
+6. Removal of officer, flextable and LibreOffice. `SystemRequirements`
+   then names Typst.
 
 ## Not settled in the Word writer
 
@@ -433,9 +642,14 @@ in that direction: the renderers set no `dir` yet.
 
 - The set of named styles (which roles become Word styles a user can
   restyle).
-- PDF fonts when the theme font is missing: an open font with the same
-  metrics as a fallback, or an open font shipped with the package.
-- Minimum Typst version.
-- PDF/A as an option or as the default.
+- PDF fonts when the theme font is missing. An installed font with the
+  same metrics is taken today. To decide: ship Carlito with the package
+  (about 2.6 MB), and which font the codes take where Consolas is
+  missing, since it comes with Windows and with Microsoft Office only.
+- Minimum Typst version: 0.14.0 is enforced, 0.15.1 is the only one run.
+- PDF/UA-1 or PDF/A, as an option or as the default. PDF/A needs a date,
+  and two renders would no longer give the same bytes.
+- Kerning and ligatures in the PDF: off as in Word today, which keeps the
+  lines of the Word file, or on as Typst sets them.
 - The unused `layout` argument of `render_documentation()`: remove it or
   make it work.
