@@ -28,7 +28,6 @@ lss_render_cover <- function(doc, lss, model, theme,
   # question, in every form of the file.
   lss <- lss_current_form(lss)
   if (is.null(subtitle)) subtitle <- theme$chrome$cover_subtitle_review
-  ls_settings <- lss$survey_language_settings
   langs <- model$languages
   if (is.null(titles)) {
     titles <- stats::setNames(lss_header_titles(lss, langs), langs)
@@ -88,121 +87,13 @@ lss_render_cover <- function(doc, lss, model, theme,
   doc <- lss_render_authors_block(doc, authors, theme)
   doc <- lss_render_description_block(doc, description, theme)
 
-  # Metadata table. "Questions" counts the questions put to the
-  # respondent, so it equals the last question number; the unnumbered
-  # elements follow it, each kind on its own row when present: text
-  # displays and equations under their type labels, then the hidden
-  # questions (a hidden display or equation counts once, under its type).
-  n_groups <- length(model$groups)
-  numbers <- lss_item_numbers(model)
-  n_q <- sum(numbers$status == "asked")
-  n_unnumbered <- c(
-    display  = sum(numbers$status == "display"),
-    equation = sum(numbers$status == "equation"),
-    hidden   = sum(numbers$status == "hidden")
+  # The rows of the metadata table: lss_cover_fields().
+  field_pairs <- lss_cover_fields(
+    lss, model, theme,
+    show_source = show_source,
+    show_privacy_settings = show_privacy_settings,
+    show_admin_settings = show_admin_settings
   )
-  n_subq <- if (is.null(lss$subquestions)) 0L else nrow(lss$subquestions)
-  n_ans  <- if (is.null(lss$answers)) 0L else nrow(lss$answers)
-  sid <- if (!is.null(lss$surveys) && "sid" %in% names(lss$surveys)) {
-    lss$surveys$sid[1]
-  } else {
-    NA_character_
-  }
-  last_mod <- if (!is.null(lss$surveys) && "lastmodified" %in% names(lss$surveys)) {
-    lss$surveys$lastmodified[1]
-  } else {
-    NA_character_
-  }
-  none <- theme$empty_marker
-
-  chrome <- theme$chrome
-  field_pairs <- list()
-  if (isTRUE(show_source)) {
-    field_pairs[[chrome$cover_source_file]] <- basename(lss$file)
-    field_pairs[[chrome$cover_survey_id]]   <- if (is.na(sid) || !nzchar(sid)) none else sid
-  }
-  # Each language by its name with its code, "Deutsch (de)". A code that
-  # lss_language_label() does not name stays alone ("pt-BR").
-  lang_names <- lss_language_label(langs)
-  field_pairs[[chrome$cover_languages]]      <- paste(
-    ifelse(lang_names == langs, langs, sprintf("%s (%s)", lang_names, langs)),
-    collapse = ", "
-  )
-  field_pairs[[chrome$cover_groups]]         <- as.character(n_groups)
-  field_pairs[[chrome$cover_questions]]      <- as.character(n_q)
-  unnumbered_labels <- c(
-    display  = chrome$type_display,
-    equation = chrome$type_computed,
-    hidden   = chrome$cover_hidden_questions
-  )
-  for (kind in names(n_unnumbered)) {
-    if (n_unnumbered[[kind]] > 0L) {
-      field_pairs[[unnumbered_labels[[kind]]]] <- sprintf(
-        chrome$cover_unnumbered_fmt, n_unnumbered[[kind]]
-      )
-    }
-  }
-  field_pairs[[chrome$cover_subquestions]]   <- as.character(n_subq)
-  field_pairs[[chrome$cover_answer_options]] <- as.character(n_ans)
-  field_pairs[[chrome$cover_last_modified]]  <- if (is.na(last_mod) || !nzchar(last_mod)) none else last_mod
-  field_pairs[[chrome$cover_generated]]      <- format(Sys.time(), "%Y-%m-%d %H:%M")
-
-  # Optional administrative settings (alias, end URL and its description),
-  # from `surveyls_alias`, `surveyls_url` and `surveyls_urldescription` of
-  # `survey_language_settings`. Each row is emitted only when the
-  # underlying value is non-empty so the block stays compact for surveys
-  # that do not configure them. The field `active` of `surveys` has no
-  # row: LimeSurvey leaves it out of an export
-  # (application/helpers/export_helper.php, `$excludeFromSurvey`).
-  if (isTRUE(show_admin_settings)) {
-    primary <- langs[1L]
-    ls_primary <- if (!is.null(ls_settings) && nrow(ls_settings) > 0L) {
-      ls_settings[ls_settings$surveyls_language == primary, , drop = FALSE]
-    } else NULL
-    pull_ls <- function(col) {
-      if (is.null(ls_primary) || nrow(ls_primary) == 0L) return("")
-      v <- ls_primary[[col]]
-      if (is.null(v) || length(v) == 0L || is.na(v[1])) return("")
-      v[1]
-    }
-    alias <- pull_ls("surveyls_alias")
-    if (nzchar(trimws(alias))) {
-      field_pairs[[chrome$cover_alias]] <- alias
-    }
-    end_url <- pull_ls("surveyls_url")
-    if (nzchar(trimws(end_url))) {
-      field_pairs[[chrome$cover_end_url]] <- end_url
-    }
-    end_url_desc <- pull_ls("surveyls_urldescription")
-    if (nzchar(trimws(end_url_desc))) {
-      field_pairs[[chrome$cover_end_url_description]] <- end_url_desc
-    }
-  }
-
-  # Optional privacy / tracking settings (anonymized, save and resume,
-  # datestamp, IP, referrer). LimeSurvey stores them on the `surveys`
-  # table as Y, N or I (application/models/Survey.php). Each row uses the
-  # localized yes/no token so the block reads in the chrome language. I
-  # means that the survey inherits the setting of its survey group or of
-  # the instance: the file does not say what applies, so no row.
-  if (isTRUE(show_privacy_settings)) {
-    pull_survey <- function(col) {
-      if (is.null(lss$surveys) || !(col %in% names(lss$surveys))) return("")
-      v <- lss$surveys[[col]][1L]
-      if (is.null(v) || is.na(v)) return("") else v
-    }
-    yn_row <- function(label, col) {
-      raw <- pull_survey(col)
-      if (!nzchar(trimws(raw))) return()
-      if (identical(toupper(trimws(raw)), "I")) return()
-      field_pairs[[label]] <<- lss_yes_no(raw, theme)
-    }
-    yn_row(chrome$cover_anonymized,        "anonymized")
-    yn_row(chrome$cover_save_partial,      "allowsave")
-    yn_row(chrome$cover_timestamp,         "datestamp")
-    yn_row(chrome$cover_ip_recorded,       "ipaddr")
-    yn_row(chrome$cover_referrer_recorded, "refurl")
-  }
 
   meta <- data.frame(
     Field = names(field_pairs),
@@ -342,53 +233,20 @@ lss_render_description_block <- function(doc, description, theme) {
 #' Split a text fragment into alternating plain-text and hyperlink
 #' chunks based on detected `http(s)://...` URLs.
 #'
-#' Trailing punctuation common at sentence ends is moved out of the
-#' link so the URL target stays clean. Returns a list of
+#' The pieces come from `lss_text_urls()`. Returns a list of
 #' `officer::ftext()` / `officer::hyperlink_ftext()` chunks suitable
 #' for splicing into `officer::fpar()`.
 #'
 #' @keywords internal
 #' @noRd
 lss_split_text_urls <- function(text, text_props, link_props) {
-  if (!nzchar(text)) return(list())
-  pattern <- "https?://[^\\s]+"
-  m <- gregexpr(pattern, text, perl = TRUE)[[1L]]
-  if (m[1L] == -1L) {
-    return(list(officer::ftext(text, prop = text_props)))
-  }
-  starts <- as.integer(m)
-  lens   <- attr(m, "match.length")
-  out <- list()
-  cursor <- 1L
-  for (k in seq_along(starts)) {
-    s <- starts[k]
-    e <- s + lens[k] - 1L
-    if (s > cursor) {
-      out[[length(out) + 1L]] <- officer::ftext(
-        substr(text, cursor, s - 1L), prop = text_props
+  lapply(lss_text_urls(text), function(piece) {
+    if (is.null(piece$url)) {
+      officer::ftext(piece$text, prop = text_props)
+    } else {
+      officer::hyperlink_ftext(
+        href = piece$url, text = piece$text, prop = link_props
       )
     }
-    url <- substr(text, s, e)
-    # Strip trailing sentence punctuation from the link target.
-    trail <- ""
-    while (nchar(url) > 0L &&
-           substr(url, nchar(url), nchar(url)) %in% c(".", ",", ";", ":", ")", "]", "}", "!", "?")) {
-      trail <- paste0(substr(url, nchar(url), nchar(url)), trail)
-      url <- substr(url, 1L, nchar(url) - 1L)
-    }
-    out[[length(out) + 1L]] <- officer::hyperlink_ftext(
-      href = url, text = url, prop = link_props
-    )
-    if (nzchar(trail)) {
-      out[[length(out) + 1L]] <- officer::ftext(trail, prop = text_props)
-    }
-    cursor <- e + 1L
-  }
-  if (cursor <= nchar(text)) {
-    out[[length(out) + 1L]] <- officer::ftext(
-      substr(text, cursor, nchar(text)), prop = text_props
-    )
-  }
-  out
+  })
 }
-

@@ -27,10 +27,10 @@ parses it on the fly; passing an \code{lss} object avoids re-parsing in
 a workflow that already inspected the audit.}
 
 \item{output}{Character. Path to the file to create. The extension
-determines the output format: \code{.docx} writes a Word document
-directly, \code{.pdf} writes a Word document into a temporary location
-and converts it locally with LibreOffice.
-Any other extension is rejected with \code{lssdoc_bad_output_ext}.}
+sets the format: \code{.docx} writes a Word document, \code{.pdf} a PDF file
+of the same document, which needs Typst (see the section on PDF
+files of \code{\link[=render_questionnaire]{render_questionnaire()}}). Any other extension is rejected
+with \code{lssdoc_bad_output_ext}.}
 
 \item{languages}{Character vector of language codes used on the
 cover page. \code{NULL} (default) keeps all languages of the survey in
@@ -42,7 +42,8 @@ the cover logo-free.}
 
 \item{logo_width, logo_height}{Image dimensions in inches. Defaults
 \code{1.5} and \code{0.75}, tuned to a 2:1 logo. Resize or pre-crop your
-image to fit a different aspect ratio.}
+image to fit a different aspect ratio. The logo must fit between
+the margins of the page.}
 
 \item{font}{Optional body font name (character). \code{NULL} (default)
 keeps Calibri. See \code{\link[=render_documentation]{render_documentation()}} for guidance on

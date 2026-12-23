@@ -1,10 +1,9 @@
 #' Convert a `.docx` to `.pdf` locally (internal)
 #'
 #' Internal `.docx` -> `.pdf` converter used by the `.pdf` branch of
-#' [render_documentation()], [render_questionnaire()] and
-#' [render_audit()]. Calls LibreOffice headless, in a user profile of its
-#' own (`lss_soffice_args()`). All processing stays on the user's
-#' machine: no upload, no network call.
+#' [render_documentation()]. Calls LibreOffice headless, in a user
+#' profile of its own (`lss_soffice_args()`). All processing stays on
+#' the user's machine: no upload, no network call.
 #'
 #' @keywords internal
 #' @noRd

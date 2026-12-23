@@ -12,10 +12,10 @@
 #'   parses it on the fly; passing an `lss` object avoids re-parsing in
 #'   a workflow that already inspected the audit.
 #' @param output Character. Path to the file to create. The extension
-#'   determines the output format: `.docx` writes a Word document
-#'   directly, `.pdf` writes a Word document into a temporary location
-#'   and converts it locally with LibreOffice.
-#'   Any other extension is rejected with `lssdoc_bad_output_ext`.
+#'   sets the format: `.docx` writes a Word document, `.pdf` a PDF file
+#'   of the same document, which needs Typst (see the section on PDF
+#'   files of [render_questionnaire()]). Any other extension is rejected
+#'   with `lssdoc_bad_output_ext`.
 #' @param languages Character vector of language codes used on the
 #'   cover page. `NULL` (default) keeps all languages of the survey in
 #'   their declared order.
@@ -24,7 +24,8 @@
 #'   the cover logo-free.
 #' @param logo_width,logo_height Image dimensions in inches. Defaults
 #'   `1.5` and `0.75`, tuned to a 2:1 logo. Resize or pre-crop your
-#'   image to fit a different aspect ratio.
+#'   image to fit a different aspect ratio. The logo must fit between
+#'   the margins of the page.
 #' @param font Optional body font name (character). `NULL` (default)
 #'   keeps Calibri. See [render_documentation()] for guidance on
 #'   overrides.
@@ -92,24 +93,25 @@ render_audit <- function(
       class = "lssdoc_bad_output"
     )
   }
-  args <- mget(setdiff(names(formals()), "input"))
-  args$lss <- lss
-  do.call(
-    if (identical(lss_detect_output_format(output), "pdf"))
-      .render_audit_pdf
-    else
-      .render_audit_docx,
-    args
+  format <- lss_detect_output_format(output)
+  lss_validate_logo(logo)
+  lss_validate_logo_size(logo_width, logo_height, page = lss_q_page())
+  lss_validate_font(font, "font")
+  lss_validate_font(font_code, "font_code")
+  .render_audit_file(
+    lss,
+    output,
+    format = format,
+    languages = languages,
+    logo = logo,
+    logo_width = logo_width,
+    logo_height = logo_height,
+    font = font,
+    font_code = font_code,
+    colors = lss_validate_colors(colors),
+    authors = lss_normalize_authors(authors),
+    description = lss_normalize_description(description),
+    chrome_lang = chrome_lang,
+    proofing_lang = proofing_lang
   )
-}
-
-#' Render an audit document as PDF via a temporary .docx
-#'
-#' @keywords internal
-#' @noRd
-.render_audit_pdf <- function(lss, output, ...) {
-  tmp <- tempfile(fileext = ".docx")
-  on.exit(unlink(tmp), add = TRUE)
-  .render_audit_docx(lss, tmp, ...)
-  .docx_to_pdf(tmp, output)
 }

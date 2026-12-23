@@ -43,29 +43,38 @@
   (`.sps` and `.sav`), R and Stata. Every column of these files carries
   the name lssdoc gives it.
 
-* `render_questionnaire()` writes its files without the officer and
-  flextable packages, and its PDF without LibreOffice (#56). A `.docx`
-  needs no suggested package, and the demo survey renders in about one
-  second where it took 5 to 10. A `.pdf` is laid out by Typst
-  (<https://typst.app>) from the same document as the Word file. Quarto
-  brings Typst from its version 1.9 on, and the option `lssdoc.typst` or
-  the environment variable `LSSDOC_TYPST` names another one. On the
-  surveys lssdoc is tested with, the PDF has the pages of the Word file
-  opened in Word. Its headings are bookmarks and it is tagged for screen
+* `render_questionnaire()` and `render_audit()` write their files without
+  the officer and flextable packages, and their PDF without LibreOffice
+  (#56). A `.docx` needs no suggested package, and the questionnaire of
+  the demo survey renders in about one second where it took 5 to 10. A
+  `.pdf` is laid out by Typst (<https://typst.app>) from the same document
+  as the Word file. Quarto brings Typst from its version 1.9 on, and the
+  option `lssdoc.typst` or the environment variable `LSSDOC_TYPST` names
+  another one. On the surveys lssdoc is tested with, the PDF of the
+  questionnaire has the pages of the Word file opened in Word. The
+  headings of a PDF are bookmarks and the file is tagged for screen
   readers. The fonts of the document must be installed on the machine
   that writes the PDF: Carlito takes the place of Calibri where Calibri
   is missing, and a font that is not found gives a warning of class
-  `lssdoc_missing_font`. Two renders of the same survey give the same
-  file, which states no date and no user name. `render_documentation()`
-  and `render_audit()` still use officer, flextable and LibreOffice.
+  `lssdoc_missing_font`. The files state no user name, and two renders of
+  a questionnaire give the same file. `render_documentation()` and
+  `write_form_docx()` still use officer and flextable, and the PDF of the
+  documentation still goes through LibreOffice.
 
 ## Minor improvements and bug fixes
 
-* `render_questionnaire()` checks its logo before it writes. `logo_width`
-  and `logo_height` must fit between the margins of the page
-  (`lssdoc_bad_logo_size`), and the logo must be a PNG or a JPEG by its
-  content, whatever its extension (`lssdoc_bad_logo_format`).
+* `render_questionnaire()` and `render_audit()` check their logo before
+  they write. `logo_width` and `logo_height` must fit between the margins
+  of the page (`lssdoc_bad_logo_size`), and the logo must be a PNG or a
+  JPEG by its content, whatever its extension (`lssdoc_bad_logo_format`).
   `render_documentation()` checks the format too.
+
+* In the document of `render_audit()`, the tables of findings fit between
+  the margins. They were 7.9 in wide on a text of 6.3 in and ran into both
+  margins, and the heading of the language column was cut before its last
+  letter. The headings no longer carry the numbers of Word's heading
+  styles ("1.", "1.1.") and look like the section headings of
+  `render_documentation()`.
 
 * In the table of contents of `render_questionnaire()`, the dots that
   lead to a page number take the font, the size and the color of the

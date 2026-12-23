@@ -30,17 +30,6 @@ test_that(".render_documentation_docx validates lss and output", {
   )
 })
 
-test_that(".render_audit_docx validates lss and output", {
-  expect_error(
-    lssdoc:::.render_audit_docx(list(), tempfile(fileext = ".docx")),
-    class = "lssdoc_bad_lss"
-  )
-  path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
-  skip_if_not(file.exists(path))
-  lss <- lss_cached(path)
-  expect_error(lssdoc:::.render_audit_docx(lss, 123), class = "lssdoc_bad_output")
-})
-
 test_that("lss_inject_update_fields is a no-op on a missing file", {
   expect_identical(
     lssdoc:::lss_inject_update_fields("does-not-exist.docx"),
@@ -55,7 +44,11 @@ test_that("lss_header_titles falls back when the survey has no language settings
   lss2 <- lss_cached(path)
   lss2$survey_language_settings <- NULL
   expect_identical(lssdoc:::lss_header_titles(lss2, c("en", "fr")), c("", ""))
-  lss$survey_language_settings <- lss$survey_language_settings[0, , drop = FALSE]
+  lss$survey_language_settings <- lss$survey_language_settings[
+    0,
+    ,
+    drop = FALSE
+  ]
   expect_identical(lssdoc:::lss_header_titles(lss, "en"), "")
 })
 
