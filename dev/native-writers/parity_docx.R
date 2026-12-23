@@ -11,7 +11,11 @@
 # --from TEXT, --to TEXT: compare only the body items from the first
 #   top-level paragraph whose text is TEXT (exact, after trimming) up to,
 #   not including, the first later paragraph whose text is the --to text.
-#   Headers and footers are then not compared.
+#   No-break spaces count as plain spaces. When several paragraphs match,
+#   one with a bookmark wins, else one without an internal link (so a
+#   heading wins over its entry in the table of contents), else the first.
+#   Each bound is reported on stderr. Headers and footers are then not
+#   compared.
 # --ignore: drop kinds from the report. A token matches a whole kind
 #   ("run.lang"), its property ("lang", "noproof") or its family ("run").
 #
@@ -174,7 +178,11 @@ PARITY_TOL <- 0.5
 .pd_rels <- function(tmp, part) {
   f <- file.path(tmp, dirname(part), "_rels", paste0(basename(part), ".rels"))
   if (!file.exists(f)) {
-    return(data.frame(id = character(), type = character(), target = character()))
+    return(data.frame(
+      id = character(),
+      type = character(),
+      target = character()
+    ))
   }
   x <- xml2::read_xml(f)
   r <- xml2::xml_find_all(x, "rel:Relationship", ns_parity)
@@ -262,14 +270,20 @@ PARITY_TOL <- 0.5
       tcpr = get("w:tcPr")
     )
     if (identical(.pd_attr(s, "default"), "1")) {
-      if (identical(type, "paragraph")) out$default_par <- id
+      if (identical(type, "paragraph")) {
+        out$default_par <- id
+      }
       if (identical(type, "table")) out$default_tbl <- id
     }
   }
   rpr <- .pd_first(x, "w:docDefaults/w:rPrDefault/w:rPr")
   ppr <- .pd_first(x, "w:docDefaults/w:pPrDefault/w:pPr")
-  if (.pd_has(rpr)) out$dd_rpr <- rpr
-  if (.pd_has(ppr)) out$dd_ppr <- ppr
+  if (.pd_has(rpr)) {
+    out$dd_rpr <- rpr
+  }
+  if (.pd_has(ppr)) {
+    out$dd_ppr <- ppr
+  }
   out
 }
 
@@ -277,7 +291,9 @@ PARITY_TOL <- 0.5
 .pd_chain <- function(sty, id) {
   out <- character()
   while (!is.na(id) && !is.null(sty$styles[[id]]) && length(out) < 30L) {
-    if (id %in% out) break
+    if (id %in% out) {
+      break
+    }
     out <- c(id, out)
     id <- sty$styles[[id]]$based
   }
@@ -290,7 +306,11 @@ PARITY_TOL <- 0.5
   }
   f <- function(w) {
     xml2::xml_attr(
-      xml2::xml_find_first(theme, paste0(".//a:", w, "Font/a:latin"), ns_parity),
+      xml2::xml_find_first(
+        theme,
+        paste0(".//a:", w, "Font/a:latin"),
+        ns_parity
+      ),
       "typeface"
     )
   }
@@ -346,7 +366,9 @@ PARITY_TOL <- 0.5
       # A theme font wins over a named one stated on the same element.
       th <- .pd_attr(k, "asciiTheme")
       f <- .pd_attr(k, "ascii")
-      if (is.na(f)) f <- .pd_attr(k, "hAnsi")
+      if (is.na(f)) {
+        f <- .pd_attr(k, "hAnsi")
+      }
       if (!is.na(th)) {
         tf <- ctx$theme[if (startsWith(th, "major")) "major" else "minor"]
         p$font <- if (is.na(tf)) paste0("theme:", th) else unname(tf)
@@ -420,8 +442,12 @@ PARITY_TOL <- 0.5
       a <- .pd_tw(.pd_attr(k, "after"))
       l <- suppressWarnings(as.numeric(.pd_attr(k, "line")))
       rule <- .pd_attr(k, "lineRule")
-      if (!is.na(b)) p$before <- b
-      if (!is.na(a)) p$after <- a
+      if (!is.na(b)) {
+        p$before <- b
+      }
+      if (!is.na(a)) {
+        p$after <- a
+      }
       if (!is.na(l)) {
         # Auto line spacing is in 240ths of a line, the others in twips.
         p$line <- if (is.na(rule) || rule == "auto") {
@@ -432,14 +458,24 @@ PARITY_TOL <- 0.5
       }
     } else if (nm == "ind") {
       l <- .pd_tw(.pd_attr(k, "left"))
-      if (is.na(l)) l <- .pd_tw(.pd_attr(k, "start"))
+      if (is.na(l)) {
+        l <- .pd_tw(.pd_attr(k, "start"))
+      }
       r <- .pd_tw(.pd_attr(k, "right"))
-      if (is.na(r)) r <- .pd_tw(.pd_attr(k, "end"))
+      if (is.na(r)) {
+        r <- .pd_tw(.pd_attr(k, "end"))
+      }
       fl <- .pd_tw(.pd_attr(k, "firstLine"))
       h <- .pd_tw(.pd_attr(k, "hanging"))
-      if (!is.na(l)) p$left <- l
-      if (!is.na(r)) p$right <- r
-      if (!is.na(fl)) p$first <- fl
+      if (!is.na(l)) {
+        p$left <- l
+      }
+      if (!is.na(r)) {
+        p$right <- r
+      }
+      if (!is.na(fl)) {
+        p$first <- fl
+      }
       if (!is.na(h)) p$first <- -h # hanging wins over firstLine
     } else if (nm == "keepNext") {
       p$keep_next <- .pd_on(k)
@@ -474,7 +510,9 @@ PARITY_TOL <- 0.5
     } else if (nm == "numPr") {
       id <- .pd_attr(.pd_first(k, "w:numId"), "val")
       lv <- .pd_attr(.pd_first(k, "w:ilvl"), "val")
-      if (!is.na(id)) p$num_id <- id
+      if (!is.na(id)) {
+        p$num_id <- id
+      }
       if (!is.na(lv)) p$ilvl <- lv
     }
   }
@@ -492,11 +530,17 @@ PARITY_TOL <- 0.5
   sty <- ctx$sty
   pp <- .pd_ppr0
   rp <- .pd_rpr0
-  if (!is.null(sty$dd_ppr)) pp <- .pd_apply_ppr(pp, sty$dd_ppr)
-  if (!is.null(sty$dd_rpr)) rp <- .pd_apply_rpr(rp, sty$dd_rpr, ctx)
+  if (!is.null(sty$dd_ppr)) {
+    pp <- .pd_apply_ppr(pp, sty$dd_ppr)
+  }
+  if (!is.null(sty$dd_rpr)) {
+    rp <- .pd_apply_rpr(rp, sty$dd_rpr, ctx)
+  }
   for (id in c(.pd_chain(sty, tbl_style), .pd_chain(sty, par_style))) {
     s <- sty$styles[[id]]
-    if (!is.null(s$ppr)) pp <- .pd_apply_ppr(pp, s$ppr)
+    if (!is.null(s$ppr)) {
+      pp <- .pd_apply_ppr(pp, s$ppr)
+    }
     if (!is.null(s$rpr)) rp <- .pd_apply_rpr(rp, s$rpr, ctx)
   }
   out <- list(ppr = pp, rpr = rp)
@@ -553,7 +597,10 @@ PARITY_TOL <- 0.5
       }
     } else if (nm == "instrText") {
       if (n_open > 0L) {
-        fs$stack[[n_open]]$instr <- paste0(fs$stack[[n_open]]$instr, xml2::xml_text(k))
+        fs$stack[[n_open]]$instr <- paste0(
+          fs$stack[[n_open]]$instr,
+          xml2::xml_text(k)
+        )
       }
     } else if (n_open > 0L) {
       next # cached result of a field
@@ -605,9 +652,15 @@ PARITY_TOL <- 0.5
       p <- if (.pd_has(r1)) .pd_apply_rpr(base, r1, ctx) else base
       p$link <- link
       if (length(ctx$fld$stack) == 0L) {
-        .pd_add_seg(st, sprintf("{%s}", .pd_field_code(.pd_attr(k, "instr"))), p)
+        .pd_add_seg(
+          st,
+          sprintf("{%s}", .pd_field_code(.pd_attr(k, "instr"))),
+          p
+        )
       }
-    } else if (nm %in% c("smartTag", "customXml", "ins", "moveTo", "dir", "bdo")) {
+    } else if (
+      nm %in% c("smartTag", "customXml", "ins", "moveTo", "dir", "bdo")
+    ) {
       .pd_walk(k, ctx, st, base, link)
     } else if (nm == "sdt") {
       .pd_walk(.pd_first(k, "w:sdtContent"), ctx, st, base, link)
@@ -622,7 +675,9 @@ PARITY_TOL <- 0.5
 .pd_merge <- function(segs) {
   out <- list()
   for (s in segs) {
-    if (!nzchar(s$text)) next
+    if (!nzchar(s$text)) {
+      next
+    }
     n <- length(out)
     if (n > 0L && identical(out[[n]]$p, s$p)) {
       out[[n]]$text <- paste0(out[[n]]$text, s$text)
@@ -636,7 +691,9 @@ PARITY_TOL <- 0.5
 .pd_par <- function(p, ctx, tbl_style) {
   ppr <- .pd_first(p, "w:pPr")
   sid <- .pd_attr(.pd_first(ppr, "w:pStyle"), "val")
-  if (is.na(sid) || is.null(ctx$sty$styles[[sid]])) sid <- ctx$sty$default_par
+  if (is.na(sid) || is.null(ctx$sty$styles[[sid]])) {
+    sid <- ctx$sty$default_par
+  }
   base <- .pd_base(ctx, tbl_style, sid)
   pp <- base$ppr
   mark <- base$rpr
@@ -712,7 +769,9 @@ PARITY_TOL <- 0.5
   ctx$secs$list[[length(ctx$secs$list) + 1L]] <- refs
   # How a section starts says nothing for the first one.
   type <- .pd_attr(.pd_first(s, "w:type"), "val")
-  if (length(ctx$secs$list) == 1L) type <- "(first section)"
+  if (length(ctx$secs$list) == 1L) {
+    type <- "(first section)"
+  }
   list(
     type = "sect",
     text = "",
@@ -737,23 +796,56 @@ PARITY_TOL <- 0.5
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L || is.na(a)) b else a
 `%|na|%` <- function(a, b) if (is.na(a)) b else a
 
-# Items of a container (body, cell, header, footer) in order.
+# Add bookmark names to a paragraph item, keeping them sorted.
+.pd_add_bookmarks <- function(it, names) {
+  old <- it$props$bookmarks
+  old <- if (nzchar(old)) {
+    strsplit(old, ", ", fixed = TRUE)[[1]]
+  } else {
+    character()
+  }
+  it$props$bookmarks <- paste(sort(c(old, names)), collapse = ", ")
+  it
+}
+
+# Items of a container (body, cell, header, footer) in order. A
+# bookmarkStart that is a sibling of paragraphs goes to the next paragraph
+# of the container, or to the previous one when none follows.
 .pd_items <- function(node, ctx, tbl_style = NA_character_, body = FALSE) {
   out <- list()
+  pending <- character()
   for (k in .pd_kids(node)) {
     nm <- xml2::xml_name(k)
-    if (nm == "p") {
-      out[[length(out) + 1L]] <- .pd_par(k, ctx, tbl_style)
+    if (nm == "bookmarkStart") {
+      b <- .pd_attr(k, "name")
+      if (!is.na(b) && !identical(b, "_GoBack")) pending <- c(pending, b)
+    } else if (nm == "p") {
+      it <- .pd_par(k, ctx, tbl_style)
+      if (length(pending)) {
+        it <- .pd_add_bookmarks(it, pending)
+        pending <- character()
+      }
+      out[[length(out) + 1L]] <- it
       s <- .pd_first(k, "w:pPr/w:sectPr")
       if (body && .pd_has(s)) out[[length(out) + 1L]] <- .pd_sect(s, ctx)
     } else if (nm == "tbl") {
       out[[length(out) + 1L]] <- .pd_table(k, ctx)
     } else if (nm == "sdt") {
-      out <- c(out, .pd_items(.pd_first(k, "w:sdtContent"), ctx, tbl_style, body))
+      out <- c(
+        out,
+        .pd_items(.pd_first(k, "w:sdtContent"), ctx, tbl_style, body)
+      )
     } else if (nm == "customXml") {
       out <- c(out, .pd_items(k, ctx, tbl_style, body))
     } else if (nm == "sectPr" && body) {
       out[[length(out) + 1L]] <- .pd_sect(k, ctx)
+    }
+  }
+  if (length(pending)) {
+    is_p <- vapply(out, function(it) identical(it$type, "p"), NA)
+    if (any(is_p)) {
+      last <- max(which(is_p))
+      out[[last]] <- .pd_add_bookmarks(out[[last]], pending)
     }
   }
   out
@@ -772,7 +864,9 @@ PARITY_TOL <- 0.5
   for (e in c("top", "left", "bottom", "right", "insideH", "insideV")) {
     alt <- c(left = "start", right = "end")[e]
     n <- .pd_first(tblpr, paste0("w:tblBorders/w:", e))
-    if (!.pd_has(n) && !is.na(alt)) n <- .pd_first(tblpr, paste0("w:tblBorders/w:", alt))
+    if (!.pd_has(n) && !is.na(alt)) {
+      n <- .pd_first(tblpr, paste0("w:tblBorders/w:", alt))
+    }
     b <- .pd_border(n)
     if (!is.na(b)) p$borders[e] <- b
   }
@@ -787,30 +881,44 @@ PARITY_TOL <- 0.5
   for (e in c("top", "left", "bottom", "right")) {
     alt <- c(left = "start", right = "end")[e]
     n <- .pd_first(node, paste0("w:", e))
-    if (!.pd_has(n) && !is.na(alt)) n <- .pd_first(node, paste0("w:", alt))
+    if (!.pd_has(n) && !is.na(alt)) {
+      n <- .pd_first(node, paste0("w:", alt))
+    }
     if (.pd_has(n)) {
       type <- .pd_attr(n, "type")
       w <- .pd_tw(.pd_attr(n, "w"))
-      if (identical(type, "nil")) w <- 0
+      if (identical(type, "nil")) {
+        w <- 0
+      }
       if (!is.na(w) && (is.na(type) || type %in% c("dxa", "nil"))) m[e] <- w
     }
   }
   m
 }
 
-.pd_row_nodes <- function(tbl) .pd_all(tbl, "w:tr|w:sdt/w:sdtContent/w:tr|w:customXml/w:tr")
-.pd_cell_nodes <- function(tr) .pd_all(tr, "w:tc|w:sdt/w:sdtContent/w:tc|w:customXml/w:tc")
+.pd_row_nodes <- function(tbl) {
+  .pd_all(tbl, "w:tr|w:sdt/w:sdtContent/w:tr|w:customXml/w:tr")
+}
+.pd_cell_nodes <- function(tr) {
+  .pd_all(tr, "w:tc|w:sdt/w:sdtContent/w:tc|w:customXml/w:tc")
+}
 
 .pd_table <- function(tbl, ctx) {
   sty <- ctx$sty
   tblpr <- .pd_first(tbl, "w:tblPr")
   tsid <- .pd_attr(.pd_first(tblpr, "w:tblStyle"), "val")
-  if (is.na(tsid) || is.null(sty$styles[[tsid]])) tsid <- sty$default_tbl
+  if (is.na(tsid) || is.null(sty$styles[[tsid]])) {
+    tsid <- sty$default_tbl
+  }
   tp <- list(
     align = "left",
     borders = c(
-      top = NA, left = NA, bottom = NA, right = NA,
-      insideH = NA, insideV = NA
+      top = NA,
+      left = NA,
+      bottom = NA,
+      right = NA,
+      insideH = NA,
+      insideV = NA
     ),
     mar = c(top = 0, left = 0, bottom = 0, right = 0)
   )
@@ -836,12 +944,18 @@ PARITY_TOL <- 0.5
     }
     hd <- .pd_first(trpr, "w:tblHeader")
     cs <- .pd_first(trpr, "w:cantSplit")
-    g <- suppressWarnings(as.integer(.pd_attr(.pd_first(trpr, "w:gridBefore"), "val")))
+    g <- suppressWarnings(as.integer(.pd_attr(
+      .pd_first(trpr, "w:gridBefore"),
+      "val"
+    )))
     g <- if (is.na(g)) 0L else g
     cells <- list()
     for (tc in .pd_cell_nodes(tr)) {
       tcpr <- .pd_first(tc, "w:tcPr")
-      span <- suppressWarnings(as.integer(.pd_attr(.pd_first(tcpr, "w:gridSpan"), "val")))
+      span <- suppressWarnings(as.integer(.pd_attr(
+        .pd_first(tcpr, "w:gridSpan"),
+        "val"
+      )))
       span <- if (is.na(span)) 1L else span
       vm <- .pd_first(tcpr, "w:vMerge")
       own <- vapply(
@@ -849,7 +963,9 @@ PARITY_TOL <- 0.5
         function(e) {
           alt <- c(left = "start", right = "end", top = NA, bottom = NA)[[e]]
           n <- .pd_first(tcpr, paste0("w:tcBorders/w:", e))
-          if (!.pd_has(n) && !is.na(alt)) n <- .pd_first(tcpr, paste0("w:tcBorders/w:", alt))
+          if (!.pd_has(n) && !is.na(alt)) {
+            n <- .pd_first(tcpr, paste0("w:tcBorders/w:", alt))
+          }
           .pd_border(n)
         },
         ""
@@ -862,7 +978,11 @@ PARITY_TOL <- 0.5
         items = .pd_items(tc, ctx, tsid),
         props = list(
           span = as.character(span),
-          vmerge = if (!.pd_has(vm)) "none" else (.pd_attr(vm, "val") %|na|% "continue"),
+          vmerge = if (!.pd_has(vm)) {
+            "none"
+          } else {
+            (.pd_attr(vm, "val") %|na|% "continue")
+          },
           fill = .pd_fill(.pd_first(tcpr, "w:shd"), fill0),
           valign = .pd_attr(.pd_first(tcpr, "w:vAlign"), "val") %|na|% "top"
         )
@@ -917,14 +1037,22 @@ PARITY_TOL <- 0.5
       )
       if (r > 1L) {
         o <- at_grid(r - 1L, cell$g)
-        if (!is.na(o)) b["top"] <- .pd_bwin(edge(r - 1L, o, "bottom"), b[["top"]])
+        if (!is.na(o)) {
+          b["top"] <- .pd_bwin(edge(r - 1L, o, "bottom"), b[["top"]])
+        }
       }
       if (r < nr) {
         o <- at_grid(r + 1L, cell$g)
-        if (!is.na(o)) b["bottom"] <- .pd_bwin(b[["bottom"]], edge(r + 1L, o, "top"))
+        if (!is.na(o)) {
+          b["bottom"] <- .pd_bwin(b[["bottom"]], edge(r + 1L, o, "top"))
+        }
       }
-      if (c > 1L) b["left"] <- .pd_bwin(edge(r, c - 1L, "right"), b[["left"]])
-      if (c < nc) b["right"] <- .pd_bwin(b[["right"]], edge(r, c + 1L, "left"))
+      if (c > 1L) {
+        b["left"] <- .pd_bwin(edge(r, c - 1L, "right"), b[["left"]])
+      }
+      if (c < nc) {
+        b["right"] <- .pd_bwin(b[["right"]], edge(r, c + 1L, "left"))
+      }
 
       # Effective padding: cell margin plus the spacing and indents of the
       # paragraphs at its edges. What is folded here is not compared again
@@ -940,15 +1068,21 @@ PARITY_TOL <- 0.5
       cell$props$border_left <- b[["left"]]
       cell$props$border_bottom <- b[["bottom"]]
       cell$props$border_right <- b[["right"]]
-      cell$props$pad_top <- m[["top"]] + (if (is.null(first)) 0 else first$props$space_before)
-      cell$props$pad_bottom <- m[["bottom"]] + (if (is.null(last)) 0 else last$props$space_after)
+      cell$props$pad_top <- m[["top"]] +
+        (if (is.null(first)) 0 else first$props$space_before)
+      cell$props$pad_bottom <- m[["bottom"]] +
+        (if (is.null(last)) 0 else last$props$space_after)
       cell$props$pad_left <- m[["left"]] + ref_l
       cell$props$pad_right <- m[["right"]] + ref_r
       for (i in seq_len(n)) {
-        if (items[[i]]$type != "p") next
+        if (items[[i]]$type != "p") {
+          next
+        }
         items[[i]]$props$indent_left <- items[[i]]$props$indent_left - ref_l
         items[[i]]$props$indent_right <- items[[i]]$props$indent_right - ref_r
-        if (i == 1L) items[[i]]$props$space_before <- NULL
+        if (i == 1L) {
+          items[[i]]$props$space_before <- NULL
+        }
         if (i == n) items[[i]]$props$space_after <- NULL
       }
       cell$items <- items
@@ -959,9 +1093,13 @@ PARITY_TOL <- 0.5
   # which only adds props, did not change what edge() reads.
 
   text <- paste(
-    vapply(rows, function(rw) {
-      paste(vapply(rw$cells, .pd_cell_text, ""), collapse = " | ")
-    }, ""),
+    vapply(
+      rows,
+      function(rw) {
+        paste(vapply(rw$cells, .pd_cell_text, ""), collapse = " | ")
+      },
+      ""
+    ),
     collapse = " || "
   )
   list(
@@ -994,7 +1132,9 @@ PARITY_TOL <- 0.5
 # Flatten a whole document: body, then each header and footer.
 .pd_flatten <- function(path) {
   pk <- .pd_read_docx(path)
-  if (is.null(pk$doc)) stop("no main document part in ", path, call. = FALSE)
+  if (is.null(pk$doc)) {
+    stop("no main document part in ", path, call. = FALSE)
+  }
   ctx <- list(
     sty = .pd_style_table(pk$styles),
     theme = .pd_theme_fonts(pk$theme),
@@ -1014,10 +1154,14 @@ PARITY_TOL <- 0.5
   current <- list()
   for (s in seq_along(ctx$secs$list)) {
     refs <- ctx$secs$list[[s]]
-    for (nm in names(refs)) current[[nm]] <- refs[[nm]]
+    for (nm in names(refs)) {
+      current[[nm]] <- refs[[nm]]
+    }
     for (nm in sort(names(current))) {
       x <- pk$parts[[current[[nm]]]]
-      if (is.null(x)) next
+      if (is.null(x)) {
+        next
+      }
       ctx$fld$stack <- list()
       parts[[sprintf("%s (section %d)", nm, s)]] <- .pd_items(x, ctx)
     }
@@ -1025,20 +1169,67 @@ PARITY_TOL <- 0.5
   list(body = items, parts = parts)
 }
 
+# Text for matching --from and --to: no-break spaces become plain spaces.
+.pd_norm_text <- function(x) trimws(gsub("[\u00a0\u202f]", " ", x))
+
+# Whether a paragraph item holds an internal link: a w:hyperlink, or a REF
+# or PAGEREF field.
+.pd_has_link <- function(it) {
+  any(vapply(it$segs, function(s) !is.na(s$p$link %||% NA_character_), NA)) ||
+    grepl("\\{(PAGE)?REF ", it$text)
+}
+
+# Among the matching items, prefer one with a bookmark (headings and group
+# banners carry one), else one without an internal link (not an entry of
+# the table of contents), else the first.
+.pd_pick <- function(items, hit) {
+  bm <- vapply(items[hit], function(it) nzchar(it$props$bookmarks %||% ""), NA)
+  if (any(bm)) {
+    return(hit[bm][1])
+  }
+  nolink <- !vapply(items[hit], .pd_has_link, NA)
+  if (any(nolink)) {
+    return(hit[nolink][1])
+  }
+  hit[1]
+}
+
 # Keep the items from the paragraph whose text is `from` up to, not
-# including, the next paragraph whose text is `to`.
+# including, the next paragraph whose text is `to`. Says on stderr which
+# item each bound resolved to.
 .pd_slice <- function(items, from, to, label) {
-  txt <- vapply(items, function(it) if (it$type == "p") trimws(it$text) else NA_character_, "")
+  txt <- vapply(
+    items,
+    function(it) if (it$type == "p") .pd_norm_text(it$text) else NA_character_,
+    ""
+  )
+  say <- function(bound, i) {
+    message(sprintf(
+      "%s in %s: item %d \"%s\"",
+      bound,
+      basename(label),
+      i,
+      substr(txt[i], 1L, 40L)
+    ))
+  }
   start <- 1L
   if (!is.null(from)) {
-    start <- match(trimws(from), txt)
-    if (is.na(start)) stop("--from text not found in ", label, ": ", from, call. = FALSE)
+    hit <- which(txt == .pd_norm_text(from))
+    if (length(hit) == 0L) {
+      stop("--from text not found in ", label, ": ", from, call. = FALSE)
+    }
+    start <- .pd_pick(items, hit)
+    say("--from", start)
   }
   end <- length(items)
   if (!is.null(to)) {
-    hit <- which(txt == trimws(to) & seq_along(txt) > start)
-    if (length(hit) == 0L) stop("--to text not found in ", label, ": ", to, call. = FALSE)
-    end <- hit[1] - 1L
+    hit <- which(txt == .pd_norm_text(to) & seq_along(txt) > start)
+    if (length(hit) == 0L) {
+      stop("--to text not found in ", label, ": ", to, call. = FALSE)
+    }
+    stop_at <- .pd_pick(items, hit)
+    say("--to", stop_at)
+    end <- stop_at - 1L
   }
   items[seq_len(end - start + 1L) + start - 1L]
 }
@@ -1084,7 +1275,11 @@ PARITY_TOL <- 0.5
   L <- matrix(0L, n + 1L, m + 1L)
   for (i in n:1L) {
     for (j in m:1L) {
-      L[i, j] <- if (a[i] == b[j]) L[i + 1L, j + 1L] + 1L else max(L[i + 1L, j], L[i, j + 1L])
+      L[i, j] <- if (a[i] == b[j]) {
+        L[i + 1L, j + 1L] + 1L
+      } else {
+        max(L[i + 1L, j], L[i, j + 1L])
+      }
     }
   }
   i <- 1L
@@ -1118,9 +1313,13 @@ PARITY_TOL <- 0.5
   na <- length(a)
   nb <- length(b)
   pre <- 0L
-  while (pre < na && pre < nb && a[pre + 1L] == b[pre + 1L]) pre <- pre + 1L
+  while (pre < na && pre < nb && a[pre + 1L] == b[pre + 1L]) {
+    pre <- pre + 1L
+  }
   suf <- 0L
-  while (suf < na - pre && suf < nb - pre && a[na - suf] == b[nb - suf]) suf <- suf + 1L
+  while (suf < na - pre && suf < nb - pre && a[na - suf] == b[nb - suf]) {
+    suf <- suf + 1L
+  }
   mi <- seq_len(na - suf - pre) + pre
   mj <- seq_len(nb - suf - pre) + pre
   mid <- .pd_lcs(a[mi], b[mj])
@@ -1133,7 +1332,9 @@ PARITY_TOL <- 0.5
   gap <- function(gi, gj) {
     ti <- gi[is_tbl_a[gi]]
     tj <- gj[is_tbl_b[gj]]
-    if (length(gi) != length(gj) && length(ti) > 0L && length(ti) == length(tj)) {
+    if (
+      length(gi) != length(gj) && length(ti) > 0L && length(ti) == length(tj)
+    ) {
       i0 <- -Inf
       j0 <- -Inf
       for (t in seq_along(ti)) {
@@ -1222,13 +1423,29 @@ PARITY_TOL <- 0.5
 .pd_cmp_props <- function(po, pn, family, loc, rec) {
   for (nm in union(names(po), names(pn))) {
     if (!.pd_same(po[[nm]], pn[[nm]])) {
-      .pd_add(rec, paste0(family, ".", nm), loc, .pd_fmt(po[[nm]]), .pd_fmt(pn[[nm]]))
+      .pd_add(
+        rec,
+        paste0(family, ".", nm),
+        loc,
+        .pd_fmt(po[[nm]]),
+        .pd_fmt(pn[[nm]])
+      )
     }
   }
 }
 
 # Properties that do not show on spaces and tabs.
-.pd_invisible <- c("font", "bold", "italic", "strike", "caps", "color", "lang", "noproof", "vert")
+.pd_invisible <- c(
+  "font",
+  "bold",
+  "italic",
+  "strike",
+  "caps",
+  "color",
+  "lang",
+  "noproof",
+  "vert"
+)
 
 # Runs of two paragraphs with the same text: cut the text where either
 # side changes run, compare the properties on each piece, and join
@@ -1265,12 +1482,16 @@ PARITY_TOL <- 0.5
         open[[nm]]$text <- paste0(cur$text, piece)
         open[[nm]]$end <- b
       } else {
-        if (!is.null(cur)) flush(nm, cur)
+        if (!is.null(cur)) {
+          flush(nm, cur)
+        }
         open[[nm]] <- list(old = vo, new = vn, text = piece, end = b)
       }
     }
   }
-  for (nm in names(open)) flush(nm, open[[nm]])
+  for (nm in names(open)) {
+    flush(nm, open[[nm]])
+  }
 }
 
 .pd_describe <- function(it) {
@@ -1280,7 +1501,11 @@ PARITY_TOL <- 0.5
       if (nzchar(it$text)) .pd_short(it$text) else "(empty paragraph)",
       if (isTRUE(it$props$page_break)) " [page break]" else ""
     ),
-    tbl = sprintf("table, %d rows: %s", length(it$rows), .pd_short(it$text, 50L)),
+    tbl = sprintf(
+      "table, %d rows: %s",
+      length(it$rows),
+      .pd_short(it$text, 50L)
+    ),
     sect = "section break"
   )
 }
@@ -1298,15 +1523,29 @@ PARITY_TOL <- 0.5
       .pd_add(rec, "text", loc, .pd_short(x$text, 80L), .pd_short(y$text, 80L))
     } else if (!nzchar(x$text)) {
       if (!.pd_same(x$mark_size, y$mark_size)) {
-        .pd_add(rec, "par.empty_size", loc, .pd_fmt(x$mark_size), .pd_fmt(y$mark_size))
+        .pd_add(
+          rec,
+          "par.empty_size",
+          loc,
+          .pd_fmt(x$mark_size),
+          .pd_fmt(y$mark_size)
+        )
       }
     } else {
       .pd_cmp_runs(x, y, loc, rec)
     }
   } else {
     .pd_cmp_props(x$props, y$props, "table", loc, rec)
-    ka <- vapply(x$rows, function(r) paste(vapply(r$cells, .pd_cell_text, ""), collapse = " | "), "")
-    kb <- vapply(y$rows, function(r) paste(vapply(r$cells, .pd_cell_text, ""), collapse = " | "), "")
+    ka <- vapply(
+      x$rows,
+      function(r) paste(vapply(r$cells, .pd_cell_text, ""), collapse = " | "),
+      ""
+    )
+    kb <- vapply(
+      y$rows,
+      function(r) paste(vapply(r$cells, .pd_cell_text, ""), collapse = " | "),
+      ""
+    )
     al <- .pd_align(ka, kb)
     for (s in seq_len(nrow(al))) {
       i <- al$i[s]
@@ -1325,7 +1564,9 @@ PARITY_TOL <- 0.5
         next
       }
       rl$where <- sprintf("%s, row %d", loc$where, i)
-      if (i != j) rl$where <- sprintf("%s (new %d)", rl$where, j)
+      if (i != j) {
+        rl$where <- sprintf("%s (new %d)", rl$where, j)
+      }
       rx <- x$rows[[i]]
       ry <- y$rows[[j]]
       rl$snippet <- .pd_short(ka[i])
@@ -1346,7 +1587,13 @@ PARITY_TOL <- 0.5
         .pd_cmp_props(rx$cells[[c]]$props, ry$cells[[c]]$props, "cell", cl, rec)
         inner <- new.env()
         inner$cur <- head$cur
-        .pd_cmp_seq(rx$cells[[c]]$items, ry$cells[[c]]$items, cl$where, rec, inner)
+        .pd_cmp_seq(
+          rx$cells[[c]]$items,
+          ry$cells[[c]]$items,
+          cl$where,
+          rec,
+          inner
+        )
       }
     }
   }
@@ -1439,24 +1686,40 @@ parity_docx <- function(
   df <- if (length(rec$rows)) {
     do.call(rbind, lapply(rec$rows, as.data.frame, stringsAsFactors = FALSE))
   } else {
-    as.data.frame(setNames(rep(list(character()), 6L), cols), stringsAsFactors = FALSE)
+    as.data.frame(
+      setNames(rep(list(character()), 6L), cols),
+      stringsAsFactors = FALSE
+    )
   }
   ignore <- tolower(trimws(ignore[nzchar(trimws(ignore))]))
   if (length(ignore) && nrow(df)) {
     k <- tolower(df$kind)
-    drop <- k %in% ignore |
+    drop <- k %in%
+      ignore |
       sub("^[^.]*[.]", "", k) %in% ignore |
       sub("[.].*$", "", k) %in% ignore
     df <- df[!drop, , drop = FALSE]
   }
   rownames(df) <- NULL
-  if (print) .pd_report(df, old, new, o, n, max)
+  if (print) {
+    .pd_report(df, old, new, o, n, max)
+  }
   invisible(df)
 }
 
 .pd_report <- function(df, old, new, o, n, max) {
-  cat(sprintf("old: %s (%d body items, %d header/footer parts)\n", old, length(o$body), length(o$parts)))
-  cat(sprintf("new: %s (%d body items, %d header/footer parts)\n", new, length(n$body), length(n$parts)))
+  cat(sprintf(
+    "old: %s (%d body items, %d header/footer parts)\n",
+    old,
+    length(o$body),
+    length(o$parts)
+  ))
+  cat(sprintf(
+    "new: %s (%d body items, %d header/footer parts)\n",
+    new,
+    length(n$body),
+    length(n$parts)
+  ))
   cat(sprintf("Lengths in points, tolerance %g pt.\n", PARITY_TOL))
   if (nrow(df) == 0L) {
     cat("SAME\n")
@@ -1480,7 +1743,11 @@ parity_docx <- function(
     }
     if (nrow(sub) > max) cat(sprintf("  ... %d more\n", nrow(sub) - max))
   }
-  cat(sprintf("\nDIFFERENT: %d differences in %d kinds\n", nrow(df), length(kinds)))
+  cat(sprintf(
+    "\nDIFFERENT: %d differences in %d kinds\n",
+    nrow(df),
+    length(kinds)
+  ))
 }
 
 # Command-line entry point, skipped when the file is sourced.
