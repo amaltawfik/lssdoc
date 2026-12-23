@@ -108,8 +108,9 @@ doc_fields <- list(
     cells = "tree",
     keep_next = "flag",
     keep_together = "flag",
-    rule_above = "rule",
-    rule_below = "rule"
+    rule_above = "edge",
+    rule_below = "edge",
+    padding = "box"
   ),
   cell = c(
     blocks = "tree",
@@ -463,7 +464,11 @@ doc_check_fields <- function(x, what, path, st, node) {
     if (type == "tree") {
       next
     }
-    if (type == "rule") {
+    if (type == "edge" && isFALSE(x[[i]])) {
+      # No line on that edge of the row.
+      next
+    }
+    if (type == "rule" || type == "edge") {
       doc_check_fields(
         x[[i]],
         "rule",

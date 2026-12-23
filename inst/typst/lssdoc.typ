@@ -247,20 +247,25 @@
   w
 }
 
-// Whether a paragraph could be taller than a page: with one em for each
-// byte of its text, which no font goes past, it would be.
-#let may-be-tall(w, room) = {
+// The most a paragraph can be tall, in lines as wide as room: with one em
+// for each byte of its text, which no font goes past.
+#let par-bound(p, w, room) = {
   let lines = w.breaks + 1 + w.chars * pt(w.size) / calc.max(room, 1pt)
-  lines * 1.3 * pt(w.size) + pt(w.images) > text-height
+  (
+    lines * 1.3 * pt(w.size)
+      + pt(w.images)
+      + pt(p.at("above", default: 0))
+      + pt(p.at("below", default: 0))
+  )
 }
 
-// A paragraph of the page when paged is true, of a header or a footer
-// otherwise.
-#let paragraph(p, paged: true) = {
+// A paragraph of the page when paged is true, of a header, a footer or a
+// cell otherwise. width is the room between the edges of what holds it.
+#let paragraph(p, paged: true, width: text-width) = {
   let empty = p.segs.len() == 1 and p.segs.first().len() == 0
   let align-to = p.at("align", default: "left")
   let room = (
-    text-width - pt(p.at("start", default: 0)) - pt(p.at("hang", default: 0))
+    width - pt(p.at("start", default: 0)) - pt(p.at("hang", default: 0))
   )
   let weight = weigh(p.segs.flatten())
   let body = {
@@ -300,7 +305,7 @@
     if "id" in p { [#it#label(p.id)] } else { it }
   }
   let whole = p.at("whole", default: false) or "rule" in p
-  if whole and paged and may-be-tall(weight, room) {
+  if whole and paged and par-bound(p, weight, room) > text-height {
     // A paragraph that must stay whole and is taller than a page starts a
     // page and breaks like any other, as in Word. Left whole, Typst would
     // let it run off the page.
@@ -315,7 +320,225 @@
   }
 }
 
-#let flow(blocks, paged: true, close: false) = {
+// The paragraphs of a header, of a footer or of a cell. Typst drops the
+// space above the first one and the space below the last one. Word keeps
+// the first, and keeps the second in a footer and in a cell: both are
+// stated, the second when close is true.
+#let pars(blocks, width: text-width, close: false) = {
+  let first = blocks.at(0, default: (:))
+  if "above" in first { v(pt(first.above)) }
+  for b in blocks { paragraph(b, paged: false, width: width) }
+  let last = blocks.at(-1, default: (:))
+  if close and "below" in last { v(pt(last.below)) }
+}
+
+// ---- tables --------------------------------------------------------------
+
+// The line on an edge of a row: the grid of the table when the row says
+// nothing, none when it says false.
+#let edge(e, grid) = {
+  if e == none { grid } else if e == false { none } else {
+    pt(e.width) + rgb(e.color)
+  }
+}
+
+// The width of the line on an edge of a row, and of the vertical lines.
+#let edge-width(e, t) = {
+  if e == false { 0pt } else if e == none {
+    if "grid" in t { pt(t.grid.width) } else { 0pt }
+  } else { pt(e.width) }
+}
+#let side-width(t) = {
+  if "grid" in t and t.at("vlines", default: true) { pt(t.grid.width) } else {
+    0pt
+  }
+}
+
+// Word counts each line of a table in its measures, and Typst draws a line
+// over the edge of a cell without making room for it. Measured in Word and
+// in LibreOffice: a horizontal line lies below the edge, so a row is taller
+// by the line above it, and the table by the line that closes it. A
+// vertical line lies to the right of the edge and the text starts at its
+// padding from the middle of the line, or after the line when the padding
+// is thinner than half of it. The same comes out of Typst when each cell
+// takes half of the lines around it into its padding and the table moves
+// by half a line (tbl()).
+#let cell-inset(t, r) = {
+  let pad = r.at("pad", default: t.pad)
+  let half = side-width(t) / 2
+  (
+    top: pt(pad.at(0)) + edge-width(r.at("top", default: none), t) / 2,
+    right: calc.max(pt(pad.at(1)), half),
+    bottom: pt(pad.at(2)) + edge-width(r.at("bottom", default: none), t) / 2,
+    left: calc.max(pt(pad.at(3)), half),
+  )
+}
+
+// The room between the paddings of each cell of a row.
+#let cell-widths(t, r) = {
+  let inset = cell-inset(t, r)
+  let x = 0
+  let out = ()
+  for c in r.cells {
+    let span = c.at("span", default: 1)
+    out.push(pt(t.cols.slice(x, x + span).sum()) - inset.left - inset.right)
+    x += span
+  }
+  out
+}
+
+// The cells of rows, for table(). held says, for each row, how many rows
+// must share its page from it on: 1 for itself alone, 0 when a row above
+// holds it. A first column of no width then carries a cell that spans
+// these rows and cannot break, which is how Typst keeps rows together.
+#let table-cells(t, rows, grid, held: none) = {
+  let side = if t.at("vlines", default: true) { grid } else { none }
+  let out = ()
+  for (i, r) in rows.enumerate() {
+    let inset = cell-inset(t, r)
+    let widths = cell-widths(t, r)
+    if held != none and held.at(i) > 0 {
+      let n = held.at(i)
+      out.push(table.cell(
+        rowspan: n,
+        breakable: if n > 1 { false } else { auto },
+        stroke: none,
+        inset: 0pt,
+        [],
+      ))
+    }
+    for (j, c) in r.cells.enumerate() {
+      let valign = c.at("valign", default: "top")
+      out.push(table.cell(
+        colspan: c.at("span", default: 1),
+        fill: if "fill" in c { rgb(c.fill) },
+        align: if valign == "center" { horizon } else if valign == "bottom" {
+          bottom
+        } else { top },
+        inset: inset,
+        stroke: (
+          top: edge(r.at("top", default: none), grid),
+          bottom: edge(r.at("bottom", default: none), grid),
+          left: side,
+          right: side,
+        ),
+        breakable: if r.at("whole", default: false) { false } else { auto },
+        {
+          if "id" in c { [#metadata(none)#label(c.id)] }
+          pars(c.blocks, width: widths.at(j), close: true)
+        },
+      ))
+    }
+  }
+  out
+}
+
+// The most rows can be tall together.
+#let rows-bound(t, rows) = {
+  let height = 0pt
+  for r in rows {
+    let inset = cell-inset(t, r)
+    let widths = cell-widths(t, r)
+    let tallest = 0pt
+    for (j, c) in r.cells.enumerate() {
+      let cell = 0pt
+      for p in c.blocks {
+        let room = (
+          widths.at(j)
+            - pt(p.at("start", default: 0))
+            - pt(p.at("hang", default: 0))
+        )
+        cell += par-bound(p, weigh(p.segs.flatten()), room)
+      }
+      tallest = calc.max(tallest, cell)
+    }
+    height += tallest + inset.top + inset.bottom
+  }
+  height
+}
+
+// A table. Its rows break between pages, the header rows come again on
+// each page. A row kept whole and rows kept with the next share a page,
+// unless they are taller than one: Typst would let them run off the page,
+// so they are measured when they could be that tall, and let go.
+#let tbl(t) = {
+  let grid = if "grid" in t { pt(t.grid.width) + rgb(t.grid.color) }
+  let cols = t.cols.map(pt)
+  let head = t.at("header", default: 0)
+  let body = t.rows.slice(head)
+  let chains = ()
+  let wholes = ()
+  for (i, r) in body.enumerate() {
+    if "chain" in r { chains.push((i, r.chain)) }
+    if r.at("whole", default: false) { wholes.push((i, 1)) }
+  }
+  let build(tall) = {
+    let held = range(body.len()).map(i => 1)
+    for (i, n) in chains {
+      if (i, n) not in tall {
+        held.at(i) = n
+        for k in range(i + 1, i + n) { held.at(k) = 0 }
+      }
+    }
+    let rows = body
+      .enumerate()
+      .map(((i, r)) => if (i, 1) in tall { r + (whole: false) } else { r })
+    let keeps = chains.len() > 0
+    let it = table(
+      columns: if keeps { (0pt, ..cols) } else { cols },
+      stroke: none,
+      inset: 0pt,
+      ..if head > 0 {
+        (
+          table.header(repeat: true, ..table-cells(
+            t,
+            t.rows.slice(0, head),
+            grid,
+            held: if keeps { range(head).map(i => 1) },
+          )),
+        )
+      },
+      ..table-cells(t, rows, grid, held: if keeps { held }),
+    )
+    // Half of the first line above the table, half of the last one below
+    // it, and half of the left one before it: a table that starts at the
+    // margin has the outer edge of its left line there. A centered table is
+    // centered with its lines.
+    let centered = t.at("align", default: "left") == "center"
+    let it = block(
+      above: 0pt,
+      below: 0pt,
+      sticky: t.at("sticky", default: false),
+      pad(
+        top: edge-width(t.rows.first().at("top", default: none), t) / 2,
+        bottom: edge-width(t.rows.last().at("bottom", default: none), t) / 2,
+        left: if centered { 0pt } else { side-width(t) / 2 },
+        it,
+      ),
+    )
+    if centered { align(center, it) } else { it }
+  }
+  let risky = (chains + wholes).filter(((i, n)) => (
+    rows-bound(t, body.slice(i, i + n)) > text-height
+  ))
+  if risky.len() == 0 {
+    build(())
+  } else {
+    context build(risky.filter(((i, n)) => (
+      measure(table(
+        columns: cols,
+        stroke: none,
+        inset: 0pt,
+        ..table-cells(t, body.slice(i, i + n), grid),
+      )).height
+        > text-height
+    )))
+  }
+}
+
+// ---- the flow of the page ------------------------------------------------
+
+#let flow(blocks) = {
   // Typst drops the space above a block that starts a page. Word drops it
   // too, except before the first paragraph of the document: that one is
   // stated here.
@@ -326,7 +549,9 @@
   for b in blocks {
     let k = b.kind
     if k == "par" {
-      paragraph(b, paged: paged)
+      paragraph(b)
+    } else if k == "table" {
+      tbl(b)
     } else if k == "space" {
       block(
         height: pt(b.height),
@@ -334,15 +559,9 @@
         below: 0pt,
         sticky: b.at("sticky", default: false),
       )
-    } else if k == "page_break" and paged {
+    } else if k == "page_break" {
       pagebreak(weak: true)
     }
-  }
-  // A footer ends at a fixed place, and the space below its last paragraph
-  // lifts it, as in Word. Typst drops that space: it is stated here.
-  let last = blocks.at(-1, default: (:))
-  if close and last.at("kind", default: "") == "par" and "below" in last {
-    v(pt(last.below))
   }
 }
 
@@ -372,7 +591,7 @@
     if blocks.len() > 0 {
       align(top, {
         v(pt(d.page.header))
-        flow(blocks, paged: false)
+        pars(blocks)
       })
     }
   },
@@ -380,7 +599,7 @@
     let blocks = running-part("footer")
     if blocks.len() > 0 {
       align(bottom, {
-        flow(blocks, paged: false, close: true)
+        pars(blocks, close: true)
         v(pt(d.page.footer))
       })
     }

@@ -543,9 +543,334 @@ test_that("docx_write() checks the document and the path first", {
     docx_write(doc_fixture(), file.path(tempdir(), "no-such-folder", "a.docx")),
     class = "lssdoc_cannot_write"
   )
+})
+
+test_that("docx_write() writes a document that holds a table", {
+  path <- tempfile(fileext = ".docx")
+  on.exit(unlink(path), add = TRUE)
   table <- doc_table(100, list(doc_row(list("a"))))
-  expect_error(
-    docx_write(doc_fixture(list(table)), path),
-    class = "lssdoc_not_implemented"
+  expect_identical(docx_write(doc_fixture(list(table)), path), path)
+  expect_no_error(xml2::read_xml(
+    docx_parts(doc_fixture(list(table)))[["word/document.xml"]]
+  ))
+})
+
+test_that("a table has a fixed layout, its width, its padding and its grid", {
+  st <- docx_fixture_state()
+  table <- doc_table(
+    c(50, 25),
+    list(doc_row(list("a", "b"))),
+    padding = c(1, 2, 3, 4)
   )
+  expect_identical(
+    docx_table(table, st),
+    paste0(
+      "<w:tbl><w:tblPr><w:tblW w:w=\"1500\" w:type=\"dxa\"/>",
+      "<w:tblLayout w:type=\"fixed\"/><w:tblCellMar>",
+      "<w:top w:w=\"20\" w:type=\"dxa\"/><w:left w:w=\"80\" w:type=\"dxa\"/>",
+      "<w:bottom w:w=\"60\" w:type=\"dxa\"/><w:right w:w=\"40\" w:type=\"dxa\"/>",
+      "</w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/>",
+      "<w:gridCol w:w=\"500\"/></w:tblGrid><w:tr><w:tc><w:tcPr>",
+      "<w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr><w:p>",
+      w_t("a"),
+      "</w:p></w:tc><w:tc><w:tcPr><w:tcW w:w=\"500\" w:type=\"dxa\"/>",
+      "</w:tcPr><w:p>",
+      w_t("b"),
+      "</w:p></w:tc></w:tr></w:tbl>"
+    )
+  )
+  centered <- docx_table(
+    doc_table(c(50, 25), list(doc_row(list("a", "b"))), align = "center"),
+    st
+  )
+  expect_match(
+    centered,
+    "<w:tblW w:w=\"1500\" w:type=\"dxa\"/><w:jc w:val=\"center\"/>",
+    fixed = TRUE
+  )
+})
+
+test_that("the grid of a table is six edges, or three without vertical lines", {
+  st <- docx_fixture_state()
+  row <- doc_row(list("a"))
+  grid <- doc_rule(0.6, "#D3DCE2")
+  sides <- function(xml) {
+    inner <- sub("^.*<w:tblBorders>(.*)</w:tblBorders>.*$", "\\1", xml)
+    regmatches(inner, gregexpr("(?<=<w:)[A-Za-z]+", inner, perl = TRUE))[[1]]
+  }
+  full <- docx_table(doc_table(100, list(row), grid = grid), st)
+  expect_identical(
+    sides(full),
+    c("top", "left", "bottom", "right", "insideH", "insideV")
+  )
+  expect_match(
+    full,
+    "<w:top w:val=\"single\" w:sz=\"5\" w:space=\"0\" w:color=\"D3DCE2\"/>",
+    fixed = TRUE
+  )
+  flat <- docx_table(doc_table(100, list(row), grid = grid, vlines = FALSE), st)
+  expect_identical(sides(flat), c("top", "bottom", "insideH"))
+  expect_no_match(
+    docx_table(doc_table(100, list(row)), st),
+    "tblBorders",
+    fixed = TRUE
+  )
+})
+
+test_that("header rows repeat and a row kept together cannot split", {
+  st <- docx_fixture_state()
+  xml <- docx_table(
+    doc_table(
+      100,
+      list(
+        doc_row(list("a")),
+        doc_row(list("b"), keep_together = TRUE),
+        doc_row(list("c"))
+      ),
+      header_rows = 2
+    ),
+    st
+  )
+  rows <- strsplit(xml, "<w:tr>", fixed = TRUE)[[1]][-1]
+  expect_identical(
+    grepl("<w:trPr><w:tblHeader/></w:trPr>", rows, fixed = TRUE),
+    c(TRUE, FALSE, FALSE)
+  )
+  expect_match(
+    rows[[2]],
+    "<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>",
+    fixed = TRUE
+  )
+  expect_no_match(rows[[3]], "trPr", fixed = TRUE)
+})
+
+test_that("a cell states its width, span, fill, alignment and own padding", {
+  st <- docx_fixture_state()
+  xml <- docx_table(
+    doc_table(
+      c(50, 25),
+      list(
+        doc_row(list(doc_cell(
+          "a",
+          colspan = 2,
+          fill = "#E9F2F6",
+          valign = "center"
+        ))),
+        doc_row(
+          list(doc_cell("b", valign = "top"), doc_cell("c", valign = "bottom")),
+          padding = c(1, 1, 1, 1)
+        )
+      )
+    ),
+    st
+  )
+  expect_match(
+    xml,
+    paste0(
+      "<w:tcPr><w:tcW w:w=\"1500\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>",
+      "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E9F2F6\"/>",
+      "<w:vAlign w:val=\"center\"/></w:tcPr>"
+    ),
+    fixed = TRUE
+  )
+  mar <- paste0(
+    "<w:tcMar><w:top w:w=\"20\" w:type=\"dxa\"/><w:left w:w=\"20\"",
+    " w:type=\"dxa\"/><w:bottom w:w=\"20\" w:type=\"dxa\"/><w:right",
+    " w:w=\"20\" w:type=\"dxa\"/></w:tcMar>"
+  )
+  expect_match(
+    xml,
+    paste0("<w:tcW w:w=\"1000\" w:type=\"dxa\"/>", mar, "</w:tcPr>"),
+    fixed = TRUE
+  )
+  expect_match(
+    xml,
+    paste0(
+      "<w:tcW w:w=\"500\" w:type=\"dxa\"/>",
+      mar,
+      "<w:vAlign w:val=\"bottom\"/>"
+    ),
+    fixed = TRUE
+  )
+  expect_length(gregexpr("<w:tcMar>", xml, fixed = TRUE)[[1]], 2L)
+  expect_length(gregexpr("<w:vAlign", xml, fixed = TRUE)[[1]], 2L)
+})
+
+test_that("the cells on both sides of an edge state its line", {
+  st <- docx_fixture_state()
+  rule <- doc_rule(1, "#133B52")
+  rows <- list(
+    doc_row(list("a", "b"), rule_above = FALSE, rule_below = rule),
+    doc_row(list("c", "d"))
+  )
+  bottom <- "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"133B52\"/>"
+  top <- "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"133B52\"/>"
+  grid <- doc_rule(0.5, "#D3DCE2")
+  tr <- strsplit(
+    docx_table(doc_table(c(50, 50), rows, grid = grid), st),
+    "<w:tr>",
+    fixed = TRUE
+  )[[1]][-1]
+  first <- paste0(
+    "<w:tcBorders><w:top w:val=\"nil\"/>",
+    bottom,
+    "</w:tcBorders>"
+  )
+  expect_length(gregexpr(first, tr[[1]], fixed = TRUE)[[1]], 2L)
+  second <- paste0("<w:tcBorders>", top, "</w:tcBorders>")
+  expect_length(gregexpr(second, tr[[2]], fixed = TRUE)[[1]], 2L)
+
+  bare <- docx_table(doc_table(c(50, 50), rows), st)
+  expect_no_match(bare, "w:val=\"nil\"", fixed = TRUE)
+  expect_match(
+    bare,
+    paste0("<w:tcBorders>", bottom, "</w:tcBorders>"),
+    fixed = TRUE
+  )
+})
+
+test_that("a row kept with the next keeps each paragraph of its cells", {
+  st <- docx_fixture_state()
+  xml <- docx_table(
+    doc_table(
+      c(50, 50),
+      list(doc_row(
+        list(
+          doc_cell(list(doc_par("a"), doc_par("b"))),
+          doc_cell(doc_par("c", keep_next = FALSE))
+        ),
+        keep_next = TRUE
+      ))
+    ),
+    st
+  )
+  expect_length(gregexpr("<w:keepNext/>", xml, fixed = TRUE)[[1]], 2L)
+  expect_match(
+    xml,
+    paste0("<w:p><w:pPr><w:keepNext w:val=\"0\"/></w:pPr>", w_t("c")),
+    fixed = TRUE
+  )
+})
+
+test_that("the anchor of a cell is around its first paragraph, in document order", {
+  st <- docx_fixture_state()
+  blocks <- docx_blocks(
+    list(
+      doc_par("a", id = "p1"),
+      doc_table(
+        100,
+        list(doc_row(list(doc_cell(
+          list(doc_par("b"), doc_par("c")),
+          id = "c1"
+        ))))
+      )
+    ),
+    st,
+    9000L
+  )
+  expect_match(
+    blocks[[1]],
+    "<w:bookmarkStart w:id=\"1\" w:name=\"p1\"/>",
+    fixed = TRUE
+  )
+  expect_match(
+    blocks[[2]],
+    paste0(
+      "</w:tcPr><w:bookmarkStart w:id=\"2\" w:name=\"c1\"/><w:p>",
+      w_t("b"),
+      "</w:p><w:bookmarkEnd w:id=\"2\"/><w:p>",
+      w_t("c")
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("a tab stop at the end of a cell sits inside its padding", {
+  st <- docx_fixture_state()
+  par <- doc_par(
+    list("a", doc_tab(), "b"),
+    tabs = list(doc_tabstop("end", "right"))
+  )
+  xml <- docx_table(
+    doc_table(
+      c(100, 50),
+      list(doc_row(list(doc_cell(par), "x"))),
+      padding = c(0, 3, 0, 5)
+    ),
+    st
+  )
+  expect_match(xml, "<w:tab w:val=\"right\" w:pos=\"1840\"/>", fixed = TRUE)
+})
+
+test_that("a tab stop at the end of a cell stays clear of a thick vertical line", {
+  st <- docx_fixture_state()
+  par <- doc_par(
+    list("a", doc_tab(), "b"),
+    tabs = list(doc_tabstop("end", "right"))
+  )
+  table <- function(...) {
+    doc_table(
+      100,
+      list(doc_row(list(doc_cell(par)))),
+      grid = doc_rule(3, "#000000"),
+      padding = c(0, 1, 0, 0),
+      ...
+    )
+  }
+  expect_match(docx_table(table(), st), "w:pos=\"1940\"", fixed = TRUE)
+  expect_match(
+    docx_table(table(vlines = FALSE), st),
+    "w:pos=\"1980\"",
+    fixed = TRUE
+  )
+})
+
+test_that("a page break before a table goes to the first paragraph of its first cell", {
+  st <- docx_fixture_state()
+  blocks <- docx_blocks(
+    list(
+      doc_par("a"),
+      doc_page_break(),
+      doc_table(
+        c(50, 50),
+        list(doc_row(list("b", "c")), doc_row(list("d", "e")))
+      )
+    ),
+    st,
+    9000L
+  )
+  expect_length(
+    gregexpr("<w:pageBreakBefore/>", blocks[[3]], fixed = TRUE)[[1]],
+    1L
+  )
+  expect_match(
+    blocks[[3]],
+    paste0("<w:p><w:pPr><w:pageBreakBefore/></w:pPr>", w_t("b")),
+    fixed = TRUE
+  )
+  expect_false(st$break_before)
+})
+
+test_that("a document that ends with a table gets a last small paragraph", {
+  table <- doc_table(100, list(doc_row(list("a"))))
+  ends <- function(blocks) {
+    xml <- docx_parts(doc_fixture(blocks))[["word/document.xml"]]
+    sub("^.*</w:tbl>(.*)<w:sectPr>.*$", "\\1", xml)
+  }
+  expect_identical(
+    ends(list(table)),
+    paste0(
+      "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\"",
+      " w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/>",
+      "</w:rPr></w:pPr></w:p>"
+    )
+  )
+  expect_identical(
+    ends(list(table, doc_par("b"))),
+    paste0("<w:p>", w_t("b"), "</w:p>")
+  )
+})
+
+test_that("a document without blocks is written", {
+  expect_no_error(docx_parts(doc_fixture(list())))
 })

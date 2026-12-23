@@ -414,6 +414,24 @@ test_that("the cells of a row cover the columns of the table", {
   )
 })
 
+test_that("a row states a line or none on its edges, and four paddings", {
+  row_with <- function(...) {
+    doc_fixture(list(doc_table(100, list(doc_row(list("a"), ...)))))
+  }
+  expect_no_error(doc_check(row_with(rule_above = FALSE, rule_below = FALSE)))
+  expect_no_error(doc_check(row_with(
+    rule_above = doc_rule(1, "#133B52"),
+    rule_below = doc_rule(0.5, "#000000")
+  )))
+  expect_breach(row_with(rule_above = TRUE), "blocks[[1]]$rows[[1]]$rule_above")
+  expect_breach(
+    row_with(rule_below = doc_rule(13, "#000000")),
+    "blocks[[1]]$rows[[1]]$rule_below$width"
+  )
+  expect_no_error(doc_check(row_with(padding = c(1, 2, 3, 4))))
+  expect_breach(row_with(padding = c(1, 2)), "blocks[[1]]$rows[[1]]$padding")
+})
+
 test_that("a table fits between the margins", {
   row <- doc_row(list("a", "b"))
   width <- doc_in(8.27 - 2 * 0.98)

@@ -368,11 +368,118 @@ typst_flow <- function(blocks, st) {
       page_break = {
         out[[i]] <- list(kind = "page_break")
       },
-      lssdoc_abort(
-        "A table cannot be written to a PDF file yet.",
-        class = "lssdoc_not_implemented"
-      )
+      table = {
+        out[[i]] <- typst_table(block, st)
+      }
     )
+  }
+  out
+}
+
+#' A table
+#'
+#' `cols` are the widths of the columns and `pad` the padding of the cells:
+#' top, right, bottom, left. A row says what differs from the table: its
+#' own `pad`, the line on an edge that is not the grid (`top`, `bottom`: a
+#' rule, or `FALSE` for none), `whole` when it must not break. `chain` is
+#' the number of rows, the row itself among them, that must share its page.
+#' The table is `sticky` when its last row is kept with what follows.
+#' @keywords internal
+#' @noRd
+typst_table <- function(table, st) {
+  rows <- table[["rows"]]
+  n <- length(rows)
+  header <- table[["header_rows"]] %||% 0L
+  edges <- doc_table_edges(rows)
+  keep <- vapply(rows, \(row) isTRUE(row[["keep_next"]]), logical(1))
+  chain <- typst_chains(keep, header)
+  out <- vector("list", n)
+  for (i in seq_len(n)) {
+    row <- rows[[i]]
+    pad <- row[["padding"]]
+    out[[i]] <- c(
+      list(cells = lapply(row[["cells"]], typst_cell, st = st)),
+      if (!is.null(pad)) list(pad = as.list(typst_pt(pad))),
+      typst_edge("top", edges[[i]]),
+      typst_edge("bottom", edges[[i + 1L]]),
+      if (isTRUE(row[["keep_together"]])) list(whole = TRUE),
+      if (chain[[i]] > 1L) list(chain = chain[[i]])
+    )
+  }
+  c(
+    list(
+      kind = "table",
+      cols = as.list(typst_pt(table[["widths"]])),
+      pad = as.list(typst_pt(table[["padding"]] %||% c(0, 0, 0, 0)))
+    ),
+    if (header > 0L) list(header = header),
+    if (!is.null(table[["grid"]])) list(grid = typst_rule(table[["grid"]])),
+    if (isFALSE(table[["vlines"]])) list(vlines = FALSE),
+    if (identical(table[["align"]], "center")) list(align = "center"),
+    if (keep[[n]]) list(sticky = TRUE),
+    list(rows = out)
+  )
+}
+
+typst_cell <- function(cell, st) {
+  span <- cell[["colspan"]] %||% 1L
+  valign <- cell[["valign"]] %||% "top"
+  c(
+    list(blocks = typst_flow(cell[["blocks"]], st)),
+    if (span > 1L) list(span = span),
+    if (!is.null(cell[["fill"]])) list(fill = cell[["fill"]]),
+    if (valign != "top") list(valign = valign),
+    if (!is.null(cell[["id"]])) list(id = cell[["id"]])
+  )
+}
+
+#' A rule, its width on the eighth of a point as the Word file holds it
+#' @keywords internal
+#' @noRd
+typst_rule <- function(rule) {
+  list(width = round(8 * rule[["width"]]) / 8, color = rule[["color"]])
+}
+
+#' The line on an edge of a row, under the name `side`
+#'
+#' @param edge A rule, `FALSE` for no line, or `NULL` for the grid, which
+#'   the row does not state.
+#' @keywords internal
+#' @noRd
+typst_edge <- function(side, edge) {
+  if (is.null(edge)) {
+    return(NULL)
+  }
+  out <- list(if (isFALSE(edge)) FALSE else typst_rule(edge))
+  names(out) <- side
+  out
+}
+
+#' The rows that must share a page
+#'
+#' A row kept with the next starts a chain that runs to the first row that
+#' is not, that row included. The header rows and the others make chains
+#' apart.
+#'
+#' @param keep Whether each row is kept with the next.
+#' @param header The number of header rows.
+#' @return For each row, the length of the chain it starts, or 0.
+#' @keywords internal
+#' @noRd
+typst_chains <- function(keep, header) {
+  n <- length(keep)
+  out <- integer(n)
+  i <- 1L
+  while (i <= n) {
+    last <- if (i <= header) header else n
+    j <- i
+    while (j < last && keep[[j]]) {
+      j <- j + 1L
+    }
+    if (j > i) {
+      out[[i]] <- j - i + 1L
+    }
+    i <- j + 1L
   }
   out
 }

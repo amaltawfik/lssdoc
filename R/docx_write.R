@@ -143,7 +143,15 @@ docx_parts <- function(doc) {
   }
 
   st$rels <- main
-  body <- docx_blocks(doc[["blocks"]], st, st$end)
+  blocks <- doc[["blocks"]]
+  body <- docx_blocks(blocks, st, st$end)
+  n <- length(blocks)
+  if (n > 0L && identical(blocks[[n]][["kind"]], "table")) {
+    # Word wants a paragraph after a table that ends the document and adds
+    # a line of the default size when there is none. It gets the smallest
+    # paragraph there is.
+    body <- c(body, docx_space(list(height = 1), st))
+  }
   document <- paste0(
     c(
       docx_root("document"),
@@ -249,10 +257,7 @@ docx_blocks <- function(blocks, st, end) {
         st$break_before <- TRUE
         ""
       },
-      lssdoc_abort(
-        "A table cannot be written to a Word file yet.",
-        class = "lssdoc_not_implemented"
-      )
+      table = docx_table(block, st)
     )
   }
   out
@@ -423,6 +428,213 @@ docx_tabs <- function(tabs, end) {
     character(1)
   )
   c("<w:tabs>", stops, "</w:tabs>")
+}
+
+# ---- tables -----------------------------------------------------------------
+
+#' The XML of a table
+#'
+#' The layout is fixed: each column is as wide as the model says. A cell
+#' holds its paragraphs, and a tab stop at `"end"` sits at the edge of its
+#' text. A row kept with the next has every paragraph kept with the next,
+#' which is how Word reads it.
+#'
+#' Word counts the lines of a table in its measures (see "Tables" in
+#' dev/native-writers/DESIGN.md): a row is taller by the line above it, and
+#' a table that starts at the margin has the outer edge of its left line
+#' there.
+#'
+#' The cells on both sides of an edge state a line that is not the grid of
+#' the table (`doc_table_edges()`), so that Word has no conflict to settle
+#' between them.
+#' @keywords internal
+#' @noRd
+docx_table <- function(table, st) {
+  widths <- docx_twips(table[["widths"]])
+  rows <- table[["rows"]]
+  n <- length(rows)
+  grid <- table[["grid"]]
+  padding <- docx_twips(table[["padding"]] %||% c(0, 0, 0, 0))
+  header_rows <- table[["header_rows"]] %||% 0L
+  edges <- doc_table_edges(rows)
+  # Word starts the text of a cell after its vertical line when the padding
+  # is thinner than half of the line.
+  side <- if (!is.null(grid) && !isFALSE(table[["vlines"]])) {
+    docx_twips(grid[["width"]] / 2)
+  } else {
+    0L
+  }
+  out <- character(n)
+  for (i in seq_len(n)) {
+    row <- rows[[i]]
+    cells <- row[["cells"]]
+    keep_next <- isTRUE(row[["keep_next"]])
+    own <- row[["padding"]]
+    pad <- if (is.null(own)) padding else docx_twips(own)
+    borders <- docx_cell_borders(edges[[i]], edges[[i + 1L]], grid)
+    margins <- if (!is.null(own)) docx_cell_margins("w:tcMar", pad)
+    from <- 0L
+    cells_xml <- character(length(cells))
+    for (j in seq_along(cells)) {
+      cell <- cells[[j]]
+      span <- as.integer(cell[["colspan"]] %||% 1L)
+      width <- sum(widths[from + seq_len(span)])
+      from <- from + span
+      id <- cell[["id"]]
+      if (!is.null(id)) {
+        mark <- st$bookmarks <- st$bookmarks + 1L
+      }
+      blocks <- cell[["blocks"]]
+      if (keep_next) {
+        for (k in seq_along(blocks)) {
+          if (is.null(blocks[[k]][["keep_next"]])) {
+            blocks[[k]][["keep_next"]] <- TRUE
+          }
+        }
+      }
+      room <- width - max(pad[[2L]], side) - max(pad[[4L]], side)
+      pars <- docx_blocks(blocks, st, room)
+      if (!is.null(id)) {
+        # The anchor of a cell is around its first paragraph.
+        pars[1L] <- paste0(
+          "<w:bookmarkStart w:id=\"",
+          mark,
+          "\" w:name=\"",
+          id,
+          "\"/>",
+          pars[1L],
+          "<w:bookmarkEnd w:id=\"",
+          mark,
+          "\"/>"
+        )
+      }
+      fill <- cell[["fill"]]
+      valign <- cell[["valign"]]
+      cells_xml[j] <- paste0(
+        c(
+          "<w:tc><w:tcPr><w:tcW w:w=\"",
+          width,
+          "\" w:type=\"dxa\"/>",
+          if (span > 1L) c("<w:gridSpan w:val=\"", span, "\"/>"),
+          borders,
+          if (!is.null(fill)) {
+            c(
+              "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"",
+              substr(fill, 2L, 7L),
+              "\"/>"
+            )
+          },
+          margins,
+          if (!is.null(valign) && valign != "top") {
+            c("<w:vAlign w:val=\"", valign, "\"/>")
+          },
+          "</w:tcPr>",
+          pars,
+          "</w:tc>"
+        ),
+        collapse = ""
+      )
+    }
+    props <- c(
+      if (isTRUE(row[["keep_together"]])) "<w:cantSplit/>",
+      if (i <= header_rows) "<w:tblHeader/>"
+    )
+    out[i] <- paste0(
+      c(
+        "<w:tr>",
+        if (length(props) > 0L) c("<w:trPr>", props, "</w:trPr>"),
+        cells_xml,
+        "</w:tr>"
+      ),
+      collapse = ""
+    )
+  }
+  sides <- if (isFALSE(table[["vlines"]])) {
+    c("top", "bottom", "insideH")
+  } else {
+    c("top", "left", "bottom", "right", "insideH", "insideV")
+  }
+  paste0(
+    c(
+      "<w:tbl><w:tblPr><w:tblW w:w=\"",
+      sum(widths),
+      "\" w:type=\"dxa\"/>",
+      if (identical(table[["align"]], "center")) "<w:jc w:val=\"center\"/>",
+      if (!is.null(grid)) {
+        c(
+          "<w:tblBorders>",
+          vapply(sides, docx_border, character(1), rule = grid),
+          "</w:tblBorders>"
+        )
+      },
+      "<w:tblLayout w:type=\"fixed\"/>",
+      docx_cell_margins("w:tblCellMar", padding),
+      "</w:tblPr><w:tblGrid>",
+      paste0("<w:gridCol w:w=\"", widths, "\"/>"),
+      "</w:tblGrid>",
+      out,
+      "</w:tbl>"
+    ),
+    collapse = ""
+  )
+}
+
+#' One edge of a table or of a cell: a line, or none when `rule` is `FALSE`
+#' @keywords internal
+#' @noRd
+docx_border <- function(side, rule) {
+  if (isFALSE(rule)) {
+    return(paste0("<w:", side, " w:val=\"nil\"/>"))
+  }
+  paste0(
+    "<w:",
+    side,
+    " w:val=\"single\" w:sz=\"",
+    as.integer(round(8 * rule[["width"]])),
+    "\" w:space=\"0\" w:color=\"",
+    substr(rule[["color"]], 2L, 7L),
+    "\"/>"
+  )
+}
+
+#' The edges a cell states: its top and its bottom when they are not the
+#' grid of the table
+#'
+#' @param top,bottom A rule, `FALSE` for no line, or `NULL` for the grid.
+#' @keywords internal
+#' @noRd
+docx_cell_borders <- function(top, bottom, grid) {
+  one <- function(side, edge) {
+    if (!is.null(edge) && !(isFALSE(edge) && is.null(grid))) {
+      docx_border(side, edge)
+    }
+  }
+  inner <- c(one("top", top), one("bottom", bottom))
+  if (length(inner) > 0L) c("<w:tcBorders>", inner, "</w:tcBorders>")
+}
+
+#' The padding of the cells of a table (`w:tblCellMar`) or of a row
+#' (`w:tcMar`)
+#'
+#' @param pad Top, right, bottom, left, in twips.
+#' @keywords internal
+#' @noRd
+docx_cell_margins <- function(tag, pad) {
+  c(
+    "<",
+    tag,
+    "><w:top w:w=\"",
+    pad[[1L]],
+    "\" w:type=\"dxa\"/><w:left w:w=\"",
+    pad[[4L]],
+    "\" w:type=\"dxa\"/><w:bottom w:w=\"",
+    pad[[3L]],
+    "\" w:type=\"dxa\"/><w:right w:w=\"",
+    pad[[2L]],
+    "\" w:type=\"dxa\"/></",
+    tag,
+    ">"
+  )
 }
 
 #' A gap: an empty paragraph whose one line has an exact height

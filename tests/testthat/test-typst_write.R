@@ -2,46 +2,6 @@ typst_blocks <- function(blocks, ...) {
   typst_data(doc_fixture(blocks, ...), tempdir())[["blocks"]]
 }
 
-# A machine without the fonts of the fixture warns about them.
-quiet_fonts <- function(expr) {
-  withCallingHandlers(
-    expr,
-    lssdoc_missing_font = function(w) invokeRestart("muffleWarning")
-  )
-}
-
-skip_if_no_typst <- function() {
-  skip_on_cran()
-  found <- tryCatch(typst_find(), lssdoc_missing_typst = function(e) NULL)
-  if (is.null(found)) {
-    skip("Typst is not found.")
-  }
-}
-
-# The number of pages Typst lays `doc` out on: it draws one image a page.
-typst_pages <- function(doc) {
-  typst <- typst_find()
-  dir <- tempfile("lssdoc-typst-")
-  dir.create(dir)
-  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  data <- typst_data(doc, dir, fonts = typst_fonts(typst))
-  writeBin(charToRaw(enc2utf8(typst_json(data))), file.path(dir, "data.json"))
-  file.copy(typst_template(), file.path(dir, "lssdoc.typ"))
-  typst_run(
-    typst,
-    c(
-      "compile",
-      "--root",
-      shQuote(dir),
-      "--ppi",
-      "10",
-      shQuote(file.path(dir, "lssdoc.typ")),
-      shQuote(file.path(dir, "page-{0p}.png"))
-    )
-  )
-  length(list.files(dir, pattern = "^page-[0-9]+[.]png$"))
-}
-
 warning_classes <- function(expr) {
   seen <- character()
   withCallingHandlers(
@@ -387,9 +347,164 @@ test_that("an image is copied once into the folder", {
   expect_identical(blocks[[2]]$segs[[1]][[1]]$path, "image-2.jpg")
 })
 
-test_that("a table cannot be laid out yet", {
-  table <- doc_table(100, list(doc_row(list("a"))))
-  expect_error(typst_blocks(list(table)), class = "lssdoc_not_implemented")
+test_that("typst_chains() gives the rows that must share a page", {
+  expect_identical(typst_chains(c(FALSE, FALSE, FALSE), 0L), c(0L, 0L, 0L))
+  expect_identical(
+    typst_chains(c(FALSE, TRUE, TRUE, FALSE, FALSE), 0L),
+    c(0L, 3L, 0L, 0L, 0L)
+  )
+  expect_identical(typst_chains(c(FALSE, TRUE, TRUE), 0L), c(0L, 2L, 0L))
+  expect_identical(
+    typst_chains(c(TRUE, FALSE, FALSE, TRUE, FALSE), 0L),
+    c(2L, 0L, 0L, 2L, 0L)
+  )
+  expect_identical(
+    typst_chains(c(TRUE, TRUE, TRUE, FALSE), 2L),
+    c(2L, 0L, 2L, 0L)
+  )
+})
+
+test_that("a table states its columns, padding, header, grid and side", {
+  plain <- list(
+    cells = list(list(
+      blocks = list(list(
+        kind = "par",
+        segs = list(list(list(kind = "text", text = "a")))
+      ))
+    ))
+  )
+  expect_identical(
+    typst_blocks(list(doc_table(100, list(doc_row(list("a"))))))[[1]],
+    list(
+      kind = "table",
+      cols = list(100),
+      pad = list(0, 0, 0, 0),
+      rows = list(plain)
+    )
+  )
+  table <- typst_blocks(list(doc_table(
+    c(50.01, 25),
+    list(doc_row(list("a", "b")), doc_row(list("c", "d"), keep_next = TRUE)),
+    header_rows = 1,
+    grid = doc_rule(0.6, "#D3DCE2"),
+    vlines = FALSE,
+    align = "center",
+    padding = c(1, 2, 3, 4)
+  )))[[1]]
+  expect_identical(
+    table[setdiff(names(table), "rows")],
+    list(
+      kind = "table",
+      cols = list(50, 25),
+      pad = list(1, 2, 3, 4),
+      header = 1,
+      grid = list(width = 0.625, color = "#D3DCE2"),
+      vlines = FALSE,
+      align = "center",
+      sticky = TRUE
+    )
+  )
+})
+
+test_that("a row states what differs from the table", {
+  rule <- doc_rule(1, "#133B52")
+  rows <- typst_blocks(list(doc_table(
+    100,
+    list(
+      doc_row(list("a"), padding = c(1, 1, 1, 1), rule_above = FALSE),
+      doc_row(
+        list("b"),
+        keep_together = TRUE,
+        keep_next = TRUE,
+        rule_below = rule
+      ),
+      doc_row(list("c"))
+    )
+  )))[[1]]$rows
+  drop_cells <- \(row) row[names(row) != "cells"]
+  expect_identical(
+    drop_cells(rows[[1]]),
+    list(pad = list(1, 1, 1, 1), top = FALSE)
+  )
+  expect_identical(
+    drop_cells(rows[[2]]),
+    list(
+      bottom = list(width = 1, color = "#133B52"),
+      whole = TRUE,
+      chain = 2L
+    )
+  )
+  expect_identical(
+    drop_cells(rows[[3]]),
+    list(top = list(width = 1, color = "#133B52"))
+  )
+})
+
+test_that("a cell states its span, fill, alignment and anchor", {
+  cells <- typst_blocks(list(doc_table(
+    c(50, 50, 50),
+    list(doc_row(list(
+      doc_cell(
+        list(doc_par("a", keep_next = TRUE), "b"),
+        colspan = 2,
+        fill = "#E9F2F6",
+        valign = "bottom",
+        id = "c1"
+      ),
+      doc_cell("c", valign = "top")
+    )))
+  )))[[1]]$rows[[1]]$cells
+  expect_identical(
+    cells[[1]][names(cells[[1]]) != "blocks"],
+    list(span = 2, fill = "#E9F2F6", valign = "bottom", id = "c1")
+  )
+  expect_identical(
+    cells[[1]]$blocks,
+    typst_blocks(list(doc_par("a", keep_next = TRUE), "b"))
+  )
+  expect_identical(names(cells[[2]]), "blocks")
+})
+
+test_that("the data of a table is one JSON object", {
+  doc <- doc_fixture(list(doc_table(
+    c(50, 50),
+    list(doc_row(
+      list("a", doc_cell("b", fill = "#FFFFFF")),
+      rule_above = FALSE
+    )),
+    grid = doc_rule(0.5, "#000000")
+  )))
+  json <- typst_json(typst_data(doc, tempdir()))
+  expect_length(json, 1L)
+  expect_match(json, "^\\{.*\\}$")
+  expect_match(json, "\"top\":false", fixed = TRUE)
+})
+
+test_that("a document with a table compiles", {
+  skip_if_no_typst()
+  doc <- doc_fixture(list(
+    "Before.",
+    doc_table(
+      c(100, 200),
+      list(
+        doc_row(list("Code", "Label"), rule_below = doc_rule(1, "#133B52")),
+        doc_row(list(doc_cell("both", colspan = 2, fill = "#E9F2F6")))
+      ),
+      header_rows = 1,
+      grid = doc_rule(0.5, "#D3DCE2"),
+      padding = c(2, 4, 2, 4)
+    )
+  ))
+  expect_gte(quiet_fonts(typst_pages(doc)), 1L)
+})
+
+test_that("rows kept with the next that cannot share a page are let go", {
+  skip_if_no_typst()
+  rows <- lapply(seq_len(150L), \(i) {
+    doc_row(list(as.character(i)), keep_next = TRUE)
+  })
+  doc <- doc_fixture(list(doc_table(100, rows)))
+  expect_gt(quiet_fonts(typst_pages(doc)), 1L)
 })
 
 test_that("typst_write() checks the path before it looks for Typst", {

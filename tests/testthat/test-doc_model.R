@@ -140,6 +140,40 @@ test_that("rows and tables take plain lists", {
   )
 })
 
+test_that("a row keeps its own padding", {
+  expect_identical(
+    doc_row(list("a"), padding = c(1, 2, 3, 4))$padding,
+    c(1, 2, 3, 4)
+  )
+  expect_null(doc_row(list("a"))$padding)
+})
+
+test_that("doc_table_edges() gives the line on each edge, the lower row first", {
+  thin <- doc_rule(0.5, "#000000")
+  thick <- doc_rule(2, "#133B52")
+  plain <- doc_row(list("a"))
+  expect_identical(doc_table_edges(list(plain, plain)), list(NULL, NULL, NULL))
+  expect_identical(
+    doc_table_edges(list(doc_row(list("a"), rule_below = thin), plain)),
+    list(NULL, thin, NULL)
+  )
+  expect_identical(
+    doc_table_edges(list(
+      doc_row(list("a"), rule_below = thin),
+      doc_row(list("b"), rule_above = thick)
+    )),
+    list(NULL, thick, NULL)
+  )
+  expect_identical(
+    doc_table_edges(list(
+      doc_row(list("a"), rule_above = FALSE, rule_below = thin),
+      doc_row(list("b"), rule_above = FALSE, rule_below = FALSE)
+    )),
+    list(FALSE, FALSE, FALSE)
+  )
+  expect_length(doc_table_edges(list(plain, plain, plain)), 4L)
+})
+
 test_that("a document keeps an empty first-page header and drops an absent one", {
   doc <- doc_fixture(header = "Title", header_first = list())
   expect_identical(doc$header, list(doc_par("Title")))

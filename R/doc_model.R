@@ -547,10 +547,14 @@ doc_table <- function(
 #' A table row
 #'
 #' @param cells A list of `doc_cell()`; a string stands for a plain cell.
-#' @param keep_next Stay on the page of the next row.
+#' @param keep_next Stay on the page of the next row or, for the last row,
+#'   of the block that follows the table.
 #' @param keep_together Do not break across pages.
-#' @param rule_above,rule_below A line that replaces the grid line on that
-#'   edge of the row (`doc_rule()`).
+#' @param rule_above,rule_below What replaces the grid line on that edge of
+#'   the row: a line (`doc_rule()`), or `FALSE` for none. Between two rows
+#'   the line the lower one states above it comes first.
+#' @param padding Inside the cells of the row, when it differs from the
+#'   padding of the table.
 #' @keywords internal
 #' @noRd
 doc_row <- function(
@@ -558,7 +562,8 @@ doc_row <- function(
   keep_next = NULL,
   keep_together = NULL,
   rule_above = NULL,
-  rule_below = NULL
+  rule_below = NULL,
+  padding = NULL
 ) {
   cells <- as.list(cells)
   cells <- unname(cells[lengths(cells) > 0L])
@@ -572,8 +577,39 @@ doc_row <- function(
     keep_next = keep_next,
     keep_together = keep_together,
     rule_above = rule_above,
-    rule_below = rule_below
+    rule_below = rule_below,
+    padding = padding
   )
+}
+
+#' The line on each horizontal edge of a table
+#'
+#' Between two rows the line is the one the lower row states above it, else
+#' the one the upper row states below it. Both writers read the edges here,
+#' so that they draw the same lines.
+#'
+#' @param rows The rows of a table.
+#' @return A list with one entry more than there are rows, from the top of
+#'   the table to its bottom: a rule, `FALSE` for no line, or `NULL` for
+#'   the grid of the table.
+#' @keywords internal
+#' @noRd
+doc_table_edges <- function(rows) {
+  n <- length(rows)
+  edges <- vector("list", n + 1L)
+  for (i in seq_len(n)) {
+    below <- rows[[i]][["rule_below"]]
+    if (!is.null(below)) {
+      edges[[i + 1L]] <- below
+    }
+  }
+  for (i in seq_len(n)) {
+    above <- rows[[i]][["rule_above"]]
+    if (!is.null(above)) {
+      edges[[i]] <- above
+    }
+  }
+  edges
 }
 
 #' A table cell
