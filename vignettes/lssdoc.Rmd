@@ -163,8 +163,8 @@ render_documentation(
 ## PDF output
 
 Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally via LibreOffice (which must be installed and on
-the `PATH`). No upload, no network call.
+and converts it locally with LibreOffice, which must be installed. No
+upload, no network call.
 
 ```{r, eval = FALSE}
 render_questionnaire(lss, "questionnaire.pdf")

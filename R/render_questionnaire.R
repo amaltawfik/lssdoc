@@ -16,8 +16,7 @@
 #'   by [read_lss()].
 #' @param output Path of the file to create. The extension sets the
 #'   format, as in [render_documentation()]: `.docx` writes a Word
-#'   document, `.pdf` converts that document locally with LibreOffice (or
-#'   Word, on Windows).
+#'   document, `.pdf` converts that document locally with LibreOffice.
 #' @param language Language code of the questionnaire to render, one only.
 #'   `NULL` (default) takes the base language of the survey. A survey in
 #'   three languages gives three calls and three files. To see languages

@@ -29,7 +29,7 @@ a workflow that already inspected the audit.}
 \item{output}{Character. Path to the file to create. The extension
 determines the output format: \code{.docx} writes a Word document
 directly, \code{.pdf} writes a Word document into a temporary location
-and converts it locally via LibreOffice (or Word, on Windows).
+and converts it locally with LibreOffice.
 Any other extension is rejected with \code{lssdoc_bad_output_ext}.}
 
 \item{languages}{Character vector of language codes used on the

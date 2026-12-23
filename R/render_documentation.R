@@ -19,7 +19,7 @@
 #' @param output Character. Path to the file to create. The extension
 #'   determines the output format: `.docx` writes a Word document
 #'   directly, `.pdf` writes a Word document into a temporary location
-#'   and converts it locally via LibreOffice (or Word, on Windows).
+#'   and converts it locally with LibreOffice.
 #'   Any other extension is rejected with `lssdoc_bad_output_ext`.
 #' @param languages Character vector of language codes to display,
 #'   **in the order they will appear as columns**. `NULL` (default)
@@ -513,16 +513,17 @@
 #'
 #' @section PDF output:
 #' When `output` ends in `.pdf`, the function first renders a `.docx`
-#' to a temporary location and then converts it locally via
-#' LibreOffice headless (or Word on Windows). LibreOffice
-#' (`soffice` executable) must be installed and on `PATH`; otherwise
-#' a classed error explains how to install it. Conversion stays on
-#' the user's machine: no upload, no network call. LibreOffice
-#' headless does not refresh Word field values (TOC, page counts)
-#' during conversion, so the table of contents may appear empty in
-#' the converted PDF. To obtain a PDF with a populated TOC, render to
-#' `.docx` instead, open it in Word (the TOC refreshes automatically)
-#' and use `File > Save As > PDF`.
+#' to a temporary location and then converts it locally with
+#' LibreOffice headless. LibreOffice must be installed: the package
+#' looks for its `soffice` program on the `PATH` and in the usual
+#' installation folders, and otherwise a classed error explains how to
+#' install it. The conversion runs in a LibreOffice profile of its own:
+#' the settings saved in the user's LibreOffice, such as its PDF export
+#' options, do not apply, and a LibreOffice already open is left alone.
+#' The conversion stays on the user's machine: no upload, no network
+#' call. LibreOffice lays out the pages itself, so a page can break at
+#' another place than in Word. For a PDF paginated as in Word, render to
+#' `.docx`, open the document in Word and use `File > Save As > PDF`.
 #'
 #' @return The `output` path, invisibly.
 #'
