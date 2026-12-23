@@ -165,7 +165,6 @@ test_that("lss_number_token(): the range, else the values offered", {
 
 test_that("the readable questionnaire prints the values offered", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   for (cs in nc_cases()) {
     q <- nc_question(cs$code)
     for (lg in c("en", "fr")) {
@@ -178,11 +177,10 @@ test_that("the readable questionnaire prints the values offered", {
 
 test_that("the readable questionnaire prints each case after its columns", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_questionnaire(nc_lss(), out, language = "en"))
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   text <- s$text[!is.na(s$text)]
   got <- sub("^For each row and each column: ", "",
              grep("^For each row and each column: ", text, value = TRUE))
@@ -191,8 +189,6 @@ test_that("the readable questionnaire prints each case after its columns", {
 
 test_that("cards: the Value row of a cell says what the cell takes", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   cards <- parity_render(nc_lss(), "cards", key = "number_cells")
   for (cs in nc_cases()) {
     var <- paste0(cs$code, "[R_C]")
@@ -221,8 +217,6 @@ test_that("cards: the Value row of a cell says what the cell takes", {
 
 test_that("table: the Value cell of a cell holds the token of the cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(nc_lss(), "table", key = "number_cells")
   grid <- parity_table_grid(doc)
   for (cs in nc_cases()) {
@@ -301,8 +295,6 @@ test_that("the bounds of a number field print only with the validation family", 
 })
 
 test_that("the descriptor, the token and the Type in the five chrome languages", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   want <- list(
     en = c("Number from 0 to 20, in steps of 5", "Number from 1 to 10",
            "Checkbox: 1 = checked, blank = not checked"),
@@ -321,7 +313,6 @@ test_that("the descriptor, the token and the Type in the five chrome languages",
   box <- nc_q(multiflexible_checkbox = "1")
   field <- nc_q(input_boxes = "1")
   langs <- c("en", "fr")
-  props <- officer::fp_text()
   for (lg in names(want)) {
     th <- lss_render_theme()
     th$chrome <- lss_chrome_strings(lg)
@@ -337,8 +328,8 @@ test_that("the descriptor, the token and the Type in the five chrome languages",
     # The tokens of the table hold no word: the same in every language.
     for (x in list(list(steps, "0, 5, \u2026, 20"), list(plain, "1-10"),
                    list(box, "1/blank"), list(field, "[num]"))) {
-      p <- lss_table_value_paragraph(list(q = x[[1]]), th, props, props)
-      expect_identical(p[[1]]$txt, x[[2]], info = lg)
+      runs <- lss_dense_value_runs(list(q = x[[1]]), th, 9)
+      expect_identical(vapply(runs, function(r) r$text, ""), x[[2]], info = lg)
     }
     # The Type: a list is a single choice, a number field a number, a
     # checkbox a multiple choice.

@@ -45,8 +45,6 @@ ck_group_runs <- function(b) {
 
 test_that("cards: the bar of a card is kept with the first row of its table", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   b <- ck_blocks(parity_render(demo_lss(), "cards", key = "demo"))
   bars <- which(b$bar)
   expect_gt(length(bars), 40L)
@@ -70,8 +68,6 @@ test_that("cards: the bar of a card is kept with the first row of its table", {
 
 test_that("cards: a section row of an item table is kept with the next row", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(demo_lss(), "cards", key = "demo")
   band <- toupper(sub("^#", "", lss_render_theme()$color_band))
   kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
@@ -107,8 +103,6 @@ test_that("cards: a section row of an item table is kept with the next row", {
 
 test_that("cards: a group heading is kept with the bar of its first card", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   b <- ck_blocks(parity_render(demo_lss(), "cards", key = "demo"))
   runs <- ck_group_runs(b)
   expect_length(runs, 6L)
@@ -136,8 +130,6 @@ ck_lss <- function() {
 
 test_that("cards: what a group prints before its first card is kept with it", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (langs in list("en", c("en", "fr"))) {
     doc <- parity_render(ck_lss(), "cards", languages = langs,
                          show_item_heading = TRUE)
@@ -161,8 +153,6 @@ test_that("cards: what a group prints before its first card is kept with it", {
 
 test_that("cards: a short row is kept on one page, a long one is not", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- small_lss(c("fr", "de"))
   ql <- lss$question_l10ns
   first <- ql$qid == ql$qid[1]

@@ -14,7 +14,7 @@ group_description_text <- function(lss, ...) {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_documentation(lss, out, ...))
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   paste(s$text[!is.na(s$text)], collapse = " | ")
 }
 
@@ -28,8 +28,6 @@ test_that("the fixture gives every group a description in both languages", {
 for (template in c("cards", "table")) {
   test_that(sprintf("%s: the group description is printed by default", template), {
     skip_on_cran()
-    skip_if_not_installed("officer")
-    skip_if_not_installed("flextable")
     lss <- described_lss()
     by_default <- group_description_text(lss, template = template)
     explicit <- group_description_text(
@@ -45,8 +43,6 @@ for (template in c("cards", "table")) {
 
   test_that(sprintf("%s: show_group_description = FALSE leaves it out", template), {
     skip_on_cran()
-    skip_if_not_installed("officer")
-    skip_if_not_installed("flextable")
     lss <- described_lss()
     txt <- group_description_text(
       lss, template = template, show_group_description = FALSE
@@ -64,8 +60,6 @@ for (template in c("cards", "table")) {
 
 test_that("with show_groups = FALSE, cards follow the flag and the table drops it", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- described_lss()
   # Cards without banners still print the description by default ...
   kept <- group_description_text(

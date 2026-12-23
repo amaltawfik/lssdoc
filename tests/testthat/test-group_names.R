@@ -30,31 +30,16 @@ gn_lss <- function(names = list(c(en = "", fr = "1. \u00C9tudes"),
   lss
 }
 
-# Render and read back the body of the document, each internal link given a
-# w:anchor (officer writes it as a relationship to "#<bookmark>").
+# Render and read back the body of the document; an internal link carries
+# its bookmark in w:anchor.
 gn_render <- function(lss, template, languages = c("en", "fr"), ...) {
   out <- tempfile(fileext = ".docx")
-  dir <- tempfile()
-  on.exit(unlink(c(out, dir), recursive = TRUE), add = TRUE)
+  on.exit(unlink(out), add = TRUE)
   suppressMessages(suppressWarnings(render_documentation(
     lss, out, languages = languages, template = template,
     chrome_lang = "en", show_audit = FALSE, ...
   )))
-  utils::unzip(out, exdir = dir)
-  doc <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-  rels <- xml2::xml_ns_strip(xml2::read_xml(
-    file.path(dir, "word", "_rels", "document.xml.rels")
-  ))
-  rel <- xml2::xml_find_all(rels, "//Relationship")
-  target <- stats::setNames(xml2::xml_attr(rel, "Target"),
-                            xml2::xml_attr(rel, "Id"))
-  for (h in xml2::xml_find_all(doc, "//w:hyperlink[@r:id]", gn_w)) {
-    t <- target[[xml2::xml_attr(h, "r:id", gn_w)]]
-    if (startsWith(t, "#")) {
-      xml2::xml_set_attr(h, "w:anchor", substring(t, 2), ns = gn_w)
-    }
-  }
-  doc
+  read_docx_part(out)
 }
 
 # The text of each group entry of the table of contents, named by anchor.
@@ -161,8 +146,6 @@ test_that("the group row of the table holds the names as written, no number", {
 
 test_that("table: the group row prints each name as written, the empty marker for a missing one", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   theme <- lss_render_theme()
   doc <- gn_render(gn_lss(), "table")
   row1 <- gn_table_row(doc, 1L)
@@ -187,8 +170,6 @@ test_that("table: the group row prints each name as written, the empty marker fo
 
 test_that("cards: the names block sits under the heading and the filter, above the description", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   theme <- lss_render_theme()
   desc <- list(c(en = "<p>About <strong>studies</strong>.</p>", fr = "<p>Sur les \u00E9tudes.</p>"),
                c(en = "", fr = ""))
@@ -235,8 +216,6 @@ test_that("cards: the names block sits under the heading and the filter, above t
 
 test_that("cards: show_group_description = FALSE keeps the names row alone", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- gn_lss()
   doc <- gn_render(lss, "cards", show_group_description = FALSE)
   a <- gn_after(doc, "lssdoc_group_2", 1L)
@@ -245,8 +224,6 @@ test_that("cards: show_group_description = FALSE keeps the names row alone", {
 
 test_that("cards: one language or show_groups = FALSE adds no names block", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- gn_lss(list(c(en = "Studies", fr = "\u00C9tudes"),
                      c(en = "Work", fr = "Travail")))
   desc <- lss$group_l10ns$description[lss$group_l10ns$language == "en"]
@@ -275,8 +252,6 @@ test_that("cards: one language or show_groups = FALSE adds no names block", {
 
 test_that("an entry of the table of contents reads like the heading it points to", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   theme <- lss_render_theme()
   for (lss in list(gn_lss(), gn_lss(list(c(en = "A", fr = "B"),
                                          c(en = "", fr = ""))))) {
@@ -303,8 +278,6 @@ test_that("an entry of the table of contents reads like the heading it points to
 
 test_that("a number typed in front of a group name is printed whole in the three places", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- gn_lss(list(c(en = "1. Studies", fr = "1. \u00C9tudes"),
                      c(en = "1 Work", fr = "2) Travail")))
   cards <- gn_render(lss, "cards")

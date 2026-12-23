@@ -290,7 +290,6 @@ test_that("the chrome strings of the array filters, in five languages", {
 })
 
 test_that("lss_table_filter_row_lines() reads the array filter of a row", {
-  skip_if_not_installed("flextable")
   th <- lss_render_theme()
   th$chrome <- lss_chrome_strings("en")
   af <- list(shown = "Q1", hidden = character(0))
@@ -311,8 +310,6 @@ test_that("lss_table_filter_row_lines() reads the array filter of a row", {
 
 test_that("cards: the Filter cell of each kind of item prints the array filter", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   rows <- af_rows(af_render(af_lss()))
   filter_of <- function(var) af_cell(rows, 2L, var, 5L)
   g_line <- paste("Group: age", af_ge, "18")
@@ -353,8 +350,6 @@ test_that("cards: the Filter cell of each kind of item prints the array filter",
 
 test_that("table: the Filter cell of each kind of row prints the array filter", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   rows <- af_rows(af_render(af_lss(), template = "table"))
   filter_of <- function(var) af_cell(rows, 3L, var, 6L)
   g_line <- paste("Group: age", af_ge, "18")
@@ -397,8 +392,6 @@ test_that("table: the Filter cell of each kind of row prints the array filter", 
 
 test_that("show_raw_filter = TRUE prints an array filter line once", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- af_lss(group_cond = FALSE,
                 keep = c("workstatus", "loneliness", "socialmedia"))
   both <- paste0("Array filter: shown if chosen in socialmedia\n",
@@ -415,8 +408,6 @@ test_that("show_raw_filter = TRUE prints an array filter line once", {
 
 test_that("both layouts print the label and the two sentences in five languages", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- af_lss(group_cond = FALSE,
                 keep = c("workstatus", "socialmedia"))
   want <- list(
@@ -463,7 +454,6 @@ af_q_paras <- function(lss, ...) {
 
 test_that("questionnaire: the hint above the rows or the options, with the codes", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- af_lss()
   q <- af_q_paras(lss, language = "en")
   p <- q$text

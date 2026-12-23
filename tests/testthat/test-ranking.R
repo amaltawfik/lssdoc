@@ -42,7 +42,7 @@ rk_questionnaire_text <- function(lss, language = "en") {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_questionnaire(lss, out, language = language))
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   s$text[!is.na(s$text) & nzchar(s$text)]
 }
 
@@ -170,8 +170,6 @@ test_that("the three forms of a ranking give the same model", {
 
 test_that("the three forms of a ranking give the same documents", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   forms <- c("answers", "R", "T")
   for (tpl in c("cards", "table")) {
     docs <- lapply(forms, function(f) parity_render(rk_lss(f), tpl))
@@ -206,8 +204,6 @@ test_that("the three forms of a ranking give the same documents", {
 
 test_that("the card of a ranking prints its positions and its items", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(rk_lss("R"), "cards")
   rows <- parity_card_rows(doc, "rk[*]")
   cells <- vapply(rows, function(r) r[1], "")
@@ -227,8 +223,6 @@ test_that("the card of a ranking prints its positions and its items", {
 
 test_that("the table prints one row per rank, then the items", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(rk_lss("R"), "table")
   b <- rk_table_block(doc)
   expect_identical(unname(b[2:4, "No"]), c("1.1", "1.2", "1.3"))
@@ -245,7 +239,6 @@ test_that("the table prints one row per rank, then the items", {
 
 test_that("the readable questionnaire lists the items of a ranking", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   text <- rk_questionnaire_text(rk_lss("R"), "fr")
   i <- grep("Classez ces aliments.", text, fixed = TRUE)
   expect_length(i, 1L)
@@ -301,8 +294,6 @@ test_that("the model keeps the condition of an item", {
 
 test_that("cards: the Filter row of a ranking follows its Value rows", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(rk_lss("R", relevance = rk_cond_b), "cards")
   rows <- parity_card_rows(doc, "rk[*]")
   cells <- vapply(rows, function(r) r[1], "")
@@ -326,8 +317,6 @@ test_that("cards: the Filter row of a ranking follows its Value rows", {
 
 test_that("table: the row of an item prints its condition in its Filter cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(rk_lss("R", relevance = rk_cond_b), "table")
   b <- rk_table_block(doc)
   expect_identical(nrow(b), 7L)
@@ -350,7 +339,6 @@ test_that("table: the row of an item prints its condition in its Filter cell", {
 })
 
 test_that("lss_table_filter_row_lines() reads the condition of a value row", {
-  skip_if_not_installed("flextable")
   th <- lss_render_theme()
   th$chrome <- lss_chrome_strings("en")
   # An answer option: no condition.
@@ -367,8 +355,6 @@ test_that("lss_table_filter_row_lines() reads the condition of a value row", {
 
 test_that("table: the value rows of a list stay empty next to a ranking item", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- demo_lss()
   qid <- lss$questions$qid[lss$questions$title == "devicerank"]
   hit <- lss$subquestions$parent_qid == qid & lss$subquestions$title == "PC"
@@ -389,7 +375,6 @@ test_that("table: the value rows of a list stay empty next to a ranking item", {
 
 test_that("the readable questionnaire prints the condition after the item", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- rk_lss("R", relevance = rk_cond_b)
   text <- rk_questionnaire_text(lss)
   i <- grep("Rank these foods.", text, fixed = TRUE)
@@ -401,7 +386,7 @@ test_that("the readable questionnaire prints the condition after the item", {
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_questionnaire(lss, out, language = "en",
                                         show_codes = FALSE))
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   s <- s$text[!is.na(s$text) & nzchar(s$text)]
   expect_false(any(grepl("nxt = x", s, fixed = TRUE)))
   expect_true(any(grepl("Bread rolls", s, fixed = TRUE)))
@@ -409,8 +394,6 @@ test_that("the readable questionnaire prints the condition after the item", {
 
 test_that("each condition of a ranking prints at its own place", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rk_lss("R", relevance = rk_cond_b,
                 attrs = list(c("array_filter", "food")),
                 grelevance = "((age.NAOK >= 18))",
@@ -439,8 +422,6 @@ test_that("each condition of a ranking prints at its own place", {
 
 test_that("items stored as answer options have no condition to print", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rk_lss("answers", relevance = rk_cond_b)
   q <- rk_question(lss_model(lss))
   expect_identical(vapply(q$subquestions, function(s) s$relevance, ""),
@@ -456,8 +437,6 @@ test_that("items stored as answer options have no condition to print", {
 
 test_that("the condition of an item in the French chrome", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rk_lss("R", relevance = rk_cond_b)
   cards <- rk_render_fr(lss, "cards")
   expect_identical(rk_card_row(cards, "Filtre"),
@@ -472,8 +451,6 @@ test_that("the condition of an item in the French chrome", {
 
 test_that("a condition on a rank reads the same for both forms of the file", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (tpl in c("cards", "table")) {
     a <- parity_render(rk_lss("answers"), tpl)$content
     expect_identical(parity_render(rk_lss("R"), tpl)$content, a, info = tpl)
@@ -506,8 +483,6 @@ test_that("max_subquestions caps the positions when it is a whole number above 0
 
 test_that("both layouts, the index and the numbers follow max_subquestions", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   cases <- list(c("2", 2L), c("3", 3L), c("5", 3L), c("0", 3L), c("", 3L),
                 c("abc", 3L))
   for (cs in cases) {
@@ -539,8 +514,6 @@ test_that("both layouts, the index and the numbers follow max_subquestions", {
 
 test_that("the No column of the table is as wide as the last rank needs", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   items <- lapply(1:12, function(i) c(paste0("I", i), paste("Item", i),
                                       paste("Objet", i)))
   widths <- vapply(c("9", ""), function(v) {
@@ -571,8 +544,6 @@ test_that("the rank columns are named Q[i] and Q_i", {
   expect_identical(lss_variable_name("rk", 1L), "rk[1]")
   expect_identical(lss_variable_name("rk", 2L, style = "underscore"), "rk_2")
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rk_lss("answers")
   for (tpl in c("cards", "table")) {
     doc <- parity_render(lss, tpl, variable_names = "underscore")
@@ -621,8 +592,6 @@ test_that("the converter renames the answer_order of a converted ranking", {
 
 test_that("the order note of a ranking reads subquestion_order only", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   rnd <- ch$value_order_random
   alpha <- ch$value_order_alphabetical
@@ -656,8 +625,6 @@ test_that("the order note of a ranking reads subquestion_order only", {
 
 test_that("the demo ranking keeps its alphabetical order in both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   alpha <- lss_chrome_strings("en")$value_order_alphabetical
   lss <- demo_lss()
   rows <- parity_card_rows(parity_render(lss, "cards", key = "demo"),
@@ -725,8 +692,6 @@ test_that("an answer of no question is still an orphan", {
 
 test_that("the cover counts the items of a ranking as subquestions", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   counts <- function(lss) {
     out <- tempfile(fileext = ".docx")
     on.exit(unlink(out), add = TRUE)

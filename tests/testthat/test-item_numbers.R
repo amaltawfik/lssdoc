@@ -55,7 +55,7 @@ docx_rows <- function(s) {
   tb <- s[s$content_type %in% "table cell", , drop = FALSE]
   tb <- tb[order(tb$table_index, tb$row_id, tb$cell_id), , drop = FALSE]
   key <- paste(tb$table_index, tb$row_id)
-  # officer leaves out a cell whose paragraph has no run: it is put back,
+  # The summary leaves out a cell whose paragraph has no run: it is put back,
   # empty, at its place, up to the width of its table.
   width <- tapply(tb$cell_id, tb$table_index, max)
   lapply(unique(key), function(k) {
@@ -74,7 +74,7 @@ render_summary <- function(lss, ...) {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_documentation(lss, out, ...))
-  officer::docx_summary(officer::read_docx(out))
+  read_docx_summary(out)
 }
 
 # The body row under each header row that starts with `first`, keyed by the
@@ -302,8 +302,6 @@ test_that("table rows number dual-scale and two-dimensional cells in order", {
 
 test_that("cards carry question numbers, sub-item numbers and en dashes", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   s <- render_summary(
     numbering_lss(),
     template = "cards",
@@ -361,8 +359,6 @@ test_that("cards carry question numbers, sub-item numbers and en dashes", {
 
 test_that("the table template numbers parent, option and rank rows", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   s <- render_summary(numbering_lss(), template = "table", chrome_lang = "en")
   rows <- docx_rows(s)
   head_i <- which(vapply(
@@ -470,8 +466,6 @@ test_that("the table template numbers parent, option and rank rows", {
 
 test_that("show_groups, languages and the chrome language move no number", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   s <- render_summary(
     numbering_lss(),
     template = "cards",
@@ -502,18 +496,14 @@ test_that("show_groups, languages and the chrome language move no number", {
 
 test_that("cards number dual-scale and two-dimensional cells in order", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   model <- lss_model(demo_lss(), languages = "en")
   th <- lss_render_theme()
   th$chrome <- lss_chrome_strings("en")
   state <- lss_render_state(model)
   qs <- unlist(lapply(model$groups, function(g) g$questions), recursive = FALSE)
   codes <- vapply(qs, function(q) q$code, character(1))
-  doc <- officer::read_docx()
   for (code in c("trustinstitutions", "adaptability")) {
-    doc <- lss_render_question_block(
-      doc,
+    lss_card_question(
       qs[[match(code, codes)]],
       "en",
       th,
@@ -655,8 +645,6 @@ meta_grids <- function(grids) {
 
 test_that("the No column widens for the widest label, in both templates", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- wide_lss()
 
   meta <- meta_grids(render_grids(lss, template = "cards"))
@@ -680,8 +668,6 @@ test_that("the No column widens for the widest label, in both templates", {
 
 test_that("the demo survey keeps the minimum No widths", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   meta <- meta_grids(render_grids(demo_lss(), template = "cards"))
   expect_true(length(meta) > 0L)
   expect_true(all(vapply(meta, function(g) g[[1]], numeric(1)) == 504))
@@ -711,8 +697,6 @@ test_that("the cards helpers take a missing scale and a question absent from the
 })
 
 test_that("the variable index leaves the No cell empty when there is no number", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
   entries <- list(
@@ -720,8 +704,7 @@ test_that("the variable index leaves the No cell empty when there is no number",
     list(code = "a", no = NA_character_),
     list(code = "c", no = "3")
   )
-  doc <- lss_render_index(officer::read_docx(), entries, theme)
-  s <- officer::docx_summary(doc)
+  s <- read_docx_summary(blocks_docx(lss_index_blocks(entries, theme)))
   cells <- lapply(Filter(function(r) !r$header, docx_rows(s)), `[[`, "cells")
   expect_identical(cells, list(c("a", ""), c("b", ""), c("c", "3")))
 })
@@ -748,8 +731,6 @@ encrypted_lss <- function() {
 
 test_that("cards: the band of a question stored encrypted says so", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   notes <- parity_band_notes(parity_render(encrypted_lss(), "cards"))
   with <- names(notes)[vapply(notes, function(n) ENCRYPTED_EN %in% n,
                               logical(1))]
@@ -766,8 +747,6 @@ test_that("cards: the band of a question stored encrypted says so", {
 
 test_that("table: the rows of a question stored encrypted say so", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grid <- parity_table_grid(parity_render(encrypted_lss(), "table"))
   lines_of <- function(cell) strsplit(cell, "\n", fixed = TRUE)[[1]]
   # Rows whose two language cells end with the lines `want`.
@@ -799,8 +778,6 @@ test_that("table: the rows of a question stored encrypted say so", {
 
 test_that("the mention reads in the five chrome languages", {
   testthat::skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (lg in c("en", "fr", "de", "es", "it")) {
     s <- render_summary(encrypted_lss(), template = "cards", chrome_lang = lg)
     mention <- lss_chrome_strings(lg)$item_encrypted

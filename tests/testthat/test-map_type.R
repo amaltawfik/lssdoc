@@ -170,8 +170,6 @@ test_that("the parts of a map answer follow the map service", {
 })
 
 test_that("table: the token of a map answer follows the map service", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   q <- function(attrs) {
     list(type = "J", attributes = data.frame(
       attribute = names(attrs), value = unname(attrs), language = "",
@@ -179,10 +177,9 @@ test_that("table: the token of a map answer follows the map service", {
     ))
   }
   token <- function(attrs) {
-    p <- lss_table_value_paragraph(list(kind = "question", q = q(attrs)),
-                                   mt_theme(), officer::fp_text(),
-                                   officer::fp_text())
-    paste(p[[1]]$txt, collapse = "")
+    runs <- lss_dense_value_runs(list(kind = "question", q = q(attrs)),
+                                 mt_theme(), 9)
+    paste(vapply(runs, function(r) r$text, ""), collapse = "")
   }
   # OpenStreetMap.
   expect_identical(token(c(location_mapservice = "100")), "[lat;lng]")
@@ -367,8 +364,6 @@ test_that("as_lss_spec() refuses a Map question with the reason of the table", {
 
 test_that("cards: the card of a Map question", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (form in c("J", "S")) {
     doc <- parity_render(mt_lss(form), "cards", key = paste0("map_", form))
     band <- Filter(function(t) any(vapply(t, function(r) "emailcontact" %in% r,
@@ -390,8 +385,6 @@ test_that("cards: the card of a Map question", {
 
 test_that("table: the row of a Map question", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (form in c("J", "S")) {
     grid <- parity_table_grid(parity_render(mt_lss(form), "table",
                                             key = paste0("map_", form)))
@@ -407,12 +400,11 @@ test_that("table: the row of a Map question", {
 
 test_that("questionnaire: the answer line of a Map question, in two languages", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   for (form in c("J", "S")) {
     for (lg in c("en", "fr")) {
       out <- tempfile(fileext = ".docx")
       suppressMessages(render_questionnaire(mt_lss(form), out, language = lg))
-      txt <- officer::docx_summary(officer::read_docx(out))$text
+      txt <- read_docx_summary(out)$text
       unlink(out)
       k <- grep("emailcontact", txt, fixed = TRUE)
       expect_length(k, 1L)

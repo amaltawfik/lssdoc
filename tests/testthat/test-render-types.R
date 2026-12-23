@@ -7,8 +7,6 @@
 
 test_that("demo_survey renders both templates across its question types", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -19,7 +17,7 @@ test_that("demo_survey renders both templates across its question types", {
       render_documentation(lss, out, template = tmpl, chrome_lang = "en")
     )
     txt <- paste(
-      officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+      read_docx_summary(out)$text, collapse = " | "
     )
     # A representative set of methodological type labels must surface,
     # confirming the type-specific render paths ran without dropping a
@@ -35,13 +33,11 @@ test_that("demo_survey renders both templates across its question types", {
 
 test_that("predefined-scale and structural types document their Value", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out <- demo_docx(chrome_lang = "en")
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text, collapse = " | "
   )
   # C / E list their predefined codes' labels; the 5/10-point arrays show
   # an N-point descriptor. These types store no answers in the .lss, so
@@ -65,8 +61,6 @@ test_that("predefined-scale and structural types document their Value", {
 
 test_that("a non-default answer / option order is noted, normal is silent", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -77,7 +71,7 @@ test_that("a non-default answer / option order is noted, normal is silent", {
   for (tmpl in c("cards", "table")) {
     out <- demo_docx(template = tmpl, chrome_lang = "en")
     txt <- paste(
-      officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+      read_docx_summary(out)$text, collapse = " | "
     )
     expect_true(grepl("in random order", txt, fixed = TRUE),
                 info = tmpl)
@@ -105,14 +99,12 @@ kinds_pair <- function() {
 
 # The text of a document, without the minute of its rendering on the cover.
 kinds_text <- function(path) {
-  txt <- officer::docx_summary(officer::read_docx(path))$text
+  txt <- read_docx_summary(path)$text
   txt[!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$", txt)]
 }
 
 test_that("the documentation of a written file reads as an export's", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   pair <- kinds_pair()
   for (tmpl in c("cards", "table")) {
     a <- tempfile(fileext = ".docx")
@@ -134,8 +126,6 @@ test_that("the documentation of a written file reads as an export's", {
 
 test_that("the questionnaire of a written file reads as an export's", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   pair <- kinds_pair()
   a <- tempfile(fileext = ".docx")
   b <- tempfile(fileext = ".docx")

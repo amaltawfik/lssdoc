@@ -739,7 +739,6 @@ test_that("the model keeps preg, a field of the question", {
 
 test_that("render_questionnaire() prints the validation message with its condition only", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   age <- lss$questions$qid[lss$questions$title == "age"]
   qa <- lss$question_attributes
@@ -759,7 +758,7 @@ test_that("render_questionnaire() prints the validation message with its conditi
     on.exit(unlink(out), add = TRUE)
     suppressMessages(suppressWarnings(render_questionnaire(lss, out,
                                                            language = "en")))
-    s <- officer::docx_summary(officer::read_docx(out))
+    s <- read_docx_summary(out)
     paste(s$text[!is.na(s$text)], collapse = " | ")
   }
   expect_false(grepl("Age in whole years", text_of(rbind(qa, tip[, names(qa)])),
@@ -862,8 +861,6 @@ AR_WORK_RULES <- "Seconds: 30\nWhen time is up: Move on without warning"
 
 test_that("both layouts print the rules row and the message rows", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   th <- ar_theme()
   mk <- th$empty_marker
   cards <- parity_render(ar_lss(), "cards", key = "attr_rows")
@@ -967,8 +964,6 @@ test_that("both layouts print the rules row and the message rows", {
 
 test_that("both layouts print the rules in the chrome language", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render <- function(tpl, cl) {

@@ -23,8 +23,6 @@ test_that("lss_variable_name assembles the three styles", {
 
 test_that("brackets (default) reproduce the CSV/Excel column names", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -44,7 +42,7 @@ test_that("brackets (default) reproduce the CSV/Excel column names", {
   for (tmpl in c("cards", "table")) {
     out <- demo_docx(template = tmpl, chrome_lang = "en")
     txt <- paste(
-      officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+      read_docx_summary(out)$text, collapse = " | "
     )
     for (col in expected) {
       expect_true(grepl(col, txt, fixed = TRUE),
@@ -55,8 +53,6 @@ test_that("brackets (default) reproduce the CSV/Excel column names", {
 
 test_that("variable_names = 'underscore' switches to the code form", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out <- tempfile(fileext = ".docx")
@@ -64,7 +60,7 @@ test_that("variable_names = 'underscore' switches to the code form", {
   render_documentation(lss_cached(path), out, chrome_lang = "en",
                        variable_names = "underscore")
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text, collapse = " | "
   )
   expect_true(grepl("sleephours_WEEK", txt, fixed = TRUE))
   # The two scales of a dual scale are numbered 1 and 2, as in the SPSS,
@@ -77,8 +73,6 @@ test_that("variable_names = 'underscore' switches to the code form", {
 
 test_that("variable_names = 'expression' numbers a dual scale from 0", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out <- tempfile(fileext = ".docx")
@@ -86,7 +80,7 @@ test_that("variable_names = 'expression' numbers a dual scale from 0", {
   render_documentation(lss_cached(path), out, chrome_lang = "en",
                        variable_names = "expression")
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text, collapse = " | "
   )
   # The names of a CSV export made with "Use ExpressionScript code".
   expect_true(grepl("sleephours_WEEK", txt, fixed = TRUE))

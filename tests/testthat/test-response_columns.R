@@ -43,20 +43,21 @@ rc_cards <- function(q, style = NULL) {
   seen <- new.env()
   seen$meta <- list()
   seen$rows <- list()
+  band <- lss_meta_band
+  item_table <- lss_item_table
   testthat::local_mocked_bindings(
-    lss_render_question_meta_table = function(doc, theme, ...) {
+    lss_meta_band = function(theme, ...) {
       seen$meta[[length(seen$meta) + 1L]] <- list(...)
-      doc
+      band(theme, ...)
     },
-    lss_render_item_table = function(doc, theme, langs, rows) {
+    lss_item_table = function(rows, langs, theme) {
       seen$rows[[length(seen$rows) + 1L]] <- rows
-      doc
+      item_table(rows, langs, theme)
     }
   )
   state <- rc_state(q)
-  lss_render_question_block(officer::read_docx(), q, TA_LANGS,
-                            rc_theme(style = style), show_help = TRUE,
-                            show_attrs = character(0), state = state)
+  lss_card_question(q, TA_LANGS, rc_theme(style = style), show_help = TRUE,
+                    show_attrs = character(0), state = state)
   list(meta = seen$meta, rows = seen$rows, index = rc_index(state$index_entries))
 }
 rc_mc <- function(type = "M", other = "Y") {
@@ -185,7 +186,6 @@ test_that("table rows: no otherchecked for a P, nor for an M without Other", {
 })
 
 test_that("cards: otherchecked is the last row of the Options section", {
-  skip_if_not_installed("officer")
   q <- rc_mc()
   q$attributes <- ta_attrs(list("exclude_all_others", "SQ2", ""))
   res <- rc_cards(q)
@@ -246,7 +246,6 @@ test_that("table rows: the filecount row follows the file upload and its attribu
 })
 
 test_that("cards: the filecount card follows the card of the file upload", {
-  skip_if_not_installed("officer")
   q <- ta_q("|", "up1")
   q$mandatory <- "Y"
   res <- rc_cards(q)
@@ -330,8 +329,6 @@ rc_meta_band <- function(doc, variable) {
 
 test_that("both layouts and both indexes print the names of the export", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rc_lss()
   names_of <- c("respondentrole[other]", "education[other]",
                 "langhome[comment]", "nationality[other]",
@@ -372,8 +369,6 @@ test_that("both layouts and both indexes print the names of the export", {
 
 test_that("the underscore style joins the same parts with an underscore", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rc_lss()
   for (tpl in c("cards", "table")) {
     index <- rc_doc_index(parity_render(lss, tpl, key = "rc_underscore",
@@ -387,8 +382,6 @@ test_that("the underscore style joins the same parts with an underscore", {
 
 test_that("cards: the Options section of nationality ends with otherchecked", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rc_lss()
   m <- lss_model(lss, TA_LANGS)
   qs <- unlist(lapply(m$groups, function(g) g$questions), recursive = FALSE)
@@ -409,8 +402,6 @@ test_that("cards: the Options section of nationality ends with otherchecked", {
 
 test_that("table: the otherchecked row of nationality, cell by cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grid <- parity_table_grid(parity_render(rc_lss(), "table", key = "rc"))
   k <- which(grid[, "Variable"] == "nationality[otherchecked]")
   expect_length(k, 1L)
@@ -427,8 +418,6 @@ test_that("table: the otherchecked row of nationality, cell by cell", {
 
 test_that("the filecount card and row of idscan, cell by cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rc_lss()
   stem <- c("Upload a scan of your identity card.",
             "D\u00E9posez un scan de votre carte d'identit\u00E9.")
@@ -454,8 +443,6 @@ test_that("the filecount card and row of idscan, cell by cell", {
 
 test_that("table: the Field column fits File count in the five chrome languages", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- rc_lss()
   size <- lss_render_theme()$size_meta
   need <- function(label) {

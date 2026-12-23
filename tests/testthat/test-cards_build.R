@@ -136,12 +136,8 @@ test_that("a group gives its banner, its names and its cards, in order", {
   expect_no_error(doc_check(doc_fixture(blocks)))
 })
 
-test_that("the state matches the one of the old engine", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
+test_that("the groups of the demo survey fill the index and the group count", {
   s <- cards_setup(cards_langs(2))
-  old <- cards_setup(cards_langs(2))
-  doc <- officer::read_docx()
   for (g in s$model$groups) {
     lss_group_blocks(
       g,
@@ -153,18 +149,32 @@ test_that("the state matches the one of the old engine", {
       TRUE,
       s$state
     )
-    doc <- lss_render_group(
-      doc,
-      g,
-      old$langs,
-      old$theme,
-      TRUE,
-      old$state$show_attrs,
-      old$state
-    )
   }
-  expect_identical(s$state$group_index, old$state$group_index)
-  expect_identical(s$state$index_entries, old$state$index_entries)
+  expect_identical(s$state$group_index, 6L)
+  e <- s$state$index_entries
+  expect_length(e, 107L)
+  codes <- vapply(e, function(x) x$code, "")
+  expect_identical(
+    codes[1:5],
+    c("respondentrole", "respondentrole[other]", "education", "age", "gender")
+  )
+  expect_identical(
+    codes[100:107],
+    c(
+      "eservices[SHOPcomment]",
+      "eservices[othercomment]",
+      "eservices[other]",
+      "surveyinterest",
+      "improvements",
+      "finalcomments",
+      "emailcontact",
+      "thankyou"
+    )
+  )
+  expect_identical(e[[1L]], list(code = "respondentrole", no = "1"))
+  expect_identical(e[[2L]], list(code = "respondentrole[other]", no = "1"))
+  expect_identical(e[[106L]], list(code = "emailcontact", no = "45"))
+  expect_identical(e[[107L]], list(code = "thankyou", no = "\u2013"))
 })
 
 test_that("a group condition sits under the banner, a hidden banner still counts", {
