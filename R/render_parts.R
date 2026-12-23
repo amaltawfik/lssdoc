@@ -95,7 +95,7 @@ lss_doc_header <- function(theme, titles, langs) {
   pars <- list()
   for (k in seq_along(titles)) {
     t <- titles[[k]]
-    if (is.null(t) || is.na(t) || !nzchar(trimws(t))) {
+    if (is.null(t) || is.na(t) || !nzchar(lss_trim(t))) {
       next
     }
     pars[[length(pars) + 1L]] <- doc_par(

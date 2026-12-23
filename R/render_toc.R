@@ -178,9 +178,9 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
     name <- NA_character_
     for (lg in langs) {
       v <- qls_field(qid_q, lg, "quotals_name")
-      if (!is.na(v) && nzchar(trimws(v))) { name <- v; break }
+      if (!is.na(v) && nzchar(lss_trim(v))) { name <- v; break }
     }
-    if (is.na(name) || !nzchar(trimws(name))) name <- qrow$name
+    if (is.na(name) || !nzchar(lss_trim(name))) name <- qrow$name
     active_lbl <- if (identical(qrow$active, "1")) chrome$quota_active else chrome$quota_inactive
     name_v[qi] <- sprintf("%s (%s)", name, active_lbl)
 
@@ -199,8 +199,8 @@ lss_render_quotas <- function(doc, lss, langs, theme) {
     chunks <- list()
     for (lg in langs) {
       m <- qls_field(qid_q, lg, "quotals_message")
-      if (is.na(m) || !nzchar(trimws(m))) next
-      m <- gsub("[ \t\r\n]+", " ", trimws(gsub("<[^>]+>", " ", m)))
+      if (is.na(m) || !nzchar(lss_trim(m))) next
+      m <- gsub("[ \t\r\n]+", " ", lss_trim(gsub("<[^>]+>", " ", m)))
       if (length(chunks) > 0L) {
         chunks[[length(chunks) + 1L]] <- flextable::as_chunk("\n", props = cell_props)
       }
@@ -297,7 +297,7 @@ lss_consent_present <- function(lss, langs) {
     if (length(i)) ls[[field]][i[1]] else NA_character_
   }
   has <- function(field) any(vapply(langs, function(lg) {
-    v <- getf(field, lg); !is.na(v) && nzchar(trimws(v))
+    v <- getf(field, lg); !is.na(v) && nzchar(lss_trim(v))
   }, logical(1)))
   has("surveyls_policy_notice") || has("surveyls_policy_notice_label")
 }
@@ -358,7 +358,7 @@ lss_render_consent <- function(doc, lss, langs, theme) {
     if (length(i)) ls[[field]][i[1]] else NA_character_
   }
   has <- function(field) any(vapply(langs, function(lg) {
-    v <- getf(field, lg); !is.na(v) && nzchar(trimws(v))
+    v <- getf(field, lg); !is.na(v) && nzchar(lss_trim(v))
   }, logical(1)))
 
   doc <- officer::body_add_par(doc, "", style = "Normal")
@@ -409,7 +409,7 @@ lss_render_consent <- function(doc, lss, langs, theme) {
         return(flextable::as_paragraph(box, default_chunk))
       }
       lab <- getf("surveyls_policy_notice_label", lg)
-      lab <- if (is.na(lab)) "" else trimws(gsub("<[^>]+>", " ", lab))
+      lab <- if (is.na(lab)) "" else lss_trim(gsub("<[^>]+>", " ", lab))
       # Without the setting, a language without a label has no box.
       if (!nzchar(lab) && !drawn) {
         return(flextable::as_paragraph(flextable::as_chunk("")))
@@ -473,7 +473,7 @@ lss_render_consent <- function(doc, lss, langs, theme) {
 lss_survey_notes <- function(lss, model, theme) {
   chrome <- theme$chrome
   notes <- character(0)
-  show <- toupper(trimws(as.character(lss$surveys$shownoanswer[1])))
+  show <- toupper(lss_trim(as.character(lss$surveys$shownoanswer[1])))
   if (identical(show, "Y")) {
     notes <- c(notes, chrome$note_no_answer)
   }
@@ -768,7 +768,7 @@ lss_render_localized_block <- function(doc, lss, langs, theme, field, title) {
     v <- ls_settings[[field]][ls_settings$surveyls_language == lg]
     if (length(v) == 0) NA_character_ else v[1]
   }, character(1))
-  any_present <- any(!is.na(vals) & nzchar(trimws(vals)))
+  any_present <- any(!is.na(vals) & nzchar(lss_trim(vals)))
   if (!any_present) return(doc)
 
   doc <- officer::body_add_par(doc, "", style = "Normal")

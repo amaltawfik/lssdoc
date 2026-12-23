@@ -121,15 +121,15 @@ lss_cover_fields <- function(
       v[1]
     }
     alias <- pull_ls("surveyls_alias")
-    if (nzchar(trimws(alias))) {
+    if (nzchar(lss_trim(alias))) {
       field_pairs[[chrome$cover_alias]] <- alias
     }
     end_url <- pull_ls("surveyls_url")
-    if (nzchar(trimws(end_url))) {
+    if (nzchar(lss_trim(end_url))) {
       field_pairs[[chrome$cover_end_url]] <- end_url
     }
     end_url_desc <- pull_ls("surveyls_urldescription")
-    if (nzchar(trimws(end_url_desc))) {
+    if (nzchar(lss_trim(end_url_desc))) {
       field_pairs[[chrome$cover_end_url_description]] <- end_url_desc
     }
   }
@@ -150,10 +150,10 @@ lss_cover_fields <- function(
     }
     yn_row <- function(label, col) {
       raw <- pull_survey(col)
-      if (!nzchar(trimws(raw))) {
+      if (!nzchar(lss_trim(raw))) {
         return()
       }
-      if (identical(toupper(trimws(raw)), "I")) {
+      if (identical(toupper(lss_trim(raw)), "I")) {
         return()
       }
       field_pairs[[label]] <<- lss_yes_no(raw, theme)
@@ -356,11 +356,11 @@ lss_cover_authors <- function(authors, theme, gap) {
   out <- list()
   for (i in seq_along(authors)) {
     a <- authors[[i]]
-    orcid <- trimws(a$orcid)
+    orcid <- lss_trim(a$orcid)
     out[[length(out) + 1L]] <- doc_par(
       list(
         doc_text(a$name, color = theme$color_text, size = meta + 1L),
-        if (nzchar(trimws(a$affiliation))) {
+        if (nzchar(lss_trim(a$affiliation))) {
           doc_text(
             paste0("  \u2014  ", a$affiliation),
             italic = TRUE,
@@ -413,7 +413,7 @@ lss_cover_authors <- function(authors, theme, gap) {
 #' @keywords internal
 #' @noRd
 lss_cover_description <- function(description, theme, gap) {
-  if (is.null(description) || !nzchar(trimws(description))) {
+  if (is.null(description) || !nzchar(lss_trim(description))) {
     return(list())
   }
   meta <- theme$size_cover_meta

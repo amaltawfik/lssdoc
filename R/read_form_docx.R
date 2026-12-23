@@ -211,14 +211,14 @@ form_fold <- function(x) {
     x
   )
   x <- gsub("[[:space:]]+", " ", x)
-  x <- trimws(x)
+  x <- lss_trim(x)
   # "Reponses max." and "Type :" are the same key as "Reponses max" and
   # "Type": a trailing colon or period is punctuation, not part of a name.
   # The class holds the space too, so an abbreviation followed by a colon
   # ("Reponses max. :", as Word's French typography writes it) is stripped in
   # one pass.
   x <- sub("[[:space:].:]+$", "", x)
-  trimws(x)
+  lss_trim(x)
 }
 
 #' Normalize a key or a closed-vocabulary word for comparison
@@ -240,7 +240,7 @@ form_norm <- function(x) {
 #' @keywords internal
 #' @noRd
 form_lang_code <- function(x) {
-  x <- trimws(as.character(x))
+  x <- lss_trim(as.character(x))
   head <- substr(x, 1L, min(3L, nchar(x)))
   m <- regmatches(x, regexpr("^[A-Za-z]{2,3}", x))
   if (!length(m)) {
@@ -261,7 +261,7 @@ form_split_suffix <- function(label) {
     )
   )[[1L]]
   if (length(m) == 3L) {
-    list(label = trimws(m[[2L]]), lang = form_lang_code(m[[3L]]))
+    list(label = lss_trim(m[[2L]]), lang = form_lang_code(m[[3L]]))
   } else {
     list(label = label, lang = NA_character_)
   }
@@ -421,7 +421,7 @@ form_custom_property <- function(custom, name) {
   if (inherits(node, "xml_missing")) {
     return(NA_character_)
   }
-  value <- trimws(xml2::xml_text(node))
+  value <- lss_trim(xml2::xml_text(node))
   if (!nzchar(value)) NA_character_ else value
 }
 
@@ -1227,7 +1227,7 @@ form_canon_filter <- function(x) {
     1L
   ]]
   if (length(m) == 3L) {
-    tokens <- trimws(strsplit(m[[3L]], ",")[[1L]])
+    tokens <- lss_trim(strsplit(m[[3L]], ",")[[1L]])
     canon <- vapply(
       tokens,
       function(tk) {
@@ -1661,7 +1661,7 @@ form_set_languages <- function(raw, ctx) {
     )
   }
   text <- form_clean_line(hit[[1L]]$lines[[1L]])
-  codes <- trimws(strsplit(text, "[,;[:space:]]+")[[1L]])
+  codes <- lss_trim(strsplit(text, "[,;[:space:]]+")[[1L]])
   codes <- codes[nzchar(codes)]
   codes <- vapply(codes, form_lang_code, character(1), USE.NAMES = FALSE)
   bad <- codes[!grepl("^[a-z]{2,3}(-[A-Za-z0-9]+)?$", codes)]
@@ -2456,7 +2456,7 @@ form_apply_exclusive <- function(entries, options, ctx) {
   if (is.null(lines) || !length(lines)) {
     return(options)
   }
-  tokens <- trimws(unlist(strsplit(form_clean_line(lines), "[,;]")))
+  tokens <- lss_trim(unlist(strsplit(form_clean_line(lines), "[,;]")))
   tokens <- tokens[nzchar(tokens)]
   primary <- ctx$languages[[1L]]
   for (tk in tokens) {
@@ -2727,7 +2727,7 @@ form_scan_body <- function(doc, ctx) {
       if (n_tables == 0L) {
         next
       } # the preamble (the document title) is ignored
-      text <- trimws(paste(form_para_lines(node), collapse = " "))
+      text <- lss_trim(paste(form_para_lines(node), collapse = " "))
       if (nzchar(text)) {
         snippet <- substr(text, 1L, 40L)
         n <- n_tables
@@ -3608,7 +3608,7 @@ canonical_spec <- function(spec) {
       min_answers <- (q$attributes %||% list())[["min_answers"]]
       if (
         !is.null(min_answers) &&
-          nzchar(trimws(paste(as.character(min_answers), collapse = "")))
+          nzchar(lss_trim(paste(as.character(min_answers), collapse = "")))
       ) {
         out$attributes <- list(min_answers = int(min_answers))
       }

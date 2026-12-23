@@ -7,7 +7,7 @@
 #' @keywords internal
 #' @noRd
 lss_q_blank <- function(x) {
-  is.null(x) || length(x) == 0L || is.na(x[1]) || !nzchar(trimws(x[1]))
+  is.null(x) || length(x) == 0L || is.na(x[1]) || !nzchar(lss_trim(x[1]))
 }
 
 #' A LimeSurvey text on one line: HTML stripped, spaces collapsed
@@ -23,7 +23,7 @@ lss_q_clean <- function(html, french = FALSE) {
     return("")
   }
   s <- lss_html_to_text(as.character(html[1]))
-  s <- trimws(gsub("[[:space:]\u00A0]+", " ", s, perl = TRUE))
+  s <- lss_trim(gsub("[[:space:]\u00A0]+", " ", s, perl = TRUE))
   if (isTRUE(french)) {
     s <- lss_q_french(s)
   }
@@ -108,7 +108,7 @@ lss_q_html_paras <- function(html, french = FALSE) {
         vapply(runs, function(r) r$text, character(1)),
         collapse = ""
       )
-      txt <- trimws(gsub("[[:space:]\u00A0]+", " ", txt, perl = TRUE))
+      txt <- lss_trim(gsub("[[:space:]\u00A0]+", " ", txt, perl = TRUE))
       if (!nzchar(txt)) {
         next
       }
@@ -118,7 +118,7 @@ lss_q_html_paras <- function(html, french = FALSE) {
       if (identical(b$type, "list_item") && k == 1L) {
         txt <- paste0(lss_list_marker(b), txt)
       }
-      filled <- Filter(function(r) nzchar(trimws(r$text)), runs)
+      filled <- Filter(function(r) nzchar(lss_trim(r$text)), runs)
       bold <- length(filled) > 0L &&
         all(vapply(filled, function(r) isTRUE(r$bold), logical(1)))
       out[[length(out) + 1L]] <- list(text = txt, bold = bold)
@@ -141,7 +141,7 @@ lss_q_strip_code <- function(label, code) {
   }
   tail <- paste0(" ", code)
   if (endsWith(label, tail) && nchar(label) > nchar(tail)) {
-    label <- trimws(substr(label, 1L, nchar(label) - nchar(tail)))
+    label <- lss_trim(substr(label, 1L, nchar(label) - nchar(tail)))
   }
   label
 }
@@ -231,7 +231,7 @@ lss_q_filter <- function(relevance, theme) {
   if (lss_q_blank(relevance)) {
     return(NULL)
   }
-  raw <- trimws(lss_strip_outer_parens(as.character(relevance[1])))
+  raw <- lss_trim(lss_strip_outer_parens(as.character(relevance[1])))
   if (identical(raw, "1") || !nzchar(raw)) {
     return(NULL)
   }

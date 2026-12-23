@@ -123,7 +123,7 @@ lss_question_hidden <- function(attributes) {
     return(FALSE)
   }
   v <- attributes$value[attributes$attribute %in% "hidden"]
-  any(trimws(as.character(v)) %in% "1")
+  any(lss_trim(as.character(v)) %in% "1")
 }
 
 #' Whether a question stores its answers encrypted
@@ -147,7 +147,7 @@ lss_question_encrypted <- function(encrypted) {
   if (is.null(encrypted) || length(encrypted) == 0L) {
     return(FALSE)
   }
-  identical(trimws(as.character(encrypted[1])), "Y")
+  identical(lss_trim(as.character(encrypted[1])), "Y")
 }
 
 #' Item heading text: `"28. code"`, or the bare code when unnumbered

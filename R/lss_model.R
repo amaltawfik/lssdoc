@@ -202,7 +202,7 @@ lss_ranking_as_subquestions <- function(lss) {
   if (!is.null(qa) && all(c("qid", "attribute", "value") %in% names(qa))) {
     ids <- unique(col(a, "qid"))
     set <- qa$qid %in% ids & qa$attribute %in% "subquestion_order" &
-      !is.na(qa$value) & nzchar(trimws(qa$value))
+      !is.na(qa$value) & nzchar(lss_trim(qa$value))
     ren <- qa$qid %in% setdiff(ids, qa$qid[set]) &
       qa$attribute %in% "answer_order"
     qa$attribute[ren] <- "subquestion_order"
@@ -265,7 +265,7 @@ lss_map_as_question_type <- function(lss) {
   map_on <- qa$qid[qa$attribute %in% "location_mapservice" &
                      qa$value %in% c("1", "100")]
   rows_set <- qa$qid[qa$attribute %in% "display_rows" &
-                       !is.na(qa$value) & nzchar(trimws(qa$value))]
+                       !is.na(qa$value) & nzchar(lss_trim(qa$value))]
   hit <- qs$type %in% "S" & plain_theme &
     qs$qid %in% map_on & !(qs$qid %in% rows_set)
   if (!any(hit)) {
@@ -330,8 +330,8 @@ lss_bind_rows <- function(old, new) {
 lss_ranking_positions <- function(q) {
   n <- length(q$subquestions)
   cap <- lss_question_attr_value(q, "max_subquestions")
-  if (!is.null(cap) && grepl("^[0-9]+$", trimws(cap))) {
-    cap <- as.integer(trimws(cap))
+  if (!is.null(cap) && grepl("^[0-9]+$", lss_trim(cap))) {
+    cap <- as.integer(lss_trim(cap))
     if (cap > 0L) n <- min(n, cap)
   }
   as.integer(n)

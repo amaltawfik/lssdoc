@@ -338,7 +338,7 @@ lss_q_attr <- function(ctx, attrs, name, where) {
   }
   get <- function(lg) {
     v <- rows$value[lang %in% lg]
-    v <- v[!is.na(v) & nzchar(trimws(v))]
+    v <- v[!is.na(v) & nzchar(lss_trim(v))]
     if (length(v)) v[1] else NA_character_
   }
   values <- list(get(ctx$language))
@@ -1064,7 +1064,7 @@ lss_q_group_filter_para <- function(ctx, relevance) {
   if (!ctx$show_codes || !lss_has_condition(relevance)) {
     return(NULL)
   }
-  raw <- trimws(lss_strip_outer_parens(trimws(as.character(relevance[1]))))
+  raw <- lss_trim(lss_strip_outer_parens(lss_trim(as.character(relevance[1]))))
   plain <- lss_humanize_relevance(raw, ctx$theme)
   text <- if (lss_q_filter_unsimplified(plain)) {
     ctx$chrome$q_group_filtered

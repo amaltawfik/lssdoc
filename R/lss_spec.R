@@ -561,21 +561,21 @@ kinds_where <- function(column, value = TRUE) {
 resolve_languages <- function(languages, language) {
   if (!is.null(language)) {
     if (!is.character(language) || length(language) != 1L || is.na(language) ||
-        !nzchar(trimws(language))) {
+        !nzchar(lss_trim(language))) {
       lssdoc_abort("{.arg language} must be a single non-empty language code.",
                    class = "lssdoc_bad_spec")
     }
-    language <- trimws(language)
+    language <- lss_trim(language)
   }
   if (!is.null(languages)) {
     if (!is.character(languages) || !length(languages) || anyNA(languages) ||
-        !all(nzchar(trimws(languages)))) {
+        !all(nzchar(lss_trim(languages)))) {
       lssdoc_abort(
         "{.arg languages} must be a character vector of non-empty language codes.",
         class = "lssdoc_bad_spec"
       )
     }
-    languages <- trimws(languages)
+    languages <- lss_trim(languages)
     repeated <- unique(languages[duplicated(languages)])
     if (length(repeated)) {
       lssdoc_abort(
@@ -644,7 +644,7 @@ spec_localize <- function(x, languages, field) {
     if (is.null(names(x))) {
       # a plain string carries no language of its own: it is the primary
       # text, and an empty one counts as no text at all
-      if (!length(x) || all(!nzchar(trimws(x)))) return(NULL)
+      if (!length(x) || all(!nzchar(lss_trim(x)))) return(NULL)
       value <- stats::setNames(list(x), primary)
     } else {
       if (any(!nzchar(names(x)))) bad_shape()
@@ -1032,7 +1032,7 @@ validate_options <- function(q) {
     }
     empty <- vapply(opts, function(o) {
       txt <- loc_text(o$text)
-      !is.character(txt) || length(txt) != 1L || !nzchar(trimws(txt))
+      !is.character(txt) || length(txt) != 1L || !nzchar(lss_trim(txt))
     }, logical(1))
     if (any(empty)) {
       spec_abort(q$code, "x" = paste0("Empty option text in {.field ", field, "}."),
@@ -1187,7 +1187,7 @@ validate_flags <- function(q) {
 equation_attribute_set <- function(q) {
   v <- (q$attributes %||% list())[["equation"]]
   v <- as.character(unlist(v, use.names = FALSE))
-  length(v) > 0L && any(!is.na(v) & nzchar(trimws(v)))
+  length(v) > 0L && any(!is.na(v) & nzchar(lss_trim(v)))
 }
 
 #' Check the mandatory flag of one question against its kind
@@ -1243,7 +1243,7 @@ validate_encrypted <- function(q) {
 #' @keywords internal
 #' @noRd
 validate_relevance <- function(code, expr, defined) {
-  expr <- trimws(expr)
+  expr <- lss_trim(expr)
   ref_error <- function(...) spec_abort(code, ..., field = "relevance")
 
   target_of <- function(var) {
@@ -1321,7 +1321,7 @@ validate_relevance <- function(code, expr, defined) {
   }
   m <- regmatches(expr, regexec("^([A-Za-z][A-Za-z0-9]*)\\s+in\\s+\\[([^]]+)\\]$", expr))[[1]]
   if (length(m) == 3L) {
-    check_ref(m[2], trimws(strsplit(m[3], ",")[[1]]))
+    check_ref(m[2], lss_trim(strsplit(m[3], ",")[[1]]))
     return(invisible())
   }
   m <- regmatches(expr, regexec(paste0(

@@ -253,7 +253,7 @@ lss_locate <- function(kind, code) {
 lss_first_label <- function(values_by_lang, langs) {
   for (l in langs) {
     v <- values_by_lang[[l]]
-    if (!is.null(v) && !is.na(v) && nzchar(trimws(v))) {
+    if (!is.null(v) && !is.na(v) && nzchar(lss_trim(v))) {
       return(v)
     }
   }
@@ -273,7 +273,7 @@ lss_audit_text <- function(findings, values_by_lang, langs, location, kind,
                            missing_severity = "warning") {
   present <- vapply(langs, function(l) {
     v <- values_by_lang[[l]]
-    !is.null(v) && !is.na(v) && nzchar(trimws(v))
+    !is.null(v) && !is.na(v) && nzchar(lss_trim(v))
   }, logical(1))
 
   if (!any(present)) {
@@ -326,7 +326,7 @@ lss_audit_codes <- function(findings, codes, groups, location, kind) {
 lss_audit_whitespace_codes <- function(findings, lss) {
   flag <- function(value, kind, location) {
     if (is.null(value) || is.na(value) || !nzchar(value)) return()
-    trimmed <- trimws(value)
+    trimmed <- lss_trim(value)
     if (!identical(trimmed, value) || grepl("\\s", trimmed)) {
       findings$add(
         "warning", "code_whitespace", location, NA_character_,

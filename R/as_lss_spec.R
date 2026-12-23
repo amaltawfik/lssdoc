@@ -118,7 +118,7 @@ conv_plain <- function(st, x, label) {
 #' @keywords internal
 #' @noRd
 conv_finish <- function(st, raw, langs, label, plain = TRUE) {
-  blank <- function(v) is.na(v) || !nzchar(trimws(v))
+  blank <- function(v) is.na(v) || !nzchar(lss_trim(v))
   if (blank(raw[[1L]])) {
     source <- which(!vapply(raw, blank, logical(1)))
     if (!length(source)) return(NULL)   # absent in every language
@@ -208,7 +208,7 @@ conv_cell <- function(df, name, i = 1L, default = NA_character_) {
 #' @keywords internal
 #' @noRd
 conv_flat <- function(x) {
-  trimws(gsub("[[:space:]]+", " ", paste(as.character(x), collapse = " ")))
+  lss_trim(gsub("[[:space:]]+", " ", paste(as.character(x), collapse = " ")))
 }
 
 # ---- relevance --------------------------------------------------------------
@@ -252,7 +252,7 @@ conv_relevance <- function(eq) {
 #' @keywords internal
 #' @noRd
 conv_relevance_emitted <- function(eq) {
-  eq <- trimws(as.character(eq %||% ""))
+  eq <- lss_trim(as.character(eq %||% ""))
   if (!nzchar(eq) || identical(eq, "1")) return(NULL)
   spec_code <- function(x) ifelse(x == "-oth-", "autre", x)
 
@@ -280,7 +280,7 @@ conv_relevance_emitted <- function(eq) {
   m <- regmatches(eq, regexec(
     "^count\\(\\s*(.+?)\\s*\\)\\s*(>=|>|==|<=|<)\\s*([0-9]+)$", eq))[[1L]]
   if (length(m) == 4L) {
-    fields <- trimws(strsplit(m[2L], ",")[[1L]])
+    fields <- lss_trim(strsplit(m[2L], ",")[[1L]])
     vars <- vapply(fields, function(f) {
       p <- regmatches(f, regexec(
         "^([A-Za-z][A-Za-z0-9]*)_[A-Za-z0-9]+(\\.NAOK)?$", f))[[1L]]
@@ -299,7 +299,7 @@ conv_relevance_emitted <- function(eq) {
   }
   m <- regmatches(eq, regexec("^\\(\\s*(.*\\S)\\s*\\)$", eq))[[1L]]
   if (length(m) == 2L) {
-    parts <- trimws(strsplit(m[2L], "\\s+or\\s+")[[1L]])
+    parts <- lss_trim(strsplit(m[2L], "\\s+or\\s+")[[1L]])
     pairs <- lapply(parts, eq_one)
     if (any(vapply(pairs, is.null, logical(1)))) return(NA_character_)
     vars <- vapply(pairs, `[[`, character(1), 1L)
@@ -418,7 +418,7 @@ conv_relevance_emitted <- function(eq) {
 #' @keywords internal
 #' @noRd
 conv_relevance_designer <- function(eq) {
-  eq <- trimws(as.character(eq %||% ""))
+  eq <- lss_trim(as.character(eq %||% ""))
   if (length(eq) != 1L || is.na(eq) || !nzchar(eq)) return(NA_character_)
 
   # ---- tokens: anything outside these makes the equation foreign ----
@@ -491,7 +491,7 @@ conv_relevance_designer <- function(eq) {
   # a count() form stands alone, in as many parentheses as it likes
   if (identical(tree$type, "count")) {
     m <- tree$m
-    return(sprintf("count(%s) %s %s", trimws(m[[2L]]), m[[3L]], m[[4L]]))
+    return(sprintf("count(%s) %s %s", lss_trim(m[[2L]]), m[[3L]], m[[4L]]))
   }
 
   # What a node selects, on the one name `var`: `op` "eq" (one of the codes
@@ -650,7 +650,7 @@ conv_structural <- function(st, lss) {
     for (nm in names(lss_structural_constants[[section]])) {
       if (!nm %in% names(tbl)) next
       emitted <- lss_structural_constants[[section]][[nm]]
-      stored <- trimws(as.character(tbl[[nm]]))
+      stored <- lss_trim(as.character(tbl[[nm]]))
       # blank == not stated: never read as a deviation
       rows <- which(!is.na(stored) & nzchar(stored) & stored != emitted)
       if (!length(rows)) next
@@ -699,7 +699,7 @@ conv_structural <- function(st, lss) {
 conv_default_values <- function(st, lss, base) {
   dv <- lss$defaultvalues
   if (is.null(dv) || !nrow(dv)) return(invisible(NULL))
-  set <- which(!is.na(dv$value) & nzchar(trimws(dv$value)))
+  set <- which(!is.na(dv$value) & nzchar(lss_trim(dv$value)))
   if (!length(set)) return(invisible(NULL))
   qs <- lss$questions
   sqs <- lss$subquestions
@@ -941,7 +941,7 @@ lss_convert_spec <- function(lss) {
   orphans <- which(!as.character(questions$qid) %in% enumerated)
   for (k in orphans) {
     code <- conv_cell(questions, "title", k, default = "")
-    label <- if (nzchar(trimws(code))) code else paste0("qid ", questions$qid[[k]])
+    label <- if (nzchar(lss_trim(code))) code else paste0("qid ", questions$qid[[k]])
     conv_refuse(
       st, label, "group",
       paste0("it belongs to no group of this survey",
@@ -980,7 +980,7 @@ lss_convert_spec <- function(lss) {
 conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
   qid <- qrow$qid[[1L]]
   code <- conv_cell(qrow, "title", default = "")
-  label <- if (nzchar(trimws(code))) code else paste0("qid ", qid)
+  label <- if (nzchar(lss_trim(code))) code else paste0("qid ", qid)
   type <- conv_cell(qrow, "type", default = "")
   theme <- conv_cell(qrow, "question_theme_name", default = "")
   mandatory <- conv_cell(qrow, "mandatory", default = "N")
@@ -1080,7 +1080,7 @@ conv_question <- function(st, lss, qrow, langs, q_idx, a_idx, defined, seen) {
   if (length(rel) == 1L && is.na(rel)) {
     return(conv_refuse(
       st, label, "relevance",
-      paste0("the display condition \"", trimws(equation),
+      paste0("the display condition \"", lss_trim(equation),
              "\" is not one of the five conditions the spec can express")))
   }
   if (!is.null(rel)) {
@@ -1105,7 +1105,7 @@ conv_equation_set <- function(lss, qid, kind) {
     return(FALSE)
   }
   v <- qa$value[!is.na(qa$qid) & qa$qid == qid & qa$attribute %in% "equation"]
-  any(!is.na(v) & nzchar(trimws(v)))
+  any(!is.na(v) & nzchar(lss_trim(v)))
 }
 
 #' The option / row / column lists of one question
@@ -1326,7 +1326,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
         st, label, "exclude_all_others",
         "an exclusive option is a multiple-choice mechanism the spec does not carry on this kind"))
     }
-    codes <- trimws(strsplit(excl, ";", fixed = TRUE)[[1L]])
+    codes <- lss_trim(strsplit(excl, ";", fixed = TRUE)[[1L]])
     codes <- codes[nzchar(codes)]
     unknown <- setdiff(codes, option_codes(q$options))
     if (length(unknown)) {
@@ -1359,7 +1359,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
     } else {
       global("subquestion_order")
     }
-    if (!is.null(rank_order) && !nzchar(trimws(rank_order))) {
+    if (!is.null(rank_order) && !nzchar(lss_trim(rank_order))) {
       rank_order <- NULL
     }
   }
@@ -1386,7 +1386,7 @@ conv_attributes <- function(st, lss, qid, q, map, langs, label, other) {
         value <- global(nm)
         hit <- of(nm)
         if (nm %in% lss_i18n_attributes && has_lang &&
-            !is.null(value) && nzchar(trimws(value))) {
+            !is.null(value) && nzchar(lss_trim(value))) {
           # localized() found no value under any DECLARED language although
           # LimeSurvey localizes this attribute, yet the file holds one: what
           # goes into the spec is a single stored row that `write_lss()` will

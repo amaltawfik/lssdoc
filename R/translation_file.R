@@ -316,10 +316,10 @@ tr_read_units <- function(
       v[is.na(v)] <- ""
       tab[[cc]] <- lss_eol(v)
     }
-    tab$key <- trimws(tab$key)
+    tab$key <- lss_trim(tab$key)
     tab$translation <- tr_cell_text(tab$translation)
     tab$confirmed <- !is.na(tab$confirmed) & tab$confirmed
-    basis <- trimws(as.character(tab$basis %||% rep(NA, nrow(tab))))
+    basis <- lss_trim(as.character(tab$basis %||% rep(NA, nrow(tab))))
     basis[!is.na(basis) & !nzchar(basis)] <- NA_character_
     tab$basis <- basis
     # a line with neither a key nor a translation says nothing
@@ -347,7 +347,7 @@ tr_cell_text <- function(x) {
   x <- as.character(x)
   x[is.na(x)] <- ""
   x <- lss_eol(x)
-  x[!nzchar(trimws(x))] <- ""
+  x[!nzchar(lss_trim(x))] <- ""
   x
 }
 
@@ -952,7 +952,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
     }
     for (s in setdiff(sheets, c("Info", named))) {
       df <- read_sheet(s)
-      if (!is.null(df) && header %in% trimws(names(df))) {
+      if (!is.null(df) && header %in% lss_trim(names(df))) {
         return(s)
       }
     }
@@ -961,7 +961,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
   read_unit <- function(meta) {
     given <- function(name) {
       v <- meta[[name]]
-      if (is.null(v) || is.na(v) || !nzchar(trimws(v))) NULL else trimws(v)
+      if (is.null(v) || is.na(v) || !nzchar(lss_trim(v))) NULL else lss_trim(v)
     }
     main <- given("sheet")
     if (is.null(main) || !main %in% sheets) {
@@ -987,10 +987,10 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
     if (is.null(tab)) {
       tab <- data.frame()
     }
-    headers <- trimws(names(tab))
+    headers <- lss_trim(names(tab))
     # a header without its language: "Translation (de)" is "translation"
     bare <- function(x) {
-      tolower(trimws(sub("[[:space:]]*\\([^()]*\\)[[:space:]]*$", "", x)))
+      tolower(lss_trim(sub("[[:space:]]*\\([^()]*\\)[[:space:]]*$", "", x)))
     }
     labels <- function(key) {
       vapply(
@@ -1055,7 +1055,7 @@ tr_read_xlsx <- function(path, call = rlang::caller_env()) {
     # its comment: the line is revised, and the comment has served
     basis <- col("basis") %||% blank
     ok <- tr_has_basis(basis) &
-      toupper(trimws(ifelse(is.na(comment), "", comment))) == "OK"
+      toupper(lss_trim(ifelse(is.na(comment), "", comment))) == "OK"
     basis[ok] <- NA_character_
     comment[ok] <- NA_character_
     table <- data.frame(
@@ -1226,10 +1226,10 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
   # the code lssdoc wrote, else the one of the standard attribute
   language <- function(name, standard) {
     code <- lattr(name)
-    if (is.na(code) || !nzchar(trimws(code))) {
+    if (is.na(code) || !nzchar(lss_trim(code))) {
       code <- xml2::xml_attr(file, standard)
     }
-    trimws(code)
+    lss_trim(code)
   }
   meta <- list(
     format = lattr("format"),
@@ -1286,7 +1286,7 @@ tr_read_xliff <- function(path, call = rlang::caller_env()) {
       units,
       function(u) {
         k <- xml2::xml_attr(u, "resname")
-        if (is.na(k) || !nzchar(trimws(k))) {
+        if (is.na(k) || !nzchar(lss_trim(k))) {
           k <- xml2::xml_attr(u, "id")
         }
         if (is.na(k)) "" else k
@@ -1319,5 +1319,5 @@ tr_has_basis <- function(basis) {
   if (is.null(basis)) {
     return(logical(0))
   }
-  !is.na(basis) & nzchar(trimws(basis))
+  !is.na(basis) & nzchar(lss_trim(basis))
 }

@@ -147,7 +147,7 @@ lss_humanize_relevance <- function(x, theme = NULL) {
   s <- gsub("\\s*>=\\s*", " \u2265 ", s)
   s <- gsub("\\s*==\\s*", " = ", s)
   s <- lss_strip_outer_parens(s)
-  trimws(s)
+  lss_trim(s)
 }
 
 #' Read a condition typed by hand as its `.NAOK` form
@@ -332,7 +332,7 @@ lss_parens_balanced <- function(s) {
 #' @noRd
 lss_has_condition <- function(x) {
   if (is.null(x) || length(x) == 0L || is.na(x[1])) return(FALSE)
-  s <- trimws(lss_strip_outer_parens(trimws(as.character(x[1]))))
+  s <- lss_trim(lss_strip_outer_parens(lss_trim(as.character(x[1]))))
   nzchar(s) && !identical(s, "1")
 }
 
@@ -395,7 +395,7 @@ lss_filter_lines <- function(relevance, group_relevance = NULL,
     theme$chrome
   }
   line <- function(label, x) {
-    raw <- trimws(lss_strip_outer_parens(trimws(as.character(x[1]))))
+    raw <- lss_trim(lss_strip_outer_parens(lss_trim(as.character(x[1]))))
     list(label = label, plain = lss_humanize_relevance(raw, theme), raw = raw)
   }
   out <- list()
@@ -455,11 +455,11 @@ lss_array_filter_sources <- function(q) {
   }
   codes <- function(name) {
     v <- attrs$value[attrs$attribute %in% name]
-    v <- v[!is.na(v) & nzchar(trimws(v))]
+    v <- v[!is.na(v) & nzchar(lss_trim(v))]
     if (length(v) == 0L) {
       return(character(0))
     }
-    parts <- trimws(strsplit(v[1], ";", fixed = TRUE)[[1]])
+    parts <- lss_trim(strsplit(v[1], ";", fixed = TRUE)[[1]])
     parts[nzchar(parts)]
   }
   list(shown = codes("array_filter"), hidden = codes("array_filter_exclude"))

@@ -421,7 +421,7 @@ lss_consent_blocks <- function(lss, langs, theme) {
       langs,
       function(lg) {
         v <- getf(field, lg)
-        !is.na(v) && nzchar(trimws(v))
+        !is.na(v) && nzchar(lss_trim(v))
       },
       logical(1)
     ))
@@ -467,7 +467,7 @@ lss_consent_blocks <- function(lss, langs, theme) {
       return(list(square, default_run(lg)))
     }
     lab <- getf("surveyls_policy_notice_label", lg)
-    lab <- if (is.na(lab)) "" else trimws(gsub("<[^>]+>", " ", lab))
+    lab <- if (is.na(lab)) "" else lss_trim(gsub("<[^>]+>", " ", lab))
     # Without the setting, a language without a label has no box.
     if (!nzchar(lab) && !drawn) {
       return(doc_par(list(), size = theme$size_answer))
@@ -580,7 +580,7 @@ lss_localized_blocks <- function(lss, langs, theme, field, title) {
     },
     character(1)
   )
-  if (!any(!is.na(vals) & nzchar(trimws(vals)))) {
+  if (!any(!is.na(vals) & nzchar(lss_trim(vals)))) {
     return(list())
   }
   list(
@@ -688,12 +688,12 @@ lss_quotas_blocks <- function(lss, langs, theme) {
     name <- NA_character_
     for (lg in langs) {
       v <- qls_field(id, lg, "quotals_name")
-      if (!is.na(v) && nzchar(trimws(v))) {
+      if (!is.na(v) && nzchar(lss_trim(v))) {
         name <- v
         break
       }
     }
-    if (is.na(name) || !nzchar(trimws(name))) {
+    if (is.na(name) || !nzchar(lss_trim(name))) {
       name <- qrow$name
     }
     state <- if (identical(qrow$active, "1")) {
@@ -711,10 +711,14 @@ lss_quotas_blocks <- function(lss, langs, theme) {
     messages <- character(0)
     for (lg in langs) {
       m <- qls_field(id, lg, "quotals_message")
-      if (is.na(m) || !nzchar(trimws(m))) {
+      if (is.na(m) || !nzchar(lss_trim(m))) {
         next
       }
-      messages[[lg]] <- gsub("[ \t\r\n]+", " ", trimws(gsub("<[^>]+>", " ", m)))
+      messages[[lg]] <- gsub(
+        "[ \t\r\n]+",
+        " ",
+        lss_trim(gsub("<[^>]+>", " ", m))
+      )
     }
     list(
       lss_section_cell(lss_run(

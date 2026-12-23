@@ -375,7 +375,7 @@ lss_render_table_template <- function(doc, rows, langs, theme,
       # none. Polish merges the language columns when they agree.
       for (lg in langs) {
         text <- r$texts[[lg]]
-        chunk <- if (is.null(text) || is.na(text) || !nzchar(trimws(text))) {
+        chunk <- if (is.null(text) || is.na(text) || !nzchar(lss_trim(text))) {
           flextable::as_chunk(theme$empty_marker, props = empty_marker_props)
         } else {
           flextable::as_chunk(text, props = value_label_props)
@@ -519,7 +519,7 @@ lss_table_text_row <- function(lss, langs, field, kind) {
     v <- ls[[field]][ls$surveyls_language == lg]
     if (length(v) == 0L) NA_character_ else v[1]
   }, character(1))
-  if (!any(!is.na(vals) & nzchar(trimws(vals)))) return(NULL)
+  if (!any(!is.na(vals) & nzchar(lss_trim(vals)))) return(NULL)
   list(
     kind = kind,
     text_by_lang = stats::setNames(as.list(vals), langs)
@@ -613,7 +613,7 @@ lss_table_template_rows_for_group <- function(g, langs, theme,
       if (is.null(v) || is.na(v)) NA_character_ else as.character(v)
     }, character(1))
     if (isTRUE(show_group_description) &&
-        any(!is.na(desc_vals) & nzchar(trimws(desc_vals)))) {
+        any(!is.na(desc_vals) & nzchar(lss_trim(desc_vals)))) {
       rows[[length(rows) + 1L]] <- list(
         kind = "group_description",
         text_by_lang = stats::setNames(as.list(desc_vals), langs)
@@ -1327,7 +1327,7 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
     lss_compose_chunks(html, props)
   }
   present <- function(text) {
-    !is.null(text) && !is.na(text) && nzchar(trimws(text))
+    !is.null(text) && !is.na(text) && nzchar(lss_trim(text))
   }
 
   chunks <- list()
@@ -1380,8 +1380,8 @@ lss_table_question_paragraph <- function(row, lg, theme, show_help,
       } else {
         ""
       }
-      s_ok <- !is.na(s) && nzchar(trimws(s))
-      f_ok <- !is.na(f) && nzchar(trimws(f))
+      s_ok <- !is.na(s) && nzchar(lss_trim(s))
+      f_ok <- !is.na(f) && nzchar(lss_trim(f))
       if (f_ok) {
         if (s_ok) paste0(s, " (", f, ")") else f
       } else {
@@ -1485,9 +1485,9 @@ lss_other_prompt <- function(q, lg, chrome) {
                         drop = FALSE]
   if (nrow(attrs) == 0L) return(default)
   lang_hit <- attrs$value[attrs$language == lg]
-  if (length(lang_hit) > 0L && nzchar(trimws(lang_hit[1]))) return(lang_hit[1])
+  if (length(lang_hit) > 0L && nzchar(lss_trim(lang_hit[1]))) return(lang_hit[1])
   empty_lang <- attrs$value[!nzchar(attrs$language)]
-  if (length(empty_lang) > 0L && nzchar(trimws(empty_lang[1]))) {
+  if (length(empty_lang) > 0L && nzchar(lss_trim(empty_lang[1]))) {
     return(empty_lang[1])
   }
   default
@@ -1654,7 +1654,7 @@ lss_table_template_polish <- function(ft, theme, rows, n_lang) {
   filter_labels <- unlist(lapply(filter_lines, function(lines) {
     lines <- Filter(function(ln) !is.null(ln$label), lines)
     vapply(lines, function(ln) {
-      trimws(sprintf(fmt, ln$label, ""))
+      lss_trim(sprintf(fmt, ln$label, ""))
     }, character(1L))
   }))
   filter_w <- max(0.58, lss_filter_label_width(

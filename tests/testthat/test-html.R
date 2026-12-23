@@ -36,7 +36,11 @@ test_that("HTML entities are decoded", {
 test_that("lists become ordered/unordered list items with nesting level", {
   blocks <- lss_html_to_blocks("<ul><li>Un</li><li>Deux</li></ul>")
   expect_length(blocks, 2L)
-  expect_true(all(vapply(blocks, function(b) b$type == "list_item", logical(1))))
+  expect_true(all(vapply(
+    blocks,
+    function(b) b$type == "list_item",
+    logical(1)
+  )))
   expect_true(all(vapply(blocks, function(b) b$level == 1L, logical(1))))
   expect_false(blocks[[1]]$ordered)
 
@@ -52,7 +56,10 @@ test_that("br becomes a linebreak run and text flattening keeps it", {
     logical(1)
   ))
   expect_true(has_break)
-  expect_identical(lss_html_to_text("Line one<br>line two"), "Line one\nline two")
+  expect_identical(
+    lss_html_to_text("Line one<br>line two"),
+    "Line one\nline two"
+  )
 })
 
 test_that("unknown inline tags stay transparent", {
@@ -76,8 +83,7 @@ test_that("an item of an ordered list carries its number in its list", {
   # The start attribute, when it holds an integer.
   expect_identical(idx('<ol start="4"><li>a</li><li>b</li></ol>'), 4:5)
   expect_identical(idx('<ol start=" 0 "><li>a</li><li>b</li></ol>'), 0:1)
-  expect_identical(idx('<ol start="-2"><li>a</li><li>b</li></ol>'),
-                   c(-2L, -1L))
+  expect_identical(idx('<ol start="-2"><li>a</li><li>b</li></ol>'), c(-2L, -1L))
   expect_identical(idx('<ol start="+3"><li>a</li></ol>'), 3L)
   for (s in c("x", "2.5", "", "1e3", "3a", "12345678901")) {
     html <- sprintf('<ol start="%s"><li>a</li><li>b</li></ol>', s)
@@ -85,7 +91,8 @@ test_that("an item of an ordered list carries its number in its list", {
   }
   # value, type and reversed are not read.
   expect_identical(
-    idx('<ol type="I" reversed><li>a</li><li value="9">b</li></ol>'), 1:2
+    idx('<ol type="I" reversed><li>a</li><li value="9">b</li></ol>'),
+    1:2
   )
   # A nested ordered list has its own count, and the item of the parent
   # that follows it takes the next number of the parent.
@@ -97,13 +104,47 @@ test_that("an item of an ordered list carries its number in its list", {
   html <- "<ol><li>a</li><li>b<ul><li>x</li><li>y</li></ul></li><li>c</li></ol>"
   blocks <- lss_html_to_blocks(html)
   expect_identical(idx(html), c(1L, 2L, NA, NA, 3L))
-  expect_identical(vapply(blocks, function(b) b$level, integer(1)),
-                   c(1L, 1L, 2L, 2L, 1L))
+  expect_identical(
+    vapply(blocks, function(b) b$level, integer(1)),
+    c(1L, 1L, 2L, 2L, 1L)
+  )
   # An unordered list, a paragraph: no number. Each list has its count.
   expect_identical(idx("<ul><li>a</li><li>b</li></ul>"), c(NA_integer_, NA))
-  expect_identical(idx("<ol><li>a</li></ol><p>p</p><ol><li>b</li></ol>"),
-                   c(1L, NA, 1L))
+  expect_identical(
+    idx("<ol><li>a</li></ol><p>p</p><ol><li>b</li></ol>"),
+    c(1L, NA, 1L)
+  )
   expect_identical(idx("<li>a</li>"), NA_integer_)
   # A flattened text holds neither bullets nor numbers.
   expect_identical(lss_html_to_text(html), "a\nb\nx\ny\nc")
+})
+
+test_that("a text without markup reads the same without the parser", {
+  plain <- c(
+    "Just plain text",
+    "  spaces   inside and around  ",
+    "line one\nline two\r\nline three",
+    "tab\tseparated",
+    "accents \u00e9\u00e0\u00fc and a no-break\u00a0space",
+    "\u00a0",
+    "a > b, \"quoted\" and 'single'",
+    "emoji \U0001F600 and a zero-width\u200bspace",
+    "50 % of 3 = 1.5; a/b; [x] {y} #z @w"
+  )
+  for (text in plain) {
+    expect_identical(
+      lss_html_plain_blocks(text),
+      lss_html_parse_blocks(text),
+      info = text
+    )
+    expect_identical(lss_html_to_blocks(text), lss_html_plain_blocks(text))
+  }
+  marked <- c("a <b>b</b>", "a &amp; b", "form\ffeed", "delete\177")
+  for (text in marked) {
+    expect_identical(
+      lss_html_to_blocks(text),
+      lss_html_parse_blocks(text),
+      info = text
+    )
+  }
 })

@@ -777,7 +777,7 @@ lss_card_subq <- function(
   merged <- lapply(langs, function(lg) {
     s <- subq_text[[lg]]
     f <- lss_subq_facet(scale, column, lg, theme)
-    s_ok <- !is.null(s) && !is.na(s) && nzchar(trimws(s))
+    s_ok <- !is.null(s) && !is.na(s) && nzchar(lss_trim(s))
     if (is.null(f)) {
       s
     } else if (s_ok) {
@@ -1258,7 +1258,7 @@ lss_card_cell_runs <- function(r, lg, role, theme) {
       role = role
     )
   } else if (isTRUE(r$plain)) {
-    absent <- is.null(text) || is.na(text) || !nzchar(trimws(text))
+    absent <- is.null(text) || is.na(text) || !nzchar(lss_trim(text))
     lss_plain_runs(
       if (absent) NA_character_ else text,
       theme,

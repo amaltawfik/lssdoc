@@ -156,7 +156,7 @@ lss_render_authors_block <- function(doc, authors, theme) {
   for (i in seq_along(authors)) {
     a <- authors[[i]]
     chunks <- list(officer::ftext(a$name, prop = name_props))
-    if (nzchar(trimws(a$affiliation))) {
+    if (nzchar(lss_trim(a$affiliation))) {
       chunks[[length(chunks) + 1L]] <- officer::ftext(
         paste0("  \u2014  ", a$affiliation), prop = affil_props
       )
@@ -167,12 +167,12 @@ lss_render_authors_block <- function(doc, authors, theme) {
         fp_p = officer::fp_par(
           text.align = "center",
           padding.top = if (i == 1L) 6 else 2,
-          padding.bottom = if (nzchar(trimws(a$orcid))) 0 else 2
+          padding.bottom = if (nzchar(lss_trim(a$orcid))) 0 else 2
         )
       )))
     )
-    if (nzchar(trimws(a$orcid))) {
-      orcid_id <- trimws(a$orcid)
+    if (nzchar(lss_trim(a$orcid))) {
+      orcid_id <- lss_trim(a$orcid)
       orcid_url <- paste0("https://orcid.org/", orcid_id)
       doc <- officer::body_add_fpar(
         doc,
@@ -202,7 +202,7 @@ lss_render_authors_block <- function(doc, authors, theme) {
 #' @keywords internal
 #' @noRd
 lss_render_description_block <- function(doc, description, theme) {
-  if (is.null(description) || !nzchar(trimws(description))) return(doc)
+  if (is.null(description) || !nzchar(lss_trim(description))) return(doc)
   text_props <- officer::fp_text(
     font.family = theme$font_body, font.size = theme$size_cover_meta,
     color = theme$color_muted, italic = TRUE

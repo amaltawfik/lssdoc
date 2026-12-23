@@ -140,7 +140,9 @@ lss_normalize_authors <- function(authors) {
   if (is.list(authors)) {
     out <- lapply(authors, function(a) {
       if (
-        !is.list(a) || is.null(a$name) || !nzchar(trimws(as.character(a$name)))
+        !is.list(a) ||
+          is.null(a$name) ||
+          !nzchar(lss_trim(as.character(a$name)))
       ) {
         fail()
       }
@@ -179,7 +181,7 @@ lss_normalize_description <- function(description) {
       class = "lssdoc_bad_description"
     )
   }
-  if (!nzchar(trimws(description))) {
+  if (!nzchar(lss_trim(description))) {
     return(NULL)
   }
   description
@@ -199,7 +201,7 @@ lss_validate_font <- function(value, arg_name) {
     !is.character(value) ||
       length(value) != 1L ||
       is.na(value) ||
-      !nzchar(trimws(value))
+      !nzchar(lss_trim(value))
   ) {
     lssdoc_abort(
       "{.arg {arg_name}} must be {.code NULL} or a single non-empty string.",

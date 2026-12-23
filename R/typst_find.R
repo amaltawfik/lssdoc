@@ -166,7 +166,7 @@ typst_fonts <- function(typst) {
     return(typst_cache$fonts)
   }
   res <- typst_run(typst, "fonts", timeout = 120)
-  families <- tolower(trimws(res[["output"]]))
+  families <- tolower(lss_trim(res[["output"]]))
   families <- families[nzchar(families)]
   if (res[["status"]] != 0L || length(families) == 0L) {
     return(NULL)

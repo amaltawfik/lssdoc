@@ -61,7 +61,7 @@ lss_option_score <- function(attrs) {
     return("1")
   }
   v <- attrs$value[attrs$attribute %in% "assessment_value"]
-  v <- trimws(v[!is.na(v) & nzchar(trimws(v))])
+  v <- lss_trim(v[!is.na(v) & nzchar(lss_trim(v))])
   if (length(v)) v[1] else "1"
 }
 
@@ -121,7 +121,7 @@ lss_assessment_rules <- function(tab, langs) {
 #' @noRd
 lss_assessment_text <- function(x) {
   if (is.null(x) || length(x) == 0L || is.na(x[1])) return("")
-  gsub("[ \t\r\n]+", " ", trimws(gsub("<[^>]+>", " ", x[1])))
+  gsub("[ \t\r\n]+", " ", lss_trim(gsub("<[^>]+>", " ", x[1])))
 }
 
 #' The rows of the table of the rules
@@ -150,12 +150,12 @@ lss_assessment_rule_rows <- function(model, theme) {
     name <- NA_character_
     for (lg in langs) {
       v <- r$names[[lg]]
-      if (!is.null(v) && !is.na(v) && nzchar(trimws(v))) { name <- v; break }
+      if (!is.null(v) && !is.na(v) && nzchar(lss_trim(v))) { name <- v; break }
     }
     if (is.na(name)) theme$empty_marker else name
   }, character(1))
   scope <- vapply(rules, function(r) {
-    if (!identical(toupper(trimws(as.character(r$scope))), "G")) {
+    if (!identical(toupper(lss_trim(as.character(r$scope))), "G")) {
       return(chrome$assess_scope_total)
     }
     gi <- match(as.character(r$gid), gids)
@@ -200,7 +200,7 @@ lss_assessment_rule_rows <- function(model, theme) {
 lss_assessment_score_rows <- function(model, theme) {
   chrome <- theme$chrome
   shown <- function(v) {
-    v <- trimws(as.character(v))
+    v <- lss_trim(as.character(v))
     ifelse(is.na(v) | !nzchar(v), "0", v)
   }
   pairs <- function(codes, values) {
@@ -259,7 +259,7 @@ lss_assessment_score_rows <- function(model, theme) {
 lss_assessment_note <- function(lss, theme) {
   chrome <- theme$chrome
   v <- if (!is.null(lss$surveys) && "assessments" %in% names(lss$surveys)) {
-    toupper(trimws(as.character(lss$surveys$assessments[1])))
+    toupper(lss_trim(as.character(lss$surveys$assessments[1])))
   } else {
     NA_character_
   }

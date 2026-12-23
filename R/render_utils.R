@@ -2,6 +2,31 @@
 #
 # Extracted from R/render_lss_docx.R.
 
+#' Remove the white space at the two ends of strings
+#'
+#' The result of `trimws(x)`. The base function runs two `sub()` with
+#' `perl = TRUE`, and on Windows such a call costs about 100 microseconds
+#' on a string that is all ASCII (the tables of the locale are built
+#' again at each call), against about 10 with the default engine. A
+#' document trims tens of thousands of short strings, and most of them
+#' have nothing to trim: their first and last characters say so without
+#' a regular expression.
+#'
+#' @param x A character vector, or anything `sub()` takes.
+#' @return `x` without the spaces, tabs and line ends at its two ends.
+#' @keywords internal
+#' @noRd
+lss_trim <- function(x) {
+  if (is.character(x)) {
+    space <- c(" ", "\t", "\r", "\n")
+    n <- nchar(x)
+    if (!any(substr(x, 1L, 1L) %in% space | substr(x, n, n) %in% space)) {
+      return(x)
+    }
+  }
+  sub("[ \t\r\n]+$", "", sub("^[ \t\r\n]+", "", x))
+}
+
 
 
 
@@ -281,7 +306,7 @@ lss_quote_marks <- function(lang) {
 #' @noRd
 lss_truncate_title <- function(text, max_chars = 80L) {
   if (is.null(text) || is.na(text) || !nzchar(text)) return("")
-  text <- trimws(text)
+  text <- lss_trim(text)
   if (nchar(text) <= max_chars) return(text)
   paste0(substr(text, 1L, max_chars - 3L), "...")
 }
@@ -412,7 +437,7 @@ lss_compose_plain <- function(text, theme, size = theme$size_meta,
 lss_any_present <- function(values) {
   any(vapply(
     values,
-    function(v) !is.null(v) && !is.na(v) && nzchar(trimws(as.character(v))),
+    function(v) !is.null(v) && !is.na(v) && nzchar(lss_trim(as.character(v))),
     logical(1)
   ))
 }
@@ -478,8 +503,8 @@ lss_equation_formula <- function(q, language = NULL) {
   s <- ""
   if (is.data.frame(attrs) && all(c("attribute", "value") %in% names(attrs))) {
     v <- attrs$value[attrs$attribute %in% "equation"]
-    v <- v[!is.na(v) & nzchar(trimws(v))]
-    if (length(v)) s <- trimws(v[1])
+    v <- v[!is.na(v) & nzchar(lss_trim(v))]
+    if (length(v)) s <- lss_trim(v[1])
   }
   if (!nzchar(s) && !is.null(language)) {
     s <- lss_q_clean(q$texts[[language]]$question)
@@ -504,7 +529,7 @@ lss_strip_outer_braces <- function(s) {
   if (any(depth[-n] <= 0L) || depth[n] != 0L) {
     return(s)
   }
-  trimws(substr(s, 2L, n - 1L))
+  lss_trim(substr(s, 2L, n - 1L))
 }
 
 #' Mark a table whose short rows must not break across pages

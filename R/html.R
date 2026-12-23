@@ -40,10 +40,57 @@ lss_html_to_blocks <- function(html) {
     return(list())
   }
   html <- html[[1]]
-  if (is.na(html) || !nzchar(trimws(html))) {
+  if (is.na(html) || !nzchar(lss_trim(html))) {
     return(list())
   }
+  # A text without a tag, an entity or a control character other than a
+  # tab or a line end needs no parser.
+  if (!grepl("[<&\001-\010\013\014\016-\037\177]", html)) {
+    return(lss_html_plain_blocks(html))
+  }
+  lss_html_parse_blocks(html)
+}
 
+#' The blocks of a text without markup
+#'
+#' One paragraph of one plain run, its white space collapsed and its ends
+#' trimmed: what `lss_html_parse_blocks()` returns for a text that holds
+#' no tag, no entity and no control character, without the cost of the
+#' parser. Most texts of a survey are of that kind.
+#'
+#' @param html A text that is not empty.
+#' @return A list of one block, as `lss_html_to_blocks()` returns it.
+#' @keywords internal
+#' @noRd
+lss_html_plain_blocks <- function(html) {
+  text <- gsub("[ \t\r\n]+", " ", enc2utf8(html))
+  text <- sub(" +$", "", sub("^ +", "", text))
+  if (!nzchar(text)) {
+    return(list())
+  }
+  list(list(
+    type = "paragraph",
+    level = 0L,
+    ordered = FALSE,
+    index = NA_integer_,
+    runs = list(list(
+      text = text,
+      bold = FALSE,
+      italic = FALSE,
+      underline = FALSE,
+      superscript = FALSE,
+      subscript = FALSE
+    ))
+  ))
+}
+
+#' The blocks of an HTML fragment, read by the parser
+#'
+#' @param html A length-one character HTML fragment that is not empty.
+#' @return A list of blocks, as `lss_html_to_blocks()` returns it.
+#' @keywords internal
+#' @noRd
+lss_html_parse_blocks <- function(html) {
   doc <- xml2::read_html(
     paste0("<!DOCTYPE html><html><body>", html, "</body></html>")
   )
@@ -155,7 +202,7 @@ lss_html_to_blocks <- function(html) {
 #' @keywords internal
 #' @noRd
 lss_list_start <- function(node) {
-  start <- trimws(xml2::xml_attr(node, "start"))
+  start <- lss_trim(xml2::xml_attr(node, "start"))
   if (grepl("^[+-]?[0-9]{1,9}$", start)) as.integer(start) else 1L
 }
 

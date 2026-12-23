@@ -100,7 +100,7 @@ lss_render_group <- function(doc, group, langs, theme,
     }
   }
   any_desc <- any(vapply(
-    group$descriptions, function(v) !is.null(v) && !is.na(v) && nzchar(trimws(v)),
+    group$descriptions, function(v) !is.null(v) && !is.na(v) && nzchar(lss_trim(v)),
     logical(1)
   ))
   show_desc <- any_desc && isTRUE(show_group_description)
@@ -859,7 +859,7 @@ lss_render_subq_item <- function(doc, q, sq, langs, theme,
   subq_merged <- lapply(langs, function(lg) {
     s <- subq_text[[lg]]
     f <- lss_subq_facet(scale, column, lg, theme)
-    s_ok <- !is.null(s) && !is.na(s) && nzchar(trimws(s))
+    s_ok <- !is.null(s) && !is.na(s) && nzchar(lss_trim(s))
     if (!is.null(f)) {
       if (s_ok) paste0(s, " (", f, ")") else f
     } else {
@@ -1040,12 +1040,12 @@ lss_dualscale_header <- function(q, scale_idx, langs) {
   if (nrow(rows) == 0L) return(NULL)
   pick <- function(lg) {
     v <- rows$value[rows$language == lg]
-    if (length(v) && !is.na(v[1]) && nzchar(trimws(v[1]))) return(v[1])
+    if (length(v) && !is.na(v[1]) && nzchar(lss_trim(v[1]))) return(v[1])
     ev <- rows$value[is.na(rows$language) | !nzchar(rows$language)]
-    if (length(ev) && !is.na(ev[1]) && nzchar(trimws(ev[1]))) ev[1] else NA_character_
+    if (length(ev) && !is.na(ev[1]) && nzchar(lss_trim(ev[1]))) ev[1] else NA_character_
   }
   vals <- stats::setNames(lapply(langs, pick), langs)
-  if (all(vapply(vals, function(v) is.na(v) || !nzchar(trimws(v)), logical(1)))) {
+  if (all(vapply(vals, function(v) is.na(v) || !nzchar(lss_trim(v)), logical(1)))) {
     return(NULL)
   }
   vals
@@ -1064,12 +1064,12 @@ lss_dualscale_header <- function(q, scale_idx, langs) {
 lss_subq_facet <- function(scale, column, lg, theme) {
   if (!is.null(scale)) {
     h <- if (!is.null(scale$header)) scale$header[[lg]] else NULL
-    if (!is.null(h) && !is.na(h) && nzchar(trimws(h))) return(h)
+    if (!is.null(h) && !is.na(h) && nzchar(lss_trim(h))) return(h)
     return(sprintf("%s %d", theme$chrome$item_scale, scale$index))
   }
   if (!is.null(column)) {
     v <- column$texts[[lg]]$question
-    if (!is.null(v) && !is.na(v) && nzchar(trimws(v))) return(v)
+    if (!is.null(v) && !is.na(v) && nzchar(lss_trim(v))) return(v)
   }
   NULL
 }
@@ -1370,7 +1370,7 @@ lss_render_item_table <- function(doc, theme, langs, rows) {
         # the text colour, never read as HTML; the muted empty marker for a
         # language that has none.
         text <- rows[[i]]$texts[[lg]]
-        absent <- is.null(text) || is.na(text) || !nzchar(trimws(text))
+        absent <- is.null(text) || is.na(text) || !nzchar(lss_trim(text))
         ft <- flextable::compose(
           ft, i = i, j = lg,
           value = flextable::as_paragraph(flextable::as_chunk(
@@ -1620,7 +1620,7 @@ lss_value_implicit_row <- function(q, langs, theme) {
 lss_map_parts <- function(q) {
   is_one <- function(name) {
     v <- lss_question_attr_value(q, name)
-    !is.null(v) && identical(trimws(v), "1")
+    !is.null(v) && identical(lss_trim(v), "1")
   }
   if (!is_one("location_mapservice")) return(NULL)
   vapply(c(city = "location_city", state = "location_state",
@@ -1708,7 +1708,7 @@ lss_number_cell <- function(q, get = NULL) {
       if (is.null(v)) NA_character_ else v
     }
   }
-  num <- function(name) suppressWarnings(as.numeric(trimws(get(name))))
+  num <- function(name) suppressWarnings(as.numeric(lss_trim(get(name))))
   on <- function(name) {
     v <- num(name)
     !is.na(v) && v != 0
@@ -1911,7 +1911,7 @@ lss_question_attr_value <- function(q, attr_name) {
   if (is.null(q$attributes) || nrow(q$attributes) == 0L) return(NULL)
   hit <- q$attributes[q$attributes$attribute == attr_name, , drop = FALSE]
   if (nrow(hit) == 0L) return(NULL)
-  v <- hit$value[!is.na(hit$value) & nzchar(trimws(hit$value))]
+  v <- hit$value[!is.na(hit$value) & nzchar(lss_trim(hit$value))]
   if (length(v) == 0L) return(NULL)
   v[1]
 }
@@ -1954,7 +1954,7 @@ lss_item_order <- function(q) {
   type <- q$type
   value <- function(name) {
     v <- lss_question_attr_value(q, name)
-    if (is.null(v)) NULL else tolower(trimws(v))
+    if (is.null(v)) NULL else tolower(lss_trim(v))
   }
   is_one <- function(v) {
     !is.null(v) && isTRUE(suppressWarnings(as.numeric(v)) == 1)
@@ -1994,7 +1994,7 @@ lss_item_order <- function(q) {
 lss_keep_codes <- function(q) {
   v <- lss_question_attr_value(q, "keep_codes_order")
   if (is.null(v)) return(character(0))
-  codes <- trimws(strsplit(v, ";", fixed = TRUE)[[1]])
+  codes <- lss_trim(strsplit(v, ";", fixed = TRUE)[[1]])
   codes[nzchar(codes)]
 }
 
@@ -2047,7 +2047,7 @@ lss_order_note <- function(q, theme) {
 #' @noRd
 lss_random_group_names <- function(model) {
   shared <- function(x) {
-    x <- x[!is.na(x) & nzchar(trimws(x))]
+    x <- x[!is.na(x) & nzchar(lss_trim(x))]
     unique(x[duplicated(x)])
   }
   qs <- unlist(lapply(model$groups, function(g) {
@@ -2085,7 +2085,7 @@ lss_random_group_note <- function(q, theme, shared) {
 lss_group_random_note <- function(group, theme, shared) {
   name <- group$randomization_group
   if (is.null(name) || length(name) != 1L || is.na(name) ||
-      !nzchar(trimws(name)) || !name %in% shared) {
+      !nzchar(lss_trim(name)) || !name %in% shared) {
     return(NULL)
   }
   sprintf(theme$chrome$group_random_fmt, name)
@@ -2145,7 +2145,7 @@ lss_apply_order_note <- function(value_rows, note, langs, theme) {
     # of its own, after a full stop.
     row$texts <- stats::setNames(lapply(langs, function(lg) {
       base <- row$texts[[lg]]
-      if (is.null(base) || !nzchar(trimws(base))) note else paste0(base, ". ", note)
+      if (is.null(base) || !nzchar(lss_trim(base))) note else paste0(base, ". ", note)
     }), langs)
   } else {
     row$texts <- stats::setNames(rep(list(note), length(langs)), langs)
@@ -2390,7 +2390,7 @@ lss_attr_needs_met <- function(attrs, attr_name) {
   if (is.null(needs) || is.na(needs)) return(TRUE)
   if (is.null(attrs) || nrow(attrs) == 0L) return(FALSE)
   v <- attrs$value[attrs$attribute == needs]
-  any(!is.na(v) & nzchar(trimws(v)))
+  any(!is.na(v) & nzchar(lss_trim(v)))
 }
 
 #' The attribute names that a `show_attrs` vector stands for
@@ -2453,6 +2453,13 @@ lss_attr_items <- function(q, langs, theme, show_attrs) {
   }
   attrs <- q$attributes
   known <- lss_attr_known()
+  # An attribute the question does not store is empty in every language
+  # and gives no item: only `preg` (a field of the question) and the
+  # stored names are looked at.
+  a_name <- if (is.null(attrs)) character(0) else attrs$attribute
+  a_lang <- if (is.null(attrs)) character(0) else attrs$language
+  a_value <- if (is.null(attrs)) character(0) else attrs$value
+  wanted <- wanted[wanted == "preg" | wanted %in% a_name]
   # The value of an attribute in each language: the row of the language,
   # else the row without a language, else "". `preg` is a field of the
   # question, the same in every language.
@@ -2465,18 +2472,20 @@ lss_attr_items <- function(q, langs, theme, show_attrs) {
     if (is.null(attrs)) {
       return(stats::setNames(rep("", length(langs)), langs))
     }
-    matches <- attrs[attrs$attribute == attr_name, , drop = FALSE]
+    hit <- a_name == attr_name
+    m_value <- a_value[hit]
+    m_lang <- a_lang[hit]
     vapply(langs, function(lg) {
-      lang_hit <- matches$value[matches$language == lg]
-      if (length(lang_hit) > 0L && nzchar(trimws(lang_hit[1]))) return(lang_hit[1])
-      empty_lang <- matches$value[!nzchar(matches$language)]
-      if (length(empty_lang) > 0L && nzchar(trimws(empty_lang[1]))) return(empty_lang[1])
+      lang_hit <- m_value[m_lang == lg]
+      if (length(lang_hit) > 0L && nzchar(lss_trim(lang_hit[1]))) return(lang_hit[1])
+      empty_lang <- m_value[!nzchar(m_lang)]
+      if (length(empty_lang) > 0L && nzchar(lss_trim(empty_lang[1]))) return(empty_lang[1])
       ""
     }, character(1))
   }
   # The time limit family prints only when time_limit holds a number above
   # 0.
-  limit <- suppressWarnings(as.numeric(trimws(value_of("time_limit")[1])))
+  limit <- suppressWarnings(as.numeric(lss_trim(value_of("time_limit")[1])))
   timed <- isTRUE(limit > 0)
   items <- list()
   for (attr_name in wanted) {
@@ -2488,15 +2497,15 @@ lss_attr_items <- function(q, langs, theme, show_attrs) {
     if (!lss_attr_needs_met(attrs, attr_name)) next
     if (!is.null(info) && !is.na(info$cell) &&
         !identical(lss_number_cell(q)$kind, info$cell)) next
-    stored <- unname(per_lang[nzchar(trimws(per_lang))][1])
-    value <- trimws(stored)
+    stored <- unname(per_lang[nzchar(lss_trim(per_lang))][1])
+    value <- lss_trim(stored)
     if (value %in% info$off) next
     if (identical(kind, "switch") && !value %in% c("1", "Y")) next
     if (identical(kind, "formula")) {
       # The formula of a computed question, its outer braces removed; no
       # item when nothing is left.
       per_lang[] <- lss_equation_formula(q)
-      if (!nzchar(trimws(per_lang[1]))) next
+      if (!nzchar(lss_trim(per_lang[1]))) next
     }
 
     # Skip technical attributes when they hold their default/inactive
@@ -2682,9 +2691,9 @@ lss_exclusive_codes <- function(q) {
   if (is.null(q$attributes) || nrow(q$attributes) == 0L) return(character(0))
   hit <- q$attributes[q$attributes$attribute == "exclude_all_others", , drop = FALSE]
   if (nrow(hit) == 0L) return(character(0))
-  raw <- trimws(as.character(hit$value[1L]))
+  raw <- lss_trim(as.character(hit$value[1L]))
   if (!nzchar(raw)) return(character(0))
-  codes <- trimws(strsplit(raw, ";", fixed = TRUE)[[1L]])
+  codes <- lss_trim(strsplit(raw, ";", fixed = TRUE)[[1L]])
   codes[nzchar(codes)]
 }
 
@@ -2796,7 +2805,7 @@ lss_item_default <- function(q, langs, base, sq = NULL, other = FALSE) {
   out <- lapply(langs, function(lg) {
     v <- rows$value[rows$language %in% (if (same) base else lg)]
     v <- v[length(v)]
-    if (length(v) == 1L && !is.na(v) && nzchar(trimws(v))) v else NA_character_
+    if (length(v) == 1L && !is.na(v) && nzchar(lss_trim(v))) v else NA_character_
   })
   names(out) <- langs
   if (!lss_any_present(out)) return(NULL)

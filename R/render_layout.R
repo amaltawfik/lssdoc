@@ -239,7 +239,7 @@ lss_build_header <- function(theme, header_titles = character(0)) {
   langs <- names(theme$lang_tags)
   pars <- lapply(seq_along(header_titles), function(k) {
     t <- header_titles[[k]]
-    if (is.null(t) || is.na(t) || !nzchar(trimws(t))) return(NULL)
+    if (is.null(t) || is.na(t) || !nzchar(lss_trim(t))) return(NULL)
     run <- officer::ftext(lss_truncate_title(t), prop = muted)
     if (k <= length(langs)) run <- lss_proofing_run(run, theme, langs[[k]])
     officer::fpar(run, fp_p = right_align)

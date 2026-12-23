@@ -121,7 +121,7 @@ lss_dense_widths <- function(rows, langs, theme, body_size) {
   filter_lines <- lapply(rows, lss_table_filter_row_lines, theme = theme)
   filter_labels <- unlist(lapply(filter_lines, function(lines) {
     lines <- Filter(\(ln) !is.null(ln$label), lines)
-    vapply(lines, \(ln) trimws(sprintf(fmt, ln$label, "")), character(1L))
+    vapply(lines, \(ln) lss_trim(sprintf(fmt, ln$label, "")), character(1L))
   }))
   filter_w <- max(
     0.58,
@@ -688,7 +688,7 @@ lss_dense_lang_runs <- function(
     },
     default = {
       text <- r$texts[[lg]]
-      if (is.null(text) || is.na(text) || !nzchar(trimws(text))) {
+      if (is.null(text) || is.na(text) || !nzchar(lss_trim(text))) {
         marker()
       } else {
         lss_plain_runs(
@@ -749,7 +749,7 @@ lss_dense_question_runs <- function(row, lg, theme, show_help, size) {
     )
   }
   present <- function(text) {
-    !is.null(text) && !is.na(text) && nzchar(trimws(text))
+    !is.null(text) && !is.na(text) && nzchar(lss_trim(text))
   }
   runs <- list()
   add_line <- function(rs) {
