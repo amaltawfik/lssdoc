@@ -203,6 +203,54 @@ test_that("a node holds only the fields of its kind, with sound values", {
   expect_breach(doc_fixture(list(doc_space(0))), "blocks[[1]]$height")
 })
 
+test_that("a measure stays within what the file can hold", {
+  run_with <- function(...) doc_fixture(list(doc_par(doc_text("a", ...))))
+  expect_no_error(doc_check(run_with(size = 1)))
+  expect_no_error(doc_check(run_with(size = 1638)))
+  expect_breach(run_with(size = 0.9), "blocks[[1]]$runs[[1]]$size")
+  expect_breach(run_with(size = 1639), "blocks[[1]]$runs[[1]]$size")
+  expect_no_error(doc_check(doc_fixture(list(doc_space(0.05)))))
+  expect_breach(doc_fixture(list(doc_space(0.04))), "blocks[[1]]$height")
+  expect_breach(doc_fixture(list(doc_space(1585))), "blocks[[1]]$height")
+  expect_breach(
+    doc_fixture(list(doc_par("a", space_after = 1585))),
+    "blocks[[1]]$space_after"
+  )
+  expect_breach(
+    doc_fixture(list(doc_par("a", tabs = list(doc_tabstop(2e8))))),
+    "blocks[[1]]$tabs[[1]]$pos"
+  )
+  png <- doc_png_file()
+  on.exit(unlink(png), add = TRUE)
+  expect_breach(
+    doc_fixture(list(doc_par(doc_image(png, 2e5, 10)))),
+    "blocks[[1]]$runs[[1]]$width"
+  )
+  bad <- doc_fixture()
+  bad$page$margin <- c(72, 72, 72, 1585)
+  expect_breach(bad, "page$margin")
+  row <- doc_row(list(doc_cell("a")))
+  expect_breach(
+    doc_fixture(list(doc_table(1585, list(row)))),
+    "blocks[[1]]$widths"
+  )
+})
+
+test_that("a paragraph is hyphenated only where the document is", {
+  par <- doc_par("a", hyphenate = TRUE)
+  on <- list(hyphenate = TRUE)
+  expect_no_error(doc_check(doc_fixture(list(par), settings = on)))
+  expect_no_error(doc_check(doc_fixture(list(doc_par("a", hyphenate = FALSE)))))
+  expect_breach(doc_fixture(list(par)), "blocks[[1]]$hyphenate")
+  expect_breach(
+    doc_fixture(list(par), settings = list(hyphenate = FALSE)),
+    "blocks[[1]]$hyphenate"
+  )
+  style <- doc_style("Body", par = list(hyphenate = TRUE))
+  expect_no_error(doc_check(doc_fixture(styles = list(style), settings = on)))
+  expect_breach(doc_fixture(styles = list(style)), "styles[[1]]$par$hyphenate")
+})
+
 test_that("text must have gone through doc_runs()", {
   raw_par <- function(text) {
     doc_fixture(list(list(

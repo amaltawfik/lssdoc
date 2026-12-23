@@ -63,6 +63,32 @@ test_that("text reaches the document in UTF-8", {
   run <- doc_runs(latin1)[[1]]
   expect_identical(Encoding(run$text), "UTF-8")
   expect_identical(run$text, "caf\u00e9")
+
+  # So do the strings outside the paragraphs: a font, a title, a property.
+  doc <- doc_fixture()
+  doc <- doc_document(
+    list(doc_par(doc_image("x.png", 10, 10, alt = latin1))),
+    page = doc$page,
+    defaults = list(font_body = latin1, font_code = "Consolas", size = 10),
+    meta = list(
+      title = latin1,
+      lang = "fr",
+      custom = stats::setNames(latin1, latin1)
+    )
+  )
+  strings <- c(
+    doc$defaults$font_body,
+    doc$meta$title,
+    doc$meta$custom,
+    names(doc$meta$custom),
+    doc$blocks[[1]]$runs[[1]]$alt,
+    doc_link(paste0("https://example.org/", latin1), "a")$url
+  )
+  expect_identical(unique(Encoding(strings)), "UTF-8")
+  expect_true(all(endsWith(strings, "caf\u00e9")))
+  expect_identical(doc$defaults$size, 10)
+  # A record that is no list is left for the checker.
+  expect_identical(doc_utf8("x"), "x")
 })
 
 test_that("doc_clean() makes one line of a text", {

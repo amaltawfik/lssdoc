@@ -205,7 +205,11 @@ doc_field <- function(
 #' @keywords internal
 #' @noRd
 doc_link <- function(url, runs) {
-  list(kind = "link", url = url, runs = doc_runs(runs))
+  list(
+    kind = "link",
+    url = if (is.character(url)) enc2utf8(url) else url,
+    runs = doc_runs(runs)
+  )
 }
 
 #' A link to an anchor of the document
@@ -223,7 +227,13 @@ doc_ref <- function(target, runs) {
 #' @keywords internal
 #' @noRd
 doc_image <- function(path, width, height, alt = "") {
-  list(kind = "image", path = path, width = width, height = height, alt = alt)
+  list(
+    kind = "image",
+    path = path,
+    width = width,
+    height = height,
+    alt = if (is.character(alt)) enc2utf8(alt) else alt
+  )
 }
 
 #' The format of an image file, read from its first bytes
@@ -655,6 +665,31 @@ doc_page <- function(width, height, margin, header = 36, footer = 36) {
   )
 }
 
+#' The strings of a record, as UTF-8
+#'
+#' A font name or a title typed by a user may come in the encoding of the
+#' session. The names of a named vector (the custom properties) are
+#' converted with it.
+#' @keywords internal
+#' @noRd
+doc_utf8 <- function(x) {
+  if (!is.list(x)) {
+    return(x) # left for doc_check() to report
+  }
+  for (i in seq_along(x)) {
+    value <- x[[i]]
+    if (is.character(value)) {
+      keys <- names(value)
+      value <- enc2utf8(value)
+      if (!is.null(keys)) {
+        names(value) <- enc2utf8(keys)
+      }
+      x[[i]] <- value
+    }
+  }
+  x
+}
+
 #' A document
 #'
 #' @param blocks The body, as `doc_blocks()` takes it.
@@ -688,8 +723,8 @@ doc_document <- function(
     kind = "document",
     blocks = doc_blocks_of(list(blocks)),
     page = page,
-    defaults = defaults,
-    meta = meta
+    defaults = doc_utf8(defaults),
+    meta = doc_utf8(meta)
   )
   if (length(styles) > 0L) {
     doc[["styles"]] <- unname(styles)

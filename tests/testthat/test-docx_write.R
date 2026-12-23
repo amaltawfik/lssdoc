@@ -331,6 +331,31 @@ test_that("a paragraph written right to left swaps left and right", {
   )
 })
 
+test_that("a paragraph written right to left states the side its style gives", {
+  st <- docx_fixture_state(
+    styles = list(
+      doc_style("Side", par = list(align = "right")),
+      doc_style("Sub", based_on = "Side"),
+      doc_style("Mid", par = list(align = "center")),
+      doc_style("Bare")
+    )
+  )
+  jc <- function(...) {
+    xml <- docx_par(doc_par("a", ...), st, 9000L)
+    if (grepl("<w:jc ", xml, fixed = TRUE)) {
+      sub("^.*<w:jc w:val=\"([a-z]+)\"/>.*$", "\\1", xml)
+    }
+  }
+  expect_identical(jc(style = "Side", dir = "rtl"), "left")
+  expect_identical(jc(style = "Sub", dir = "rtl"), "left")
+  expect_identical(jc(style = "Side", dir = "rtl", align = "left"), "right")
+  # Nothing to state: the style is read the same in both directions, or
+  # the paragraph is written left to right.
+  expect_null(jc(style = "Mid", dir = "rtl"))
+  expect_null(jc(style = "Bare", dir = "rtl"))
+  expect_null(jc(style = "Side"))
+})
+
 test_that("styles, settings and properties say what the document holds", {
   doc <- doc_fixture(
     styles = list(

@@ -213,6 +213,7 @@ docx_state <- function(doc) {
   st$langs <- list()
   st$style_names <- vapply(styles, \(s) s[["name"]], character(1))
   names(st$style_names) <- vapply(styles, \(s) s[["id"]], character(1))
+  st$style_aligns <- docx_style_aligns(styles)
   st$bookmarks <- 0L
   st$drawings <- 0L
   st$media_keys <- character()
@@ -301,6 +302,11 @@ docx_ppr <- function(x, st, end, mark = "", level = x[["level"]]) {
   indent <- x[["indent"]]
   hanging <- x[["hanging"]]
   align <- x[["align"]]
+  if (rtl && is.null(align) && !is.null(style)) {
+    # Word would read the alignment of the style from the side where the
+    # text starts: the paragraph states what the reader is to see.
+    align <- switch(st$style_aligns[[style]], left = "left", right = "right")
+  }
   break_before <- st$break_before
   if (break_before) {
     st$break_before <- FALSE
@@ -367,6 +373,31 @@ docx_ppr <- function(x, st, end, mark = "", level = x[["level"]]) {
   if (length(inner) > 0L) {
     paste0(c("<w:pPr>", inner, "</w:pPr>"), collapse = "")
   }
+}
+
+#' The alignment each style gives: its own, or that of the style it is
+#' based on
+#'
+#' @return A character vector named by the ids of the styles, `""` for a
+#'   style that says nothing of the alignment.
+#' @keywords internal
+#' @noRd
+docx_style_aligns <- function(styles) {
+  ids <- vapply(styles, \(s) s[["id"]], character(1))
+  resolve <- function(i) {
+    style <- styles[[i]]
+    align <- style[["par"]][["align"]]
+    if (!is.null(align)) {
+      align
+    } else if (is.null(style[["based_on"]])) {
+      ""
+    } else {
+      resolve(match(style[["based_on"]], ids))
+    }
+  }
+  aligns <- vapply(seq_along(styles), resolve, character(1))
+  names(aligns) <- ids
+  aligns
 }
 
 docx_tabs <- function(tabs, end) {

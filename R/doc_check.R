@@ -38,7 +38,7 @@ doc_fields <- list(
   defaults = c(
     font_body = "text",
     font_code = "text",
-    size = "size",
+    size = "font_size",
     color = "color"
   ),
   meta = c(
@@ -73,7 +73,7 @@ doc_fields <- list(
     italic = "flag",
     underline = "flag",
     color = "color",
-    size = "size",
+    size = "font_size",
     font = "font"
   ),
   par = c(
@@ -126,7 +126,7 @@ doc_fields <- list(
     italic = "flag",
     underline = "flag",
     color = "color",
-    size = "size",
+    size = "font_size",
     font = "font",
     vert = "vert",
     lang = "lang",
@@ -141,7 +141,7 @@ doc_fields <- list(
     bold = "flag",
     italic = "flag",
     color = "color",
-    size = "size",
+    size = "font_size",
     font = "font",
     lang = "lang",
     noproof = "flag"
@@ -195,19 +195,30 @@ doc_patterns <- c(
   url = "^(https?://|mailto:)[^[:space:]]+$"
 )
 
+# The bounds of a measure, in points. Word takes no page wider or taller
+# than 22 inches, so nothing in a document is longer, and it counts in
+# twentieths of a point: a smaller measure would be written as zero. Its
+# font sizes go from 1 to 1638 points. Within these bounds no number
+# overflows in the units of the file (twips, half-points, EMU).
+doc_min_size <- 0.05
+doc_max_length <- 1584
+doc_min_font_size <- 1
+doc_max_font_size <- 1638
+
 # What a value of each type must be, for the message of a breach.
 doc_must <- c(
   flag = "must be `TRUE` or `FALSE`",
   text = "must be one string that is not empty",
   string = "must be one string",
-  size = "must be a number above 0, in points",
-  length = "must be a number, 0 or more, in points",
+  size = "must be a number from 0.05 to 1584, in points",
+  font_size = "must be a number from 1 to 1638, in points",
+  length = "must be a number from 0 to 1584, in points",
   stroke = "must be a number from 0.25 to 12, in points",
   count = "must be a whole number, 1 or more",
   level = "must be a whole number from 1 to 9",
-  box = "must be four numbers, 0 or more, in points: top, right, bottom, left",
-  widths = "must be the width of each column: numbers above 0, in points",
-  stop_pos = "must be a number above 0, in points, or \"end\"",
+  box = "must be four numbers from 0 to 1584, in points: top, right, bottom, left",
+  widths = "must be the width of each column: numbers from 0.05 to 1584, in points",
+  stop_pos = "must be a number from 0.05 to 1584, in points, or \"end\"",
   custom = "must be a character vector with a name of its own for each value",
   color = "must be a color written `#RRGGBB`",
   lang = "must be a BCP 47 language tag such as `fr` or `de-CH`",
@@ -288,8 +299,10 @@ doc_walk <- function(doc, trace) {
   }
   doc_check_fields(doc[["defaults"]], "defaults", root("defaults"), st, FALSE)
   doc_check_fields(doc[["meta"]], "meta", root("meta"), st, FALSE)
+  st$hyphenate <- FALSE
   if (!is.null(doc[["settings"]])) {
     doc_check_fields(doc[["settings"]], "settings", root("settings"), st, FALSE)
+    st$hyphenate <- isTRUE(doc[["settings"]][["hyphenate"]])
   }
   st$styles <- doc_check_styles(doc[["styles"]], root("styles"), st)
 
@@ -503,8 +516,21 @@ doc_value_sound <- function(x, type, st) {
     flag = is.logical(x) && length(x) == 1L && !is.na(x),
     text = is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x),
     string = is.character(x) && length(x) == 1L && !is.na(x),
-    size = is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0,
-    length = is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 0,
+    size = is.numeric(x) &&
+      length(x) == 1L &&
+      is.finite(x) &&
+      x >= doc_min_size &&
+      x <= doc_max_length,
+    font_size = is.numeric(x) &&
+      length(x) == 1L &&
+      is.finite(x) &&
+      x >= doc_min_font_size &&
+      x <= doc_max_font_size,
+    length = is.numeric(x) &&
+      length(x) == 1L &&
+      is.finite(x) &&
+      x >= 0 &&
+      x <= doc_max_length,
     stroke = is.numeric(x) &&
       length(x) == 1L &&
       is.finite(x) &&
@@ -521,13 +547,22 @@ doc_value_sound <- function(x, type, st) {
       x >= 1 &&
       x <= 9 &&
       x == trunc(x),
-    box = is.numeric(x) && length(x) == 4L && all(is.finite(x)) && all(x >= 0),
+    box = is.numeric(x) &&
+      length(x) == 4L &&
+      all(is.finite(x)) &&
+      all(x >= 0) &&
+      all(x <= doc_max_length),
     widths = is.numeric(x) &&
       length(x) >= 1L &&
       all(is.finite(x)) &&
-      all(x > 0),
+      all(x >= doc_min_size) &&
+      all(x <= doc_max_length),
     stop_pos = identical(x, "end") ||
-      (is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0),
+      (is.numeric(x) &&
+        length(x) == 1L &&
+        is.finite(x) &&
+        x >= doc_min_size &&
+        x <= doc_max_length),
     custom = doc_is_custom(x),
     color = ,
     lang = ,
@@ -620,6 +655,11 @@ doc_check_styles <- function(styles, path, st) {
         st,
         FALSE
       )
+      doc_check_hyphenate(
+        style[["par"]][["hyphenate"]],
+        doc_at(at[[i]], "$par$hyphenate"),
+        st
+      )
     }
     if (!is.null(style[["run"]])) {
       doc_check_fields(
@@ -688,6 +728,25 @@ doc_check_styles <- function(styles, path, st) {
     known[[i]] <- par
   }
   known
+}
+
+#' A paragraph is hyphenated only where the document turns hyphenation on
+#'
+#' Word hyphenates a document or none of it, and a paragraph can only opt
+#' out. Typst would hyphenate the one paragraph that asks for it: the two
+#' files would differ.
+#' @param hyphenate The field of a paragraph or of a style, or `NULL`.
+#' @param path The path of that field.
+#' @keywords internal
+#' @noRd
+doc_check_hyphenate <- function(hyphenate, path, st) {
+  if (isTRUE(hyphenate) && !st$hyphenate) {
+    doc_fail(
+      path,
+      "is `TRUE` in a document whose settings do not turn hyphenation on"
+    )
+  }
+  invisible()
 }
 
 #' The first line of a paragraph does not start left of the margin
@@ -808,6 +867,9 @@ doc_check_par <- function(par, at, st) {
   style <- par[["style"]]
   if (!is.null(style) && is.null(st$styles[[style]])) {
     doc_fail(doc_at(at, "$style"), "names a style that does not exist")
+  }
+  if (!st$hyphenate) {
+    doc_check_hyphenate(par[["hyphenate"]], doc_at(at, "$hyphenate"), st)
   }
   if (
     n_tabs > 0L ||
