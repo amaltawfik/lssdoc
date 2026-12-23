@@ -59,16 +59,17 @@
 #'   [render_questionnaire()] for the questionnaire as it reads.
 #'
 #' @examples
-#' \dontrun{
-#' # One-shot (path -> .docx)
-#' render_audit(
-#'   system.file("extdata", "demo_survey.lss",
-#'               package = "lssdoc"),
-#'   tempfile(fileext = ".docx")
-#' )
+#' \donttest{
+#' # The audit of a survey with flaws left in on purpose, as a Word file
+#' file <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
+#' out <- tempfile(fileext = ".docx")
+#' render_audit(file, out)
+#' unlink(out)
+#' }
 #'
-#' # PDF output -- same call, just pass a .pdf path
-#' render_audit("survey.lss", "qa.pdf")
+#' \dontrun{
+#' # A PDF needs Typst: the same call with a .pdf path
+#' render_audit("survey.lss", "audit.pdf")
 #' }
 #' @export
 render_audit <- function(

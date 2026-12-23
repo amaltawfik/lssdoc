@@ -651,37 +651,45 @@ set in another font.
 }
 
 \examples{
-\dontrun{
 file <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
-
-# One-shot: parse + render Word document
-render_documentation(file, tempfile(fileext = ".docx"))
-
-# Same call, PDF output (format inferred from extension)
-render_documentation(file, tempfile(fileext = ".pdf"))
-
-# Parse once, render several variants without re-parsing
 lss <- read_lss(file)
-render_documentation(lss, tempfile(fileext = ".docx"),
-                     languages = "en")
-render_documentation(lss, tempfile(fileext = ".docx"),
-                     template = "table",
-                     languages = c("en", "fr"))
 
-# Branded cover with authors block and palette override
+\donttest{
+# The documentation in one language, as a Word file
+out <- tempfile(fileext = ".docx")
+render_documentation(lss, out, languages = "en")
+
+# Two languages side by side, in the table layout
+out_table <- tempfile(fileext = ".docx")
 render_documentation(
   lss,
-  tempfile(fileext = ".docx"),
-  template    = "table",
-  chrome_lang = "en",
-  colors      = list(primary = "#5C9F1A", accent = "#7FA82E"),
-  authors     = list(
+  out_table,
+  template = "table",
+  languages = c("en", "fr")
+)
+
+# A cover with the authors, and other colors
+out_cover <- tempfile(fileext = ".docx")
+render_documentation(
+  lss,
+  out_cover,
+  languages = "en",
+  colors = list(primary = "#5C9F1A", accent = "#7FA82E"),
+  authors = list(
     list(name = "Jane Doe", affiliation = "HESAV",
          orcid = "0009-0001-2345-6789"),
     list(name = "John Doe", affiliation = "HESAV",
          orcid = "0009-0002-3456-7890")
   )
 )
+
+unlink(c(out, out_table, out_cover))
+}
+
+\dontrun{
+# A PDF needs Typst: the same call with a .pdf path. The path of the
+# .lss file can take the place of the object read from it.
+render_documentation(file, "survey.pdf")
 }
 }
 \seealso{
