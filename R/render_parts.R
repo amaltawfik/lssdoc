@@ -114,14 +114,14 @@ lss_doc_header <- function(theme, titles, langs) {
 
 #' A table of the documentation drawn on its grid
 #'
-#' The lines and the padding of every table of the documentation that has
-#' columns of languages (the language tables, the item tables of the
-#' cards, the table layout): a thin line in the color of the grid on
-#' every edge and, unless `padding` says otherwise, 2 pt of padding above
-#' and below the text and 4 pt on the sides. A row of headers carries no
-#' line above it, as the old engine wrote it.
+#' The lines and the padding of the tables of the documentation: a thin
+#' line in the color of the grid on every edge and, unless `padding` says
+#' otherwise, 2 pt of padding above and below the text and 4 pt on the
+#' sides. A row of headers carries no line above it, as the old engine
+#' wrote it.
 #'
-#' @param widths,rows,header_rows,padding As `doc_table()` takes them.
+#' @param widths,rows,header_rows,padding,vlines As `doc_table()` takes
+#'   them.
 #' @param top_rule Whether the top edge of the table carries the line of
 #'   the grid. By default it does when the table has no row of headers.
 #'   The first row keeps a `rule_above` it states itself.
@@ -134,7 +134,8 @@ lss_grid_table <- function(
   theme,
   header_rows = NULL,
   top_rule = is.null(header_rows) || header_rows == 0,
-  padding = c(2, 4, 2, 4)
+  padding = c(2, 4, 2, 4),
+  vlines = NULL
 ) {
   if (!isTRUE(top_rule) && length(rows) > 0L) {
     if (is.null(rows[[1L]][["rule_above"]])) {
@@ -146,6 +147,7 @@ lss_grid_table <- function(
     rows,
     header_rows = header_rows,
     grid = doc_rule(0.5, theme$color_grid),
+    vlines = vlines,
     padding = padding
   )
 }
