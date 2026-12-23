@@ -50,13 +50,21 @@ q_fixture_lss <- function() {
     new$aid <- as.character(start + seq_len(n) - 1L)
     new$code <- as.character(seq_len(n))
     new$sortorder <- as.character(seq_len(n) - 1L)
-    lab <- do.call(rbind, lapply(c("en", "fr"), function(lg) {
-      data.frame(
-        id = paste0(lg, new$aid), aid = new$aid,
-        answer = paste(if (lg == "en") "Option" else "Modalite", letters[seq_len(n)]),
-        language = lg, stringsAsFactors = FALSE
-      )
-    }))
+    lab <- do.call(
+      rbind,
+      lapply(c("en", "fr"), function(lg) {
+        data.frame(
+          id = paste0(lg, new$aid),
+          aid = new$aid,
+          answer = paste(
+            if (lg == "en") "Option" else "Modalite",
+            letters[seq_len(n)]
+          ),
+          language = lg,
+          stringsAsFactors = FALSE
+        )
+      })
+    )
     lss$answers <- rbind(a, new)
     lss$answer_l10ns <- rbind(l, lab[, names(l)])
     lss
@@ -76,14 +84,23 @@ q_fixture_lss <- function() {
     new$qid <- as.character(start + seq_len(n) - 1L)
     new$title <- as.character(seq_len(n))
     new$question_order <- as.character(seq_len(n))
-    lab <- do.call(rbind, lapply(c("en", "fr"), function(lg) {
-      data.frame(
-        id = paste0(lg, new$qid), qid = new$qid,
-        question = paste(if (lg == "en") "Option" else "Modalite",
-                         letters[seq_len(n)]),
-        help = "", script = "", language = lg, stringsAsFactors = FALSE
-      )
-    }))
+    lab <- do.call(
+      rbind,
+      lapply(c("en", "fr"), function(lg) {
+        data.frame(
+          id = paste0(lg, new$qid),
+          qid = new$qid,
+          question = paste(
+            if (lg == "en") "Option" else "Modalite",
+            letters[seq_len(n)]
+          ),
+          help = "",
+          script = "",
+          language = lg,
+          stringsAsFactors = FALSE
+        )
+      })
+    )
     lss$subquestions <- rbind(s, new)
     lss$question_l10ns <- rbind(l, lab[, names(l)])
     lss
@@ -94,8 +111,10 @@ q_fixture_lss <- function() {
 
   # A French option label and a French question text left empty.
   al <- lss$answer_l10ns
-  a3 <- lss$answers$aid[lss$answers$qid == qid("Q01Single") &
-                          lss$answers$code == "3"]
+  a3 <- lss$answers$aid[
+    lss$answers$qid == qid("Q01Single") &
+      lss$answers$code == "3"
+  ]
   al$answer[al$aid == a3 & al$language == "fr"] <- ""
   lss$answer_l10ns <- al
   ql <- lss$question_l10ns
@@ -105,11 +124,28 @@ q_fixture_lss <- function() {
   qa <- lss$question_attributes
   add <- data.frame(
     qid = c(qid("Q14Shorttext"), qid("Q17Date"), rep(qid("Q16Numeric"), 7)),
-    attribute = c("hidden", "hidden", "prefix", "prefix", "suffix", "suffix",
-                  "em_validation_q_tip", "em_validation_q_tip",
-                  "em_validation_q"),
-    value = c("1", "1", "CHF", "CHF", "per month", "par mois",
-              "A whole number.", "Un nombre entier.", "is_int(this)"),
+    attribute = c(
+      "hidden",
+      "hidden",
+      "prefix",
+      "prefix",
+      "suffix",
+      "suffix",
+      "em_validation_q_tip",
+      "em_validation_q_tip",
+      "em_validation_q"
+    ),
+    value = c(
+      "1",
+      "1",
+      "CHF",
+      "CHF",
+      "per month",
+      "par mois",
+      "A whole number.",
+      "Un nombre entier.",
+      "is_int(this)"
+    ),
     language = c("", "", "en", "fr", "en", "fr", "en", "fr", ""),
     stringsAsFactors = FALSE
   )
@@ -131,14 +167,21 @@ q_parts <- function(path) {
   utils::unzip(path, exdir = dir)
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   read <- function(f) xml2::read_xml(file.path(dir, "word", f))
-  headers <- list.files(file.path(dir, "word"), pattern = "^header[0-9]*[.]xml$")
+  headers <- list.files(
+    file.path(dir, "word"),
+    pattern = "^header[0-9]*[.]xml$"
+  )
   list(
     doc = read("document.xml"),
     styles = read("styles.xml"),
     settings = read("settings.xml"),
-    headers = vapply(headers, function(h) {
-      paste(as.character(read(h)), collapse = "")
-    }, character(1))
+    headers = vapply(
+      headers,
+      function(h) {
+        paste(as.character(read(h)), collapse = "")
+      },
+      character(1)
+    )
   )
 }
 
@@ -146,11 +189,17 @@ W <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
 
 # Text of each body paragraph, a tab as "\t".
 q_paras <- function(doc) {
-  vapply(xml2::xml_find_all(doc, "//w:body/w:p", W), function(p) {
-    bits <- xml2::xml_find_all(p, ".//w:r/w:t | .//w:r/w:tab", W)
-    paste(ifelse(xml2::xml_name(bits) == "tab", "\t", xml2::xml_text(bits)),
-          collapse = "")
-  }, character(1))
+  vapply(
+    xml2::xml_find_all(doc, "//w:body/w:p", W),
+    function(p) {
+      bits <- xml2::xml_find_all(p, ".//w:r/w:t | .//w:r/w:tab", W)
+      paste(
+        ifelse(xml2::xml_name(bits) == "tab", "\t", xml2::xml_text(bits)),
+        collapse = ""
+      )
+    },
+    character(1)
+  )
 }
 
 # Question number -> code, read from the question lines: the first run is a
@@ -160,9 +209,13 @@ q_numbered <- function(doc, font_code = "Consolas") {
   for (p in xml2::xml_find_all(doc, "//w:body/w:p", W)) {
     r <- xml2::xml_find_first(p, "w:r[w:rPr/w:b[@w:val='true']]/w:t", W)
     first <- xml2::xml_text(r)
-    if (is.na(first) || !grepl("^[0-9]+$", first)) next
+    if (is.na(first) || !grepl("^[0-9]+$", first)) {
+      next
+    }
     code_run <- xml2::xml_find_first(
-      p, sprintf("w:r[w:rPr/w:rFonts/@w:ascii='%s']/w:t", font_code), W
+      p,
+      sprintf("w:r[w:rPr/w:rFonts/@w:ascii='%s']/w:t", font_code),
+      W
     )
     out[[first]] <- trimws(xml2::xml_text(code_run))
   }
@@ -173,35 +226,89 @@ q_numbered <- function(doc, font_code = "Consolas") {
 
 test_that("the chrome of the readable questionnaire exists in five languages", {
   keys <- c(
-    "q_section_welcome", "q_section_end",
-    paste0(rep(c("q_n_question", "q_n_group", "q_n_display", "q_n_computed",
-                 "q_n_hidden"), each = 2), c("_1", "_n")),
-    "q_legend_in_fmt", "q_and", "q_legend_codes", "q_legend_mandatory",
-    "q_legend_soft", "q_legend_language_fmt", "q_toc_question_fmt",
-    "q_toc_questions_fmt", "q_tag_text", "q_tag_computed", "q_tag_hidden",
-    "q_equation_hidden", "q_equation_shown", "q_several_answers",
-    "q_several_comment", "q_ranking", "q_for_each_row", "q_answer",
-    "q_options_total_fmt", "q_no_label", "q_other", "q_free_text",
-    "q_filter_if_fmt", "q_filtered", "q_not_translated",
-    "q_open_number", "q_open_short_text", "q_open_long_text", "q_open_date",
-    "q_open_numbers", "q_open_short_texts", "q_open_number_range_fmt",
-    "q_open_number_step_fmt", "q_open_checkbox", "q_columns",
-    "q_for_each_cell", "q_open_file",
-    "q_open_language", "q_open_free"
+    "q_section_welcome",
+    "q_section_end",
+    paste0(
+      rep(
+        c(
+          "q_n_question",
+          "q_n_group",
+          "q_n_display",
+          "q_n_computed",
+          "q_n_hidden"
+        ),
+        each = 2
+      ),
+      c("_1", "_n")
+    ),
+    "q_legend_in_fmt",
+    "q_and",
+    "q_legend_codes",
+    "q_legend_mandatory",
+    "q_legend_soft",
+    "q_legend_language_fmt",
+    "q_toc_question_fmt",
+    "q_toc_questions_fmt",
+    "q_tag_text",
+    "q_tag_computed",
+    "q_tag_hidden",
+    "q_equation_hidden",
+    "q_equation_shown",
+    "q_several_answers",
+    "q_several_comment",
+    "q_ranking",
+    "q_for_each_row",
+    "q_answer",
+    "q_options_total_fmt",
+    "q_no_label",
+    "q_other",
+    "q_free_text",
+    "q_filter_if_fmt",
+    "q_filtered",
+    "q_not_translated",
+    "q_open_number",
+    "q_open_short_text",
+    "q_open_long_text",
+    "q_open_date",
+    "q_open_numbers",
+    "q_open_short_texts",
+    "q_open_number_range_fmt",
+    "q_open_number_step_fmt",
+    "q_open_checkbox",
+    "q_columns",
+    "q_for_each_cell",
+    "q_open_file",
+    "q_open_language",
+    "q_open_free"
   )
   for (lg in c("en", "fr", "de", "es", "it")) {
     pack <- lss_chrome_strings(lg)
     expect_identical(setdiff(keys, names(pack)), character(0), info = lg)
-    expect_true(all(vapply(pack[keys], function(v) {
-      is.character(v) && length(v) == 1L && nzchar(v)
-    }, logical(1))), info = lg)
+    expect_true(
+      all(vapply(
+        pack[keys],
+        function(v) {
+          is.character(v) && length(v) == 1L && nzchar(v)
+        },
+        logical(1)
+      )),
+      info = lg
+    )
     # The N-point choices print their positions, no longer a phrase.
-    expect_false(any(c("q_open_five_point", "q_open_ten_point") %in%
-                       names(pack)), info = lg)
+    expect_false(
+      any(
+        c("q_open_five_point", "q_open_ten_point") %in%
+          names(pack)
+      ),
+      info = lg
+    )
   }
   fr <- lss_chrome_strings("fr")
   expect_identical(fr$q_answer, "R\u00E9ponse\u00A0:")
-  expect_identical(fr$item_hidden, "Question masqu\u00E9e aux r\u00E9pondant\u00B7es")
+  expect_identical(
+    fr$item_hidden,
+    "Question masqu\u00E9e aux r\u00E9pondant\u00B7es"
+  )
   de <- lss_chrome_strings("de")
   expect_identical(de$item_hidden, "Frage f\u00FCr Befragte versteckt")
   expect_identical(de$cover_hidden_questions, "Versteckte Fragen")
@@ -209,38 +316,70 @@ test_that("the chrome of the readable questionnaire exists in five languages", {
 
 test_that("the legend counts what the document prints", {
   en <- lss_chrome_strings("en")
-  counts <- list(questions = 44L, groups = 6L, displays = 2L, computed = 1L,
-                 hidden = 0L)
+  counts <- list(
+    questions = 44L,
+    groups = 6L,
+    displays = 2L,
+    computed = 1L,
+    hidden = 0L
+  )
   expect_identical(
     lss_q_legend(en, counts, show_codes = FALSE),
     "44 questions in 6 groups, 2 text displays and 1 computed value."
   )
-  one <- list(questions = 1L, groups = 1L, displays = 0L, computed = 0L,
-              hidden = 1L)
+  one <- list(
+    questions = 1L,
+    groups = 1L,
+    displays = 0L,
+    computed = 0L,
+    hidden = 1L
+  )
   expect_identical(
     lss_q_legend(en, one, show_codes = FALSE),
     "1 question in 1 group and 1 hidden question."
   )
-  bare <- list(questions = 3L, groups = 2L, displays = 0L, computed = 0L,
-               hidden = 0L)
-  expect_identical(lss_q_legend(en, bare, show_codes = FALSE),
-                   "3 questions in 2 groups.")
-  full <- lss_q_legend(en, counts, show_codes = TRUE, mandatory = TRUE,
-                       soft = TRUE, language = "de")
+  bare <- list(
+    questions = 3L,
+    groups = 2L,
+    displays = 0L,
+    computed = 0L,
+    hidden = 0L
+  )
+  expect_identical(
+    lss_q_legend(en, bare, show_codes = FALSE),
+    "3 questions in 2 groups."
+  )
+  full <- lss_q_legend(
+    en,
+    counts,
+    show_codes = TRUE,
+    mandatory = TRUE,
+    soft = TRUE,
+    language = "de"
+  )
   expect_identical(
     full,
     paste(
       "44 questions in 6 groups, 2 text displays and 1 computed value.",
-      en$q_legend_codes, en$q_legend_mandatory, en$q_legend_soft,
+      en$q_legend_codes,
+      en$q_legend_mandatory,
+      en$q_legend_soft,
       "Language: de."
     )
   )
-  four <- list(questions = 5L, groups = 2L, displays = 1L, computed = 2L,
-               hidden = 3L)
+  four <- list(
+    questions = 5L,
+    groups = 2L,
+    displays = 1L,
+    computed = 2L,
+    hidden = 3L
+  )
   expect_identical(
     lss_q_legend(lss_chrome_strings("fr"), four, show_codes = FALSE),
-    paste0("5 questions en 2 groupes, 1 texte affich\u00E9, 2 calculs et ",
-           "3 questions masqu\u00E9es.")
+    paste0(
+      "5 questions en 2 groupes, 1 texte affich\u00E9, 2 calculs et ",
+      "3 questions masqu\u00E9es."
+    )
   )
 })
 
@@ -257,30 +396,41 @@ test_that("a list is abridged only when that makes it shorter", {
 
 test_that("widths are measured, or estimated without gdtools", {
   # Estimate: 0.56 em per character in the body font, 0.61 in the code font.
-  expect_equal(lss_q_text_width(c("ab", "abcd"), "Calibri", 10, measure = FALSE),
-               4 * 0.56 * 10)
-  expect_equal(lss_q_text_width("abcd", "Consolas", 10, code = TRUE,
-                                measure = FALSE), 4 * 0.61 * 10)
+  expect_equal(
+    lss_q_text_width(c("ab", "abcd"), "Calibri", 10, measure = FALSE),
+    4 * 0.56 * 10
+  )
+  expect_equal(
+    lss_q_text_width("abcd", "Consolas", 10, code = TRUE, measure = FALSE),
+    4 * 0.61 * 10
+  )
   expect_identical(lss_q_text_width(c(NA, ""), "Calibri", 10), 0)
   # The left column is 2.8 * base_size at least, wider for a long tag.
-  expect_identical(lss_q_margin_width("9", "text", "Calibri", 10L,
-                                      measure = FALSE), 28)
+  expect_identical(
+    lss_q_margin_width("9", "text", "Calibri", 10L, measure = FALSE),
+    28
+  )
   wide <- lss_q_margin_width("44", "berechnet", "Calibri", 10L, measure = FALSE)
   expect_identical(wide, ceiling(9 * 0.56 * 8 + 6))
   expect_gt(wide, 28)
   expect_identical(lss_q_code_width(c("", NA), "Calibri", 10L), 0)
-  expect_identical(lss_q_code_width("-oth-", "Calibri", 10L, measure = FALSE),
-                   ceiling(5 * 0.56 * 8) + 5)
+  expect_identical(
+    lss_q_code_width("-oth-", "Calibri", 10L, measure = FALSE),
+    ceiling(5 * 0.56 * 8) + 5
+  )
   skip_if_not_installed("gdtools")
   measured <- lss_q_text_width("berechnet", "Calibri", 8)
   expect_gt(measured, 20)
   expect_lt(measured, 60)
   # A failing measure falls back on the estimate.
   local_mocked_bindings(
-    strings_sizes = function(...) stop("no font"), .package = "gdtools"
+    strings_sizes = function(...) stop("no font"),
+    .package = "gdtools"
   )
-  expect_equal(lss_q_text_width("abcd", "Calibri", 10, measure = TRUE),
-               4 * 0.56 * 10)
+  expect_equal(
+    lss_q_text_width("abcd", "Calibri", 10, measure = TRUE),
+    4 * 0.56 * 10
+  )
 })
 
 test_that("the proofing language derives from the content language", {
@@ -311,10 +461,13 @@ test_that("a filter is printed plainly, or as 'filtered' when it cannot be", {
     lss_q_filter("Q1.NAOK == 1 || Q1.NAOK == 2", theme),
     "if Q1 \u2208 {1, 2}"
   )
-  expect_identical(lss_q_filter("regexMatch(\"^a\", Q1.NAOK)", theme),
-                   "if Q1 matches \"^a\"")
   expect_identical(
-    lss_q_filter("count(Q4_1.NAOK, Q4_2.NAOK) >= 2", theme), "filtered"
+    lss_q_filter("regexMatch(\"^a\", Q1.NAOK)", theme),
+    "if Q1 matches \"^a\""
+  )
+  expect_identical(
+    lss_q_filter("count(Q4_1.NAOK, Q4_2.NAOK) >= 2", theme),
+    "filtered"
   )
   expect_identical(lss_q_filter("Q1.shown == \"x\"", theme), "filtered")
   expect_identical(lss_q_filter("!(Q1.NAOK == 1)", theme), "filtered")
@@ -324,20 +477,27 @@ test_that("a filter is printed plainly, or as 'filtered' when it cannot be", {
 
 test_that("texts lose their HTML, and French gets its no-break spaces", {
   expect_identical(lss_q_clean(NA), "")
-  expect_identical(lss_q_clean("<p>Hello <b>you</b></p><p>there</p>"),
-                   "Hello you there")
-  expect_identical(lss_q_clean("Vraiment ?", french = TRUE),
-                   "Vraiment\u00A0?")
+  expect_identical(
+    lss_q_clean("<p>Hello <b>you</b></p><p>there</p>"),
+    "Hello you there"
+  )
+  expect_identical(lss_q_clean("Vraiment ?", french = TRUE), "Vraiment\u00A0?")
   expect_identical(lss_q_clean("Vraiment ?"), "Vraiment ?")
-  expect_identical(lss_q_french("\u00AB oui \u00BB"),
-                   "\u00AB\u00A0oui\u00A0\u00BB")
+  expect_identical(
+    lss_q_french("\u00AB oui \u00BB"),
+    "\u00AB\u00A0oui\u00A0\u00BB"
+  )
   paras <- lss_q_html_paras(
     "<p><strong>Title</strong></p><p>One<br>Two</p><ul><li>item</li></ul>"
   )
-  expect_identical(vapply(paras, `[[`, "", "text"),
-                   c("Title", "One", "Two", "\u2022 item"))
-  expect_identical(vapply(paras, `[[`, NA, "bold"),
-                   c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(
+    vapply(paras, `[[`, "", "text"),
+    c("Title", "One", "Two", "\u2022 item")
+  )
+  expect_identical(
+    vapply(paras, `[[`, NA, "bold"),
+    c(TRUE, FALSE, FALSE, FALSE)
+  )
   # An ordered list: each item its number, a nested unordered list its
   # bullet, the parent goes on counting; the second line of an item has
   # neither.
@@ -345,22 +505,30 @@ test_that("texts lose their HTML, and French gets its no-break spaces", {
     "<ol start=\"2\"><li>a<br>more</li><li>b<ul><li>x</li></ul></li>",
     "<li>c</li></ol>"
   ))
-  expect_identical(vapply(paras, `[[`, "", "text"),
-                   c("2. a", "more", "3. b", "\u2022 x", "4. c"))
+  expect_identical(
+    vapply(paras, `[[`, "", "text"),
+    c("2. a", "more", "3. b", "\u2022 x", "4. c")
+  )
   expect_identical(lss_q_html_paras(""), list())
   expect_identical(lss_q_html_paras("<p> </p>"), list())
-  expect_identical(lss_q_html_paras("Vous ?", french = TRUE)[[1]]$text,
-                   "Vous\u00A0?")
-  expect_identical(lss_q_strip_code("Very satisfied 10", "10"),
-                   "Very satisfied")
+  expect_identical(
+    lss_q_html_paras("Vous ?", french = TRUE)[[1]]$text,
+    "Vous\u00A0?"
+  )
+  expect_identical(
+    lss_q_strip_code("Very satisfied 10", "10"),
+    "Very satisfied"
+  )
   expect_identical(lss_q_strip_code("10", "10"), "10")
   expect_identical(lss_q_strip_code("", "1"), "")
   # Only a code made of digits is dropped: a label that happens to end
   # with a code of letters keeps it.
   expect_identical(lss_q_strip_code("Smart TV", "TV"), "Smart TV")
   expect_identical(lss_q_strip_code("Level A1", "A1"), "Level A1")
-  expect_identical(lss_q_strip_code("Strongly agree 05", "05"),
-                   "Strongly agree")
+  expect_identical(
+    lss_q_strip_code("Strongly agree 05", "05"),
+    "Strongly agree"
+  )
   expect_identical(lss_q_or(NULL, "x"), "x")
   expect_identical(lss_q_or(NA, "x"), "x")
   expect_identical(lss_q_or(2L, "x"), "2")
@@ -370,13 +538,17 @@ test_that("French gets its apostrophes, a quotation keeps its quotes", {
   expect_identical(lss_q_french("l'avis"), "l\u2019avis")
   expect_identical(lss_q_french("aujourd'hui"), "aujourd\u2019hui")
   # A letter with an accent is a letter, on either side.
-  expect_identical(lss_q_french("jusqu'\u00E0 l'\u00E9t\u00E9"),
-                   "jusqu\u2019\u00E0 l\u2019\u00E9t\u00E9")
+  expect_identical(
+    lss_q_french("jusqu'\u00E0 l'\u00E9t\u00E9"),
+    "jusqu\u2019\u00E0 l\u2019\u00E9t\u00E9"
+  )
   # A quote at the edge of a word opens or closes a quotation, and one next
   # to a digit is no apostrophe: they stay straight.
   expect_identical(lss_q_french("'oui'"), "'oui'")
-  expect_identical(lss_q_french("le mot 'oui' ou 'non'"),
-                   "le mot 'oui' ou 'non'")
+  expect_identical(
+    lss_q_french("le mot 'oui' ou 'non'"),
+    "le mot 'oui' ou 'non'"
+  )
   expect_identical(lss_q_french("l'1 et 2'a"), "l'1 et 2'a")
   # The helpers apply it to French only, after the entities are decoded.
   expect_identical(
@@ -393,32 +565,51 @@ test_that("French gets its apostrophes, a quotation keeps its quotes", {
 test_that("French keeps an amount and a percentage on one line", {
   # Between the groups of three digits of a number, before %, and between
   # an amount and a currency code on either side.
-  expect_identical(lss_q_french("Plus de 10 500 CHF"),
-                   "Plus de 10\u00A0500\u00A0CHF")
-  expect_identical(lss_q_french("1 234 567 EUR"),
-                   "1\u00A0234\u00A0567\u00A0EUR")
-  expect_identical(lss_q_french("USD 1,50 ou 1,50 USD"),
-                   "USD\u00A01,50 ou 1,50\u00A0USD")
+  expect_identical(
+    lss_q_french("Plus de 10 500 CHF"),
+    "Plus de 10\u00A0500\u00A0CHF"
+  )
+  expect_identical(
+    lss_q_french("1 234 567 EUR"),
+    "1\u00A0234\u00A0567\u00A0EUR"
+  )
+  expect_identical(
+    lss_q_french("USD 1,50 ou 1,50 USD"),
+    "USD\u00A01,50 ou 1,50\u00A0USD"
+  )
   expect_identical(lss_q_french("CHF 1 000"), "CHF\u00A01\u00A0000")
   # The Swiss mark of a round sum ends the amount.
-  expect_identical(lss_q_french("CHF 2'500.\u2013 ou 2500.- CHF"),
-                   "CHF\u00A02'500.\u2013 ou 2500.-\u00A0CHF")
-  expect_identical(lss_q_french("50 % et 12,5 %"),
-                   "50\u00A0% et 12,5\u00A0%")
+  expect_identical(
+    lss_q_french("CHF 2'500.\u2013 ou 2500.- CHF"),
+    "CHF\u00A02'500.\u2013 ou 2500.-\u00A0CHF"
+  )
+  expect_identical(lss_q_french("50 % et 12,5 %"), "50\u00A0% et 12,5\u00A0%")
   # Only a space already there becomes a no-break one.
   expect_identical(lss_q_french("50%"), "50%")
   # A code inside a word, in lower case or without an amount, and digits
   # that do not form groups of three are left alone.
-  for (s in c("CHFX 10", "ABCHF 5", "10 CHFX", "10 chf", "le CHF est fort",
-              "en 2024 500 personnes", "Q1 2024", "Entre 18 et 25 ans")) {
+  for (s in c(
+    "CHFX 10",
+    "ABCHF 5",
+    "10 CHFX",
+    "10 chf",
+    "le CHF est fort",
+    "en 2024 500 personnes",
+    "Q1 2024",
+    "Entre 18 et 25 ans"
+  )) {
     expect_identical(lss_q_french(s), s, info = s)
   }
   # The no-break space of the author, a plain one once the text is cleaned,
   # comes back in French only.
-  expect_identical(lss_q_clean("CHF\u00A02'500", french = TRUE),
-                   "CHF\u00A02'500")
-  expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>", french = TRUE),
-                   "CHF\u00A02'500")
+  expect_identical(
+    lss_q_clean("CHF\u00A02'500", french = TRUE),
+    "CHF\u00A02'500"
+  )
+  expect_identical(
+    lss_q_clean("<p>CHF&nbsp;2'500</p>", french = TRUE),
+    "CHF\u00A02'500"
+  )
   expect_identical(lss_q_clean("<p>CHF&nbsp;2'500</p>"), "CHF 2'500")
   expect_identical(
     lss_q_html_paras("<p>Plus de 10 500 CHF</p>", french = TRUE)[[1]]$text,
@@ -446,13 +637,40 @@ test_that("old arguments name render_documentation(), others are refused", {
     class = "lssdoc_function_renamed"
   )
   expect_no_match(conditionMessage(err), "Its argument")
-  expect_error(render_questionnaire(lss, out, colour = "red"),
-               class = "lssdoc_unknown_argument")
   expect_error(
-    render_questionnaire(lss, out, "fr", TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
-                         TRUE, TRUE, TRUE, TRUE, 12L, NULL, NULL, NULL, 1.5,
-                         0.75,
-                         NULL, NULL, NULL, NULL, NULL, 10L, FALSE, "extra"),
+    render_questionnaire(lss, out, colour = "red"),
+    class = "lssdoc_unknown_argument"
+  )
+  expect_error(
+    render_questionnaire(
+      lss,
+      out,
+      "fr",
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE,
+      12L,
+      NULL,
+      NULL,
+      NULL,
+      1.5,
+      0.75,
+      NULL,
+      NULL,
+      NULL,
+      NULL,
+      NULL,
+      10L,
+      FALSE,
+      "extra"
+    ),
     class = "lssdoc_unknown_argument"
   )
   expect_false(file.exists(out))
@@ -461,44 +679,78 @@ test_that("old arguments name render_documentation(), others are refused", {
 test_that("the arguments are validated before anything is rendered", {
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".docx")
-  err <- expect_error(render_questionnaire(lss, out, language = c("en", "fr")),
-                      class = "lssdoc_one_language")
+  err <- expect_error(
+    render_questionnaire(lss, out, language = c("en", "fr")),
+    class = "lssdoc_one_language"
+  )
   expect_match(conditionMessage(err), "render_documentation", fixed = TRUE)
-  expect_error(render_questionnaire(lss, out, language = "de"),
-               class = "lssdoc_unknown_language")
-  expect_error(render_questionnaire(lss, out, language = NA_character_),
-               class = "lssdoc_bad_language")
-  expect_error(render_questionnaire(lss, out, language = 1),
-               class = "lssdoc_bad_language")
+  expect_error(
+    render_questionnaire(lss, out, language = "de"),
+    class = "lssdoc_unknown_language"
+  )
+  expect_error(
+    render_questionnaire(lss, out, language = NA_character_),
+    class = "lssdoc_bad_language"
+  )
+  expect_error(
+    render_questionnaire(lss, out, language = 1),
+    class = "lssdoc_bad_language"
+  )
   expect_error(render_questionnaire(lss, 1), class = "lssdoc_bad_output")
-  expect_error(render_questionnaire(lss, "x.odt"),
-               class = "lssdoc_bad_output_ext")
-  expect_error(render_questionnaire(lss, out, show_codes = NA),
-               class = "lssdoc_bad_flag")
-  expect_error(render_questionnaire(lss, out, show_toc = "yes"),
-               class = "lssdoc_bad_flag")
+  expect_error(
+    render_questionnaire(lss, "x.odt"),
+    class = "lssdoc_bad_output_ext"
+  )
+  expect_error(
+    render_questionnaire(lss, out, show_codes = NA),
+    class = "lssdoc_bad_flag"
+  )
+  expect_error(
+    render_questionnaire(lss, out, show_toc = "yes"),
+    class = "lssdoc_bad_flag"
+  )
   for (bad in list(1, 2.5, -Inf, NA, "12", c(3, 4))) {
-    expect_error(render_questionnaire(lss, out, max_options = bad),
-                 class = "lssdoc_bad_max_options")
+    expect_error(
+      render_questionnaire(lss, out, max_options = bad),
+      class = "lssdoc_bad_max_options"
+    )
   }
-  expect_error(render_questionnaire(lss, out, title = 1),
-               class = "lssdoc_bad_title")
-  expect_error(render_questionnaire(lss, out, subtitle = c("a", "b")),
-               class = "lssdoc_bad_subtitle")
-  expect_error(render_questionnaire(lss, out, proofing_lang = "fr CH"),
-               class = "lssdoc_bad_proofing_lang")
-  expect_error(render_questionnaire(lss, out, proofing_lang = 1),
-               class = "lssdoc_bad_proofing_lang")
-  expect_error(render_questionnaire(lss, out, chrome_lang = "ja"),
-               class = "lssdoc_bad_chrome_lang")
-  expect_error(render_questionnaire(lss, out, base_size = 30),
-               class = "lssdoc_bad_base_size")
-  expect_error(render_questionnaire(lss, out, colors = list(prim = "#000")),
-               class = "lssdoc_bad_colors")
-  expect_error(render_questionnaire(lss, out, font = ""),
-               class = "lssdoc_bad_font")
-  expect_error(render_questionnaire(lss, out, logo = tempfile()),
-               class = "lssdoc_logo_not_found")
+  expect_error(
+    render_questionnaire(lss, out, title = 1),
+    class = "lssdoc_bad_title"
+  )
+  expect_error(
+    render_questionnaire(lss, out, subtitle = c("a", "b")),
+    class = "lssdoc_bad_subtitle"
+  )
+  expect_error(
+    render_questionnaire(lss, out, proofing_lang = "fr CH"),
+    class = "lssdoc_bad_proofing_lang"
+  )
+  expect_error(
+    render_questionnaire(lss, out, proofing_lang = 1),
+    class = "lssdoc_bad_proofing_lang"
+  )
+  expect_error(
+    render_questionnaire(lss, out, chrome_lang = "ja"),
+    class = "lssdoc_bad_chrome_lang"
+  )
+  expect_error(
+    render_questionnaire(lss, out, base_size = 30),
+    class = "lssdoc_bad_base_size"
+  )
+  expect_error(
+    render_questionnaire(lss, out, colors = list(prim = "#000")),
+    class = "lssdoc_bad_colors"
+  )
+  expect_error(
+    render_questionnaire(lss, out, font = ""),
+    class = "lssdoc_bad_font"
+  )
+  expect_error(
+    render_questionnaire(lss, out, logo = tempfile()),
+    class = "lssdoc_logo_not_found"
+  )
   expect_error(render_questionnaire(42, out), class = "lssdoc_bad_input")
   expect_false(file.exists(out))
 })
@@ -514,8 +766,10 @@ test_that("texts fall back on the base language and are recorded", {
   none <- lss_q_pick(ctx, list(fr = NA, en = NA), "Q2")
   expect_identical(none$text, "")
   attrs <- data.frame(
-    qid = "1", attribute = c("prefix", "suffix", "suffix"),
-    value = c("CHF", "per month", ""), language = c("", "en", "fr"),
+    qid = "1",
+    attribute = c("prefix", "suffix", "suffix"),
+    value = c("CHF", "per month", ""),
+    language = c("", "en", "fr"),
     stringsAsFactors = FALSE
   )
   expect_identical(lss_q_attr(ctx, attrs, "prefix", "Q3")$text, "CHF")
@@ -546,13 +800,18 @@ test_that("a run can declare its own language", {
     list(value = "x", pr = NULL, lang = "de-CH"),
     class = c("lssdoc_lang_run", "ftext", "cot", "run")
   )
-  expect_match(officer::to_wml(bare), "<w:r><w:rPr><w:lang w:val=\"de-CH\"/></w:rPr>",
-               fixed = TRUE)
+  expect_match(
+    officer::to_wml(bare),
+    "<w:r><w:rPr><w:lang w:val=\"de-CH\"/></w:rPr>",
+    fixed = TRUE
+  )
 })
 
 test_that("paragraph properties go at their place in w:pPr", {
   ppr <- xml2::read_xml(paste0(
-    "<w:pPr xmlns:w=\"", W[["w"]], "\"><w:pStyle w:val=\"x\"/>",
+    "<w:pPr xmlns:w=\"",
+    W[["w"]],
+    "\"><w:pStyle w:val=\"x\"/>",
     "<w:spacing/><w:jc w:val=\"left\"/></w:pPr>"
   ))
   lss_q_ppr_add(ppr, "keepLines")
@@ -561,40 +820,83 @@ test_that("paragraph properties go at their place in w:pPr", {
   lss_q_ppr_add(ppr, "keepLines")
   expect_identical(
     xml2::xml_name(xml2::xml_children(ppr)),
-    c("pStyle", "keepLines", "suppressAutoHyphens", "spacing", "jc",
-      "outlineLvl")
+    c(
+      "pStyle",
+      "keepLines",
+      "suppressAutoHyphens",
+      "spacing",
+      "jc",
+      "outlineLvl"
+    )
   )
   body <- xml2::read_xml(paste0(
-    "<w:document xmlns:w=\"", W[["w"]], "\"><w:body><w:p/>",
+    "<w:document xmlns:w=\"",
+    W[["w"]],
+    "\"><w:body><w:p/>",
     "<w:p><w:pPr><w:jc w:val=\"both\"/></w:pPr></w:p></w:body></w:document>"
   ))
   lss_q_finish_paragraphs(body)
   ps <- xml2::xml_find_all(body, "//w:p", W)
-  expect_identical(xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[1]]))),
-                   c("keepLines", "suppressAutoHyphens"))
-  expect_identical(xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[2]]))),
-                   c("keepLines", "jc"))
+  expect_identical(
+    xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[1]]))),
+    c("keepLines", "suppressAutoHyphens")
+  )
+  expect_identical(
+    xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[2]]))),
+    c("keepLines", "jc")
+  )
 })
 
 # Plain text of planned paragraphs, a tab as "\t".
 plan_text <- function(paras) {
-  vapply(paras, function(p) {
-    paste(vapply(p$runs, function(r) {
-      if (inherits(r, "run_tab")) "\t" else as.character(r$value)
-    }, ""), collapse = "")
-  }, "")
+  vapply(
+    paras,
+    function(p) {
+      paste(
+        vapply(
+          p$runs,
+          function(r) {
+            if (inherits(r, "run_tab")) "\t" else as.character(r$value)
+          },
+          ""
+        ),
+        collapse = ""
+      )
+    },
+    ""
+  )
 }
 
 test_that("each type says what it asks, in the edge cases too", {
   skip_if_not_installed("officer")
-  ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr", measure = FALSE)
-  tx <- function(fr, en = fr) list(fr = list(question = fr, help = NA),
-                                   en = list(question = en, help = NA))
+  ctx <- lss_q_context(
+    q_fixture_lss(),
+    "fr",
+    chrome_lang = "fr",
+    measure = FALSE
+  )
+  tx <- function(fr, en = fr) {
+    list(
+      fr = list(question = fr, help = NA),
+      en = list(question = en, help = NA)
+    )
+  }
   q <- function(type, ...) {
-    utils::modifyList(list(qid = "0", code = "QX", type = type, other = "N",
-                           mandatory = "N", relevance = "1", texts = tx("Q ?"),
-                           answers = NULL, subquestions = NULL,
-                           attributes = NULL), list(...))
+    utils::modifyList(
+      list(
+        qid = "0",
+        code = "QX",
+        type = type,
+        other = "N",
+        mandatory = "N",
+        relevance = "1",
+        texts = tx("Q ?"),
+        answers = NULL,
+        subquestions = NULL,
+        attributes = NULL
+      ),
+      list(...)
+    )
   }
   body <- function(...) plan_text(lss_q_body(ctx, q(...)))
   free <- "R\u00E9ponse\u00A0: r\u00E9ponse libre"
@@ -604,32 +906,50 @@ test_that("each type says what it asks, in the edge cases too", {
   expect_identical(lss_q_option_paras(ctx, list()), list())
   # An option without a label in any language, without a scale id.
   blank <- list(code = "1", scale_id = NULL, labels = list(fr = "", en = ""))
-  expect_identical(body("L", answers = list(blank)),
-                   "1\t(sans libell\u00E9)")
+  expect_identical(body("L", answers = list(blank)), "1\t(sans libell\u00E9)")
   sq <- list(code = "A", scale_id = NA, texts = tx("Oui", "Yes"))
   expect_identical(body("M", subquestions = list(sq)), "A\tOui")
   # Multiple numbers and short texts without rows.
   expect_identical(body("K"), "R\u00E9ponse\u00A0: plusieurs nombres")
   expect_identical(body("Q"), "R\u00E9ponse\u00A0: plusieurs textes courts")
   # A prefix only in the base language, without a language column.
-  attrs <- data.frame(qid = "0", attribute = "prefix", value = "CHF",
-                      language = "en", stringsAsFactors = FALSE)
-  expect_identical(body("N", attributes = attrs),
-                   "R\u00E9ponse\u00A0: CHF [nombre] (non traduit)")
+  attrs <- data.frame(
+    qid = "0",
+    attribute = "prefix",
+    value = "CHF",
+    language = "en",
+    stringsAsFactors = FALSE
+  )
+  expect_identical(
+    body("N", attributes = attrs),
+    "R\u00E9ponse\u00A0: CHF [nombre] (non traduit)"
+  )
   attrs$language <- NULL
-  expect_identical(body("N", attributes = attrs),
-                   "R\u00E9ponse\u00A0: CHF [nombre]")
+  expect_identical(
+    body("N", attributes = attrs),
+    "R\u00E9ponse\u00A0: CHF [nombre]"
+  )
   # Dual scale: one block per scale, a header missing in French.
   ans <- list(
     list(code = "1", scale_id = "0", labels = list(fr = "Un", en = "One")),
     list(code = "1", scale_id = "1", labels = list(fr = "Bas", en = "Low"))
   )
-  hdr <- data.frame(qid = "0", attribute = "dualscale_headerA",
-                    value = "Trust", language = "en", stringsAsFactors = FALSE)
+  hdr <- data.frame(
+    qid = "0",
+    attribute = "dualscale_headerA",
+    value = "Trust",
+    language = "en",
+    stringsAsFactors = FALSE
+  )
   expect_identical(
     body("1", answers = ans, subquestions = list(sq), attributes = hdr),
-    c("A\tOui", "Pour chaque ligne\u00A0: Trust (non traduit)", "1\tUn",
-      "Pour chaque ligne\u00A0:", "1\tBas")
+    c(
+      "A\tOui",
+      "Pour chaque ligne\u00A0: Trust (non traduit)",
+      "1\tUn",
+      "Pour chaque ligne\u00A0:",
+      "1\tBas"
+    )
   )
   # Array of texts: the columns listed like the rows, one missing in
   # French, then what a cell takes.
@@ -637,22 +957,43 @@ test_that("each type says what it asks, in the edge cases too", {
   cell <- "Pour chaque ligne et chaque colonne\u00A0: "
   expect_identical(
     body(";", subquestions = list(sq, col)),
-    c("A\tOui", "Colonnes\u00A0:", "C1\tToday (non traduit)",
-      paste0(cell, "texte court"))
+    c(
+      "A\tOui",
+      "Colonnes\u00A0:",
+      "C1\tToday (non traduit)",
+      paste0(cell, "texte court")
+    )
   )
   # Without any column: no "Columns:" line, "For each row:" says it.
-  expect_identical(body(";", subquestions = list(sq)),
-                   c("A\tOui", "Pour chaque ligne\u00A0: texte court"))
-  expect_identical(body(":", subquestions = list(sq)),
-                   c("A\tOui", "Pour chaque ligne\u00A0: nombre de 1 \u00E0 10"))
+  expect_identical(
+    body(";", subquestions = list(sq)),
+    c("A\tOui", "Pour chaque ligne\u00A0: texte court")
+  )
+  expect_identical(
+    body(":", subquestions = list(sq)),
+    c("A\tOui", "Pour chaque ligne\u00A0: nombre de 1 \u00E0 10")
+  )
   # Every type has its "Answer:" string.
   expect_identical(
-    vapply(c("N", "K", "S", "Q", "T", "U", "D", "|", "I", "5", "?"),
-           lss_q_open_key, "", USE.NAMES = FALSE),
-    c("q_open_number", "q_open_numbers", "q_open_short_text",
-      "q_open_short_texts", "q_open_long_text", "q_open_long_text",
-      "q_open_date", "q_open_file", "q_open_language", "q_open_free",
-      "q_open_free")
+    vapply(
+      c("N", "K", "S", "Q", "T", "U", "D", "|", "I", "5", "?"),
+      lss_q_open_key,
+      "",
+      USE.NAMES = FALSE
+    ),
+    c(
+      "q_open_number",
+      "q_open_numbers",
+      "q_open_short_text",
+      "q_open_short_texts",
+      "q_open_long_text",
+      "q_open_long_text",
+      "q_open_date",
+      "q_open_file",
+      "q_open_language",
+      "q_open_free",
+      "q_open_free"
+    )
   )
   expect_identical(lss_q_item(NA, "x")$code, "")
   expect_length(lss_q_builtin_items(ctx, "C"), 3L)
@@ -660,10 +1001,14 @@ test_that("each type says what it asks, in the edge cases too", {
   # "For each row:" in an array.
   five <- "1\u2003\u20022\u2003\u20023\u2003\u20024\u2003\u20025"
   ten <- paste(1:10, collapse = "\u2003\u2002")
-  expect_identical(body("A", subquestions = list(sq)),
-                   c("A\tOui", "Pour chaque ligne\u00A0:", five))
-  expect_identical(body("B", subquestions = list(sq)),
-                   c("A\tOui", "Pour chaque ligne\u00A0:", ten))
+  expect_identical(
+    body("A", subquestions = list(sq)),
+    c("A\tOui", "Pour chaque ligne\u00A0:", five)
+  )
+  expect_identical(
+    body("B", subquestions = list(sq)),
+    c("A\tOui", "Pour chaque ligne\u00A0:", ten)
+  )
   expect_identical(body("5"), five)
   # Yes/no and gender list their built-in options, female first.
   expect_identical(body("Y"), c("Y\tOui", "N\tNon"))
@@ -673,11 +1018,21 @@ test_that("each type says what it asks, in the edge cases too", {
   line <- plan_text(lss_q_question(ctx, q("X", texts = tx("", "Hello")), num))
   expect_identical(line, "texte\tHello (non traduit)  QX")
   num <- data.frame(status = "asked", hidden = FALSE, no = 3L)
-  helped <- q("S", texts = list(fr = list(question = "Q ?", help = ""),
-                                en = list(question = "Q?", help = "Help")))
-  expect_identical(plan_text(lss_q_question(ctx, helped, num)),
-                   c("3\tQ\u00A0?  QX", "Help (non traduit)",
-                     "R\u00E9ponse\u00A0: texte court"))
+  helped <- q(
+    "S",
+    texts = list(
+      fr = list(question = "Q ?", help = ""),
+      en = list(question = "Q?", help = "Help")
+    )
+  )
+  expect_identical(
+    plan_text(lss_q_question(ctx, helped, num)),
+    c(
+      "3\tQ\u00A0?  QX",
+      "Help (non traduit)",
+      "R\u00E9ponse\u00A0: texte court"
+    )
+  )
 })
 
 test_that("the positions of an N-point choice read the same with and without codes", {
@@ -685,17 +1040,31 @@ test_that("the positions of an N-point choice read the same with and without cod
   lss <- q_fixture_lss()
   five <- "1\u2003\u20022\u2003\u20023\u2003\u20024\u2003\u20025"
   for (codes in c(TRUE, FALSE)) {
-    ctx <- lss_q_context(lss, "fr", chrome_lang = "fr", show_codes = codes,
-                         measure = FALSE)
+    ctx <- lss_q_context(
+      lss,
+      "fr",
+      chrome_lang = "fr",
+      show_codes = codes,
+      measure = FALSE
+    )
     p <- lss_q_points_para(ctx, 5L)
     expect_identical(p$kind, "line")
     expect_identical(p$w, 0)
     expect_length(p$runs, 1L)
     expect_identical(plan_text(list(p)), five)
-    expect_identical(plan_text(list(lss_q_points_para(ctx, 10L))),
-                     paste(1:10, collapse = "\u2003\u2002"))
-    q5 <- list(qid = "0", code = "QX", type = "5", texts = NULL,
-               answers = NULL, subquestions = NULL, attributes = NULL)
+    expect_identical(
+      plan_text(list(lss_q_points_para(ctx, 10L))),
+      paste(1:10, collapse = "\u2003\u2002")
+    )
+    q5 <- list(
+      qid = "0",
+      code = "QX",
+      type = "5",
+      texts = NULL,
+      answers = NULL,
+      subquestions = NULL,
+      attributes = NULL
+    )
     expect_identical(plan_text(lss_q_body(ctx, q5)), five)
   }
 })
@@ -703,49 +1072,90 @@ test_that("the positions of an N-point choice read the same with and without cod
 test_that("a label that is its own code is printed once, with the codes", {
   skip_if_not_installed("officer")
   lss <- q_fixture_lss()
-  tx <- function(fr, en = fr) list(fr = list(question = fr, help = NA),
-                                   en = list(question = en, help = NA))
+  tx <- function(fr, en = fr) {
+    list(
+      fr = list(question = fr, help = NA),
+      en = list(question = en, help = NA)
+    )
+  }
   q <- function(type, ...) {
-    utils::modifyList(list(qid = "0", code = "QX", type = type, other = "N",
-                           mandatory = "N", relevance = "1", texts = tx("Q ?"),
-                           answers = NULL, subquestions = NULL,
-                           attributes = NULL), list(...))
+    utils::modifyList(
+      list(
+        qid = "0",
+        code = "QX",
+        type = type,
+        other = "N",
+        mandatory = "N",
+        relevance = "1",
+        texts = tx("Q ?"),
+        answers = NULL,
+        subquestions = NULL,
+        attributes = NULL
+      ),
+      list(...)
+    )
   }
   opt <- function(code, fr, en = fr) {
     list(code = code, scale_id = "0", labels = list(fr = fr, en = en))
   }
   # A scale whose ends alone are named, as in the surveys of the FSO.
-  scale <- list(opt("1", "Pas du tout"), opt("2", "2"), opt("3", "3"),
-                opt("4", "4"), opt("5", "Enti\u00E8rement"))
+  scale <- list(
+    opt("1", "Pas du tout"),
+    opt("2", "2"),
+    opt("3", "3"),
+    opt("4", "4"),
+    opt("5", "Enti\u00E8rement")
+  )
   codes <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)
-  expect_identical(plan_text(lss_q_body(codes, q("L", answers = scale))),
-                   c("1\tPas du tout", "2", "3", "4", "5\tEnti\u00E8rement"))
+  expect_identical(
+    plan_text(lss_q_body(codes, q("L", answers = scale))),
+    c("1\tPas du tout", "2", "3", "4", "5\tEnti\u00E8rement")
+  )
   # Without the codes, the label.
-  labels <- lss_q_context(lss, "fr", chrome_lang = "fr", show_codes = FALSE,
-                          measure = FALSE)
-  expect_identical(plan_text(lss_q_body(labels, q("L", answers = scale))),
-                   c("Pas du tout", "2", "3", "4", "Enti\u00E8rement"))
+  labels <- lss_q_context(
+    lss,
+    "fr",
+    chrome_lang = "fr",
+    show_codes = FALSE,
+    measure = FALSE
+  )
+  expect_identical(
+    plan_text(lss_q_body(labels, q("L", answers = scale))),
+    c("Pas du tout", "2", "3", "4", "Enti\u00E8rement")
+  )
   # A label that only looks like its code is printed in full. The mark of a
   # label printed in the base language follows the code.
   odd <- list(opt("2", "02"), opt("3", "", "3"))
-  expect_identical(plan_text(lss_q_body(codes, q("L", answers = odd))),
-                   c("2\t02", "3 (non traduit)"))
+  expect_identical(
+    plan_text(lss_q_body(codes, q("L", answers = odd))),
+    c("2\t02", "3 (non traduit)")
+  )
   # The items of a multiple choice too.
   item <- list(code = "5", scale_id = NA, texts = tx("5"))
   expect_identical(
-    plan_text(lss_q_body(codes, q("M", subquestions = list(item)))), "5"
+    plan_text(lss_q_body(codes, q("M", subquestions = list(item)))),
+    "5"
   )
 })
 
 test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rule", {
   skip_if_not_installed("officer")
-  ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr",
-                       measure = FALSE)
+  ctx <- lss_q_context(
+    q_fixture_lss(),
+    "fr",
+    chrome_lang = "fr",
+    measure = FALSE
+  )
   cell <- function(..., type = ":") {
     a <- c(...)
     attrs <- if (length(a)) {
-      data.frame(qid = "0", attribute = names(a), value = unname(a),
-                 language = "", stringsAsFactors = FALSE)
+      data.frame(
+        qid = "0",
+        attribute = names(a),
+        value = unname(a),
+        language = "",
+        stringsAsFactors = FALSE
+      )
     }
     lss_q_cell_text(ctx, list(code = "QX", type = type, attributes = attrs))
   }
@@ -755,67 +1165,114 @@ test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rul
   expect_identical(cell(), "nombre de 1 \u00E0 10")
   expect_identical(cell(multiflexible_max = "5"), "nombre de 1 \u00E0 5")
   expect_identical(cell(multiflexible_min = "3"), "nombre de 3 \u00E0 13")
-  expect_identical(cell(multiflexible_min = "0", multiflexible_max = "10"),
-                   "nombre de 0 \u00E0 10")
+  expect_identical(
+    cell(multiflexible_min = "0", multiflexible_max = "10"),
+    "nombre de 0 \u00E0 10"
+  )
   # A minimum not below the maximum: back to 1 to 10.
-  expect_identical(cell(multiflexible_min = "10", multiflexible_max = "5"),
-                   "nombre de 1 \u00E0 10")
-  expect_identical(cell(multiflexible_min = "5", multiflexible_max = "5"),
-                   "nombre de 1 \u00E0 10")
+  expect_identical(
+    cell(multiflexible_min = "10", multiflexible_max = "5"),
+    "nombre de 1 \u00E0 10"
+  )
+  expect_identical(
+    cell(multiflexible_min = "5", multiflexible_max = "5"),
+    "nombre de 1 \u00E0 10"
+  )
   # A step other than 1; a step of 0 or below counts as 1.
   expect_identical(
-    cell(multiflexible_min = "0", multiflexible_max = "1",
-         multiflexible_step = "0.5"),
+    cell(
+      multiflexible_min = "0",
+      multiflexible_max = "1",
+      multiflexible_step = "0.5"
+    ),
     "nombre de 0 \u00E0 1, par pas de 0.5"
   )
   expect_identical(cell(multiflexible_step = "0"), "nombre de 1 \u00E0 10")
   expect_identical(cell(multiflexible_step = "-2"), "nombre de 1 \u00E0 10")
   # A value that is not a number counts as not set.
-  expect_identical(cell(multiflexible_min = "x", multiflexible_max = "5"),
-                   "nombre de 1 \u00E0 5")
+  expect_identical(
+    cell(multiflexible_min = "x", multiflexible_max = "5"),
+    "nombre de 1 \u00E0 5"
+  )
   expect_identical(cell(multiflexible_step = "two"), "nombre de 1 \u00E0 10")
   expect_identical(cell(multiflexible_max = ""), "nombre de 1 \u00E0 10")
   # No scientific notation, no trailing zero. The step does not divide the
   # range: the list ends at the last value offered, and with reverse it
   # starts at the maximum.
   expect_identical(
-    cell(multiflexible_min = "0.50", multiflexible_max = "1000000",
-         multiflexible_step = "100000"),
+    cell(
+      multiflexible_min = "0.50",
+      multiflexible_max = "1000000",
+      multiflexible_step = "100000"
+    ),
     "nombre de 0.5 \u00E0 900000.5, par pas de 100000"
   )
   expect_identical(
-    cell(multiflexible_min = "0.50", multiflexible_max = "1000000",
-         multiflexible_step = "100000", reverse = "1"),
+    cell(
+      multiflexible_min = "0.50",
+      multiflexible_max = "1000000",
+      multiflexible_step = "100000",
+      reverse = "1"
+    ),
     "nombre de 100000 \u00E0 1000000, par pas de 100000"
   )
   # A checkbox, then input boxes, before the dropdown.
-  expect_identical(cell(multiflexible_checkbox = "1", input_boxes = "1",
-                        multiflexible_max = "5"),
-                   "case \u00E0 cocher")
-  expect_identical(cell(multiflexible_checkbox = "0", input_boxes = "1"),
-                   "nombre")
-  expect_identical(cell(input_boxes = "0", multiflexible_max = "4"),
-                   "nombre de 1 \u00E0 4")
+  expect_identical(
+    cell(
+      multiflexible_checkbox = "1",
+      input_boxes = "1",
+      multiflexible_max = "5"
+    ),
+    "case \u00E0 cocher"
+  )
+  expect_identical(
+    cell(multiflexible_checkbox = "0", input_boxes = "1"),
+    "nombre"
+  )
+  expect_identical(
+    cell(input_boxes = "0", multiflexible_max = "4"),
+    "nombre de 1 \u00E0 4"
+  )
   # The same rule in English.
-  en <- lss_q_context(q_fixture_lss(), "en", chrome_lang = "en",
-                      measure = FALSE)
-  q <- list(code = "QX", type = ":", attributes = data.frame(
-    qid = "0", attribute = "multiflexible_step", value = "2", language = "",
-    stringsAsFactors = FALSE
-  ))
+  en <- lss_q_context(
+    q_fixture_lss(),
+    "en",
+    chrome_lang = "en",
+    measure = FALSE
+  )
+  q <- list(
+    code = "QX",
+    type = ":",
+    attributes = data.frame(
+      qid = "0",
+      attribute = "multiflexible_step",
+      value = "2",
+      language = "",
+      stringsAsFactors = FALSE
+    )
+  )
   # 1 to 10 in steps of 2 offers 1, 3, ..., 9.
   expect_identical(lss_q_cell_text(en, q), "number from 1 to 9, in steps of 2")
-  expect_identical(lss_q_cell_text(en, list(code = "QX", type = ":")),
-                   "number from 1 to 10")
+  expect_identical(
+    lss_q_cell_text(en, list(code = "QX", type = ":")),
+    "number from 1 to 10"
+  )
 })
 
 test_that("the formula of a computed question: the attribute, else the text", {
   eq <- function(value) {
-    data.frame(qid = "0", attribute = c("hidden", "equation"),
-               value = c("1", value), language = "", stringsAsFactors = FALSE)
+    data.frame(
+      qid = "0",
+      attribute = c("hidden", "equation"),
+      value = c("1", value),
+      language = "",
+      stringsAsFactors = FALSE
+    )
   }
-  tx <- list(en = list(question = "<p>{sum(a.NAOK, b.NAOK)}</p>"),
-             fr = list(question = ""))
+  tx <- list(
+    en = list(question = "<p>{sum(a.NAOK, b.NAOK)}</p>"),
+    fr = list(question = "")
+  )
   # The attribute, its outer braces removed, before the text.
   q <- list(attributes = eq(" {round(w / h, 1)} "), texts = tx)
   expect_identical(lss_equation_formula(q, "en"), "round(w / h, 1)")
@@ -830,8 +1287,10 @@ test_that("the formula of a computed question: the attribute, else the text", {
   # The braces go only when the whole string is one expression.
   expect_identical(lss_strip_outer_braces("{a + b}"), "a + b")
   expect_identical(lss_strip_outer_braces("{ {a} }"), "{a}")
-  expect_identical(lss_strip_outer_braces("Total: {sum(a,b)} points"),
-                   "Total: {sum(a,b)} points")
+  expect_identical(
+    lss_strip_outer_braces("Total: {sum(a,b)} points"),
+    "Total: {sum(a,b)} points"
+  )
   expect_identical(lss_strip_outer_braces("{a} + {b}"), "{a} + {b}")
   expect_identical(lss_strip_outer_braces("{a}}"), "{a}}")
   expect_identical(lss_strip_outer_braces("{a"), "{a")
@@ -841,59 +1300,107 @@ test_that("the formula of a computed question: the attribute, else the text", {
 test_that("a computed question gives its formula after its code", {
   skip_if_not_installed("officer")
   lss <- q_fixture_lss()
-  attrs <- data.frame(qid = "0", attribute = "equation",
-                      value = "{weight / height}", language = "",
-                      stringsAsFactors = FALSE)
+  attrs <- data.frame(
+    qid = "0",
+    attribute = "equation",
+    value = "{weight / height}",
+    language = "",
+    stringsAsFactors = FALSE
+  )
   q <- function(...) {
-    utils::modifyList(list(qid = "0", code = "QX", type = "*", other = "N",
-                           mandatory = "N", relevance = "1",
-                           texts = list(fr = list(question = "", help = NA)),
-                           answers = NULL, subquestions = NULL,
-                           attributes = attrs), list(...))
+    utils::modifyList(
+      list(
+        qid = "0",
+        code = "QX",
+        type = "*",
+        other = "N",
+        mandatory = "N",
+        relevance = "1",
+        texts = list(fr = list(question = "", help = NA)),
+        answers = NULL,
+        subquestions = NULL,
+        attributes = attrs
+      ),
+      list(...)
+    )
   }
   num <- data.frame(status = "equation", hidden = FALSE, no = NA_integer_)
   shown <- "calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es"
   ctx <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)
-  expect_identical(plan_text(lss_q_question(ctx, q(), num)),
-                   paste0(shown, "  QX = weight / height"))
+  expect_identical(
+    plan_text(lss_q_question(ctx, q(), num)),
+    paste0(shown, "  QX = weight / height")
+  )
   # Without a formula, or without the codes: as before.
   expect_identical(
     plan_text(lss_q_question(ctx, q(attributes = NULL), num)),
     paste0(shown, "  QX")
   )
-  bare <- lss_q_context(lss, "fr", chrome_lang = "fr", show_codes = FALSE,
-                        measure = FALSE)
+  bare <- lss_q_context(
+    lss,
+    "fr",
+    chrome_lang = "fr",
+    show_codes = FALSE,
+    measure = FALSE
+  )
   expect_identical(plan_text(lss_q_question(bare, q(), num)), shown)
 })
 
 test_that("the apostrophes of a French text never reach the code beside it", {
   skip_if_not_installed("officer")
-  ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr",
-                       measure = FALSE)
+  ctx <- lss_q_context(
+    q_fixture_lss(),
+    "fr",
+    chrome_lang = "fr",
+    measure = FALSE
+  )
   q <- function(...) {
-    utils::modifyList(list(qid = "0", code = "QX", type = "S", other = "N",
-                           mandatory = "N", relevance = "1",
-                           texts = list(fr = list(
-                             question = "L'avis d'aujourd'hui ?", help = NA)),
-                           answers = NULL, subquestions = NULL,
-                           attributes = NULL), list(...))
+    utils::modifyList(
+      list(
+        qid = "0",
+        code = "QX",
+        type = "S",
+        other = "N",
+        mandatory = "N",
+        relevance = "1",
+        texts = list(
+          fr = list(
+            question = "L'avis d'aujourd'hui ?",
+            help = NA
+          )
+        ),
+        answers = NULL,
+        subquestions = NULL,
+        attributes = NULL
+      ),
+      list(...)
+    )
   }
   # The text takes them, the filter after the code keeps its value as it is.
   asked <- data.frame(status = "asked", hidden = FALSE, no = 3L)
   expect_identical(
-    plan_text(lss_q_question(ctx, q(relevance = "QY.NAOK == \"d'accord\""),
-                             asked))[[1]],
+    plan_text(lss_q_question(
+      ctx,
+      q(relevance = "QY.NAOK == \"d'accord\""),
+      asked
+    ))[[1]],
     "3\tL\u2019avis d\u2019aujourd\u2019hui\u00A0?  QX \u00B7 si QY = d'accord"
   )
   # The formula of a computed question is code, whatever its words.
-  eq <- data.frame(qid = "0", attribute = "equation",
-                   value = "{if(QY == \"A\", \"d'accord\", \"pas d'accord\")}",
-                   language = "", stringsAsFactors = FALSE)
+  eq <- data.frame(
+    qid = "0",
+    attribute = "equation",
+    value = "{if(QY == \"A\", \"d'accord\", \"pas d'accord\")}",
+    language = "",
+    stringsAsFactors = FALSE
+  )
   computed <- data.frame(status = "equation", hidden = FALSE, no = NA_integer_)
   expect_identical(
     plan_text(lss_q_question(ctx, q(type = "*", attributes = eq), computed)),
-    paste0("calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es  ",
-           "QX = if(QY == \"A\", \"d'accord\", \"pas d'accord\")")
+    paste0(
+      "calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es  ",
+      "QX = if(QY == \"A\", \"d'accord\", \"pas d'accord\")"
+    )
   )
 })
 
@@ -909,13 +1416,15 @@ test_that("the quotas close the questionnaire, with the codes", {
   # The section ends the document.
   expect_identical(
     en[k[2]:length(en)],
-    c("Quotas",
+    c(
+      "Quotas",
       "\tfin2  if gender = M \u00B7 Limit: 10",
       "When full: terminate survey",
       "\tSorry your responses have exceeded a quota on this survey.",
       "\tfin  if respondentrole = ST AND education = 3 \u00B7 Limit: 0",
       "When full: terminate survey",
-      "\tSorry your responses have exceeded a quota on this survey.")
+      "\tSorry your responses have exceeded a quota on this survey."
+    )
   )
   fr <- q_paras(q_parts(q_render(lss, language = "fr"))$doc)
   # The same French render: an amount of the income question keeps
@@ -926,25 +1435,40 @@ test_that("the quotas close the questionnaire, with the codes", {
   expect_length(k, 2L)
   expect_identical(
     fr[k[2] + 0:3],
-    c("Quotas",
+    c(
+      "Quotas",
       "\tfin2  si gender = M \u00B7 Limite\u00A0: 10",
       "Quand atteint\u00A0: terminer le questionnaire",
-      "\tD\u00E9sol\u00E9 vos r\u00E9ponses d\u00E9passent un quota d\u00E9fini pour ce questionnaire")
+      "\tD\u00E9sol\u00E9 vos r\u00E9ponses d\u00E9passent un quota d\u00E9fini pour ce questionnaire"
+    )
   )
   # The heading is a heading: it has its bookmark.
   doc <- q_parts(q_render(lss, language = "en"))$doc
-  expect_length(xml2::xml_find_all(
-    doc, "//w:bookmarkStart[@w:name='lssdoc_section_quotas']", W
-  ), 1L)
+  expect_length(
+    xml2::xml_find_all(
+      doc,
+      "//w:bookmarkStart[@w:name='lssdoc_section_quotas']",
+      W
+    ),
+    1L
+  )
   # Its default follows show_codes; show_quotas decides.
-  none <- q_paras(q_parts(q_render(lss, language = "en",
-                                   show_codes = FALSE))$doc)
+  none <- q_paras(
+    q_parts(q_render(lss, language = "en", show_codes = FALSE))$doc
+  )
   expect_false("Quotas" %in% none)
-  only <- q_paras(q_parts(q_render(lss, language = "en", show_codes = FALSE,
-                                   show_quotas = TRUE))$doc)
+  only <- q_paras(
+    q_parts(q_render(
+      lss,
+      language = "en",
+      show_codes = FALSE,
+      show_quotas = TRUE
+    ))$doc
+  )
   expect_true("\tfin2  if gender = M \u00B7 Limit: 10" %in% only)
-  off <- q_paras(q_parts(q_render(lss, language = "en",
-                                  show_quotas = FALSE))$doc)
+  off <- q_paras(
+    q_parts(q_render(lss, language = "en", show_quotas = FALSE))$doc
+  )
   expect_false("Quotas" %in% off)
   expect_error(q_render(lss, show_quotas = NA), class = "lssdoc_bad_flag")
 })
@@ -960,33 +1484,49 @@ test_that("each quota: inactive, its action, its message, its members", {
   ls <- lss$quota_languagesettings
   # In German (French is the base language): fin2 has no German message,
   # fin no message at all and a German name; fin loses its members.
-  ls$quotals_message[ls$quotals_quota_id == "53" &
-                       ls$quotals_language == "de"] <- ""
+  ls$quotals_message[
+    ls$quotals_quota_id == "53" &
+      ls$quotals_language == "de"
+  ] <- ""
   ls$quotals_message[ls$quotals_quota_id == "52"] <- ""
-  ls$quotals_name[ls$quotals_quota_id == "52" &
-                    ls$quotals_language == "de"] <- "Ende <b>der Feldzeit</b>"
+  ls$quotals_name[
+    ls$quotals_quota_id == "52" &
+      ls$quotals_language == "de"
+  ] <- "Ende <b>der Feldzeit</b>"
   lss$quota_languagesettings <- ls
-  lss$quota_members <- lss$quota_members[lss$quota_members$quota_id != "52", ,
-                                         drop = FALSE]
+  lss$quota_members <- lss$quota_members[
+    lss$quota_members$quota_id != "52",
+    ,
+    drop = FALSE
+  ]
   ctx <- lss_q_context(lss, "de", chrome_lang = "fr", measure = FALSE)
   text <- plan_text(lss_q_quota_paras(ctx))
-  expect_identical(text, c(
-    "Quotas",
-    "\tfin2  si gender = M \u00B7 Limite\u00A0: 10 \u00B7 inactif",
-    "Quand atteint\u00A0: laisser le r\u00E9pondant modifier",
-    paste0("\tD\u00E9sol\u00E9 vos r\u00E9ponses d\u00E9passent un quota ",
-           "d\u00E9fini pour ce questionnaire (non traduit)"),
-    "\tEnde der Feldzeit  Limite\u00A0: 0",
-    "Quand atteint\u00A0: 9"
-  ))
+  expect_identical(
+    text,
+    c(
+      "Quotas",
+      "\tfin2  si gender = M \u00B7 Limite\u00A0: 10 \u00B7 inactif",
+      "Quand atteint\u00A0: laisser le r\u00E9pondant modifier",
+      paste0(
+        "\tD\u00E9sol\u00E9 vos r\u00E9ponses d\u00E9passent un quota ",
+        "d\u00E9fini pour ce questionnaire (non traduit)"
+      ),
+      "\tEnde der Feldzeit  Limite\u00A0: 0",
+      "Quand atteint\u00A0: 9"
+    )
+  )
   expect_true("quota \"fin2\" (message)" %in% ctx$missing)
   # Without language settings: the structural names, no message.
   lss$quota_languagesettings <- NULL
   ctx <- lss_q_context(lss, "de", chrome_lang = "fr", measure = FALSE)
   text <- plan_text(lss_q_quota_paras(ctx))
-  expect_identical(text[c(2L, 4L)],
-                   c("\tfin2  si gender = M \u00B7 Limite\u00A0: 10 \u00B7 inactif",
-                     "\tfin  Limite\u00A0: 0"))
+  expect_identical(
+    text[c(2L, 4L)],
+    c(
+      "\tfin2  si gender = M \u00B7 Limite\u00A0: 10 \u00B7 inactif",
+      "\tfin  Limite\u00A0: 0"
+    )
+  )
   expect_length(text, 5L)
   # A survey without quota: no section.
   lss$quotas <- lss$quotas[0, , drop = FALSE]
@@ -1021,17 +1561,34 @@ test_that("a language without chrome takes the built-in labels in English", {
 
 test_that("groups without questions, names or numbers still plan", {
   skip_if_not_installed("officer")
-  ctx <- lss_q_context(q_fixture_lss(), "fr", chrome_lang = "fr", measure = FALSE)
+  ctx <- lss_q_context(
+    q_fixture_lss(),
+    "fr",
+    chrome_lang = "fr",
+    measure = FALSE
+  )
   g <- ctx$model$groups
   first <- g[[1]]$questions[[1]]
   display <- g[[2]]$questions[[length(g[[2]]$questions)]]
   ctx$model$groups <- list(
-    list(gid = "9", names = list(fr = "", en = ""), descriptions = list(),
-         questions = list()),
-    list(gid = "7", names = list(fr = NA, en = NA), descriptions = list(),
-         questions = list(display)),
-    list(gid = "8", names = list(fr = "", en = "Profile"),
-         descriptions = list(), questions = list(first))
+    list(
+      gid = "9",
+      names = list(fr = "", en = ""),
+      descriptions = list(),
+      questions = list()
+    ),
+    list(
+      gid = "7",
+      names = list(fr = NA, en = NA),
+      descriptions = list(),
+      questions = list(display)
+    ),
+    list(
+      gid = "8",
+      names = list(fr = "", en = "Profile"),
+      descriptions = list(),
+      questions = list(first)
+    )
   )
   ctx$numbers <- lss_item_numbers(ctx$model)
   ls <- ctx$lss$survey_language_settings
@@ -1039,8 +1596,10 @@ test_that("groups without questions, names or numbers still plan", {
   ctx$lss$survey_language_settings <- ls
   body <- lss_q_plan_body(ctx, show_consent = FALSE, show_endtext = FALSE)
   toc <- body$toc
-  expect_identical(vapply(toc, `[[`, "", "name"),
-                   c("Accueil", "Group 7", "Profile"))
+  expect_identical(
+    vapply(toc, `[[`, "", "name"),
+    c("Accueil", "Group 7", "Profile")
+  )
   expect_identical(vapply(toc, `[[`, "", "range"), c("", "", "question 1"))
   text <- plan_text(body$paras)
   expect_true("Profile (non traduit)" %in% text)
@@ -1070,9 +1629,16 @@ test_that("the welcome text numbers the items of an ordered list", {
   paras <- q_paras(q_parts(out)$doc)
   i <- grep("Read the page", paras, fixed = TRUE)
   expect_length(i, 1L)
-  expect_identical(sub("^.*\t", "", paras[i + 0:4]),
-                   c("1. Read the page", "2. Answer", "\u2022 alone",
-                     "\u2022 calmly", "3. Send"))
+  expect_identical(
+    sub("^.*\t", "", paras[i + 0:4]),
+    c(
+      "1. Read the page",
+      "2. Answer",
+      "\u2022 alone",
+      "\u2022 calmly",
+      "3. Send"
+    )
+  )
 })
 
 test_that("the message on the new name comes once per session", {
@@ -1125,24 +1691,42 @@ test_that("the fixture renders in French with the defaults", {
   # Numbers: those of lss_item_numbers(), on the lines of their codes.
   numbers <- lss_item_numbers(lss_model(lss))
   asked <- numbers[numbers$status == "asked", ]
-  expect_identical(q_numbered(doc),
-                   stats::setNames(asked$code, as.character(asked$no)))
+  expect_identical(
+    q_numbered(doc),
+    stats::setNames(asked$code, as.character(asked$no))
+  )
 
   # Headings with an outline level: a section, two groups, the end, the
   # quotas (the example survey has one).
-  lvl <- xml2::xml_find_all(doc, "//w:body/w:p[w:pPr/w:outlineLvl[@w:val='0']]", W)
+  lvl <- xml2::xml_find_all(
+    doc,
+    "//w:body/w:p[w:pPr/w:outlineLvl[@w:val='0']]",
+    W
+  )
   expect_identical(
     vapply(lvl, xml2::xml_text, ""),
-    c("Accueil", "Questions ferm\u00E9es",
+    c(
+      "Accueil",
+      "Questions ferm\u00E9es",
       "Saisie libre, \u00E9chelles simples et texte affich\u00E9",
-      "Fin du questionnaire", "Quotas")
+      "Fin du questionnaire",
+      "Quotas"
+    )
   )
-  expect_true(all(xml2::xml_attr(
-    xml2::xml_find_first(lvl, "w:pPr/w:pStyle", W), "w:val", W
-  ) == "lssdocQuestionGroup"))
+  expect_true(all(
+    xml2::xml_attr(
+      xml2::xml_find_first(lvl, "w:pPr/w:pStyle", W),
+      "w:val",
+      W
+    ) ==
+      "lssdocQuestionGroup"
+  ))
   # The running header refers to that style; the first page has none.
-  expect_true(any(grepl("STYLEREF \"Question group\"", parts$headers,
-                        fixed = TRUE)))
+  expect_true(any(grepl(
+    "STYLEREF \"Question group\"",
+    parts$headers,
+    fixed = TRUE
+  )))
   expect_true(any(!grepl("STYLEREF", parts$headers, fixed = TRUE)))
   # Language declared to Word, hyphenation on.
   lang <- xml2::xml_find_first(parts$styles, "//w:docDefaults//w:lang", W)
@@ -1153,39 +1737,65 @@ test_that("the fixture renders in French with the defaults", {
   ))
   # Every paragraph keeps its lines; only justified text is hyphenated.
   ps <- xml2::xml_find_all(doc, "//w:body/w:p", W)
-  expect_true(all(!vapply(xml2::xml_find_first(ps, "w:pPr/w:keepLines", W),
-                          inherits, NA, "xml_missing")))
-  justified <- !vapply(xml2::xml_find_first(ps, "w:pPr/w:jc[@w:val='both']", W),
-                       inherits, NA, "xml_missing")
-  suppressed <- !vapply(xml2::xml_find_first(ps, "w:pPr/w:suppressAutoHyphens", W),
-                        inherits, NA, "xml_missing")
+  expect_true(all(
+    !vapply(
+      xml2::xml_find_first(ps, "w:pPr/w:keepLines", W),
+      inherits,
+      NA,
+      "xml_missing"
+    )
+  ))
+  justified <- !vapply(
+    xml2::xml_find_first(ps, "w:pPr/w:jc[@w:val='both']", W),
+    inherits,
+    NA,
+    "xml_missing"
+  )
+  suppressed <- !vapply(
+    xml2::xml_find_first(ps, "w:pPr/w:suppressAutoHyphens", W),
+    inherits,
+    NA,
+    "xml_missing"
+  )
   expect_identical(suppressed, !justified)
   expect_true(any(justified))
   # No w:lang on the runs: the chrome is in the content language.
   expect_length(xml2::xml_find_all(doc, "//w:r/w:rPr/w:lang", W), 0L)
 
   # Title block and legend.
-  expect_identical(text[1:2], c("Questionnaire d\u2019exemple lssdoc",
-                                "Questionnaire"))
+  expect_identical(
+    text[1:2],
+    c("Questionnaire d\u2019exemple lssdoc", "Questionnaire")
+  )
   legend <- text[3]
-  expect_match(legend, "^19 questions en 2 groupes, 1 texte affich\u00E9, 3 calculs et 1 question masqu\u00E9e[.]")
+  expect_match(
+    legend,
+    "^19 questions en 2 groupes, 1 texte affich\u00E9, 3 calculs et 1 question masqu\u00E9e[.]"
+  )
   expect_match(legend, "En gris", fixed = TRUE)
   expect_match(legend, "* question obligatoire.", fixed = TRUE)
   expect_match(legend, "(*) r\u00E9ponse demand\u00E9e", fixed = TRUE)
   expect_match(legend, "Langue\u00A0: fr.", fixed = TRUE)
   expect_true("Table des mati\u00E8res" %in% text)
-  expect_true(any(grepl("^Questions ferm\u00E9es\tquestions 1 \u00E0 14$",
-                        text)))
+  expect_true(any(grepl(
+    "^Questions ferm\u00E9es\tquestions 1 \u00E0 14$",
+    text
+  )))
 
   # Question lines: mandatory marks, filter, mention, missing translation.
   line <- function(code) text[grepl(paste0("  ", code), text, fixed = TRUE)][1]
   expect_match(line("Q01Single"), "\u00A0*  Q01Single", fixed = TRUE)
-  expect_match(line("Q02Dropdown"), "\u00A0(*)  Q02Dropdown \u00B7 si Q01Single = 1",
-               fixed = TRUE)
+  expect_match(
+    line("Q02Dropdown"),
+    "\u00A0(*)  Q02Dropdown \u00B7 si Q01Single = 1",
+    fixed = TRUE
+  )
   expect_match(line("Q05Array"), "Q05Array \u00B7 avec filtre", fixed = TRUE)
-  expect_match(line("Q04Multiple"),
-               "(plusieurs r\u00E9ponses possibles, chacune avec un commentaire)",
-               fixed = TRUE)
+  expect_match(
+    line("Q04Multiple"),
+    "(plusieurs r\u00E9ponses possibles, chacune avec un commentaire)",
+    fixed = TRUE
+  )
   expect_match(line("Q10Ranking"), "(\u00E0 classer)", fixed = TRUE)
   expect_match(line("Q16Numeric"), "(non traduit)", fixed = TRUE)
   expect_true(any(text == "R\u00E9ponse\u00A0: CHF [nombre] par mois"))
@@ -1197,8 +1807,14 @@ test_that("the fixture renders in French with the defaults", {
 
   # Hidden and computed lines, without numbers.
   # Their question text is their formula: they have no attribute equation.
-  expect_true(any(grepl("^calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es  Q13Text = .+$", text)))
-  expect_true(any(grepl("^calcul\tmasqu\u00E9 aux r\u00E9pondant\u00B7es  Q17Date = .+$", text)))
+  expect_true(any(grepl(
+    "^calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es  Q13Text = .+$",
+    text
+  )))
+  expect_true(any(grepl(
+    "^calcul\tmasqu\u00E9 aux r\u00E9pondant\u00B7es  Q17Date = .+$",
+    text
+  )))
   expect_true(any(grepl("^masqu\u00E9e\t.*  Q14Shorttext$", text)))
 
   # Lists: 12 and 13 in full, 14 abridged with its total.
@@ -1238,38 +1854,65 @@ test_that("show_codes = FALSE leaves no code, show_hidden follows it", {
   on.exit(unlink(path), add = TRUE)
   doc <- q_parts(path)$doc
   text <- q_paras(doc)
-  expect_length(xml2::xml_find_all(doc, "//w:rFonts[@w:ascii='Consolas']", W), 0L)
+  expect_length(
+    xml2::xml_find_all(doc, "//w:rFonts[@w:ascii='Consolas']", W),
+    0L
+  )
   codes <- lss$questions$title
-  expect_false(any(vapply(codes, function(cd) any(grepl(cd, text, fixed = TRUE)),
-                          logical(1))))
+  expect_false(any(vapply(
+    codes,
+    function(cd) any(grepl(cd, text, fixed = TRUE)),
+    logical(1)
+  )))
   expect_false(any(grepl(" \u00B7 ", text, fixed = TRUE)))
   expect_false(any(grepl("En gris", text, fixed = TRUE)))
   # Hidden elements dropped, shown equation kept, numbers unchanged.
   expect_false(any(grepl("^masqu\u00E9e\t", text)))
   expect_false(any(grepl("masqu\u00E9 aux r\u00E9pondant", text)))
-  expect_true(any(grepl("^calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es$", text)))
-  expect_match(text[3], "^19 questions en 2 groupes, 1 texte affich\u00E9 et 2 calculs[.]")
+  expect_true(any(grepl(
+    "^calcul\taffich\u00E9 aux r\u00E9pondant\u00B7es$",
+    text
+  )))
+  expect_match(
+    text[3],
+    "^19 questions en 2 groupes, 1 texte affich\u00E9 et 2 calculs[.]"
+  )
   expect_true(any(grepl("^19\t", text)))
   # Options without their code column, the label alone.
   expect_true("Modalite a" %in% text)
   # Codes off, hidden kept.
-  path2 <- suppressWarnings(q_render(lss, language = "fr", show_codes = FALSE,
-                                     show_hidden = TRUE))
+  path2 <- suppressWarnings(q_render(
+    lss,
+    language = "fr",
+    show_codes = FALSE,
+    show_hidden = TRUE
+  ))
   on.exit(unlink(path2), add = TRUE)
   text2 <- q_paras(q_parts(path2)$doc)
   expect_true(any(grepl("^masqu\u00E9e\t", text2)))
-  expect_true(any(grepl("^calcul\tmasqu\u00E9 aux r\u00E9pondant\u00B7es$", text2)))
+  expect_true(any(grepl(
+    "^calcul\tmasqu\u00E9 aux r\u00E9pondant\u00B7es$",
+    text2
+  )))
 })
 
 test_that("max_options sets where a list is abridged", {
   skip_on_cran()
   skip_if_not_installed("officer")
   lss <- q_fixture_lss()
-  text <- q_paras(q_parts(q_render(lss, max_options = Inf, show_toc = FALSE,
-                                   show_help = FALSE, show_welcome = FALSE,
-                                   show_consent = FALSE, show_endtext = FALSE,
-                                   show_description = FALSE,
-                                   show_group_description = FALSE))$doc)
+  text <- q_paras(
+    q_parts(q_render(
+      lss,
+      max_options = Inf,
+      show_toc = FALSE,
+      show_help = FALSE,
+      show_welcome = FALSE,
+      show_consent = FALSE,
+      show_endtext = FALSE,
+      show_description = FALSE,
+      show_group_description = FALSE
+    ))$doc
+  )
   expect_true(all(paste0(1:14, "\tOption ", letters[1:14]) %in% text))
   expect_false(any(grepl("options)", text, fixed = TRUE)))
   expect_false("Table of contents" %in% text)
@@ -1290,17 +1933,31 @@ test_that("the chrome can be in another language than the questions", {
   graphics::plot.new()
   grDevices::dev.off()
   path <- suppressWarnings(q_render(
-    lss, language = "fr", chrome_lang = "de", proofing_lang = "fr-CH",
-    title = "Mon titre", subtitle = "Version 2", logo = logo, base_size = 11
+    lss,
+    language = "fr",
+    chrome_lang = "de",
+    proofing_lang = "fr-CH",
+    title = "Mon titre",
+    subtitle = "Version 2",
+    logo = logo,
+    base_size = 11
   ))
   on.exit(unlink(path), add = TRUE)
   parts <- q_parts(path)
   text <- q_paras(parts$doc)
   expect_identical(
-    xml2::xml_attr(xml2::xml_find_first(parts$styles, "//w:docDefaults//w:lang", W), "w:val", W),
+    xml2::xml_attr(
+      xml2::xml_find_first(parts$styles, "//w:docDefaults//w:lang", W),
+      "w:val",
+      W
+    ),
     "fr-CH"
   )
-  tagged <- xml2::xml_find_all(parts$doc, "//w:r[w:rPr/w:lang[@w:val='de-DE']]", W)
+  tagged <- xml2::xml_find_all(
+    parts$doc,
+    "//w:r[w:rPr/w:lang[@w:val='de-DE']]",
+    W
+  )
   expect_gt(length(tagged), 10L)
   tagged_text <- vapply(tagged, xml2::xml_text, "")
   expect_true("Antwort: " %in% tagged_text)
@@ -1310,9 +1967,13 @@ test_that("the chrome can be in another language than the questions", {
   expect_true("Begr\u00FC\u00DFung" %in% text)
   expect_true(any(grepl("^berechnet\t", text)))
   # The left column is wide enough for "berechnet".
-  ind <- xml2::xml_find_first(parts$doc, paste0(
-    "//w:body/w:p[w:r/w:t[.='berechnet']]/w:pPr/w:ind"
-  ), W)
+  ind <- xml2::xml_find_first(
+    parts$doc,
+    paste0(
+      "//w:body/w:p[w:r/w:t[.='berechnet']]/w:pPr/w:ind"
+    ),
+    W
+  )
   hanging <- as.numeric(xml2::xml_attr(ind, "w:hanging", W)) / 20
   expect_gt(hanging, lss_q_text_width("berechnet", "Calibri", 9))
 })
@@ -1344,21 +2005,32 @@ test_that("yes/no and gender list their options, the N-point scales their range"
   # The two-dimensional arrays: the columns, then what a cell takes.
   expect_identical(
     after(text, "adaptability", 7L)[4:7],
-    c("Columns:", "NOW\tToday", "PAST\tFive years ago",
-      "For each row and each column: number from 0 to 10")
+    c(
+      "Columns:",
+      "NOW\tToday",
+      "PAST\tFive years ago",
+      "For each row and each column: number from 0 to 10"
+    )
   )
-  expect_identical(after(text, "mediaquality", 6L)[[6]],
-                   "For each row and each column: short text")
+  expect_identical(
+    after(text, "mediaquality", 6L)[[6]],
+    "For each row and each column: short text"
+  )
   # The hidden equation imc, with its formula.
   expect_true(any(grepl(
     "  imc = round((weight / ((height/100)*(height/100))), 1)",
-    text, fixed = TRUE
+    text,
+    fixed = TRUE
   )))
 
   # Without codes the labels remain; in German they are German even when
   # the chrome is French: they belong to the questionnaire.
-  path2 <- suppressWarnings(q_render(lss, language = "de", chrome_lang = "fr",
-                                     show_codes = FALSE))
+  path2 <- suppressWarnings(q_render(
+    lss,
+    language = "de",
+    chrome_lang = "fr",
+    show_codes = FALSE
+  ))
   on.exit(unlink(path2), add = TRUE)
   text2 <- q_paras(q_parts(path2)$doc)
   num <- grep("^[0-9]+\t", text2)
@@ -1382,15 +2054,22 @@ test_that("a survey in one language has no language line, a lone group no TOC", 
   on.exit(unlink(file), add = TRUE)
   suppressMessages(write_lss(spec, file))
   lss <- read_lss(file)
-  path <- q_render(lss, colors = list(primary = "#5C9F1A"), font = "Arial",
-                   font_code = "Courier New")
+  path <- q_render(
+    lss,
+    colors = list(primary = "#5C9F1A"),
+    font = "Arial",
+    font_code = "Courier New"
+  )
   on.exit(unlink(path), add = TRUE)
   doc <- q_parts(path)$doc
   text <- q_paras(doc)
   expect_no_match(text[3], "Language:", fixed = TRUE)
   expect_false("Table of contents" %in% text)
   expect_identical(names(q_numbered(doc, "Courier New")), c("1", "2"))
-  expect_gt(length(xml2::xml_find_all(doc, "//w:color[@w:val='5C9F1A']", W)), 0L)
+  expect_gt(
+    length(xml2::xml_find_all(doc, "//w:color[@w:val='5C9F1A']", W)),
+    0L
+  )
 })
 
 test_that("the demo survey numbers its questions as the full document", {
@@ -1402,15 +2081,22 @@ test_that("the demo survey numbers its questions as the full document", {
   doc <- q_parts(path)$doc
   numbers <- lss_item_numbers(lss_model(lss))
   asked <- numbers[numbers$status == "asked", ]
-  expect_identical(q_numbered(doc),
-                   stats::setNames(asked$code, as.character(asked$no)))
+  expect_identical(
+    q_numbered(doc),
+    stats::setNames(asked$code, as.character(asked$no))
+  )
   expect_identical(nrow(asked), 45L)
   text <- q_paras(doc)
   # Dual scale (one block per scale), array of texts and of numbers.
   expect_gte(sum(grepl("^F\u00FCr jede Zeile:", text)), 8L)
   expect_identical(sum(text == "Spalten:"), 2L)
-  expect_true("F\u00FCr jede Zeile und jede Spalte: Zahl von 0 bis 10" %in% text)
-  expect_true(any(grepl("^F\u00FCr jede Zeile und jede Spalte: Kurztext", text)))
+  expect_true(
+    "F\u00FCr jede Zeile und jede Spalte: Zahl von 0 bis 10" %in% text
+  )
+  expect_true(any(grepl(
+    "^F\u00FCr jede Zeile und jede Spalte: Kurztext",
+    text
+  )))
 })
 
 test_that("a .pdf output goes through the .docx builder", {

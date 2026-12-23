@@ -204,7 +204,9 @@ render_questionnaire <- function(
   dots <- names(match.call(expand.dots = FALSE)$...)
   n_dots <- length(match.call(expand.dots = FALSE)$...)
   if (n_dots > 0L) {
-    if (is.null(dots)) dots <- rep("", n_dots)
+    if (is.null(dots)) {
+      dots <- rep("", n_dots)
+    }
     old <- setdiff(
       names(formals(render_documentation)),
       names(formals(render_questionnaire))
@@ -217,7 +219,11 @@ render_questionnaire <- function(
           "{.arg {name}} is an argument of {.fn render_documentation}, the new name of the function that rendered the full document before lssdoc 0.4.0.",
           "i" = paste0(
             "Since 0.4.0, {.fn render_questionnaire} renders the questionnaire as it reads, in one language.",
-            if (identical(name, "languages")) " Its argument is {.arg language}." else ""
+            if (identical(name, "languages")) {
+              " Its argument is {.arg language}."
+            } else {
+              ""
+            }
           )
         ),
         class = "lssdoc_function_renamed"
@@ -271,11 +277,17 @@ render_questionnaire <- function(
   lss_resolve_languages(lss, language)
 
   flags <- list(
-    show_codes = show_codes, show_hidden = show_hidden, show_help = show_help,
-    show_group_description = show_group_description, show_toc = show_toc,
-    show_description = show_description, show_welcome = show_welcome,
-    show_consent = show_consent, show_endtext = show_endtext,
-    show_quotas = show_quotas, toc_page_numbers = toc_page_numbers
+    show_codes = show_codes,
+    show_hidden = show_hidden,
+    show_help = show_help,
+    show_group_description = show_group_description,
+    show_toc = show_toc,
+    show_description = show_description,
+    show_welcome = show_welcome,
+    show_consent = show_consent,
+    show_endtext = show_endtext,
+    show_quotas = show_quotas,
+    toc_page_numbers = toc_page_numbers
   )
   for (flag in names(flags)) {
     value <- flags[[flag]]
@@ -286,23 +298,31 @@ render_questionnaire <- function(
       )
     }
   }
-  if (!is.numeric(max_options) || length(max_options) != 1L ||
-      is.na(max_options) || max_options < 2 ||
-      (is.finite(max_options) && max_options != round(max_options))) {
+  if (
+    !is.numeric(max_options) ||
+      length(max_options) != 1L ||
+      is.na(max_options) ||
+      max_options < 2 ||
+      (is.finite(max_options) && max_options != round(max_options))
+  ) {
     lssdoc_abort(
       "{.arg max_options} must be a whole number of at least 2, or {.code Inf}.",
       class = "lssdoc_bad_max_options"
     )
   }
-  if (!is.null(title) &&
-      (!is.character(title) || length(title) == 0L || anyNA(title))) {
+  if (
+    !is.null(title) &&
+      (!is.character(title) || length(title) == 0L || anyNA(title))
+  ) {
     lssdoc_abort(
       "{.arg title} must be {.code NULL} or a string.",
       class = "lssdoc_bad_title"
     )
   }
-  if (!is.null(subtitle) &&
-      (!is.character(subtitle) || length(subtitle) != 1L || is.na(subtitle))) {
+  if (
+    !is.null(subtitle) &&
+      (!is.character(subtitle) || length(subtitle) != 1L || is.na(subtitle))
+  ) {
     lssdoc_abort(
       "{.arg subtitle} must be {.code NULL} or a single string.",
       class = "lssdoc_bad_subtitle"
@@ -313,10 +333,13 @@ render_questionnaire <- function(
   lss_validate_font(font_code, "font_code")
   colors <- lss_validate_colors(colors)
   chrome_lang <- lss_resolve_chrome_lang(chrome_lang, language)
-  if (!is.null(proofing_lang) &&
-      (!is.character(proofing_lang) || length(proofing_lang) != 1L ||
-       is.na(proofing_lang) ||
-       !grepl("^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$", proofing_lang))) {
+  if (
+    !is.null(proofing_lang) &&
+      (!is.character(proofing_lang) ||
+        length(proofing_lang) != 1L ||
+        is.na(proofing_lang) ||
+        !grepl("^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$", proofing_lang))
+  ) {
     lssdoc_abort(
       c(
         "{.arg proofing_lang} must be {.code NULL} or a language tag such as {.val fr-CH}.",
@@ -328,13 +351,14 @@ render_questionnaire <- function(
   proofing_lang <- lss_q_proofing_lang(language, proofing_lang)
   base_size <- lss_validate_base_size(base_size)
   if (!requireNamespace("officer", quietly = TRUE)) {
-    lssdoc_abort(                                       # nocov start
+    lssdoc_abort(
+      # nocov start
       c(
         "Rendering a {.file .docx} document requires the {.pkg officer} package.",
         "i" = "Install it with {.run install.packages(\"officer\")}."
       ),
       class = "lssdoc_missing_suggest"
-    )                                                   # nocov end
+    ) # nocov end
   }
 
   # The name changed meaning in 0.4.0: say so once per session, during the
@@ -350,23 +374,39 @@ render_questionnaire <- function(
   )
 
   args <- list(
-    lss = lss, output = output, language = language,
-    show_codes = show_codes, show_hidden = show_hidden, show_help = show_help,
-    show_group_description = show_group_description, show_toc = show_toc,
-    show_description = show_description, show_welcome = show_welcome,
-    show_consent = show_consent, show_endtext = show_endtext,
+    lss = lss,
+    output = output,
+    language = language,
+    show_codes = show_codes,
+    show_hidden = show_hidden,
+    show_help = show_help,
+    show_group_description = show_group_description,
+    show_toc = show_toc,
+    show_description = show_description,
+    show_welcome = show_welcome,
+    show_consent = show_consent,
+    show_endtext = show_endtext,
     show_quotas = show_quotas,
-    max_options = max_options, title = title, subtitle = subtitle,
-    logo = logo, logo_width = logo_width, logo_height = logo_height,
-    font = font, font_code = font_code, colors = colors,
-    chrome_lang = chrome_lang, proofing_lang = proofing_lang,
-    base_size = base_size, toc_page_numbers = toc_page_numbers
+    max_options = max_options,
+    title = title,
+    subtitle = subtitle,
+    logo = logo,
+    logo_width = logo_width,
+    logo_height = logo_height,
+    font = font,
+    font_code = font_code,
+    colors = colors,
+    chrome_lang = chrome_lang,
+    proofing_lang = proofing_lang,
+    base_size = base_size,
+    toc_page_numbers = toc_page_numbers
   )
   do.call(
-    if (identical(format, "pdf"))
+    if (identical(format, "pdf")) {
       .render_questionnaire_pdf
-    else
-      .render_questionnaire_docx,
+    } else {
+      .render_questionnaire_docx
+    },
     args
   )
 }
