@@ -205,8 +205,12 @@ docx_state <- function(doc) {
   defaults <- doc[["defaults"]]
   styles <- doc[["styles"]]
   st <- new.env(parent = emptyenv())
-  # Where a tab stop at "end" sits: the width of the text, in twips.
-  st$end <- docx_twips(page[["width"]] - margin[[2L]] - margin[[4L]])
+  # Where a tab stop at "end" sits: the width of the text, in twips. Each
+  # measure is rounded before the subtraction, as Word reads them, so that
+  # the stop is on the edge of the text and not a twip away from it.
+  st$end <- docx_twips(page[["width"]]) -
+    docx_twips(margin[[2L]]) -
+    docx_twips(margin[[4L]])
   st$fonts <- c(
     body = docx_fonts(defaults[["font_body"]]),
     code = docx_fonts(defaults[["font_code"]])
