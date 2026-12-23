@@ -122,6 +122,20 @@ test_that("a document keeps an empty first-page header and drops an absent one",
   expect_identical(names(doc)[1], "kind")
 })
 
+test_that("a page has its header and its footer half an inch from the edge", {
+  page <- doc_page(595, 842, rep(72, 4))
+  expect_identical(page$header, 36)
+  expect_identical(page$footer, 36)
+  expect_identical(doc_page(595, 842, rep(72, 4), header = 20)$header, 20)
+})
+
+test_that("doc_rtl() knows the languages written right to left", {
+  rtl <- c("ar", "he", "fa-IR", "ur", "ckb", "AR-EG", "az-Arab", "ku-Arab-IQ")
+  ltr <- c("fr", "de-CH", "ja", "ku", "ku-Latn", "sd-Deva", "de-1996")
+  expect_true(all(vapply(rtl, doc_rtl, logical(1))))
+  expect_false(any(vapply(ltr, doc_rtl, logical(1))))
+})
+
 test_that("doc_image_type() reads the signature of the file", {
   png <- doc_png_file()
   jpeg <- tempfile(fileext = ".jpg")

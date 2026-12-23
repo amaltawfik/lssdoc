@@ -108,6 +108,9 @@ test_that("the parts of a document are checked", {
   bad$page$width <- -1
   expect_breach(bad, "page$width")
   bad <- doc
+  bad$page$header <- NULL
+  expect_breach(bad, "page")
+  bad <- doc
   bad$meta$lang <- "english language"
   expect_breach(bad, "meta$lang")
   bad <- doc
@@ -191,10 +194,12 @@ test_that("a node holds only the fields of its kind, with sound values", {
     par_with(rule_below = list(width = 1)),
     "blocks[[1]]$rule_below"
   )
-  expect_breach(
-    par_with(rule_below = doc_rule(0, "#000000")),
-    "blocks[[1]]$rule_below$width"
-  )
+  for (width in c(0, 0.2, 13)) {
+    expect_breach(
+      par_with(rule_below = doc_rule(width, "#000000")),
+      "blocks[[1]]$rule_below$width"
+    )
+  }
   expect_breach(doc_fixture(list(doc_space(0))), "blocks[[1]]$height")
 })
 
@@ -274,6 +279,9 @@ test_that("links hold text and an address", {
     doc_fixture(list(doc_par(doc_link(url, runs))))
   }
   expect_no_error(doc_check(link("mailto:someone@example.org")))
+  long <- paste0("https://example.org/?q=", strrep("a", 12000))
+  expect_no_error(doc_check(link(long)))
+  expect_breach(link(paste(long, "b")), "blocks[[1]]$runs[[1]]$url")
   expect_breach(link("example.org"), "blocks[[1]]$runs[[1]]$url")
   expect_breach(link("https://example.org/a b"), "blocks[[1]]$runs[[1]]$url")
   expect_breach(link("javascript:alert(1)"), "blocks[[1]]$runs[[1]]$url")
@@ -398,6 +406,16 @@ test_that("two tables need a block between them", {
   expect_no_error(doc_check(doc_fixture(list(table, doc_space(4), table))))
 })
 
+test_that("a page break sits between two blocks", {
+  expect_no_error(doc_check(doc_fixture(list("a", doc_page_break(), "b"))))
+  expect_breach(doc_fixture(list(doc_page_break(), "a")), "blocks[[1]]")
+  expect_breach(doc_fixture(list("a", doc_page_break())), "blocks[[2]]")
+  expect_breach(
+    doc_fixture(list("a", doc_page_break(), doc_page_break(), "b")),
+    "blocks[[3]]"
+  )
+})
+
 test_that("each tab has a stop", {
   par <- function(n, ...) {
     doc_fixture(list(doc_par(c(list("a"), rep(list(doc_tab(), "b"), n)), ...)))
@@ -493,6 +511,11 @@ test_that("styles are distinct, exist and do not loop", {
   expect_breach(
     with_styles(doc_style("A", name = "Same"), doc_style("B", name = "same")),
     "styles[[2]]$name"
+  )
+  expect_breach(with_styles(doc_style("normal")), "styles[[1]]$id")
+  expect_breach(
+    with_styles(doc_style("Body", name = "Normal")),
+    "styles[[1]]$name"
   )
   expect_breach(
     with_styles(doc_style("A", based_on = "B")),

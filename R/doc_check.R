@@ -94,7 +94,7 @@ doc_fields <- list(
     dir = "dir"
   ),
   tabstop = c(pos = "stop_pos", align = "stop_align", leader = "leader"),
-  rule = c(width = "size", color = "color"),
+  rule = c(width = "stroke", color = "color"),
   table = c(
     widths = "widths",
     rows = "tree",
@@ -154,7 +154,7 @@ doc_fields <- list(
 # The fields each of them must hold.
 doc_required <- list(
   document = c("blocks", "page", "defaults", "meta"),
-  page = c("width", "height", "margin"),
+  page = c("width", "height", "margin", "header", "footer"),
   defaults = c("font_body", "font_code", "size"),
   meta = c("title", "lang"),
   style = c("id", "name"),
@@ -202,6 +202,7 @@ doc_must <- c(
   string = "must be one string",
   size = "must be a number above 0, in points",
   length = "must be a number, 0 or more, in points",
+  stroke = "must be a number from 0.25 to 12, in points",
   count = "must be a whole number, 1 or more",
   level = "must be a whole number from 1 to 9",
   box = "must be four numbers, 0 or more, in points: top, right, bottom, left",
@@ -504,6 +505,11 @@ doc_value_sound <- function(x, type, st) {
     string = is.character(x) && length(x) == 1L && !is.na(x),
     size = is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0,
     length = is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 0,
+    stroke = is.numeric(x) &&
+      length(x) == 1L &&
+      is.finite(x) &&
+      x >= 0.25 &&
+      x <= 12,
     count = is.numeric(x) &&
       length(x) == 1L &&
       is.finite(x) &&
@@ -544,6 +550,11 @@ doc_value_sound <- function(x, type, st) {
 doc_matches <- function(x, type, st) {
   if (!(is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x))) {
     return(FALSE)
+  }
+  # R takes no name of more than 10,000 bytes in an environment: a long
+  # value, a web address for instance, is matched each time.
+  if (nchar(x, type = "bytes") > 1000L) {
+    return(grepl(doc_patterns[[type]], x))
   }
   seen <- st$seen[[type]]
   if (!is.null(seen[[x]])) {
@@ -620,19 +631,27 @@ doc_check_styles <- function(styles, path, st) {
       )
     }
   }
-  # Word compares the names of styles without regard to case.
+  # Word compares the names of styles without regard to case, and
+  # "Normal" is its style for a paragraph that names none: the defaults of
+  # the document say what that paragraph looks like.
   ids <- vapply(styles, \(s) s[["id"]], character(1))
-  twice <- anyDuplicated.default(tolower(ids))
-  if (twice) {
-    doc_fail(doc_at(at[[twice]], "$id"), "repeats the id of another style")
-  }
-  twice <- anyDuplicated.default(tolower(vapply(
-    styles,
-    \(s) s[["name"]],
-    character(1)
-  )))
-  if (twice) {
-    doc_fail(doc_at(at[[twice]], "$name"), "repeats the name of another style")
+  shown <- vapply(styles, \(s) s[["name"]], character(1))
+  for (field in c("id", "name")) {
+    values <- tolower(if (field == "id") ids else shown)
+    twice <- anyDuplicated.default(values)
+    if (twice) {
+      doc_fail(
+        doc_at(at[[twice]], "$", field),
+        sprintf("repeats the %s of another style", field)
+      )
+    }
+    taken <- match("normal", values)
+    if (!is.na(taken)) {
+      doc_fail(
+        doc_at(at[[taken]], "$", field),
+        "must not be `Normal`, the style of a paragraph that names none"
+      )
+    }
   }
   bases <- lapply(styles, \(s) s[["based_on"]])
   for (i in seq_along(styles)) {
@@ -692,7 +711,7 @@ doc_check_blocks <- function(blocks, path, st) {
   if (!doc_is_list(blocks)) {
     doc_fail(path, "must be a list of blocks, without names")
   }
-  after_table <- FALSE
+  before <- ""
   for (i in seq_along(blocks)) {
     at <- doc_at(path, "[[", i, "]]")
     block <- blocks[[i]]
@@ -700,15 +719,21 @@ doc_check_blocks <- function(blocks, path, st) {
     if (kind == "par") {
       doc_check_par(block, at, st)
     } else if (kind == "table") {
-      if (after_table) {
+      if (before == "table") {
         doc_fail(
           at,
           "follows another table with no block between them: Word would join the two"
         )
       }
       doc_check_table(block, at, st)
+    } else if (kind == "page_break") {
+      # Word carries the break on the block that follows, and an empty
+      # page is not something the two writers would agree on.
+      if (i == 1L || i == length(blocks) || before == "page_break") {
+        doc_fail(at, "must sit between two blocks that are not page breaks")
+      }
     }
-    after_table <- kind == "table"
+    before <- kind
   }
   invisible()
 }

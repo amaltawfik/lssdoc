@@ -42,6 +42,59 @@ doc_in <- function(x) {
 # is plain ASCII.
 doc_forbidden <- paste0("[\\x01-\\x1F", "\uFFFE", "\uFFFF", "]")
 
+# The languages written right to left, by their primary subtag, and the
+# scripts written that way. A script named in a tag decides alone:
+# "az-Arab" is written right to left, "ku-Latn" is not.
+doc_rtl_languages <- c(
+  "ar",
+  "arc",
+  "ckb",
+  "dv",
+  "fa",
+  "he",
+  "iw",
+  "ks",
+  "lrc",
+  "mzn",
+  "nqo",
+  "pnb",
+  "prs",
+  "ps",
+  "sd",
+  "syr",
+  "ug",
+  "ur",
+  "yi"
+)
+doc_rtl_scripts <- c(
+  "adlm",
+  "arab",
+  "aran",
+  "hebr",
+  "mand",
+  "nkoo",
+  "rohg",
+  "samr",
+  "syrc",
+  "thaa"
+)
+
+#' Whether a language is written right to left
+#'
+#' @param tag A BCP 47 language tag.
+#' @keywords internal
+#' @noRd
+doc_rtl <- function(tag) {
+  subtags <- strsplit(tolower(tag), "-", fixed = TRUE)[[1L]]
+  script <- subtags[-1L]
+  script <- script[nchar(script) == 4L & !grepl("[0-9]", script)]
+  if (length(script) > 0L) {
+    script[[1L]] %in% doc_rtl_scripts
+  } else {
+    subtags[[1L]] %in% doc_rtl_languages
+  }
+}
+
 #' Text for a place that takes no line break: a title, an alternative text
 #'
 #' Line breaks and tabs become one space, and the characters XML forbids
@@ -588,12 +641,15 @@ doc_style <- function(
 #'
 #' @param margin Top, right, bottom, left.
 #' @param header,footer Distance of the header and of the footer from the
-#'   edge of the page.
+#'   edge of the page: half an inch unless given.
 #' @keywords internal
 #' @noRd
-doc_page <- function(width, height, margin, header = NULL, footer = NULL) {
-  doc_node(
-    list(kind = "page", width = width, height = height, margin = margin),
+doc_page <- function(width, height, margin, header = 36, footer = 36) {
+  list(
+    kind = "page",
+    width = width,
+    height = height,
+    margin = margin,
     header = header,
     footer = footer
   )
