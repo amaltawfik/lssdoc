@@ -105,7 +105,8 @@ subtitle.}
 title. The \code{.lss} file embeds no logo.}
 
 \item{logo_width, logo_height}{Size of the logo in inches, \code{1.5} and
-\code{0.75} by default.}
+\code{0.75} by default. The logo stays between the margins of the page: at
+most 6.31 inches wide and 9.69 inches high.}
 
 \item{font, font_code}{Body font and font of the codes. \code{NULL} (default)
 keeps Calibri and Consolas, as in \code{\link[=render_documentation]{render_documentation()}}.}
@@ -152,9 +153,9 @@ name. It is the copy to read through, and the one to hand to an ethics
 committee or a translator. For the full documentation of a survey, with
 the type, the filter expression and the attributes of every question and
 with several languages side by side, see \code{\link[=render_documentation]{render_documentation()}}.
-Rendering uses the suggested package \pkg{officer}, which must be
-installed. When \pkg{gdtools} is installed too, it measures the text
-to align the codes. Without it the widths are estimated.
+lssdoc writes the Word document itself and needs no other package for
+it. When \pkg{gdtools} is installed, it measures the text to align the
+codes. Without it the widths are estimated.
 }
 \section{What the document shows}{
 
@@ -210,21 +211,19 @@ session prints a message that recalls the change.
 
 \examples{
 \donttest{
-if (requireNamespace("officer", quietly = TRUE)) {
-  lss <- read_lss(
-    system.file("extdata", "demo_survey.lss", package = "lssdoc")
-  )
+lss <- read_lss(
+  system.file("extdata", "demo_survey.lss", package = "lssdoc")
+)
 
-  # The questionnaire in the base language of the survey
-  out <- tempfile(fileext = ".docx")
-  render_questionnaire(lss, out)
+# The questionnaire in the base language of the survey
+out <- tempfile(fileext = ".docx")
+render_questionnaire(lss, out)
 
-  # The German version without codes: the copy a respondent reads
-  out_de <- tempfile(fileext = ".docx")
-  render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
+# The German version without codes: the copy a respondent reads
+out_de <- tempfile(fileext = ".docx")
+render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
 
-  unlink(c(out, out_de))
-}
+unlink(c(out, out_de))
 }
 }
 \seealso{

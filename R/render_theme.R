@@ -216,7 +216,8 @@ lss_validate_font <- function(value, arg_name) {
 #' re-mapping. Accepts `NULL` (no override), a list with the eight
 #' palette names (`primary`, `accent`, `band`, `band_dark`, `zebra`,
 #' `grid`, `text`, `muted`), each value a hex color string
-#' (`"#XXXXXX"` or `"#XXX"`).
+#' (`"#XXXXXX"` or `"#XXX"`). The three-digit form is returned spelled out
+#' (`"#1AF"` gives `"#11AAFF"`), the one the document model takes.
 #'
 #' Unknown names are rejected with a classed condition so a typo
 #' (e.g. `"primay"`) never silently turns into a no-op.
@@ -272,6 +273,13 @@ lss_validate_colors <- function(colors) {
       class = "lssdoc_bad_colors"
     )
   }
+  colors <- lapply(colors, function(v) {
+    if (nchar(v) == 4L) {
+      digits <- strsplit(substr(v, 2L, 4L), "", fixed = TRUE)[[1L]]
+      v <- paste0("#", paste(rep(digits, each = 2L), collapse = ""))
+    }
+    v
+  })
   stats::setNames(colors, paste0("color_", names(colors)))
 }
 
@@ -326,6 +334,52 @@ lss_validate_logo <- function(logo) {
       ),
       class = "lssdoc_bad_logo_format"
     )
+  }
+  # The extension is only a name: the first bytes say what the file is.
+  if (is.na(doc_image_type(logo))) {
+    lssdoc_abort(
+      c(
+        "{.arg logo} must be a PNG or JPEG image: the content of {.path {logo}} is neither.",
+        "i" = "Convert your image to PNG or JPEG and retry."
+      ),
+      class = "lssdoc_bad_logo_format"
+    )
+  }
+  invisible()
+}
+
+#' Validate the size of the logo: two numbers of inches that fit the page
+#'
+#' @param page The `doc_page()` of the document: the logo stays between
+#'   its margins.
+#' @keywords internal
+#' @noRd
+lss_validate_logo_size <- function(logo_width, logo_height, page) {
+  margin <- page[["margin"]]
+  room <- list(
+    logo_width = (page[["width"]] - margin[[2L]] - margin[[4L]]) / 72,
+    logo_height = (page[["height"]] - margin[[1L]] - margin[[3L]]) / 72
+  )
+  sizes <- list(logo_width = logo_width, logo_height = logo_height)
+  for (arg in names(sizes)) {
+    value <- sizes[[arg]]
+    most <- room[[arg]]
+    if (
+      !is.numeric(value) ||
+        length(value) != 1L ||
+        !is.finite(value) ||
+        value <= 0 ||
+        value > most + 1e-8
+    ) {
+      side <- if (arg == "logo_width") "width" else "height"
+      lssdoc_abort(
+        c(
+          "{.arg {arg}} must be a single number of inches above 0.",
+          "i" = "At most {format(round(most, 2))}, the {side} of the text on the page."
+        ),
+        class = "lssdoc_bad_logo_size"
+      )
+    }
   }
   invisible()
 }

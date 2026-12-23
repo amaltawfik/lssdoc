@@ -308,8 +308,8 @@ test_that("only a text PHP reads as empty takes LimeSurvey's sentence", {
 # the text of each paragraph, a tab as "\t"; `consent`, the paragraphs of the
 # consent section, from its heading (the one with its bookmark) to the next
 # heading, empty without the section; `runs`, the runs of that section;
-# `level`, TRUE when its heading has an outline level; `warnings`, the
-# messages of the warnings.
+# `level`, TRUE when its heading has an outline level, which it takes from
+# its style; `warnings`, the messages of the warnings.
 cs_questionnaire <- function(lss, language = "en", ...) {
   out <- tempfile(fileext = ".docx")
   dir <- tempfile()
@@ -336,12 +336,16 @@ cs_questionnaire <- function(lss, language = "en", ...) {
     },
     ""
   )
-  level <- !vapply(
-    xml2::xml_find_first(ps, "w:pPr/w:outlineLvl", parity_w),
-    inherits,
-    NA,
-    "xml_missing"
+  styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
+  outlined <- xml2::xml_attr(
+    xml2::xml_find_all(styles, "//w:style[w:pPr/w:outlineLvl]", parity_w),
+    "styleId"
   )
+  level <- xml2::xml_attr(
+    xml2::xml_find_first(ps, "w:pPr/w:pStyle", parity_w),
+    "val"
+  ) %in%
+    outlined
   mark <- vapply(
     ps,
     function(p) {
@@ -407,7 +411,6 @@ test_that("lss_consent_replaced() reads a text as PHP's empty() does", {
 })
 
 test_that("the questionnaire plans the box alone for a blank label", {
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   # A blank French label is not empty for PHP: LimeSurvey shows the box
   # without a sentence, and the English label is not taken in its place.
@@ -429,9 +432,9 @@ test_that("the questionnaire plans the box alone for a blank label", {
   expect_identical(
     paste(
       vapply(
-        box$runs,
+        doc_runs(box$runs),
         function(r) {
-          if (inherits(r, "run_tab")) "\t" else as.character(r$value)
+          if (r[["kind"]] == "tab") "\t" else r[["text"]]
         },
         ""
       ),
@@ -448,7 +451,6 @@ test_that("the questionnaire plans the box alone for a blank label", {
 
 test_that("the questionnaire prints the label of its language after the box", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   doc <- cs_questionnaire(cs_lss("2", labels = c("I agree", "J'accepte")))
   expect_identical(doc$consent, c(ch$consent_title, "\u25a1\tI agree"))
@@ -462,7 +464,6 @@ test_that("the questionnaire prints the label of its language after the box", {
 
 test_that("the questionnaire names LimeSurvey's sentence for a missing label", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   doc <- cs_questionnaire(
     cs_lss("1", labels = c("I agree", ""), notices = c("Notice", "")),
@@ -494,7 +495,6 @@ test_that("the questionnaire names LimeSurvey's sentence for a missing label", {
 
 test_that("a box without any text gets its section in the questionnaire", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   for (show in c("1", "2")) {
     doc <- cs_questionnaire(cs_lss(show))
@@ -516,7 +516,6 @@ test_that("a box without any text gets its section in the questionnaire", {
 
 test_that("the questionnaire keeps its box without the setting, none at 0", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   # Without the setting: the label of the base language, marked, with a
   # warning, as before.
@@ -547,7 +546,6 @@ test_that("the questionnaire keeps its box without the setting, none at 0", {
 
 test_that("the mention of the questionnaire comes in the chrome language", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   de <- lss_chrome_strings("de")
   doc <- cs_questionnaire(cs_lss("2"), chrome_lang = "de")
   expect_identical(

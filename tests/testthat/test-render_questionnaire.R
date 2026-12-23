@@ -207,7 +207,7 @@ q_paras <- function(doc) {
 q_numbered <- function(doc, font_code = "Consolas") {
   out <- character(0)
   for (p in xml2::xml_find_all(doc, "//w:body/w:p", W)) {
-    r <- xml2::xml_find_first(p, "w:r[w:rPr/w:b[@w:val='true']]/w:t", W)
+    r <- xml2::xml_find_first(p, "w:r[w:rPr/w:b[not(@w:val)]]/w:t", W)
     first <- xml2::xml_text(r)
     if (is.na(first) || !grepl("^[0-9]+$", first)) {
       next
@@ -444,6 +444,8 @@ test_that("the proofing language derives from the content language", {
   expect_identical(lss_q_proofing_lang("zh-Hant-TW"), "zh-Hant-TW")
   expect_identical(lss_q_proofing_lang("de-informal"), "de-DE")
   expect_identical(lss_q_proofing_lang("nl"), "nl")
+  # A code that is no language tag: the language is undetermined.
+  expect_identical(lss_q_proofing_lang("fr_CH"), "und")
   expect_identical(lss_q_proofing_lang("fr", "fr-CH"), "fr-CH")
   # The chrome runs declare their language only when it differs.
   expect_null(lss_q_chrome_tag("fr", "fr-CH"))
@@ -751,12 +753,33 @@ test_that("the arguments are validated before anything is rendered", {
     render_questionnaire(lss, out, logo = tempfile()),
     class = "lssdoc_logo_not_found"
   )
+  # A file named as an image that holds something else.
+  fake <- tempfile(fileext = ".png")
+  on.exit(unlink(fake), add = TRUE)
+  writeLines("not an image", fake)
+  expect_error(
+    render_questionnaire(lss, out, logo = fake),
+    class = "lssdoc_bad_logo_format"
+  )
+  # The size of the logo: above 0 and no larger than the text on the page.
+  for (bad in list(0, -1, Inf, NA_real_, "1", c(1, 2), 6.4)) {
+    expect_error(
+      render_questionnaire(lss, out, logo_width = bad),
+      class = "lssdoc_bad_logo_size"
+    )
+  }
+  for (bad in list(0, 9.8)) {
+    expect_error(
+      render_questionnaire(lss, out, logo_height = bad),
+      class = "lssdoc_bad_logo_size"
+    )
+  }
+  expect_no_error(lss_validate_logo_size(6.31, 9.69, lss_q_page()))
   expect_error(render_questionnaire(42, out), class = "lssdoc_bad_input")
   expect_false(file.exists(out))
 })
 
 test_that("texts fall back on the base language and are recorded", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   ctx <- lss_q_context(lss, "fr")
   x <- lss_q_pick(ctx, list(fr = "", en = "<b>Hello</b>"), "Q1")
@@ -788,14 +811,22 @@ test_that("texts fall back on the base language and are recorded", {
 })
 
 test_that("a run can declare its own language", {
-  skip_if_not_installed("officer")
   ctx <- new.env()
   ctx$chrome_tag <- "fr-FR"
-  plain <- lss_q_run(ctx, "Antwort", officer::fp_text())
-  expect_false(inherits(plain, "lssdoc_lang_run"))
-  tagged <- lss_q_run(ctx, "R\u00E9ponse", officer::fp_text(), chrome = TRUE)
-  xml <- officer::to_wml(tagged)
-  expect_match(xml, "<w:lang w:val=\"fr-FR\"/></w:rPr>", fixed = TRUE)
+  prop <- list(size = 10, bold = FALSE)
+  plain <- lss_q_run(ctx, "Antwort", prop)
+  expect_identical(plain, doc_text("Antwort", size = 10, bold = FALSE))
+  tagged <- lss_q_run(ctx, "R\u00E9ponse", prop, chrome = TRUE)
+  expect_identical(tagged[["lang"]], "fr-FR")
+  given <- lss_q_run(ctx, "Risposta", prop, chrome = TRUE, lang = "it-IT")
+  expect_identical(given[["lang"]], "it-IT")
+  # A chrome in the content language declares nothing.
+  ctx$chrome_tag <- NULL
+  expect_null(lss_q_run(ctx, "Answer", prop, chrome = TRUE)[["lang"]])
+})
+
+test_that("an officer run without properties still declares its language", {
+  skip_if_not_installed("officer")
   bare <- structure(
     list(value = "x", pr = NULL, lang = "de-CH"),
     class = c("lssdoc_lang_run", "ftext", "cot", "run")
@@ -807,68 +838,33 @@ test_that("a run can declare its own language", {
   )
 })
 
-test_that("paragraph properties go at their place in w:pPr", {
-  ppr <- xml2::read_xml(paste0(
-    "<w:pPr xmlns:w=\"",
-    W[["w"]],
-    "\"><w:pStyle w:val=\"x\"/>",
-    "<w:spacing/><w:jc w:val=\"left\"/></w:pPr>"
-  ))
-  lss_q_ppr_add(ppr, "keepLines")
-  lss_q_ppr_add(ppr, "suppressAutoHyphens")
-  lss_q_ppr_add(ppr, "outlineLvl")
-  lss_q_ppr_add(ppr, "keepLines")
-  expect_identical(
-    xml2::xml_name(xml2::xml_children(ppr)),
-    c(
-      "pStyle",
-      "keepLines",
-      "suppressAutoHyphens",
-      "spacing",
-      "jc",
-      "outlineLvl"
-    )
-  )
-  body <- xml2::read_xml(paste0(
-    "<w:document xmlns:w=\"",
-    W[["w"]],
-    "\"><w:body><w:p/>",
-    "<w:p><w:pPr><w:jc w:val=\"both\"/></w:pPr></w:p></w:body></w:document>"
-  ))
-  lss_q_finish_paragraphs(body)
-  ps <- xml2::xml_find_all(body, "//w:p", W)
-  expect_identical(
-    xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[1]]))),
-    c("keepLines", "suppressAutoHyphens")
-  )
-  expect_identical(
-    xml2::xml_name(xml2::xml_children(xml2::xml_child(ps[[2]]))),
-    c("keepLines", "jc")
-  )
-})
-
-# Plain text of planned paragraphs, a tab as "\t".
-plan_text <- function(paras) {
-  vapply(
-    paras,
-    function(p) {
-      paste(
-        vapply(
-          p$runs,
-          function(r) {
-            if (inherits(r, "run_tab")) "\t" else as.character(r$value)
-          },
+# Plain text of runs of the document model, a tab as "\t".
+runs_text <- function(runs) {
+  paste(
+    vapply(
+      doc_runs(runs),
+      function(r) {
+        switch(
+          r[["kind"]],
+          text = r[["text"]],
+          tab = "\t",
+          link = ,
+          ref = runs_text(r[["runs"]]),
           ""
-        ),
-        collapse = ""
-      )
-    },
-    ""
+        )
+      },
+      ""
+    ),
+    collapse = ""
   )
 }
 
+# Plain text of planned paragraphs, a tab as "\t".
+plan_text <- function(paras) {
+  vapply(paras, \(p) runs_text(p$runs), "")
+}
+
 test_that("each type says what it asks, in the edge cases too", {
-  skip_if_not_installed("officer")
   ctx <- lss_q_context(
     q_fixture_lss(),
     "fr",
@@ -1036,7 +1032,6 @@ test_that("each type says what it asks, in the edge cases too", {
 })
 
 test_that("the positions of an N-point choice read the same with and without codes", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   five <- "1\u2003\u20022\u2003\u20023\u2003\u20024\u2003\u20025"
   for (codes in c(TRUE, FALSE)) {
@@ -1070,7 +1065,6 @@ test_that("the positions of an N-point choice read the same with and without cod
 })
 
 test_that("a label that is its own code is printed once, with the codes", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   tx <- function(fr, en = fr) {
     list(
@@ -1139,7 +1133,6 @@ test_that("a label that is its own code is printed once, with the codes", {
 })
 
 test_that("a cell of an array of numbers says what it takes, by LimeSurvey's rule", {
-  skip_if_not_installed("officer")
   ctx <- lss_q_context(
     q_fixture_lss(),
     "fr",
@@ -1298,7 +1291,6 @@ test_that("the formula of a computed question: the attribute, else the text", {
 })
 
 test_that("a computed question gives its formula after its code", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   attrs <- data.frame(
     qid = "0",
@@ -1347,7 +1339,6 @@ test_that("a computed question gives its formula after its code", {
 })
 
 test_that("the apostrophes of a French text never reach the code beside it", {
-  skip_if_not_installed("officer")
   ctx <- lss_q_context(
     q_fixture_lss(),
     "fr",
@@ -1406,7 +1397,6 @@ test_that("the apostrophes of a French text never reach the code beside it", {
 
 test_that("the quotas close the questionnaire, with the codes", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   en <- q_paras(q_parts(q_render(lss, language = "en"))$doc)
   k <- which(en == "Quotas")
@@ -1474,7 +1464,6 @@ test_that("the quotas close the questionnaire, with the codes", {
 })
 
 test_that("each quota: inactive, its action, its message, its members", {
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   q <- lss$quotas
   q$active[q$name == "fin2"] <- "0"
@@ -1540,7 +1529,6 @@ test_that("each quota: inactive, its action, its message, its members", {
 })
 
 test_that("a language without chrome takes the built-in labels in English", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   lss$languages <- c(lss$languages, "nl")
   ctx <- lss_q_context(lss, "nl", chrome_lang = "en", measure = FALSE)
@@ -1560,7 +1548,6 @@ test_that("a language without chrome takes the built-in labels in English", {
 })
 
 test_that("groups without questions, names or numbers still plan", {
-  skip_if_not_installed("officer")
   ctx <- lss_q_context(
     q_fixture_lss(),
     "fr",
@@ -1607,15 +1594,14 @@ test_that("groups without questions, names or numbers still plan", {
   expect_identical(ctx$count$groups, 2L)
   # A survey with no numbered question still lays out its left column.
   ctx$numbers$no <- NA_integer_
-  doc <- lss_q_emit(ctx, body$paras, title = "T")
-  expect_s3_class(doc, "rdocx")
+  doc <- lss_q_document(ctx, body$paras, title = "T")
+  expect_no_error(doc_check(doc))
 })
 
 # ---- Rendering (not on CRAN) ------------------------------------------------
 
 test_that("the welcome text numbers the items of an ordered list", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   ls <- lss$survey_language_settings
   ls$surveyls_welcometext <- paste0(
@@ -1643,7 +1629,6 @@ test_that("the welcome text numbers the items of an ordered list", {
 
 test_that("the message on the new name comes once per session", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   rlang::reset_message_verbosity("lssdoc_render_questionnaire_0.4.0")
   out <- tempfile(fileext = ".docx")
@@ -1670,7 +1655,6 @@ test_that("the message on the new name comes once per session", {
 
 test_that("the fixture renders in French with the defaults", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   warned <- 0L
   path <- withCallingHandlers(
@@ -1696,11 +1680,11 @@ test_that("the fixture renders in French with the defaults", {
     stats::setNames(asked$code, as.character(asked$no))
   )
 
-  # Headings with an outline level: a section, two groups, the end, the
-  # quotas (the example survey has one).
+  # Headings: a section, two groups, the end, the quotas (the example survey
+  # has one), in a style that gives them their outline level.
   lvl <- xml2::xml_find_all(
     doc,
-    "//w:body/w:p[w:pPr/w:outlineLvl[@w:val='0']]",
+    "//w:body/w:p[w:pPr/w:pStyle[@w:val='lssdocQuestionGroup']]",
     W
   )
   expect_identical(
@@ -1713,14 +1697,17 @@ test_that("the fixture renders in French with the defaults", {
       "Quotas"
     )
   )
-  expect_true(all(
-    xml2::xml_attr(
-      xml2::xml_find_first(lvl, "w:pPr/w:pStyle", W),
-      "w:val",
+  expect_length(
+    xml2::xml_find_all(
+      parts$styles,
+      paste0(
+        "//w:style[@w:styleId='lssdocQuestionGroup']",
+        "/w:pPr/w:outlineLvl[@w:val='0']"
+      ),
       W
-    ) ==
-      "lssdocQuestionGroup"
-  ))
+    ),
+    1L
+  )
   # The running header refers to that style; the first page has none.
   expect_true(any(grepl(
     "STYLEREF \"Question group\"",
@@ -1848,7 +1835,6 @@ test_that("the fixture renders in French with the defaults", {
 
 test_that("show_codes = FALSE leaves no code, show_hidden follows it", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   path <- suppressWarnings(q_render(lss, language = "fr", show_codes = FALSE))
   on.exit(unlink(path), add = TRUE)
@@ -1898,7 +1884,6 @@ test_that("show_codes = FALSE leaves no code, show_hidden follows it", {
 
 test_that("max_options sets where a list is abridged", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   text <- q_paras(
     q_parts(q_render(
@@ -1924,7 +1909,6 @@ test_that("max_options sets where a list is abridged", {
 
 test_that("the chrome can be in another language than the questions", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   logo <- tempfile(fileext = ".png")
   on.exit(unlink(logo), add = TRUE)
@@ -1980,7 +1964,6 @@ test_that("the chrome can be in another language than the questions", {
 
 test_that("yes/no and gender list their options, the N-point scales their range", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   # The options under the line of their question, before the next question.
   after <- function(text, code, n = 2L) {
@@ -2048,7 +2031,6 @@ test_that("yes/no and gender list their options, the N-point scales their range"
 
 test_that("a survey in one language has no language line, a lone group no TOC", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   spec <- lss_example_spec(kinds = c("single", "multiple"), languages = "en")
   file <- tempfile(fileext = ".lss")
   on.exit(unlink(file), add = TRUE)
@@ -2074,7 +2056,6 @@ test_that("a survey in one language has no language line, a lone group no TOC", 
 
 test_that("the demo survey numbers its questions as the full document", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   path <- q_render(lss, language = "de", show_codes = TRUE)
   on.exit(unlink(path), add = TRUE)
@@ -2101,7 +2082,6 @@ test_that("the demo survey numbers its questions as the full document", {
 
 test_that("a .pdf output goes through the .docx builder", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".pdf")
   called <- NULL
@@ -2115,7 +2095,6 @@ test_that("a .pdf output goes through the .docx builder", {
 
 test_that("the mention of the question type does not depend on the help text", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   mention <- "(several answers possible)"
 
@@ -2139,10 +2118,9 @@ test_that("the mention of the question type does not depend on the help text", {
 })
 
 test_that("the Other option without a replacement text takes the content language", {
-  skip_if_not_installed("officer")
   lss <- q_fixture_lss()
   q <- list(code = "Q", attributes = NULL)
-  value <- function(runs) vapply(runs, function(r) r$value, "")
+  value <- function(runs) vapply(runs, \(r) r[["text"]], "")
   # French content, English chrome: "Autre" is read by the respondent,
   # "(free text)" is lssdoc's and stays in the chrome language.
   ctx <- lss_q_context(lss, "fr", chrome_lang = "en", measure = FALSE)
@@ -2152,8 +2130,8 @@ test_that("the Other option without a replacement text takes the content languag
   expect_null(it$lang)
   runs <- lss_q_item_runs(ctx, it, 0)
   expect_identical(value(runs), c("Autre", " (free text)"))
-  expect_null(runs[[1]]$lang)
-  expect_identical(runs[[2]]$lang, ctx$chrome_tag)
+  expect_null(runs[[1]][["lang"]])
+  expect_identical(runs[[2]][["lang"]], ctx$chrome_tag)
   # The chrome render_questionnaire() takes by default for a French
   # questionnaire: the printed text is what it was.
   ctx <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)

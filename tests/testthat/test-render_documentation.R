@@ -194,10 +194,10 @@ test_that("lss_validate_colors accepts NULL, normalizes hex maps, rejects garbag
   expect_identical(out$color_primary, "#5C9F1A")
   expect_identical(out$color_accent, "#7FA82E")
 
-  # Three-digit hex form is accepted too.
+  # Three-digit hex form is accepted too, and spelled out.
   expect_identical(
     lss_validate_colors(list(primary = "#abc"))$color_primary,
-    "#abc"
+    "#aabbcc"
   )
 
   expect_error(

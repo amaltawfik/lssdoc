@@ -8,9 +8,9 @@
 #' committee or a translator. For the full documentation of a survey, with
 #' the type, the filter expression and the attributes of every question and
 #' with several languages side by side, see [render_documentation()].
-#' Rendering uses the suggested package \pkg{officer}, which must be
-#' installed. When \pkg{gdtools} is installed too, it measures the text
-#' to align the codes. Without it the widths are estimated.
+#' lssdoc writes the Word document itself and needs no other package for
+#' it. When \pkg{gdtools} is installed, it measures the text to align the
+#' codes. Without it the widths are estimated.
 #'
 #' @param input Either a path to a `.lss` file or an `lss` object returned
 #'   by [read_lss()].
@@ -68,7 +68,8 @@
 #' @param logo Optional path to a PNG or JPEG image printed above the
 #'   title. The `.lss` file embeds no logo.
 #' @param logo_width,logo_height Size of the logo in inches, `1.5` and
-#'   `0.75` by default.
+#'   `0.75` by default. The logo stays between the margins of the page: at
+#'   most 6.31 inches wide and 9.69 inches high.
 #' @param font,font_code Body font and font of the codes. `NULL` (default)
 #'   keeps Calibri and Consolas, as in [render_documentation()].
 #' @param colors Optional named list of hex colors, with the names
@@ -152,21 +153,19 @@
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("officer", quietly = TRUE)) {
-#'   lss <- read_lss(
-#'     system.file("extdata", "demo_survey.lss", package = "lssdoc")
-#'   )
+#' lss <- read_lss(
+#'   system.file("extdata", "demo_survey.lss", package = "lssdoc")
+#' )
 #'
-#'   # The questionnaire in the base language of the survey
-#'   out <- tempfile(fileext = ".docx")
-#'   render_questionnaire(lss, out)
+#' # The questionnaire in the base language of the survey
+#' out <- tempfile(fileext = ".docx")
+#' render_questionnaire(lss, out)
 #'
-#'   # The German version without codes: the copy a respondent reads
-#'   out_de <- tempfile(fileext = ".docx")
-#'   render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
+#' # The German version without codes: the copy a respondent reads
+#' out_de <- tempfile(fileext = ".docx")
+#' render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
 #'
-#'   unlink(c(out, out_de))
-#' }
+#' unlink(c(out, out_de))
 #' }
 #' @export
 render_questionnaire <- function(
@@ -329,6 +328,7 @@ render_questionnaire <- function(
     )
   }
   lss_validate_logo(logo)
+  lss_validate_logo_size(logo_width, logo_height, page = lss_q_page())
   lss_validate_font(font, "font")
   lss_validate_font(font_code, "font_code")
   colors <- lss_validate_colors(colors)
@@ -350,16 +350,6 @@ render_questionnaire <- function(
   }
   proofing_lang <- lss_q_proofing_lang(language, proofing_lang)
   base_size <- lss_validate_base_size(base_size)
-  if (!requireNamespace("officer", quietly = TRUE)) {
-    lssdoc_abort(
-      # nocov start
-      c(
-        "Rendering a {.file .docx} document requires the {.pkg officer} package.",
-        "i" = "Install it with {.run install.packages(\"officer\")}."
-      ),
-      class = "lssdoc_missing_suggest"
-    ) # nocov end
-  }
 
   # The name changed meaning in 0.4.0: say so once per session, during the
   # 0.4.x releases.
@@ -399,7 +389,8 @@ render_questionnaire <- function(
     chrome_lang = chrome_lang,
     proofing_lang = proofing_lang,
     base_size = base_size,
-    toc_page_numbers = toc_page_numbers
+    toc_page_numbers = toc_page_numbers,
+    call = rlang::current_env()
   )
   do.call(
     if (identical(format, "pdf")) {

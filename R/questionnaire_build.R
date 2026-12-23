@@ -3,9 +3,10 @@
 # Ported from the prototype of issue #9. The document is built in two
 # passes: lss_q_plan_body() and lss_q_plan_top() turn the model into a list
 # of paragraphs (runs and a layout kind), counting what they print;
-# lss_q_emit() then writes them
-# with officer, once the width of the left column is known. The numbers
-# come from lss_item_numbers(), the table render_documentation() reads.
+# lss_q_document() then turns them into a document of the model
+# (R/doc_model.R), once the width of the left column is known, and
+# docx_write() writes it. The numbers come from lss_item_numbers(), the
+# table render_documentation() reads.
 
 #' Render the readable questionnaire to a Word document (internal)
 #'
@@ -39,7 +40,8 @@
   chrome_lang = "en",
   proofing_lang = NULL,
   base_size = 10L,
-  toc_page_numbers = FALSE
+  toc_page_numbers = FALSE,
+  call = rlang::caller_env()
 ) {
   ctx <- lss_q_context(
     lss,
@@ -89,14 +91,15 @@
     )
   }
 
-  doc <- lss_q_emit(ctx, c(top, body$paras), title = doc_title)
-  print(doc, target = output)
-  # Word fills in a PAGEREF field only when it updates the fields: ask it
-  # to offer that on opening, as the documentation does. Without the
-  # option the file stays as officer wrote it.
-  if (isTRUE(toc_page_numbers)) {
-    lss_inject_update_fields(output)
-  }
+  doc <- lss_q_document(
+    ctx,
+    c(top, body$paras),
+    title = doc_title,
+    # Word fills in the page of a heading only when it updates the fields:
+    # ask it to offer that on opening, as the documentation does.
+    update_fields = isTRUE(toc_page_numbers)
+  )
+  docx_write(doc, output, call = call)
 
   abs_path <- tryCatch(
     normalizePath(output, winslash = "/", mustWork = TRUE),
@@ -196,23 +199,17 @@ lss_q_context <- function(
 #' grey of the codes to `muted`, its darker grey of the text displays and
 #' hints to `note`, its near-black to `text`, its link colour to `accent`.
 #'
+#' A role says everything about the look of a run, so that the run reads
+#' the same in any paragraph: the mark of a missing translation is not bold
+#' in a heading.
+#'
+#' @return A list of roles, each one the formatting fields of a
+#'   `doc_text()`.
 #' @keywords internal
 #' @noRd
 lss_q_props <- function(theme, base) {
-  fp <- function(
-    size,
-    color,
-    font = theme$font_body,
-    bold = FALSE,
-    italic = FALSE
-  ) {
-    officer::fp_text(
-      font.family = font,
-      font.size = size,
-      color = color,
-      bold = bold,
-      italic = italic
-    )
+  fp <- function(size, color, font = "body", bold = FALSE, italic = FALSE) {
+    list(size = size, color = color, font = font, bold = bold, italic = italic)
   }
   list(
     title = fp(base + 6L, theme$color_primary, bold = TRUE),
@@ -224,7 +221,7 @@ lss_q_props <- function(theme, base) {
     shown = fp(base, theme$color_note),
     shown_bold = fp(base, theme$color_note, bold = TRUE),
     tag = fp(base - 2L, theme$color_muted),
-    var = fp(base - 2L, theme$color_muted, font = theme$font_code),
+    var = fp(base - 2L, theme$color_muted, font = "code"),
     opt = fp(base - 1L, theme$color_text),
     code = fp(base - 2L, theme$color_muted),
     hint = fp(base - 1L, theme$color_note, italic = TRUE),
@@ -238,32 +235,38 @@ lss_q_props <- function(theme, base) {
 #' A text run, declared in the chrome language when it needs to be
 #'
 #' `chrome = TRUE` marks a label lssdoc adds: when the chrome language
-#' differs from the content language, the run carries its own `w:lang`.
+#' differs from the content language, the run declares its own language.
 #' `lang` gives the tag explicitly.
 #'
+#' @param prop A role of `lss_q_props()`.
+#' @return A `text` node of the document model.
 #' @keywords internal
 #' @noRd
 lss_q_run <- function(ctx, text, prop, chrome = FALSE, lang = NULL) {
-  r <- officer::ftext(text, prop = prop)
-  tag <- if (!is.null(lang)) {
-    lang
-  } else if (isTRUE(chrome)) {
-    ctx$chrome_tag
+  if (is.null(lang) && isTRUE(chrome)) {
+    lang <- ctx$chrome_tag
   }
-  if (!is.null(tag)) {
-    r$lang <- tag
-    class(r) <- c("lssdoc_lang_run", class(r))
-  }
-  r
+  do.call(doc_text, c(list(text, lang = lang), prop))
 }
 
-#' Write a run that declares its own language
+#' A field in the type of a role: a page number, the running header
+#'
+#' @param prop A role of `lss_q_props()`.
+#' @param ... The other fields of `doc_field()`.
+#' @keywords internal
+#' @noRd
+lss_q_field <- function(prop, type, ...) {
+  do.call(doc_field, c(list(type, ...), prop))
+}
+
+#' Write a run of officer that declares its own language
 #'
 #' The run of officer, with `<w:lang w:val="..."/>` as the last child of
 #' its `w:rPr`, so that Word checks the spelling of a chrome label in the
-#' chrome language when it differs from the content language.
+#' chrome language when it differs from the content language. Used by the
+#' documents still written with officer.
 #'
-#' @param x A run built by `lss_q_run()`.
+#' @param x A run marked by `lss_proofing_run()`.
 #' @param add_ns,... Passed on to the method of officer.
 #' @keywords internal
 #' @noRd
@@ -716,7 +719,7 @@ lss_q_quota_paras <- function(ctx) {
     block <- list(
       lss_q_para(
         list(
-          officer::run_tab(),
+          doc_tab(),
           lss_q_run(ctx, name, P$q),
           lss_q_run(
             ctx,
@@ -750,7 +753,7 @@ lss_q_quota_paras <- function(ctx) {
     if (nzchar(msg$text)) {
       block[[3L]] <- lss_q_para(
         c(
-          list(officer::run_tab(), lss_q_run(ctx, msg$text, P$shown)),
+          list(doc_tab(), lss_q_run(ctx, msg$text, P$shown)),
           if (msg$missing) list(lss_q_missing_run(ctx))
         ),
         "q",
@@ -815,7 +818,7 @@ lss_q_block_paras <- function(ctx, b) {
     }
     runs <- c(
       if (j == 1L) list(lss_q_run(ctx, b$tag, P$tag, chrome = TRUE)),
-      list(officer::run_tab(), lss_q_run(ctx, pj$text, prop, chrome = chrome))
+      list(doc_tab(), lss_q_run(ctx, pj$text, prop, chrome = chrome))
     )
     if (isTRUE(b$missing) && j == length(b$paras)) {
       runs <- c(runs, list(lss_q_missing_run(ctx)))
@@ -859,7 +862,7 @@ lss_q_question <- function(ctx, q, num) {
     ctx$count$computed <- ctx$count$computed + 1L
     head <- list(
       lss_q_run(ctx, ch$q_tag_computed, P$tag, chrome = TRUE),
-      officer::run_tab(),
+      doc_tab(),
       lss_q_run(
         ctx,
         if (hidden) ch$q_equation_hidden else ch$q_equation_shown,
@@ -873,7 +876,7 @@ lss_q_question <- function(ctx, q, num) {
     head <- c(
       list(
         lss_q_run(ctx, ch$q_tag_hidden, P$tag, chrome = TRUE),
-        officer::run_tab()
+        doc_tab()
       ),
       text_runs(P$q)
     )
@@ -883,14 +886,14 @@ lss_q_question <- function(ctx, q, num) {
     head <- c(
       list(
         lss_q_run(ctx, ch$q_tag_text, P$tag, chrome = TRUE),
-        officer::run_tab()
+        doc_tab()
       ),
       text_runs(P$shown)
     )
     justify <- TRUE
   } else {
     head <- c(
-      list(lss_q_run(ctx, as.character(num$no[1]), P$num), officer::run_tab()),
+      list(lss_q_run(ctx, as.character(num$no[1]), P$num), doc_tab()),
       list(lss_q_run(ctx, tx$text, P$q))
     )
     mand <- toupper(lss_q_or(q$mandatory, ""))
@@ -1186,7 +1189,7 @@ lss_q_item_runs <- function(ctx, it, w) {
     return(label)
   }
   code <- if (nzchar(it$code)) list(lss_q_run(ctx, it$code, P$code))
-  if (once) c(code, label) else c(code, list(officer::run_tab()), label)
+  if (once) c(code, label) else c(code, list(doc_tab()), label)
 }
 
 #' An option list: one line per option, the codes in a column of their
@@ -1510,19 +1513,19 @@ lss_q_plan_top <- function(
   out <- list()
   if (!is.null(logo)) {
     out[[length(out) + 1L]] <- lss_q_para(
-      list(officer::external_img(
-        src = logo,
-        width = logo_width,
-        height = logo_height
+      list(doc_image(
+        logo,
+        width = doc_in(logo_width),
+        height = doc_in(logo_height)
       )),
       "free",
-      fp = officer::fp_par(padding.bottom = 6)
+      fp = list(space_after = 6)
     )
   }
   out[[length(out) + 1L]] <- lss_q_para(
     list(lss_q_run(ctx, title, P$title)),
     "free",
-    fp = officer::fp_par(padding.bottom = 2)
+    fp = list(space_after = 2)
   )
   sub <- if (is.null(subtitle)) {
     lss_q_run(ctx, ch$questionnaire_title, P$sub, chrome = TRUE)
@@ -1532,7 +1535,7 @@ lss_q_plan_top <- function(
   out[[length(out) + 1L]] <- lss_q_para(
     list(sub),
     "free",
-    fp = officer::fp_par(padding.bottom = 6)
+    fp = list(space_after = 6)
   )
   legend <- lss_q_legend(
     ch,
@@ -1545,76 +1548,60 @@ lss_q_plan_top <- function(
   out[[length(out) + 1L]] <- lss_q_para(
     list(lss_q_run(ctx, legend, P$note, chrome = TRUE)),
     "free",
-    fp = officer::fp_par(padding.bottom = 4)
+    fp = list(space_after = 4)
   )
   if (isTRUE(show_toc) && ctx$count$groups >= 2L) {
     out[[length(out) + 1L]] <- lss_q_para(
       list(lss_q_run(ctx, ch$toc_title, P$toc_title, chrome = TRUE)),
       "free",
-      fp = officer::fp_par(padding.top = 8, padding.bottom = 2)
+      fp = list(space_before = 8, space_after = 2)
     )
     names <- vapply(body$toc, function(e) e$name, character(1))
-    col <- (lss_q_text_width(
+    # Where the ranges of questions start: after the widest name, and far
+    # enough from the right edge for a range to fit.
+    col <- lss_q_text_width(
       names,
       ctx$theme$font_body,
       ctx$base_size,
       measure = ctx$measure
     ) +
-      14) /
-      72
-    col <- min(col, ctx$theme$content_width_in - 1.25)
+      14
+    col <- min(col, doc_in(ctx$theme$content_width_in - 1.25))
     for (e in body$toc) {
-      link <- officer::hyperlink_ftext(
-        href = paste0("#", e$bookmark),
-        text = e$name,
-        prop = P$toc
+      ranged <- nzchar(e$range)
+      link <- doc_ref(
+        e$bookmark,
+        lss_q_run(ctx, e$name, P$toc, chrome = isTRUE(e$chrome))
       )
-      if (isTRUE(e$chrome) && !is.null(ctx$chrome_tag)) {
-        link$lang <- ctx$chrome_tag
-        class(link) <- c("lssdoc_lang_run", class(link))
-      }
-      if (isTRUE(page_numbers)) {
-        # The page number at the right edge of the text block, after a dot
-        # leader, in the style of the question numbers.
-        tabs <- list(lss_toc_page_tab(ctx$theme$content_width_in))
-        if (nzchar(e$range)) {
-          tabs <- c(list(officer::fp_tab(pos = col, style = "left")), tabs)
-        }
-        out[[length(out) + 1L]] <- lss_q_para(
-          c(
-            list(link),
-            if (nzchar(e$range)) {
-              list(
-                officer::run_tab(),
-                lss_q_run(ctx, e$range, P$running, chrome = TRUE)
-              )
-            },
-            list(officer::run_tab(), lss_toc_page_field(e$bookmark, P$running))
-          ),
-          "free",
-          fp = officer::fp_par(
-            padding.top = 1,
-            padding.bottom = 1,
-            tabs = do.call(officer::fp_tabs, tabs)
-          )
-        )
-        next
-      }
       out[[length(out) + 1L]] <- lss_q_para(
         c(
           list(link),
-          if (nzchar(e$range)) {
+          if (ranged) {
+            list(doc_tab(), lss_q_run(ctx, e$range, P$running, chrome = TRUE))
+          },
+          # The page number at the right edge of the text block, after a dot
+          # leader, in the style of the question numbers and out of the
+          # spelling check.
+          if (isTRUE(page_numbers)) {
             list(
-              officer::run_tab(),
-              lss_q_run(ctx, e$range, P$running, chrome = TRUE)
+              doc_tab(),
+              lss_q_field(
+                P$running,
+                "pageref",
+                target = e$bookmark,
+                noproof = TRUE
+              )
             )
           }
         ),
         "free",
-        fp = officer::fp_par(
-          padding.top = 1,
-          padding.bottom = 1,
-          tabs = officer::fp_tabs(officer::fp_tab(pos = col, style = "left"))
+        fp = list(
+          space_before = 1,
+          space_after = 1,
+          tabs = c(
+            if (ranged) list(doc_tabstop(col)),
+            if (isTRUE(page_numbers)) list(doc_tabstop("end", "right", "dot"))
+          )
         )
       )
     }
@@ -1630,18 +1617,40 @@ lss_q_heading_style <- function() {
   c(id = "lssdocQuestionGroup", name = "Question group")
 }
 
-#' Write the planned paragraphs with officer
+#' The page of the readable questionnaire
+#'
+#' A4 portrait with the side margins of the full documentation, in the
+#' rounded inches of the documents so far: 8.27 by 11.69.
+#'
+#' @return A `doc_page()`.
+#' @keywords internal
+#' @noRd
+lss_q_page <- function() {
+  side <- doc_in(lss_margin_side_in)
+  doc_page(
+    width = doc_in(8.27),
+    height = doc_in(11.69),
+    margin = c(doc_in(1), side, doc_in(1), side),
+    header = doc_in(0.4),
+    footer = doc_in(0.4)
+  )
+}
+
+#' Turn the planned paragraphs into a document of the model
 #'
 #' The width of the left column is fixed here, from the largest question
 #' number and the tags the plan printed. Then the page (A4 portrait, the
 #' margins of the full document, the running header and the footer), the
 #' paragraph properties of the prototype (no paragraph split across two
-#' pages, hyphenation for justified text only) and the language declared
-#' in `styles.xml`.
+#' pages, hyphenation for justified text only) and the language of the
+#' content, declared for the whole document.
 #'
+#' @param update_fields Whether Word is asked to compute the fields when it
+#'   opens the file: the page numbers of the table of contents.
+#' @return A `doc_document()`.
 #' @keywords internal
 #' @noRd
-lss_q_emit <- function(ctx, paras, title) {
+lss_q_document <- function(ctx, paras, title, update_fields = FALSE) {
   P <- ctx$props
   theme <- ctx$theme
   numbers <- ctx$numbers$no[!is.na(ctx$numbers$no)]
@@ -1653,218 +1662,87 @@ lss_q_emit <- function(ctx, paras, title) {
     measure = ctx$measure
   )
   style <- lss_q_heading_style()
-  doc <- officer::read_docx()
-  doc <- officer::docx_set_settings(doc, auto_hyphenation = TRUE)
-  doc <- officer::docx_set_paragraph_style(
-    doc,
-    style_id = style[["id"]],
-    style_name = style[["name"]],
-    base_on = "Normal",
-    fp_p = officer::fp_par(
-      padding.top = 16,
-      padding.bottom = 3,
-      keep_with_next = TRUE,
-      border.bottom = officer::fp_border(color = theme$color_primary, width = 1)
-    ),
-    fp_t = P$group
-  )
-  fp_for <- function(p) {
-    align <- if (isTRUE(p$justify)) "justify" else "left"
-    switch(
+  blocks <- lapply(paras, function(p) {
+    justify <- isTRUE(p$justify)
+    layout <- switch(
       p$kind,
-      q = officer::fp_par(
-        padding.top = if (is.null(p$top)) 8 else p$top,
-        padding.bottom = 1,
-        padding.left = M,
-        hanging = M,
-        keep_with_next = isTRUE(p$keep),
-        text.align = align
+      heading = list(style = style[["id"]], id = p$bookmark),
+      # The first line starts at the margin, and the tab after the number
+      # or the tag reaches the indent.
+      q = list(
+        align = if (justify) "justify",
+        space_before = if (is.null(p$top)) 8 else p$top,
+        space_after = 1,
+        indent = M,
+        hanging = M
       ),
-      line = officer::fp_par(
-        padding.top = 0,
-        padding.bottom = 0,
-        padding.left = M + p$w,
-        hanging = p$w,
-        keep_with_next = isTRUE(p$keep)
-      ),
-      hint = officer::fp_par(
-        padding.top = if (is.null(p$top)) 0 else p$top,
-        padding.bottom = 0,
-        padding.left = M,
-        keep_with_next = isTRUE(p$keep)
-      ),
+      # The code starts at the indent of the question, and the tab after it
+      # reaches the label.
+      line = list(indent = M + p$w, hanging = if (p$w > 0) p$w),
+      hint = list(space_before = p$top, indent = M),
       p$fp
     )
-  }
-  for (p in paras) {
-    if (identical(p$kind, "heading")) {
-      doc <- officer::body_add_fpar(
-        doc,
-        do.call(officer::fpar, p$runs),
-        style = style[["name"]]
+    do.call(
+      doc_par,
+      c(
+        list(p$runs),
+        layout,
+        list(
+          keep_next = if (isTRUE(p$keep)) TRUE,
+          keep_lines = TRUE,
+          hyphenate = if (!justify) FALSE
+        )
       )
-      doc <- lss_set_outline_level(doc, 1L)
-      doc <- officer::body_bookmark(doc, p$bookmark)
-    } else {
-      doc <- officer::body_add_fpar(
-        doc,
-        do.call(officer::fpar, c(p$runs, list(fp_p = fp_for(p))))
-      )
-    }
-  }
-  lss_q_finish_paragraphs(officer::docx_body_xml(doc))
-  lss_toc_page_noproof(officer::docx_body_xml(doc))
-
-  width <- theme$content_width_in
-  footer <- officer::block_list(officer::fpar(
-    lss_q_run(ctx, lss_truncate_title(title), P$running),
-    officer::run_tab(),
-    officer::run_word_field("PAGE", prop = P$running),
-    officer::ftext("/", prop = P$running),
-    officer::run_word_field("NUMPAGES", prop = P$running),
-    fp_p = officer::fp_par(
-      tabs = officer::fp_tabs(officer::fp_tab(pos = width, style = "right"))
     )
-  ))
-  doc <- officer::body_set_default_section(
-    doc,
-    officer::prop_section(
-      page_size = officer::page_size(
-        width = 8.27,
-        height = 11.69,
-        orient = "portrait"
+  })
+
+  field <- function(type, ...) lss_q_field(P$running, type, ...)
+  doc_document(
+    blocks,
+    page = lss_q_page(),
+    defaults = list(
+      font_body = theme$font_body,
+      font_code = theme$font_code,
+      size = ctx$base_size,
+      color = theme$color_text
+    ),
+    meta = list(title = doc_clean(title), lang = ctx$proofing),
+    # The running header finds the headings by the name of their style.
+    styles = list(doc_style(
+      style[["id"]],
+      style[["name"]],
+      level = 1L,
+      par = list(
+        space_before = 16,
+        space_after = 3,
+        keep_next = TRUE,
+        rule_below = doc_rule(1, theme$color_primary)
       ),
-      page_margins = officer::page_mar(
-        top = 1.0,
-        bottom = 1.0,
-        left = lss_margin_side_in,
-        right = lss_margin_side_in,
-        header = 0.4,
-        footer = 0.4,
-        gutter = 0
+      run = P$group
+    )),
+    # The heading of the group the page is in. The first page has none.
+    header = doc_par(field("running", style = style[["id"]]), align = "right"),
+    header_first = list(),
+    footer = doc_par(
+      list(
+        lss_q_run(ctx, lss_truncate_title(title), P$running),
+        doc_tab(),
+        field("page"),
+        lss_q_run(ctx, "/", P$running),
+        field("pages")
       ),
-      header_default = officer::block_list(officer::fpar(
-        officer::run_word_field(
-          sprintf("STYLEREF \"%s\"", style[["name"]]),
-          prop = P$running
-        ),
-        fp_p = officer::fp_par(text.align = "right")
-      )),
-      header_first = officer::block_list(officer::fpar(
-        officer::ftext("", prop = P$running)
-      )),
-      footer_default = footer,
-      footer_first = footer
-    )
+      tabs = list(doc_tabstop("end", "right"))
+    ),
+    settings = list(hyphenate = TRUE, update_fields = isTRUE(update_fields))
   )
-  lss_q_set_styles_lang(doc, ctx$proofing)
-  doc
 }
 
-#' Add a child to a `w:pPr` at its place in the schema sequence
-#'
-#' Word reads the children of `w:pPr` in the order of CT_PPr. The new
-#' element goes before the first existing child that the schema puts
-#' after it. An element already present is left as it is.
-#'
-#' @keywords internal
-#' @noRd
-lss_q_ppr_add <- function(ppr, name) {
-  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
-  order <- c(
-    "pStyle",
-    "keepNext",
-    "keepLines",
-    "pageBreakBefore",
-    "framePr",
-    "widowControl",
-    "numPr",
-    "suppressLineNumbers",
-    "pBdr",
-    "shd",
-    "tabs",
-    "suppressAutoHyphens",
-    "kinsoku",
-    "wordWrap",
-    "overflowPunct",
-    "topLinePunct",
-    "autoSpaceDE",
-    "autoSpaceDN",
-    "bidi",
-    "adjustRightInd",
-    "snapToGrid",
-    "spacing",
-    "ind",
-    "contextualSpacing",
-    "mirrorIndents",
-    "suppressOverlap",
-    "jc",
-    "textDirection",
-    "textAlignment",
-    "textboxTightWrap",
-    "outlineLvl",
-    "divId",
-    "cnfStyle",
-    "rPr",
-    "sectPr",
-    "pPrChange"
-  )
-  kids <- xml2::xml_children(ppr)
-  names <- xml2::xml_name(kids)
-  if (name %in% names) {
-    return(invisible(ppr))
-  }
-  pos <- match(name, order)
-  later <- which(match(names, order) > pos)
-  node <- xml2::as_xml_document(sprintf(
-    "<w:%s xmlns:w=\"%s\"/>",
-    name,
-    ns[["w"]]
-  ))
-  if (length(later)) {
-    xml2::xml_add_sibling(kids[[later[1]]], node, .where = "before")
-  } else {
-    xml2::xml_add_child(ppr, node)
-  }
-  invisible(ppr)
-}
-
-#' Paragraph properties of the prototype, on every body paragraph
-#'
-#' No paragraph breaks across two pages (`w:keepLines`), and hyphenation
-#' only where the text is justified: every other paragraph gets
-#' `w:suppressAutoHyphens`, so that a question is never hyphenated.
-#'
-#' @keywords internal
-#' @noRd
-lss_q_finish_paragraphs <- function(body) {
-  w <- "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-  ns <- c(w = w)
-  for (p in xml2::xml_find_all(body, "//w:body/w:p", ns)) {
-    ppr <- xml2::xml_find_first(p, "w:pPr", ns)
-    if (inherits(ppr, "xml_missing")) {
-      ppr <- xml2::xml_add_child(
-        p,
-        xml2::as_xml_document(sprintf("<w:pPr xmlns:w=\"%s\"/>", w)),
-        .where = 0L
-      )
-      ppr <- xml2::xml_find_first(p, "w:pPr", ns)
-    }
-    lss_q_ppr_add(ppr, "keepLines")
-    justified <- !inherits(
-      xml2::xml_find_first(ppr, "w:jc[@w:val='both']", ns),
-      "xml_missing"
-    )
-    if (!justified) lss_q_ppr_add(ppr, "suppressAutoHyphens")
-  }
-  invisible(body)
-}
-
-#' Declare the content language in `styles.xml`
+#' Declare the content language in the `styles.xml` of an officer document
 #'
 #' The officer template declares `en-US` in the default run properties,
 #' so Word would check the spelling and hyphenate with English rules. The
-#' first `w:lang` (the document defaults) gets the content tag.
+#' first `w:lang` (the document defaults) gets the content tag. Used by the
+#' documents still written with officer.
 #'
 #' @keywords internal
 #' @noRd

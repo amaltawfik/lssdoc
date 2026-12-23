@@ -153,13 +153,18 @@ lss_q_strip_code <- function(label, code) {
 #' `pt-BR`, `zh-Hant-TW`) is used as it is; any other suffix
 #' (`de-informal`, `sr-Latn`) is dropped; the five languages of the chrome
 #' get their usual region (`fr` gives `fr-FR`, `en` gives `en-GB`, as in
-#' the prototype); any other code is passed bare.
+#' the prototype); any other code is passed bare. A code that is no
+#' language tag, in a file edited by hand, gives `und`: the language is
+#' undetermined.
 #'
 #' @keywords internal
 #' @noRd
 lss_q_proofing_lang <- function(language, proofing_lang = NULL) {
   if (!is.null(proofing_lang)) {
     return(proofing_lang)
+  }
+  if (!grepl(doc_patterns[["lang"]], language)) {
+    return("und")
   }
   parts <- strsplit(language, "-", fixed = TRUE)[[1]]
   if (
