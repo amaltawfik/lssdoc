@@ -35,8 +35,10 @@ render_*()  ->  plan (content, unchanged)  ->  doc_*() nodes  ->  docx_write()  
   `header`.
 - Lengths and font sizes are in points. `doc_in()` converts inches.
 - Colors are `#RRGGBB`.
-- Languages are BCP 47 tags. Each writer derives what its format needs
-  (Word: `w:val`, `w:eastAsia` or `w:bidi`; Typst: `lang` and `region`).
+- Languages are BCP 47 tags. Each writer derives what its format needs.
+  Word gets the tag on `w:val`, `w:eastAsia` and `w:bidi` alike: the text
+  is in that language whatever its script. Typst gets `lang` and `region`.
+  `doc_rtl()` tells whether a language is written right to left.
 - Text is UTF-8 and holds no control character. `doc_runs()` is the one
   place where text enters a paragraph: it cuts a run at each line break
   (CR LF, LF or CR) around a `break` node, turns a tab into a space, as
@@ -66,12 +68,30 @@ A `link` or a `ref` holds `text`, `break` and `field` nodes: no tab (the
 stops belong to the paragraph), no image, no other link. A `running`
 field sits in a header or a footer only.
 
+A `tab` and a `break` have no formatting of their own. For Word they are
+characters with a font and a size, like the mark that ends a paragraph,
+and the tallest character of a line sets its height. The writer gives
+each of them the font, the size and the color of a neighboring run, so
+that none makes a line taller than its text: the run before for the
+paragraph mark and for a line break, the run after for a tab. The leader
+of a tab is drawn with those, and Typst draws it the same way.
+
+An image whose `alt` is empty carries no information. Word marks it as
+decorative (the extension it writes since 2019) and Typst makes it an
+artifact.
+
 ## Block nodes
 
 `par`: `runs`; `style`; `level` (1 to 9, makes it a heading); `align`
 (`left`, `center`, `right`, `justify`); `space_before`, `space_after`;
 `indent`, `hanging`; `keep_next`, `keep_lines`; `hyphenate`; `rule_below`
-(width, color); `tabs`; `id`; `dir` (`"rtl"`).
+(width from 0.25 to 12 pt, color); `tabs`; `id`; `dir` (`"rtl"`).
+
+`indent` and `hanging` are on the side where the text starts, and so are
+the positions of the tab stops. `align` is what the reader sees: `left`
+is the left of the page in both directions. In a paragraph written right
+to left Word reads `w:jc` from the side where the text starts, so the
+writer swaps `left` and `right` there.
 
 `table`: `widths` (one per grid column); `rows`; `header_rows` (the first
 n rows repeat on each page); `align` (`left`, `center`); `grid` (width and
@@ -87,7 +107,9 @@ horizontal lines only); `padding` (top, right, bottom, left).
 `space`: `height`; `keep_next`. An empty paragraph of that exact height in
 Word, `v()` in Typst. It replaces the one-space paragraphs used as gaps.
 
-`page_break`.
+`page_break`: between two blocks that are not page breaks. Word carries
+it on the block that follows (`w:pageBreakBefore`). A paragraph that held
+the break would open an empty page whenever the page before it is full.
 
 Mapping of the layout rules:
 
@@ -98,7 +120,7 @@ Mapping of the layout rules:
 | `hyphenate` | document setting plus `w:suppressAutoHyphens` | `text(hyphenate:)` |
 | `level` | style plus `w:outlineLvl` | `heading(level:)`, hence outline and tags |
 | `id` | `w:bookmarkStart` / `End`, numeric ids in order | a label |
-| `dir` | `w:bidi` on the paragraph, `w:rtl` on its runs | `text(dir: rtl)` |
+| `dir` | `w:bidi` on the paragraph; a run is `w:rtl` when its language is | `text(dir: rtl)` |
 | row `keep_together` | `w:cantSplit` | `table.cell(breakable: false)` |
 | `header_rows` | `w:tblHeader` | `table.header()` |
 | table widths | `w:tblLayout` fixed, `w:tblGrid`, `w:tcW` | `columns:` |
@@ -136,9 +158,11 @@ gap, filled with dots when the leader asks for it.
   user name: the file states only what the caller gave. `custom` holds
   custom properties (the form writes its contract version there).
 - `page`: `width`, `height`, `margin` (top, right, bottom, left),
-  `header`, `footer` (their distance from the edge).
+  `header`, `footer` (their distance from the edge, half an inch unless
+  given).
 - `header`, `footer`, and optionally `header_first`, `footer_first`
-  (a different first page): lists of paragraphs.
+  (a different first page): lists of paragraphs. When one of the two is
+  given, the other one stays on the first page what it is on the others.
 - `defaults`: body font, code font, size, color.
 - `styles`: named paragraph styles (`id`, `name`, `based_on`, paragraph
   and run properties, `level`). A paragraph names a style and may override
@@ -165,12 +189,15 @@ run the check first and then assume a sound tree.
    at least one row is not a header; the widths fit between the margins
    (0.5 pt of tolerance).
 5. No two tables in a row without a block between them (Word would merge
-   them). A cell, a header and a footer hold paragraphs only.
+   them). A cell, a header and a footer hold paragraphs only. A page
+   break has a block before it and a block after it.
 6. Tabs: the rules of the section above. `hanging` is not larger than
    `indent`, in a style as in a paragraph.
 7. Styles: ids and names differ without regard to case, `based_on` names
    a style and does not loop, a paragraph or a `running` field names a
-   style that exists.
+   style that exists. No style is called `Normal`: that is Word's style
+   for a paragraph that names none, and the defaults of the document say
+   what such a paragraph looks like.
 8. An image file exists and is PNG or JPEG, by its first bytes.
 9. The margins leave room for the text.
 
@@ -213,6 +240,21 @@ properties, `word/document.xml`, `word/styles.xml`, `word/settings.xml`,
   `xml:space="preserve"`.
 - `settings.xml` declares compatibility mode 15. Without it Word opens
   the file in Word 2007 compatibility mode (checked: mode 12).
+- `styles.xml` holds the defaults of the document in `w:docDefaults`
+  (body font on the four font slots, size, color, language, single line
+  spacing, no space around paragraphs), an empty `Normal`, and the named
+  styles, each based on `Normal` unless it names another. A user who
+  restyles `Normal` restyles the whole text.
+- A field is three runs (begin, instruction, end) without a stored
+  result. Only the page of an anchor (PAGEREF) is marked dirty: Word
+  computes the others as it lays out the page, and a dirty field makes
+  Word ask to save a file the user only opened.
+- A link to an anchor uses `w:anchor`. A link to the web uses a
+  relationship, one for each address in a part.
+- The file holds what the document uses: no theme, no font table, no
+  numbering, no web settings. `docProps/app.xml` names lssdoc and its
+  version, `docProps/core.xml` gives the title, the subject, the author
+  and the language.
 - The archive is written by `docx_zip()`, in base R. Each part is
   deflated through `gzfile()`, whose trailer also gives the CRC-32; the
   ZIP records are assembled by hand with a constant timestamp. Checked on
@@ -220,6 +262,25 @@ properties, `word/document.xml`, `word/styles.xml`, `word/settings.xml`,
   parts give the same bytes, and 377 KB of XML take 0.24 s.
 - The same document gives the same file: no date, no random id, bookmark
   and relationship ids in document order.
+
+## What the current engine writes
+
+`baseline-questionnaire-xml.md` records the XML officer writes for the
+questionnaire. Three facts matter for the port.
+
+- The paragraph mark and the tabs carry no run properties and fall back
+  to the defaults of officer's template: Cambria at 12 pt. Word counts
+  them in the height of a line, so the last line of every paragraph, and
+  every line that holds a tab, is as tall as a line of 12 pt Cambria
+  (about 14 pt) whatever the size of its text. The vertical rhythm of the
+  current documents comes in part from that accident. The new writer does
+  not reproduce it: lines are as tall as their text, and the space between
+  paragraphs is what the renderer asks for. The rhythm is to be set on
+  purpose at the pilot.
+- The page is 11909 by 16834 twips, a rounded A4, and the text is 9087
+  twips wide while the right tab stops sit at 9072.
+- The file is not reproducible (random bookmark ids, dates) and holds the
+  login name of the machine that rendered it.
 
 ## The PDF
 
