@@ -918,6 +918,12 @@ test_that("both layouts print the rules row and the message rows", {
       expect_identical(ta_span(tc), 2L, info = paste(lay, lab))
       runs <- ar_runs(tc)
       runs <- runs[runs$text != "\n", , drop = FALSE]
+      # A run that names no font is in the default font of the document.
+      doc <- if (lay == "table") table else cards
+      runs$font[is.na(runs$font)] <- xml2::xml_attr(
+        xml2::xml_find_first(doc$styles, "//w:docDefaults//w:rFonts", parity_w),
+        "ascii"
+      )
       got <- function(x) runs[runs$text == x, , drop = FALSE]
       if (lab == "Validation") {
         for (l in c("Condition: ", "Minimum value: ", "Integers only")) {

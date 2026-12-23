@@ -151,12 +151,15 @@ test_that("the table template bookmarks each group on its own row", {
     row <- xml2::xml_find_first(marks[[i]], "ancestor::w:tr[1]", toc_w)
     # The row prints the name as written, with no number in front.
     expect_true(startsWith(xml2::xml_text(row), paste0("Group", names[i])))
-    # Start and end in the first paragraph of the row.
-    p <- xml2::xml_find_first(row, ".//w:p", toc_w)
+    # Start and end in the first cell of the row.
+    tc <- xml2::xml_find_first(row, "w:tc", toc_w)
     id <- xml2::xml_attr(marks[[i]], "w:id", toc_w)
-    expect_identical(xml2::xml_parent(marks[[i]]), p)
+    expect_identical(
+      xml2::xml_find_first(marks[[i]], "ancestor::w:tc[1]", toc_w),
+      tc
+    )
     expect_false(inherits(xml2::xml_find_first(
-      p, sprintf("w:bookmarkEnd[@w:id='%s']", id), toc_w
+      tc, sprintf(".//w:bookmarkEnd[@w:id='%s']", id), toc_w
     ), "xml_missing"))
   }
   # No bookmark in the header row.

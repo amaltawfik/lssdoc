@@ -24,6 +24,15 @@ demo_render_q_text <- function(..., template = "cards") {
   paste(s$text[!is.na(s$text)], collapse = " | ")
 }
 
+# A written .docx: a zip whose main part is XML that parses.
+rc_well_formed <- function(out) {
+  dir <- tempfile()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  utils::unzip(out, exdir = dir)
+  main <- file.path(dir, "word", "document.xml")
+  file.exists(main) && inherits(xml2::read_xml(main), "xml_document")
+}
+
 # ---- Render arguments and toggles ----------------------------------
 
 test_that("render_documentation honors a single-language scalar 'title'", {
@@ -65,7 +74,7 @@ test_that("show_header_title = FALSE hides the survey title from page headers", 
     show_header_title = FALSE
   )
   # The doc is well-formed.
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 test_that("show_source = FALSE hides Source file and Survey ID rows", {
@@ -132,7 +141,7 @@ test_that("page_format = 'A4-landscape' is accepted", {
     chrome_lang = "en",
     page_format = "A4-landscape"
   )
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 test_that("page_format = 'A3' is accepted", {
@@ -144,7 +153,7 @@ test_that("page_format = 'A3' is accepted", {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(small_lss(), out, chrome_lang = "en", page_format = "A3")
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 # ---- font / font_code overrides ------------------------------------
@@ -164,7 +173,7 @@ test_that("font and font_code overrides flow through the theme", {
     font = "Source Sans 3",
     font_code = "JetBrains Mono"
   )
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 test_that("lss_validate_font rejects non-character / NA / multi-element values", {
@@ -338,7 +347,7 @@ test_that("show_admin_settings = TRUE accepts the flag without error", {
     chrome_lang = "en",
     show_admin_settings = TRUE
   )
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 # ---- One language only ---------------------------------------------
@@ -357,7 +366,7 @@ test_that("a one-language render produces a portrait document", {
     languages = "fr",
     chrome_lang = "fr"
   )
-  expect_true(file.size(out) > 10000L)
+  expect_true(rc_well_formed(out))
 })
 
 # ---- chrome_lang = NULL follows languages[1] ------------------------

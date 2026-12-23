@@ -232,7 +232,12 @@ test_that("render_documentation accepts a colors override and runs end-to-end", 
     colors = list(primary = "#5C9F1A", accent = "#7FA82E")
   )
   expect_true(file.exists(out))
-  expect_true(file.size(out) > 10000L)
+  # The primary color reaches the document.
+  dir <- tempfile()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  utils::unzip(out, exdir = dir)
+  body <- readLines(file.path(dir, "word", "document.xml"), warn = FALSE)
+  expect_true(any(grepl("5C9F1A", body, fixed = TRUE)))
 })
 
 # ---- the .pdf route ----------------------------------------------------------
@@ -576,11 +581,16 @@ rd_language_tables <- function(doc) {
   block <- vapply(doc$tables, function(t) {
     any(grepl("surveyls_", unlist(t), fixed = TRUE))
   }, logical(1))
+  # The edge of a cell says its own line, else the table's top edge does.
   top <- vapply(tbls, function(t) {
     tcs <- xml2::xml_find_all(t, "w:tr[1]/w:tc", parity_w)
     val <- xml2::xml_attr(
       xml2::xml_find_first(tcs, "w:tcPr/w:tcBorders/w:top", parity_w), "val"
     )
+    table_top <- xml2::xml_attr(
+      xml2::xml_find_first(t, "w:tblPr/w:tblBorders/w:top", parity_w), "val"
+    )
+    val[is.na(val)] <- table_top
     all(val %in% "single")
   }, logical(1))
   keep <- card | block
@@ -594,10 +604,11 @@ test_that("one language: no row of language names, a rule on top instead", {
   skip_if_not_installed("flextable")
   doc <- parity_render(rd_blocks_lss("en"), "cards", languages = "en")
   tabs <- rd_language_tables(doc)
-  # A card for each question at least, three text blocks and three tables
-  # of the consent block, each opening on its own text.
+  # A card for each question at least, three text blocks and two tables
+  # of the consent block (the box and the notice share one), each opening
+  # on its own text.
   expect_true(sum(tabs$kind == "card") >= 3L)
-  expect_identical(sum(tabs$kind == "block"), 6L)
+  expect_identical(sum(tabs$kind == "block"), 5L)
   expect_true(all(startsWith(tabs$first[tabs$kind == "card"], "Question | ")))
   expect_true(all(grepl("surveyls_", tabs$first[tabs$kind == "block"],
                         fixed = TRUE)))
@@ -613,7 +624,7 @@ test_that("two languages: the row of language names opens each table", {
   doc <- parity_render(rd_blocks_lss(c("en", "fr")), "cards")
   tabs <- rd_language_tables(doc)
   expect_true(sum(tabs$kind == "card") >= 3L)
-  expect_identical(sum(tabs$kind == "block"), 6L)
+  expect_identical(sum(tabs$kind == "block"), 5L)
   expect_true(all(tabs$first[tabs$kind == "card"] ==
                     "Language | English | Fran\u00e7ais"))
   expect_true(all(tabs$first[tabs$kind == "block"] ==

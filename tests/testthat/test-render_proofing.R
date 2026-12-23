@@ -258,7 +258,11 @@ test_that("the chrome declares its language when it is not the first", {
   bands <- proof_tables(parts$doc,
                         c("Nr.", "Variable", "Typ", "Pflichtfeld", "Filter"))
   expect_gt(nrow(bands), 0L)
-  expect_true(all(bands$lang == "de-DE"))
+  # The variables are codes, left out of proofing; the rest is chrome.
+  codes <- bands$col == 2L & bands$row > 1L
+  expect_true(any(codes))
+  expect_true(all(bands$lang[!codes] == "de-DE"))
+  expect_true(all(bands$lang[codes] == ""))
   # The headings of the sections, the subtitle and the labels of the cover.
   heads <- xml2::xml_find_all(
     parts$doc, "//w:body/w:p[w:pPr/w:outlineLvl[@w:val='0']]//w:r", PW

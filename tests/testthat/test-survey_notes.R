@@ -325,7 +325,8 @@ test_that("the consent block prints the error message in each language, both lay
                           c("You must tick the box",
                             ch$consent_default_label)),
                      info = tpl)
-    expect_identical(blk[[n - 2L]],
+    # The checkbox and the notice share one table, under the names.
+    expect_identical(blk[[n - 2L]][c(1L, 3L)],
                      list(c("English", "Fran\u00E7ais"),
                           c("Notice in English", "Notice en fran\u00E7ais")),
                      info = tpl)
@@ -354,9 +355,9 @@ test_that("an error message in both languages; none when no language has one", {
     doc <- sn_render(sn_lss(errors = c("", " ")), tpl, key = "error_none")
     blk <- sn_consent(doc)
     expect_false(ch$consent_error %in% unlist(blk), info = tpl)
-    # The heading, the checkbox and the notice, as before.
-    expect_length(blk, 3L)
-    expect_identical(blk[[3]],
+    # The heading, then the checkbox and the notice in one table.
+    expect_length(blk, 2L)
+    expect_identical(blk[[2]][c(1L, 3L)],
                      list(c("English", "Fran\u00E7ais"),
                           c("Notice in English", "Notice en fran\u00E7ais")),
                      info = tpl)

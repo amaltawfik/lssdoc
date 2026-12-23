@@ -55,12 +55,17 @@ docx_rows <- function(s) {
   tb <- s[s$content_type %in% "table cell", , drop = FALSE]
   tb <- tb[order(tb$table_index, tb$row_id, tb$cell_id), , drop = FALSE]
   key <- paste(tb$table_index, tb$row_id)
+  # officer leaves out a cell whose paragraph has no run: it is put back,
+  # empty, at its place, up to the width of its table.
+  width <- tapply(tb$cell_id, tb$table_index, max)
   lapply(unique(key), function(k) {
     r <- tb[key == k, , drop = FALSE]
+    cells <- character(width[[as.character(r$table_index[1])]])
+    cells[r$cell_id] <- r$text
     list(
       table = r$table_index[1],
       header = isTRUE(r$is_header[1]),
-      cells = r$text
+      cells = cells
     )
   })
 }
