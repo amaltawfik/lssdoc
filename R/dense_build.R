@@ -1,8 +1,8 @@
 # The table layout of the documentation in the document model
 # (R/doc_model.R): one dense table, a row for each variable, its meta in the
 # first seven columns and one column per language. The rows come from
-# lss_table_template_rows_for_group() and lss_table_text_row(), as for the
-# old engine (R/render_table_template.R), which stays until the switch.
+# lss_table_template_rows_for_group() and lss_table_text_row()
+# (R/render_table_template.R).
 
 # The meta columns of the table, in order.
 lss_dense_meta <- c(
@@ -59,9 +59,10 @@ lss_dense_blocks <- function(
     row
   })
   table_rows <- c(list(lss_dense_header_row(langs, theme, size$header)), body)
-  # The old engine estimated the lines of a row on the whole width of its
-  # columns (its cells had no margins, the padding was paragraph spacing),
-  # so the rows are measured before they get their padding.
+  # The lines of a row are estimated on the whole width of its columns, as
+  # in the documents of lssdoc 0.4, whose cells had no margins (the padding
+  # was paragraph spacing), so the rows are measured before they get their
+  # padding.
   table_rows <- lss_keep_short_rows(
     table_rows,
     widths,
@@ -99,10 +100,9 @@ lss_dense_sizes <- function(langs, theme) {
 
 #' The widths of the columns of the table, in inches
 #'
-#' The computation of the old engine (`lss_table_template_polish()`): the
-#' Field, No and Filter columns as wide as their widest word needs, above a
-#' minimum; Type, Mandatory and Value fixed; Variable and Filter grown for
-#' their words within 15 % of the room of the languages
+#' The Field, No and Filter columns as wide as their widest word needs,
+#' above a minimum; Type, Mandatory and Value fixed; Variable and Filter
+#' grown for their words within 15 % of the room of the languages
 #' (`lss_grow_columns()`); the languages share the rest. A language column
 #' keeps at least 0.40 in: when that floor binds, the growth of Filter, then
 #' of Variable, is given back first, and the table never gets wider than
@@ -492,12 +492,11 @@ lss_dense_filter_runs <- function(r, theme, show_raw) {
 
 #' The runs of the Value cell of a question row
 #'
-#' The rule of `lss_table_value_paragraph()`: empty for the parent row of a
-#' multiple choice or a ranking and for a question whose values have their
-#' own rows; a short code ("Y/blank", "1-5", the token of a cell of an array
-#' of numbers) in the primary color; else a descriptor ("[num]", "[text]",
-#' ...) muted and in italic. The "Other" field takes the token of a short
-#' free text.
+#' Empty for the parent row of a multiple choice or a ranking and for a
+#' question whose values have their own rows; a short code ("Y/blank",
+#' "1-5", the token of a cell of an array of numbers) in the primary color;
+#' else a descriptor (`[num]`, `[text]`, ...) muted and in italic. The
+#' "Other" field takes the token of a short free text.
 #' @return A list of runs, empty for an empty cell.
 #' @keywords internal
 #' @noRd
@@ -715,12 +714,11 @@ lss_dense_lang_runs <- function(
 
 #' The runs of the cell of one language in a question row
 #'
-#' The port of `lss_table_question_paragraph()`: the stem (or the prompt of
-#' "Other:"), the subquestion in italic with its facet in parentheses, the
-#' help muted and in italic between the quotation marks of the language,
-#' then the hidden and the encrypted notes, each on its own line. A part
-#' missing in this language while another language has it shows the muted
-#' empty marker; a cell with nothing at all shows it too.
+#' The stem (or the prompt of "Other:"), the subquestion in italic with its
+#' facet in parentheses, the help muted and in italic between the quotation
+#' marks of the language, then the hidden and the encrypted notes, each on
+#' its own line. A part missing in this language while another language has
+#' it shows the muted empty marker; a cell with nothing at all shows it too.
 #'
 #' @return A list of runs.
 #' @keywords internal
@@ -857,7 +855,7 @@ lss_dense_question_runs <- function(row, lg, theme, show_help, size) {
 #' below, 4 pt at the sides, between two 1 pt lines in the accent color.
 #' The first body row draws no line of its own above it: the header closes
 #' the table there. Between a text row and a group row the accent line
-#' stays, as the old engine drew it.
+#' stays and the group row draws no line of its own.
 #'
 #' @return A list, one entry per row: the fields to set on its `doc_row()`.
 #' @keywords internal

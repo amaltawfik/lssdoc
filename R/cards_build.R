@@ -2,30 +2,28 @@
 # for each group a banner, the lines under it, the table of its names or of
 # its description, then one card per variable (a spacer, an optional
 # heading, the meta band, a gap and the item table). The rows of the item
-# tables are the records the old engine computes (R/render_item.R); only
-# the drawing is new. The old functions stay in place until the switch.
+# tables are the records of R/render_item.R.
 
 #' The height of a line of Calibri, as a multiple of its size
 #'
 #' An ascent of 0.952 and a descent of 0.269 of the size. The spacer and
-#' the gap of a card were one-space paragraphs in the old documents: their
-#' height in Word was their space before plus one such line. The two keep
-#' that height whatever the font of the document.
+#' the gap of a card were one-space paragraphs in the documents of lssdoc
+#' 0.4: their height in Word was their space before plus one such line. The
+#' two keep that height whatever the font of the document.
 #' @keywords internal
 #' @noRd
 lss_line_ratio <- 1.2207
 
 #' The blocks of one group of the cards layout
 #'
-#' In the order the old `lss_render_group()` wrote them: the banner, the
-#' condition of the group and its shared randomization group (only with the
-#' banner), the table of the names (several languages, with the banner) or
-#' of the description, then the cards of each question. Without its banner
-#' the table of the description opens the group, after the space of a
-#' card: two tables never touch. The group index of
-#' `state` advances even when the banner is hidden, since the table of
-#' contents counts the groups; the cards add their variables to
-#' `state$index_entries`, in the same order as the old engine.
+#' In this order: the banner, the condition of the group and its shared
+#' randomization group (only with the banner), the table of the names
+#' (several languages, with the banner) or of the description, then the
+#' cards of each question. Without its banner the table of the description
+#' opens the group, after the space of a card: two tables never touch. The
+#' group index of `state` advances even when the banner is hidden, since
+#' the table of contents counts the groups; the cards add their variables
+#' to `state$index_entries`, in the order of the cards.
 #'
 #' @param state The environment of `lss_render_state()`, with
 #'   `show_raw_filter`, `show_item_heading` and `show_attrs` set by the
@@ -88,7 +86,7 @@ lss_group_blocks <- function(
 #' A paragraph in the look of a heading of the second level: the name in
 #' bold and in the primary color above a 1 pt line, 24 pt above it and
 #' 8 pt below, kept with what follows. The anchor is the target of the
-#' table of contents. The name declares no language, as before.
+#' table of contents. The name declares no language.
 #'
 #' @param index The rank of the group in the document.
 #' @return A `doc_par()`.
@@ -467,8 +465,8 @@ lss_card_band <- function(
 #' that spans the five columns, muted italic one point smaller. A thin line
 #' on every edge but the top one, 2 pt of padding, every cell centered
 #' vertically, every row kept with the next. The variable is bold in the
-#' code font. The old band left the color of its body texts to flextable
-#' (black); they take the color of the text here. Every cell is chrome.
+#' code font. The body texts take the color of the text of the theme. Every
+#' cell is chrome.
 #'
 #' @param item_no The number of the card, `NA` for none.
 #' @param type_label The label of the Type cell.
@@ -634,8 +632,11 @@ lss_card_stem_rows <- function(q, langs, theme, show_help) {
 #' The "Order" row of a card for the shared randomization group of a
 #' question
 #'
-#' The record of `lss_random_group_row()`, its paragraph given as runs.
-#' @return A row record, or `NULL`.
+#' A muted italic row labelled `item_order` that spans the language columns
+#' and holds the sentence of `lss_random_group_note()`, given as runs
+#' (`lss_random_group_runs()`).
+#' @return A row record, or `NULL` when the question shares no
+#'   randomization group.
 #' @keywords internal
 #' @noRd
 lss_card_order_row <- function(q, langs, theme, state) {
@@ -656,8 +657,10 @@ lss_card_order_row <- function(q, langs, theme, state) {
 
 #' The row of the options that carry a condition of their own
 #'
-#' The record of `lss_option_filter_row()`, its paragraph given as runs.
-#' @return A row record, or `NULL`.
+#' A muted italic row labelled `meta_filter` that spans the language columns
+#' and holds one line for each option with a condition of its own, given as
+#' runs (`lss_option_filter_runs()`).
+#' @return A row record, or `NULL` when no option has a condition.
 #' @keywords internal
 #' @noRd
 lss_card_option_filter_row <- function(

@@ -289,11 +289,3 @@ test_that("lss_dense_question_runs handles a facet-only subq and an empty subq l
   p2 <- ta_cell(empty_subq, "en", th, show_help = FALSE)
   expect_identical(p2$txt, "Stem")
 })
-
-# ---- %||_% null-coalesce helper (line 1214) ------------------------------
-
-test_that("%||_% returns the fallback for NULL / empty and the value otherwise", {
-  expect_identical(`%||_%`(NULL, "fallback"), "fallback")
-  expect_identical(`%||_%`("", "fallback"), "fallback")
-  expect_identical(`%||_%`("x", "fallback"), "x")
-})

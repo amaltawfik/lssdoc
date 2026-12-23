@@ -75,7 +75,7 @@ render_audit(
 
 
 # -----------------------------------------------------------------
-# 7. Sortie PDF (nécessite LibreOffice installé)
+# 7. Sortie PDF (nécessite Typst)
 # -----------------------------------------------------------------
 render_documentation(
   system.file("extdata", "hesav_2026.lss", package = "lssdoc"),

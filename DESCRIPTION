@@ -32,14 +32,12 @@ Imports:
     rlang,
     xml2
 Suggests:
-    flextable,
     gdtools,
     knitr,
-    officer,
     openxlsx2 (>= 1.23.1),
     rmarkdown,
-    testthat (>= 3.0.0),
-    zip
+    testthat (>= 3.2.0)
+SystemRequirements: Typst (>= 0.14.0) to write PDF files
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://amaltawfik.github.io/lssdoc/, https://github.com/amaltawfik/lssdoc

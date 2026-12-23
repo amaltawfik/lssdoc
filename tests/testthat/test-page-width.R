@@ -1,6 +1,6 @@
 # The usable body width follows the page orientation, never the language
 # count. lss_content_width_in() is the single source of truth that
-# render_lss_docx() pushes into theme$content_width_in.
+# render_documentation() pushes into theme$content_width_in.
 
 test_that("lss_content_width_in depends on orientation, not language count", {
   expect_equal(lss_content_width_in("auto"), 6.30)

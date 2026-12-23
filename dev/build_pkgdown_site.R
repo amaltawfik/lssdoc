@@ -173,9 +173,7 @@ if (!file.exists(nojekyll)) {
 
 rendered_examples <- character(0)
 form_templates <- character(0)
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE) &&
-    requireNamespace("pkgload", quietly = TRUE)) {
+if (requireNamespace("pkgload", quietly = TRUE)) {
   pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
   demo <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   if (nzchar(demo)) {

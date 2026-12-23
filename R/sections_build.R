@@ -3,19 +3,17 @@
 # contents, the audit findings, the consent block, the notes under the
 # heading of the questionnaire, the description, welcome and end texts of
 # the cards, the quotas, the assessments and the variable index. Each
-# function returns the blocks the old officer function added, in the same
-# order; the old functions stay in R/render_toc.R, R/render_assessments.R
-# and R/render_audit_section.R until the switch.
+# function returns the blocks of its section, in the order of the document.
 #
-# Where the old tables left the color of a plain cell to flextable (black),
-# the runs here state none and take the color of the text of the document.
+# The runs of a plain cell state no color and take the color of the text of
+# the document.
 
 #' A table of a section: a row of headers on the band, then the body
 #'
-#' The look the old tables of the back matter had: a thin line in the color
-#' of the grid on every edge but the top of the row of headers, the headers
-#' in bold and in the primary color on the band, centered vertically and
-#' repeated on each page, the body aligned at the top.
+#' A thin line in the color of the grid on every edge but the top of the
+#' row of headers, the headers in bold and in the primary color on the
+#' band, centered vertically and repeated on each page, the body aligned at
+#' the top.
 #'
 #' @param widths The widths of the columns, in inches.
 #' @param head The labels of the headers, in the chrome language.
@@ -56,7 +54,8 @@ lss_section_table <- function(
       )
     })
   )
-  # An empty cell keeps the line of the body size, as the old mark did.
+  # A paragraph without a size of its own takes `size`, so that an empty
+  # cell keeps the height of a line at that size.
   body <- lapply(body, function(cells) {
     lapply(cells, function(cell) {
       cell[["blocks"]] <- lapply(cell[["blocks"]], function(p) {
@@ -137,9 +136,9 @@ lss_message_runs <- function(messages, n_langs, theme) {
 
 #' The table of contents of the documentation
 #'
-#' A static list of links, as `lss_render_toc()` wrote it: the heading, then
-#' one entry per section and, under the questionnaire, one indented entry
-#' per group with the range of its question numbers after a left tab stop.
+#' A static list of links: the heading, then one entry per section and,
+#' under the questionnaire, one indented entry per group with the range of
+#' its question numbers after a left tab stop.
 #' With `page_numbers`, each entry ends with the page of its target after a
 #' dot leader at the right edge of the text. The targets are the bookmarks
 #' of the section headings and of the groups (`lss_group_bookmark()`).
@@ -393,12 +392,10 @@ lss_audit_section_blocks <- function(audit, theme) {
 #' A gap, the heading, then side by side across the languages: one table
 #' whose rows are the box the respondent ticks, with its label, and the
 #' notice; then, under its label, the message shown when the box is left
-#' unticked. The old document set the box and the notice in two tables
-#' that touched, each under its row of language names. The rules of
-#' `lss_render_consent()`: with `showsurveypolicynotice` at 1 or 2 the box
-#' is always drawn, and a language whose text LimeSurvey replaces by a
-#' sentence of its own (`lss_consent_replaced()`) names that sentence in
-#' the muted italic of a note. Each column is in its language. Nothing when
+#' unticked. With `showsurveypolicynotice` at 1 or 2 the box is always
+#' drawn, and a language whose text LimeSurvey replaces by a sentence of
+#' its own (`lss_consent_replaced()`) names that sentence in the muted
+#' italic of a note. Each column is in its language. Nothing when
 #' `lss_consent_present()` is `FALSE`.
 #'
 #' @return A list of blocks.

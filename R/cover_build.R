@@ -1,10 +1,6 @@
 # The cover page, as blocks of the document model (R/doc_model.R): the
 # logo, the title in every language, the subtitle, the authors, the
 # description and the table of the survey's figures.
-#
-# lss_cover_fields() and lss_text_urls() do not depend on the engine: the
-# cover of the documents still written with officer (R/render_cover.R)
-# calls them too.
 
 #' The rows of the table of the cover: a label and its value
 #'

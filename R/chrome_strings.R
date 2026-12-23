@@ -85,7 +85,7 @@ lss_chrome_strings <- function(lang = "en") {
     quota_message         = "Message when full",
     quota_action_terminate = "terminate survey",
     quota_action_confirm  = "let respondent change answer",
-    # ---- Assessments section (lss_render_assessments()) ----
+    # ---- Assessments section (lss_assessments_blocks()) ----
     assess_title           = "Assessments",
     assess_note_on         = "LimeSurvey adds up the scores of the answers given. At the end of the survey it shows the message of every rule whose range, bounds included, holds the total of its scope.",
     assess_note_off        = "Assessments are off in this survey: LimeSurvey ignores these rules.",

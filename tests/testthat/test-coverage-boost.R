@@ -1,42 +1,8 @@
 # Targeted tests that exercise render and helper branches the main
-# suite leaves uncovered: the PDF converter guards, the methodological
-# label edge cases, the audit printer with findings, and a rich cover
-# (authors + ORCID, description with a URL, admin + privacy settings,
-# per-item headings with audit markers, attributes, raw filter).
-
-# ---- .docx_to_pdf guards and soffice discovery ---------------------
-
-test_that(".docx_to_pdf rejects a missing .docx and a bad pdf path", {
-  expect_error(
-    .docx_to_pdf("does-not-exist.docx", tempfile(fileext = ".pdf")),
-    class = "lssdoc_bad_input"
-  )
-  docx <- tempfile(fileext = ".docx")
-  writeLines("not really a docx", docx)
-  on.exit(unlink(docx), add = TRUE)
-  expect_error(
-    .docx_to_pdf(docx, NA_character_),
-    class = "lssdoc_bad_output"
-  )
-})
-
-test_that(".docx_to_pdf gives an actionable error when LibreOffice is absent", {
-  docx <- tempfile(fileext = ".docx")
-  writeLines("not really a docx", docx)
-  on.exit(unlink(docx), add = TRUE)
-  testthat::local_mocked_bindings(lss_find_soffice = function() NULL)
-  expect_error(
-    .docx_to_pdf(docx, tempfile(fileext = ".pdf")),
-    class = "lssdoc_missing_soffice"
-  )
-})
-
-test_that("lss_find_soffice returns NULL or a single existing path", {
-  x <- lss_find_soffice()
-  expect_true(
-    is.null(x) || (is.character(x) && length(x) == 1L && file.exists(x))
-  )
-})
+# suite leaves uncovered: the methodological label edge cases, the audit
+# printer with findings, and a rich cover (authors + ORCID, description
+# with a URL, admin + privacy settings, per-item headings with audit
+# markers, attributes, raw filter).
 
 # ---- Methodological / legacy label edge cases ----------------------
 

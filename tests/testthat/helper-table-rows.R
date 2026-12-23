@@ -142,16 +142,6 @@ ta_run <- function(tc) {
   )
 }
 
-ta_text_of <- function(rows) {
-  vapply(
-    rows,
-    function(r) {
-      if (is.null(r$text)) "" else r$text
-    },
-    ""
-  )
-}
-
 # The texts, the italic flag and the color of runs of the document model
 # (lss_rich_runs(), the lss_dense_*_runs() functions): a line break is "\n",
 # not italic, no color.

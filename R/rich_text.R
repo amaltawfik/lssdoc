@@ -9,8 +9,7 @@
 #'
 #' A run in the code font, or in a column of codes (`role = "code"`), is
 #' left out of proofing and declares no language. The exception: when the
-#' code font is the body font, only the columns of codes are left out, as
-#' the old engine did.
+#' code font is the body font, only the columns of codes are left out.
 #'
 #' @param role A language code of the document, `"chrome"`, another code
 #'   (`"en"`), `"code"`, or `NULL` for the language of the document.

@@ -1,7 +1,7 @@
 # Coverage for the remaining reachable branches (batch 4).
 # Drafted per source region, then validated. Each test targets specific
 # uncovered lines in render_table_template / render_item / render_toc /
-# render_cover / html / render_filter.
+# cover_build / html / render_filter.
 
 # ============================================================ html
 test_that("lss_trim_runs returns early when every run is a pure empty non-linebreak", {
@@ -73,9 +73,8 @@ test_that("cover fallback branches fire for empty titles and null-valued metadat
       languages = c("en", "fr"),
       show_admin_settings = TRUE,
       show_privacy_settings = TRUE,
-      # The empty middle line makes lss_split_text_urls() return an empty
-      # chunk list, exercising the `next` in the description renderer
-      # (line 297).
+      # The empty middle line makes lss_text_urls() return no piece,
+      # exercising the `next` in lss_cover_description().
       description = "Pilot protocol.\n\nSee https://example.org/end."
     )
   )
@@ -1000,12 +999,4 @@ test_that("lss_dense_question_runs handles a facet-only subq and an empty subq l
   )
   p2 <- ta_cell(empty_subq, "en", th, show_help = FALSE)
   expect_identical(p2$txt, "Stem")
-})
-
-# ---- %||_% null-coalesce helper (line 1214) ------------------------------
-
-test_that("%||_% returns the fallback for NULL / empty and the value otherwise", {
-  expect_identical(`%||_%`(NULL, "fallback"), "fallback")
-  expect_identical(`%||_%`("", "fallback"), "fallback")
-  expect_identical(`%||_%`("x", "fallback"), "x")
 })

@@ -385,7 +385,7 @@ test_that("a family gives its attributes in the order of the family", {
   # The default of both functions.
   def <- c("prefix", "suffix", "validation", "equation", "time_limit")
   expect_identical(eval(formals(render_documentation)$show_attrs), def)
-  expect_identical(eval(formals(.render_documentation_docx)$show_attrs), def)
+  expect_identical(eval(formals(.render_documentation_file)$show_attrs), def)
   q <- ar_q(c(prefix = "p", suffix = "s", rev(on), equation = "{a}",
               other_replace_text = "o"), preg = "/a/")
   expect_identical(ar_names(ar_items(q, def)),

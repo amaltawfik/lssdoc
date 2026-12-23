@@ -1,7 +1,7 @@
 dense_cache <- new.env()
 
-# The rows of the demo survey, prepared as .render_documentation_docx()
-# does, in one language or in four.
+# The rows of the demo survey, prepared as render_documentation() prepares
+# them, in one language or in four.
 dense_demo <- function(n = 1L, width = 9.72) {
   key <- paste(n, width)
   if (!is.null(dense_cache[[key]])) {

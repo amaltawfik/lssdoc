@@ -18,22 +18,6 @@ sb_text <- function(par) {
 
 sb_tables <- function(blocks) Filter(function(b) b$kind == "table", blocks)
 
-sb_runs <- function(x) {
-  if (is.list(x) && identical(x$kind, "text")) {
-    return(list(x))
-  }
-  if (is.list(x) && identical(x$kind, "field")) {
-    return(list(x))
-  }
-  out <- list()
-  if (is.list(x)) {
-    for (el in x) {
-      out <- c(out, sb_runs(el))
-    }
-  }
-  out
-}
-
 sb_doc <- function(blocks, page_format = "A4-portrait") {
   doc_document(
     c(list(doc_par("Start")), blocks, list(doc_par("End"))),

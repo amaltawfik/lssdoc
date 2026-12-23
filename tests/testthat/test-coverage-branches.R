@@ -271,7 +271,7 @@ test_that("print.lss counts zero for the tables a survey does not carry", {
   expect_match(counts, "Answers 0", fixed = TRUE)
 })
 
-# ---- render_cover.R ----------------------------------------------------------
+# ---- cover_build.R -----------------------------------------------------------
 
 test_that("the cover shows zero counts and the empty marker for a bare survey", {
   lss <- branch_small_lss()

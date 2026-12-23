@@ -1,10 +1,9 @@
 # Theme defaults and argument normalization / validation.
 #
-# Extracted from R/render_lss_docx.R. Contains the editorial petrol-blue
-# theme used by the cards and table templates, plus the validators for
-# the user-facing colors, font, font_code, logo, authors and
-# description arguments. The validators emit classed errors so the
-# rendering pipeline can be programmed against them.
+# Contains the editorial petrol-blue theme used by the cards and table
+# templates, plus the validators for the user-facing colors, font,
+# font_code, logo, authors and description arguments. The validators emit
+# classed errors so the rendering pipeline can be programmed against them.
 
 #' Centralized visual theme for the rendered document
 #'
@@ -46,10 +45,11 @@ lss_render_theme <- function(base_size = 10L) {
     # A4-portrait default (8.27 in page - 2x0.98 in margins ~= 6.30 in); the
     # meta table, item table, audit/quota tables, welcome/end-text blocks,
     # and shared-scale table all use this width so group headings, the TOC,
-    # and every table land on the same left and right edges. render_lss_docx()
-    # overrides it per page orientation via lss_content_width_in() (9.72 in
-    # for A4 landscape, 14.56 in for A3), so landscape widens every panel
-    # automatically. Changing this value alone re-aligns the whole document.
+    # and every table land on the same left and right edges.
+    # render_documentation() sets it per page orientation via
+    # lss_content_width_in() (9.72 in for A4 landscape, 14.56 in for A3), so
+    # landscape widens every panel automatically. Changing this value alone
+    # re-aligns the whole document.
     content_width_in = 6.30,
 
     # Body font: Calibri is pre-installed on Windows (and metric-substituted

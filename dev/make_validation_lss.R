@@ -219,19 +219,13 @@ cat(sprintf(
 ))
 
 # Eyeball fixture for the Word authoring form: the same validation spec
-# rendered as a form document. Written only when the rendering Suggests are
-# installed, so the .lss part of this script never depends on them. The file
-# is git-ignored by the repository-wide `*.docx` pattern.
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  form_out <- file.path(out_dir, "lssdoc_0.4.0_form.docx")
-  write_form_docx(spec, form_out, lang = "fr")
-  cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
-              normalizePath(form_out, winslash = "/"), file.size(form_out),
-              LSS_FORM_VERSION))
-} else {
-  cat("SKIP form document: officer / flextable not installed\n")
-}
+# rendered as a form document. The file is git-ignored by the
+# repository-wide `*.docx` pattern.
+form_out <- file.path(out_dir, "lssdoc_0.4.0_form.docx")
+write_form_docx(spec, form_out, lang = "fr")
+cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
+            normalizePath(form_out, winslash = "/"), file.size(form_out),
+            LSS_FORM_VERSION))
 
 # ---- emission multilingue ---------------------------------------------------
 # Le pendant bilingue du fichier ci-dessus : les memes 24 types, declares en
@@ -297,13 +291,8 @@ cat(sprintf(
   nrow(bi$question_l10ns) + nrow(bi$answer_l10ns) + nrow(bi$group_l10ns)
 ))
 
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  bi_form_out <- file.path(out_dir, "lssdoc_0.4.0_bilingual_form.docx")
-  write_form_docx(bi_spec, bi_form_out, lang = "fr")
-  cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
-              normalizePath(bi_form_out, winslash = "/"),
-              file.size(bi_form_out), LSS_FORM_VERSION))
-} else {
-  cat("SKIP bilingual form document: officer / flextable not installed\n")
-}
+bi_form_out <- file.path(out_dir, "lssdoc_0.4.0_bilingual_form.docx")
+write_form_docx(bi_spec, bi_form_out, lang = "fr")
+cat(sprintf("OK  %s\n    %d bytes | form contract version %d\n",
+            normalizePath(bi_form_out, winslash = "/"),
+            file.size(bi_form_out), LSS_FORM_VERSION))

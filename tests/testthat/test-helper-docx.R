@@ -1,5 +1,5 @@
 # read_docx_part() and read_docx_summary() (helper-docx.R), on a document
-# written by docx_write(). No officer here.
+# written by docx_write().
 
 # A document of two paragraphs, an empty paragraph, a table and a last
 # paragraph. The table has a header row, a cell spanning two columns and

@@ -2401,26 +2401,17 @@ test_that("canonical_spec drops empty texts and keeps extra attributes", {
 
 test_that("an archive that is not a Word document is refused as a file", {
   skip_on_cran()
-  skip_if_not_installed("zip")
 
   # a zip with no word/document.xml at all
-  dir <- tempfile("lssdoc-nodoc")
-  dir.create(dir)
-  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  writeLines("not a form", file.path(dir, "note.txt"))
   no_part <- tempfile(fileext = ".docx")
   on.exit(unlink(no_part), add = TRUE)
-  zip::zip(no_part, "note.txt", root = dir)
+  docx_zip(no_part, list(`note.txt` = "not a form\n"))
   expect_error(read_form_docx(no_part), class = "lssdoc_bad_form_file")
 
   # and one whose word/document.xml is not XML
-  dir2 <- tempfile("lssdoc-badxml")
-  dir.create(file.path(dir2, "word"), recursive = TRUE)
-  on.exit(unlink(dir2, recursive = TRUE), add = TRUE)
-  writeLines("this is not xml <<<", file.path(dir2, "word", "document.xml"))
   bad_xml <- tempfile(fileext = ".docx")
   on.exit(unlink(bad_xml), add = TRUE)
-  zip::zip(bad_xml, "word/document.xml", root = dir2)
+  docx_zip(bad_xml, list(`word/document.xml` = "this is not xml <<<\n"))
   expect_error(read_form_docx(bad_xml), class = "lssdoc_bad_form_file")
 })
 

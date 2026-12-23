@@ -2,8 +2,8 @@
 # branches, the output-extension guard, and the audit-marker /
 # URL-splitting helpers. (The audit detectors that only fire on
 # malformed surveys are covered by test-audit-fixture.R, which audits
-# the bundled audit_demo.lss.) These lift render_audit_section.R,
-# render_cover.R and render_documentation.R toward full coverage.
+# the bundled audit_demo.lss.) These lift the audit section, the cover and
+# render_documentation.R toward full coverage.
 
 # ---- print.lss_audit: the clean and the capped/overflow branches ---
 

@@ -202,12 +202,11 @@ lss_no_width <- function(labels, size, padding) {
 
 #' Number of sub-item cards the cards template gives a question
 #'
-#' Mirrors `lss_render_question_block()` and
-#' `lss_render_compound_question()`: a ranking, a multiple choice and a
-#' question without subquestions are one card (0 sub-items); an array, a
-#' multiple short text or a multiple numerical input gets one card per
-#' subquestion, per subquestion and scale for a dual-scale array, per row
-#' and column for a two-dimensional array.
+#' Mirrors `lss_card_question()` and `lss_card_compound()`: a ranking, a
+#' multiple choice and a question without subquestions are one card (0
+#' sub-items); an array, a multiple short text or a multiple numerical
+#' input gets one card per subquestion, per subquestion and scale for a
+#' dual-scale array, per row and column for a two-dimensional array.
 #'
 #' @keywords internal
 #' @noRd

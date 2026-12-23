@@ -1,10 +1,10 @@
 # Filter humanizer for LimeSurvey relevance expressions.
 #
-# Extracted from R/render_lss_docx.R; the functions here translate the
-# raw LimeSurvey conditional syntax (e.g. !is_empty(Q1.NAOK) && (Q1.NAOK
-# == 1)) into the editorial mathematical form (Q1 = 1) used in the
-# Filter cell of every rendered question. Audited and tested in
-# tests/testthat/test-humanize_relevance.R.
+# The functions here translate the raw LimeSurvey conditional syntax (e.g.
+# !is_empty(Q1.NAOK) && (Q1.NAOK == 1)) into the editorial mathematical
+# form (Q1 = 1) used in the Filter cell of every rendered question, give
+# the lines of that cell and the array filters, and measure the width its
+# labels need. Audited and tested in tests/testthat/test-humanize_relevance.R.
 
 #' Best-effort translation of a LimeSurvey relevance expression into a
 #' human-readable form.
@@ -474,38 +474,6 @@ lss_array_filter_sources <- function(q) {
 #' @noRd
 lss_array_filter_text <- function(fmt, codes, join) {
   sprintf(fmt, paste(codes, collapse = paste0(" ", join, " ")))
-}
-
-#' The flextable chunks of filter lines, one line under the other
-#'
-#' A labelled line is `sprintf(filter_level_fmt, label, plain)`, the label
-#' and its separator in `label_props`, the expression in `plain_props`.
-#' With `show_raw`, the raw expression of a line follows that line, in
-#' `raw_props`, when it differs from the plain form.
-#'
-#' @keywords internal
-#' @noRd
-lss_filter_chunks <- function(lines, theme, plain_props, raw_props,
-                              label_props = plain_props, show_raw = FALSE) {
-  fmt <- theme$chrome$filter_level_fmt
-  chunks <- list()
-  for (k in seq_along(lines)) {
-    ln <- lines[[k]]
-    if (k > 1L) {
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk("\n", props = plain_props)
-    }
-    if (!is.null(ln$label)) {
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
-        sprintf(fmt, ln$label, ""), props = label_props
-      )
-    }
-    chunks[[length(chunks) + 1L]] <- flextable::as_chunk(ln$plain, props = plain_props)
-    if (isTRUE(show_raw) && !identical(ln$plain, ln$raw)) {
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk("\n", props = plain_props)
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk(ln$raw, props = raw_props)
-    }
-  }
-  chunks
 }
 
 #' Width of a column that its labels need, without a break inside a word

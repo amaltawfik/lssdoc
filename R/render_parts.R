@@ -117,8 +117,7 @@ lss_doc_header <- function(theme, titles, langs) {
 #' The lines and the padding of the tables of the documentation: a thin
 #' line in the color of the grid on every edge and, unless `padding` says
 #' otherwise, 2 pt of padding above and below the text and 4 pt on the
-#' sides. A row of headers carries no line above it, as the old engine
-#' wrote it.
+#' sides. A row of headers carries no line above it.
 #'
 #' @param widths,rows,header_rows,padding,vlines As `doc_table()` takes
 #'   them.
@@ -207,8 +206,9 @@ lss_lang_header_row <- function(
 #' @param cells The content, row by row: a list of rows, each a list of one
 #'   entry per language, in the order of `langs`. An entry is a list of
 #'   runs (the paragraph of the cell), or a `doc_par()`.
-#' @param header Whether the row of language names is shown; the callers
-#'   pass `lss_show_language_header(theme, langs)` where the old tables did.
+#' @param header Whether the row of language names is shown; the consent
+#'   block and the survey texts pass `lss_show_language_header(theme,
+#'   langs)`, the tables of a group show none.
 #' @param keep_next Keep every row with the next one, and the table with
 #'   the block that follows it.
 #' @param top_rule Whether a table without its row of names carries a line
@@ -296,7 +296,11 @@ lss_keep_short_rows <- function(
 
 #' The estimated lines of the tallest cell of a row of the model
 #'
-#' The rule of `lss_row_lines()`, which reads the same from the XML.
+#' The estimate of `lss_keep_short_rows()`: each paragraph of a cell, cut
+#' at its line breaks, takes at least one line, and as many as its
+#' characters need at 0.6 em each in the largest size of its runs, on the
+#' width of the columns the cell spans less the side padding of the row (at
+#' least 18 pt). The tallest cell gives the lines of the row.
 #' @return A whole number.
 #' @keywords internal
 #' @noRd

@@ -1,5 +1,5 @@
 # Model, theme and state of the cards for `langs`, prepared as
-# .render_documentation_docx() prepares them.
+# lss_documentation_context() prepares them.
 cards_setup <- function(
   langs = NULL,
   lss = cards_demo(),

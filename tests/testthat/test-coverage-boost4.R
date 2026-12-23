@@ -1,6 +1,6 @@
-# Direct unit tests for the render_table_template helpers, targeting the
-# value/filter/question paragraph branches and the implicit-coding and
-# "Other:" prompt logic that the fixture data does not fully exercise.
+# Direct unit tests for the helpers of the table layout, targeting the
+# branches of the Value, Filter and question cells and the implicit-coding
+# and "Other:" prompt logic that the fixture data does not fully exercise.
 
 mk_theme4 <- function(lang = "en") {
   th <- lss_render_theme()
@@ -8,16 +8,6 @@ mk_theme4 <- function(lang = "en") {
   th
 }
 ans4 <- function(code) list(code = code, labels = list(en = code, fr = code))
-
-test_that("lss_table_value_codes collapses sequential codes and lists the rest", {
-  expect_identical(lss_table_value_codes(lapply(1:5, ans4)), "1-5")
-  expect_identical(
-    lss_table_value_codes(list(ans4("1"), ans4("2"), ans4("99"))),
-    "1, 2, 99"
-  )
-  expect_identical(lss_table_value_codes(list()), "")
-  expect_identical(lss_table_value_codes(list(ans4("a"), ans4("b"))), "a, b")
-})
 
 test_that("lss_other_prompt resolves the customized prompt or falls back", {
   ch <- lss_chrome_strings("en")

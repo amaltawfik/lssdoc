@@ -251,55 +251,6 @@ test_that("table: a short row is kept on one page, a long one is not", {
   expect_length(xml2::xml_find_all(doc$xml, "//w:tblCaption", parity_w), 0L)
 })
 
-test_that("lss_row_lines() estimates the lines of the tallest cell", {
-  skip_if_not_installed("xml2")
-  w <- parity_w[["w"]]
-  row <- function(cells) {
-    xml2::read_xml(sprintf(
-      "<w:tbl xmlns:w=\"%s\"><w:tr>%s</w:tr></w:tbl>",
-      w,
-      paste(cells, collapse = "")
-    ))
-  }
-  cell <- function(text, sz = 20, span = 1L) {
-    paste0(
-      "<w:tc>",
-      if (span > 1L) {
-        sprintf("<w:tcPr><w:gridSpan w:val=\"%d\"/></w:tcPr>", span)
-      },
-      "<w:p><w:r><w:rPr><w:sz w:val=\"",
-      sz,
-      "\"/></w:rPr><w:t>",
-      text,
-      "</w:t></w:r></w:p></w:tc>"
-    )
-  }
-  # Two columns of 2 in (2880 twips, 144 pt); 10 pt text at 6 pt a
-  # character: 24 characters a line, 230 characters on 10 lines.
-  grid <- c(2880, 2880)
-  tr <- function(x) xml2::xml_find_first(x, "w:tr", parity_w)
-  expect_identical(
-    lss_row_lines(tr(row(c(cell(""), cell("x")))), grid, parity_w),
-    1
-  )
-  expect_identical(
-    lss_row_lines(
-      tr(row(c(cell(strrep("a", 230)), cell("x")))),
-      grid,
-      parity_w
-    ),
-    10
-  )
-  # A cell across both columns is twice as wide.
-  expect_identical(
-    lss_row_lines(tr(row(cell(strrep("a", 230), span = 2L))), grid, parity_w),
-    5
-  )
-  # A line break opens a line.
-  br <- "<w:tc><w:p><w:r><w:t>a</w:t><w:br/><w:t>b</w:t></w:r></w:p></w:tc>"
-  expect_identical(lss_row_lines(tr(row(c(br, cell("x")))), grid, parity_w), 2)
-})
-
 test_that("table: the row of a scale is kept with its first value", {
   skip_on_cran()
   # The single choice of small_lss() made a dual-scale array without

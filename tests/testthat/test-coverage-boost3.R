@@ -361,20 +361,3 @@ test_that("a group description and answer-order note render in both templates", 
     )
   }
 })
-
-# ---- PDF conversion path (only when LibreOffice is installed) ----------
-
-test_that(".docx_to_pdf validates inputs and reports a missing converter", {
-  expect_error(
-    .docx_to_pdf(123, tempfile(fileext = ".pdf")),
-    class = "lssdoc_bad_input"
-  )
-  expect_error(
-    .docx_to_pdf(tempfile(fileext = ".docx"), tempfile()),
-    class = "lssdoc_bad_input"
-  )
-  docx <- tempfile(fileext = ".docx")
-  writeLines("x", docx)
-  on.exit(unlink(docx), add = TRUE)
-  expect_error(.docx_to_pdf(docx, c("a", "b")), class = "lssdoc_bad_output")
-})

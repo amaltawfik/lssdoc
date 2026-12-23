@@ -667,14 +667,3 @@ lss_detect_output_format <- function(output) {
     class = "lssdoc_bad_output_ext"
   )
 }
-
-#' Render a questionnaire as PDF via a temporary .docx
-#'
-#' @keywords internal
-#' @noRd
-.render_documentation_pdf <- function(lss, output, ...) {
-  tmp <- tempfile(fileext = ".docx")
-  on.exit(unlink(tmp), add = TRUE)
-  .render_documentation_docx(lss, tmp, ...)
-  .docx_to_pdf(tmp, output)
-}

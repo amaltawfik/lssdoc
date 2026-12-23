@@ -12,10 +12,9 @@ read_docx_part <- function(path, part = "word/document.xml") {
   xml2::read_xml(file.path(dir, part))
 }
 
-# The paragraphs of the body of a .docx, one row each, as
-# officer::docx_summary(officer::read_docx(path)) gives them, with the
-# columns doc_index, content_type, style_name, text, table_index, row_id,
-# cell_id, is_header and col_span. officer's rules, reproduced:
+# The paragraphs of the body of a .docx, one row each, with the columns
+# doc_index, content_type, style_name, text, table_index, row_id, cell_id,
+# is_header and col_span. The rules:
 # - doc_index numbers every w:p of word/document.xml in document order.
 # - A paragraph has a row only if one of its runs holds something other
 #   than run properties: an empty paragraph has none.
@@ -32,8 +31,7 @@ read_docx_part <- function(path, part = "word/document.xml") {
 #   paragraph before it minus one (so a cell spanning two columns pushes
 #   the next one to 3).
 # - is_header: the row has w:tblHeader or w:cnfStyle firstRow="1".
-# - col_span: w:gridSpan of the cell, 1 without it (officer gives it as a
-#   string, here an integer).
+# - col_span: w:gridSpan of the cell, as an integer, 1 without it.
 read_docx_summary <- function(path) {
   doc <- read_docx_part(path)
   styles <- tryCatch(
@@ -41,7 +39,8 @@ read_docx_summary <- function(path) {
     error = function(e) NULL
   )
 
-  # Number the nodes in the parsed copy, as officer does.
+  # Number the paragraphs, tables, rows and cells of the parsed copy, each
+  # in document order.
   pars <- xml2::xml_find_all(doc, "//w:p")
   xml2::xml_attr(pars, "lssdoc_p") <- seq_along(pars)
   tbls <- xml2::xml_find_all(doc, "//w:tbl")

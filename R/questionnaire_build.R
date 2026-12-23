@@ -266,28 +266,6 @@ lss_q_field <- function(prop, type, ...) {
   do.call(doc_field, c(list(type, ...), prop))
 }
 
-#' Write a run of officer that declares its own language
-#'
-#' The run of officer, with `<w:lang w:val="..."/>` as the last child of
-#' its `w:rPr`, so that Word checks the spelling of a chrome label in the
-#' chrome language when it differs from the content language. Used by the
-#' documents still written with officer.
-#'
-#' @param x A run marked by `lss_proofing_run()`.
-#' @param add_ns,... Passed on to the method of officer.
-#' @keywords internal
-#' @noRd
-#' @exportS3Method officer::to_wml
-to_wml.lssdoc_lang_run <- function(x, add_ns = FALSE, ...) {
-  out <- NextMethod()
-  lang <- sprintf("<w:lang w:val=\"%s\"/>", x$lang)
-  if (grepl("</w:rPr>", out, fixed = TRUE)) {
-    sub("</w:rPr>", paste0(lang, "</w:rPr>"), out, fixed = TRUE)
-  } else {
-    sub("<w:r>", paste0("<w:r><w:rPr>", lang, "</w:rPr>"), out, fixed = TRUE)
-  }
-}
-
 #' A text in the content language, or in the base language when missing
 #'
 #' `values` is a list named by language (the model's localized values).
@@ -1735,28 +1713,4 @@ lss_q_document <- function(ctx, paras, title, update_fields = FALSE) {
     ),
     settings = list(hyphenate = TRUE, update_fields = isTRUE(update_fields))
   )
-}
-
-#' Declare the content language in the `styles.xml` of an officer document
-#'
-#' The officer template declares `en-US` in the default run properties,
-#' so Word would check the spelling and hyphenate with English rules. The
-#' first `w:lang` (the document defaults) gets the content tag. Used by the
-#' documents still written with officer.
-#'
-#' @keywords internal
-#' @noRd
-lss_q_set_styles_lang <- function(doc, tag) {
-  path <- file.path(doc$package_dir, "word", "styles.xml")
-  xs <- paste(
-    readLines(path, warn = FALSE, encoding = "UTF-8"),
-    collapse = "\n"
-  )
-  xs <- sub(
-    "<w:lang w:val=\"[^\"]*\"",
-    sprintf("<w:lang w:val=\"%s\"", tag),
-    xs
-  )
-  lss_write_lines(xs, path)
-  invisible(doc)
 }

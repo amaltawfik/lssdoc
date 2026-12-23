@@ -30,13 +30,6 @@ test_that(".render_documentation_file validates lss and output", {
   )
 })
 
-test_that("lss_inject_update_fields is a no-op on a missing file", {
-  expect_identical(
-    lssdoc:::lss_inject_update_fields("does-not-exist.docx"),
-    "does-not-exist.docx"
-  )
-})
-
 test_that("lss_header_titles falls back when the survey has no language settings", {
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))

@@ -306,7 +306,7 @@ lss_documentation_context <- function(
 
 #' The documentation, in the model
 #'
-#' The blocks in the order of the old engine: the cover and a page break;
+#' The blocks in this order: the cover and a page break;
 #' the table of contents and a page break, when it is shown and the survey
 #' has two groups or more; the audit, which then needs no break of its own;
 #' the consent; the heading of the questionnaire and the notes on the

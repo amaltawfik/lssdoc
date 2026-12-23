@@ -207,7 +207,7 @@ lss_list_start <- function(node) {
 }
 
 #' The marker that starts an item of a list: its number and a full stop in
-#' an ordered list ("2. "), a bullet otherwise. Read by `lss_compose_chunks()`
+#' an ordered list ("2. "), a bullet otherwise. Read by `lss_rich_runs()`
 #' and `lss_q_html_paras()`.
 #' @keywords internal
 #' @noRd

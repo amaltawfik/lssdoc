@@ -108,7 +108,7 @@ test_that("lss_attr_rows uses the empty-language fallback value", {
   )
 })
 
-# ---- render_meta_table ---------------------------------------------------
+# ---- meta band -----------------------------------------------------------
 
 test_that("lss_meta_band humanizes a non-trivial filter", {
   th <- mk_theme()
