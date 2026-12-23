@@ -43,23 +43,25 @@
   (`.sps` and `.sav`), R and Stata. Every column of these files carries
   the name lssdoc gives it.
 
-* `render_questionnaire()` and `render_audit()` write their files without
-  the officer and flextable packages, and their PDF without LibreOffice
-  (#56). A `.docx` needs no suggested package, and the questionnaire of
-  the demo survey renders in about one second where it took 5 to 10. A
-  `.pdf` is laid out by Typst (<https://typst.app>) from the same document
-  as the Word file. Quarto brings Typst from its version 1.9 on, and the
-  option `lssdoc.typst` or the environment variable `LSSDOC_TYPST` names
-  another one. On the surveys lssdoc is tested with, the PDF of the
-  questionnaire has the pages of the Word file opened in Word. The
-  headings of a PDF are bookmarks and the file is tagged for screen
-  readers. The fonts of the document must be installed on the machine
-  that writes the PDF: Carlito takes the place of Calibri where Calibri
-  is missing, and a font that is not found gives a warning of class
-  `lssdoc_missing_font`. The files state no user name, and two renders of
-  a questionnaire give the same file. `render_documentation()` and
-  `write_form_docx()` still use officer and flextable, and the PDF of the
-  documentation still goes through LibreOffice.
+* `render_questionnaire()`, `render_audit()`, `write_form_docx()` and
+  `lss_template_docx()` write their files without the officer and
+  flextable packages, and the PDF of the first two no longer goes through
+  LibreOffice (#56). A `.docx` needs no suggested package. The
+  questionnaire of the demo survey renders in about one second where it
+  took 5 to 10, and its form is written in about two seconds where it
+  took about 40. A `.pdf` is laid out by Typst (<https://typst.app>) from
+  the same document as the Word file. Quarto brings Typst from its
+  version 1.9 on, and the option `lssdoc.typst` or the environment
+  variable `LSSDOC_TYPST` names another one. On the surveys lssdoc is
+  tested with, the PDF of the questionnaire has the pages of the Word
+  file opened in Word. The headings of a PDF are bookmarks and the file is
+  tagged for screen readers. The fonts of the document must be installed
+  on the machine that writes the PDF: Carlito takes the place of Calibri
+  where Calibri is missing, and a font that is not found gives a warning
+  of class `lssdoc_missing_font`. The files state no user name, and two
+  renders of a questionnaire give the same file. `render_documentation()`
+  still uses officer and flextable, and its PDF still goes through
+  LibreOffice.
 
 ## Minor improvements and bug fixes
 
@@ -74,7 +76,9 @@
   margins, and the heading of the language column was cut before its last
   letter. The headings no longer carry the numbers of Word's heading
   styles ("1.", "1.1.") and look like the section headings of
-  `render_documentation()`.
+  `render_documentation()`. The page numbers at the foot of the page
+  follow `font` and `colors`: they stayed in Calibri and in the default
+  gray.
 
 * In the table of contents of `render_questionnaire()`, the dots that
   lead to a page number take the font, the size and the color of the

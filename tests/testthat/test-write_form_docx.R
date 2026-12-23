@@ -1,32 +1,48 @@
 # The Word authoring form is half of a contract: everything asserted here is
-# something `read_form_docx()` relies on. The structural checks go
-# through the raw WML rather than through officer's summary whenever the
-# stricter statement is about elements (a `w:vMerge` restart with no
-# continuation is invisible to `docx_summary()` but fatal to the parser).
+# something `read_form_docx()` relies on. Every check goes through the raw
+# WML, and the writer needs no suggested package, so nothing here is skipped
+# for want of officer or flextable.
 
-skip_if_no_docx <- function() {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
-}
-
-# One row per Word paragraph of a table cell, columns taken BY NAME: officer
-# added `para_id` between 0.7.6 and 0.7.7, so any positional access would
-# break on the next release.
+# One row per Word paragraph of a table cell, read from the WML as the
+# reader reads it: the text of the `w:t`, a `w:br` as a line break. An empty
+# paragraph is a row with an empty text.
 form_cells <- function(path) {
-  s <- officer::docx_summary(officer::read_docx(path))
-  stopifnot(all(
-    c(
-      "content_type",
-      "text",
-      "table_index",
-      "row_id",
-      "cell_id",
-      "col_span",
-      "row_span"
-    ) %in%
-      names(s)
-  ))
-  s[s$content_type == "table cell", , drop = FALSE]
+  doc <- form_document_xml(path)
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+  out <- list()
+  tables <- xml2::xml_find_all(doc, "/w:document/w:body/w:tbl", ns)
+  for (ti in seq_along(tables)) {
+    trs <- xml2::xml_find_all(tables[[ti]], "w:tr", ns)
+    for (ri in seq_along(trs)) {
+      tcs <- xml2::xml_find_all(trs[[ri]], "w:tc", ns)
+      for (ci in seq_along(tcs)) {
+        for (p in xml2::xml_find_all(tcs[[ci]], "w:p", ns)) {
+          bits <- xml2::xml_find_all(p, ".//w:t | .//w:br", ns)
+          text <- ifelse(
+            xml2::xml_name(bits) == "br",
+            "\n",
+            xml2::xml_text(bits)
+          )
+          out[[length(out) + 1L]] <- data.frame(
+            content_type = "table cell",
+            text = paste(text, collapse = ""),
+            table_index = ti,
+            row_id = ri,
+            cell_id = ci,
+            is_header = !is.na(xml2::xml_find_first(
+              trs[[ri]],
+              "w:trPr/w:tblHeader",
+              ns
+            )),
+            stringsAsFactors = FALSE
+          )
+        }
+      }
+    }
+  }
+  cells <- do.call(rbind, out)
+  cells$doc_index <- seq_len(nrow(cells))
+  cells
 }
 
 # The key column of one block, hints dropped: the reader only ever reads the
@@ -110,7 +126,6 @@ test_that("lss_template_docx() writes a document with one table per block", {
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
 
@@ -136,7 +151,6 @@ test_that("lss_template_docx() writes a document with one table per block", {
 
 test_that("the first table is the Survey block, in the chrome language", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss_template_docx(path, lang = "fr", kinds = c("single", "text"))
@@ -167,7 +181,6 @@ test_that("a Question block carries exactly the rows its kind implies", {
   # Nine kinds through a real Word document, one more kind sweep: local
   # and CI keep it, the CRAN budget does not.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   kinds <- c(
     "single",
@@ -216,7 +229,6 @@ test_that("every kind of the table gets its rows, and only those", {
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("en")
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -245,7 +257,6 @@ test_that("every kind of the table gets its rows, and only those", {
 
 test_that("option, exclusive, cap and other-position values follow the contract", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -376,7 +387,6 @@ pos_written <- function(spec) {
 
 test_that("an unset position of Other is shown as LimeSurvey applies it", {
   skip_on_cran()
-  skip_if_no_docx()
   spec <- pos_spec()
   for (lang in c("en", "fr")) {
     chrome <- lss_chrome_strings(lang)
@@ -415,7 +425,6 @@ test_that("an unset position of Other is shown as LimeSurvey applies it", {
 
 test_that("an explicit End stays End, read back and written", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   spec <- pos_spec("end")
   path <- tempfile(fileext = ".docx")
@@ -438,7 +447,6 @@ test_that("an explicit End stays End, read back and written", {
 
 test_that("the Filter row shows != and a box as written, and reads back", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   filters <- c("Q1 != 2", "Q1 != autre", "Q2[A] = Y", "Q2[B] != Y")
   open <- lapply(seq_along(filters), function(i) {
@@ -511,7 +519,6 @@ test_that("no cell is ever merged and every table has two grid columns", {
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss_template_docx(path, lang = "fr")
@@ -542,30 +549,27 @@ test_that("no cell is ever merged and every table has two grid columns", {
 
 test_that("the template carries the lssdoc-template-version document property", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss_template_docx(path, lang = "fr", kinds = "single")
 
-  props <- officer::doc_properties(officer::read_docx(path))
-  expect_true("lssdoc-template-version" %in% props$tag)
-  expect_identical(props$value[props$tag == "lssdoc-template-version"], "2")
-  expect_identical(
-    props$value[props$tag == "lssdoc-template-version"],
-    as.character(LSS_FORM_VERSION)
-  )
-  expect_identical(props$value[props$tag == "lssdoc-chrome-lang"], "fr")
-  # the property must also be readable without officer, the way the reader
-  # will do it
+  # read the way the reader does it
   dir <- tempfile()
   dir.create(dir)
   utils::unzip(path, files = "docProps/custom.xml", exdir = dir)
   x <- xml2::read_xml(file.path(dir, "docProps", "custom.xml"))
-  node <- xml2::xml_find_first(
-    x,
-    "//*[local-name()='property'][@name='lssdoc-template-version']"
+  prop <- function(name) {
+    xml2::xml_text(xml2::xml_find_first(
+      x,
+      paste0("//*[local-name()='property'][@name='", name, "']")
+    ))
+  }
+  expect_identical(prop("lssdoc-template-version"), "2")
+  expect_identical(
+    as.integer(prop("lssdoc-template-version")),
+    LSS_FORM_VERSION
   )
-  expect_identical(as.integer(trimws(xml2::xml_text(node))), LSS_FORM_VERSION)
+  expect_identical(prop("lssdoc-chrome-lang"), "fr")
 })
 
 test_that("the form renders in every chrome language with its own labels", {
@@ -573,7 +577,6 @@ test_that("the form renders in every chrome language with its own labels", {
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
   skip_on_cran()
-  skip_if_no_docx()
   for (lang in c("en", "fr", "de", "es", "it")) {
     path <- tempfile(fileext = ".docx")
     lss_template_docx(path, lang = lang, kinds = c("single", "array"))
@@ -593,7 +596,6 @@ test_that("the form renders in every chrome language with its own labels", {
 
 test_that("the language suffix appears only when several languages are declared", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   mono <- tempfile(fileext = ".docx")
   bi <- tempfile(fileext = ".docx")
@@ -655,7 +657,6 @@ test_that("the language suffix appears only when several languages are declared"
 
 test_that("a line break in a single-line field is refused, naming the field", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
 
@@ -741,7 +742,6 @@ test_that("lss_template_docx() writes a template for every kind", {
   # real Word document. Exhaustive on purpose, and expensive: it runs
   # locally and in CI, where nothing is on a ten-minute budget.
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss_template_docx(path)
@@ -763,7 +763,6 @@ test_that("lss_template_docx() writes a template for every kind", {
 
 test_that("the title row of a Question block carries the code hint", {
   skip_on_cran()
-  skip_if_no_docx()
   kinds <- c("single", "text")
   for (lang in c("en", "fr", "de", "es", "it")) {
     chrome <- lss_chrome_strings(lang)
@@ -805,7 +804,6 @@ test_that("the title row of a Question block carries the code hint", {
 })
 
 test_that("write_form_docx() validates its arguments", {
-  skip_if_no_docx()
   spec <- lss_example_spec(kinds = "yesno")
   expect_error(
     write_form_docx(spec, tempfile(), lang = "ja"),
@@ -823,7 +821,6 @@ test_that("write_form_docx() validates its arguments", {
 })
 
 test_that("the key column of a Question block is stable", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   spec <- one_lang_spec("multiple")
@@ -843,7 +840,6 @@ test_that("the key column of a Question block is stable", {
 
 test_that("the other option is written with the reserved word of the form", {
   skip_on_cran()
-  skip_if_no_docx()
   chrome <- lss_chrome_strings("fr")
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
@@ -1021,7 +1017,6 @@ test_that("the Encrypted row follows Mandatory, on the kinds that have it", {
 })
 
 test_that("an lss object goes through as_lss_spec(), an empty one is refused", {
-  skip_if_no_docx()
   # an `lss` is a list too: without the class guard it would be re-validated
   # as a spec and fail with a field-level message. It is CONVERTED
   # instead (as_lss_spec()), so an unusable one fails as an unusable survey.
@@ -1037,7 +1032,6 @@ test_that("an lss object goes through as_lss_spec(), an empty one is refused", {
 })
 
 test_that("another classed object is still refused as an unsupported input", {
-  skip_if_no_docx()
   audit <- structure(list(findings = list()), class = "lss_audit")
   expect_error(
     write_form_docx(audit, tempfile(fileext = ".docx")),
@@ -1054,7 +1048,6 @@ test_that("another classed object is still refused as an unsupported input", {
 })
 
 test_that("a tab becomes one space and a carriage return never survives", {
-  skip_if_no_docx()
   expect_identical(lss_form_sanitize("a\tb"), "a b")
   expect_identical(lss_form_sanitize("a\rb"), "ab")
   expect_identical(lss_form_sanitize(c("a\t\tb", "c")), c("a  b", "c"))
@@ -1085,7 +1078,6 @@ test_that("a tab becomes one space and a carriage return never survives", {
 
 test_that("every table is preceded by two paragraphs and the body ends with sectPr", {
   skip_on_cran()
-  skip_if_no_docx()
   # Word merges two tables that touch into one: the pair of empty paragraphs
   # between two blocks is structural, and the reader keys on it.
   path <- tempfile(fileext = ".docx")
@@ -1114,8 +1106,6 @@ test_that("every table is preceded by two paragraphs and the body ends with sect
 test_that("lss_template_docx() writes a multilingual blank form", {
   # Two blank templates written and read back: local and CI keep it.
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
 
   out <- tempfile(fileext = ".docx")
   lss_template_docx(
@@ -1171,8 +1161,6 @@ test_that("an absent cell value becomes an empty cell, not an error", {
 
 test_that("write_form_docx accepts a plain list specification", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
 
   plain <- unclass(lss_example_spec(kinds = c("single", "text"), lang = "fr"))
   out <- tempfile(fileext = ".docx")
@@ -1280,7 +1268,6 @@ test_that("a line break in a setting becomes a space, with a warning", {
 })
 
 test_that("the Settings row is written in the code font, out of proofing", {
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   spec <- lss_spec(
@@ -1325,7 +1312,6 @@ test_that("the Settings row is written in the code font, out of proofing", {
 
 test_that("the blank template's question blocks end with the Settings row", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   lss_template_docx(path, lang = "fr", kinds = c("single", "text"))
@@ -1394,7 +1380,6 @@ test_that("the Type hint names the three types in every chrome language", {
 
 test_that("the wording of an equation is written in the code font, out of proofing", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   spec <- kinds_spec()
@@ -1426,7 +1411,6 @@ test_that("the wording of an equation is written in the code font, out of proofi
 
 test_that("the blank template shows the three new kinds", {
   skip_on_cran()
-  skip_if_no_docx()
   path <- tempfile(fileext = ".docx")
   on.exit(unlink(path), add = TRUE)
   kinds <- c("multinumeric", "arraytext", "arraynumeric", "equation")
@@ -1439,4 +1423,189 @@ test_that("the blank template shows the three new kinds", {
   # the example equation sums the boxes of the numeric battery
   expect_true(any(grepl("{sum(Q01Multinumeric_1.NAOK", values, fixed = TRUE)))
   expect_identical(nrow(check_form_docx(path)), 0L)
+})
+
+# ---- the block table and the document, in the model ---------------------------
+
+form_model_theme <- function() {
+  theme <- lss_render_theme()
+  theme$content_width_in <- lss_content_width_in("A4-portrait")
+  theme$chrome_lang <- "de"
+  theme$lang_tags <- c(fr = "fr-FR", en = "en-GB")
+  theme
+}
+
+# A Question block: a code row, a row in English with a hint and two lines,
+# an empty row in the first language, a row in the chrome.
+form_model_table <- function(theme) {
+  rows <- list(
+    form_row("Typ", "single", mono = TRUE),
+    form_row(
+      "Wording [en]",
+      c("Line 1", "Line 2"),
+      hint = "a hint",
+      lang = "en"
+    ),
+    form_row("Hilfe [fr]", "", lang = "fr"),
+    form_row("Pflicht", "Ja")
+  )
+  form_block_table(theme, rows, "Frage", "Q1", title_hint = "the code")
+}
+
+form_model_runs <- function(tbl, row, cell) {
+  tbl[["rows"]][[row]][["cells"]][[cell]][["blocks"]][[1L]][["runs"]]
+}
+
+form_model_kinds <- function(runs) {
+  vapply(runs, `[[`, character(1), "kind")
+}
+
+test_that("form_block_table() fills the bands and keeps a block together", {
+  theme <- form_model_theme()
+  tbl <- form_model_table(theme)
+  expect_identical(tbl[["kind"]], "table")
+  expect_equal(
+    tbl[["widths"]],
+    doc_in(c(1.60, theme$content_width_in - 1.60))
+  )
+  expect_identical(tbl[["grid"]], doc_rule(0.5, theme$color_grid))
+  expect_identical(tbl[["padding"]], c(3, 3, 3, 3))
+  expect_null(tbl[["header_rows"]])
+  rows <- tbl[["rows"]]
+  expect_length(rows, 5L)
+  for (r in rows) {
+    expect_length(r[["cells"]], 2L)
+    expect_null(r[["cells"]][[1L]][["colspan"]])
+    expect_null(r[["cells"]][[2L]][["colspan"]])
+  }
+  # the title row on the dark band, ruled below
+  expect_identical(
+    lapply(rows[[1L]][["cells"]], `[[`, "fill"),
+    list(theme$color_band_dark, theme$color_band_dark)
+  )
+  expect_identical(
+    rows[[1L]][["rule_below"]],
+    doc_rule(1, theme$color_band_dark)
+  )
+  # the keys on the light band, the values without a fill
+  for (r in rows[-1L]) {
+    expect_identical(r[["cells"]][[1L]][["fill"]], theme$color_band)
+    expect_null(r[["cells"]][[2L]][["fill"]])
+    expect_null(r[["rule_below"]])
+  }
+  # every row is kept with the next, the last with what follows the table
+  expect_identical(
+    vapply(rows, function(r) isTRUE(r[["keep_next"]]), logical(1)),
+    rep(TRUE, 5L)
+  )
+  # one paragraph in each cell
+  for (r in rows) {
+    expect_identical(lengths(lapply(r[["cells"]], `[[`, "blocks")), c(1L, 1L))
+  }
+})
+
+test_that("form_block_table() writes breaks, hints, languages and noproof", {
+  theme <- form_model_theme()
+  tbl <- form_model_table(theme)
+  chrome <- lss_proofing_tag(theme, "chrome")
+  expect_false(is.null(chrome))
+
+  # the block word, then its hint after a break, in the chrome
+  key <- form_model_runs(tbl, 1L, 1L)
+  expect_identical(form_model_kinds(key), c("text", "break", "text"))
+  expect_identical(key[[1L]][["text"]], "Frage")
+  expect_true(key[[1L]][["bold"]])
+  expect_identical(key[[1L]][["color"]], theme$color_white)
+  expect_identical(key[[3L]][["text"]], "the code")
+  expect_true(key[[3L]][["italic"]])
+  expect_identical(key[[3L]][["color"]], theme$color_band)
+  expect_identical(key[[3L]][["size"]], theme$size_help)
+  expect_identical(vapply(key[-2L], `[[`, character(1), "lang"), rep(chrome, 2))
+  # the code of the question, in the code font and out of proofing
+  code <- form_model_runs(tbl, 1L, 2L)
+  expect_length(code, 1L)
+  expect_identical(code[[1L]][["text"]], "Q1")
+  expect_identical(code[[1L]][["font"]], "code")
+  expect_true(code[[1L]][["bold"]])
+  expect_true(code[[1L]][["noproof"]])
+  expect_null(code[[1L]][["lang"]])
+
+  # a code row: the value in the code font, out of proofing
+  type <- form_model_runs(tbl, 2L, 2L)
+  expect_identical(type[[1L]][["font"]], "code")
+  expect_true(type[[1L]][["noproof"]])
+  expect_null(type[[1L]][["lang"]])
+
+  # a key with its hint after a break; two values after one another
+  key <- form_model_runs(tbl, 3L, 1L)
+  expect_identical(form_model_kinds(key), c("text", "break", "text"))
+  expect_identical(key[[1L]][["color"]], theme$color_primary)
+  expect_identical(key[[3L]][["text"]], "a hint")
+  expect_true(key[[3L]][["italic"]])
+  expect_identical(key[[3L]][["color"]], theme$color_muted)
+  expect_identical(vapply(key[-2L], `[[`, character(1), "lang"), rep(chrome, 2))
+  value <- form_model_runs(tbl, 3L, 2L)
+  expect_identical(form_model_kinds(value), c("text", "break", "text"))
+  expect_identical(
+    vapply(value[-2L], `[[`, character(1), "text"),
+    c("Line 1", "Line 2")
+  )
+  expect_identical(
+    vapply(value[-2L], `[[`, character(1), "lang"),
+    rep("en-GB", 2)
+  )
+  expect_null(value[[1L]][["font"]])
+  expect_null(value[[1L]][["noproof"]])
+
+  # an empty value in the first language: an empty paragraph
+  expect_length(form_model_runs(tbl, 4L, 2L), 0L)
+  # a value lssdoc writes in the chrome takes the tag of the chrome
+  yes <- form_model_runs(tbl, 5L, 2L)
+  expect_identical(yes[[1L]][["lang"]], chrome)
+})
+
+test_that("the form document states its properties, its page and its footer", {
+  seen <- NULL
+  local_mocked_bindings(docx_write = function(doc, path, ...) {
+    seen <<- doc
+    invisible(path)
+  })
+  spec <- lss_example_spec(
+    kinds = c("single", "text"),
+    languages = c("fr", "en")
+  )
+  suppressMessages(write_form_docx(
+    spec,
+    tempfile(fileext = ".docx"),
+    lang = "de",
+    proofing_lang = c(fr = "fr-CH")
+  ))
+  title <- loc_text(spec$title, "fr")
+  expect_identical(seen[["meta"]][["title"]], title)
+  expect_identical(seen[["meta"]][["subject"]], "lssdoc form")
+  expect_identical(seen[["meta"]][["lang"]], "fr-CH")
+  expect_identical(
+    seen[["meta"]][["custom"]],
+    c(
+      "lssdoc-template-version" = as.character(LSS_FORM_VERSION),
+      "lssdoc-chrome-lang" = "de"
+    )
+  )
+  expect_identical(seen[["page"]], lss_q_page())
+  expect_identical(seen[["footer"]], list(lss_page_counter(lss_render_theme())))
+
+  blocks <- seen[["blocks"]]
+  kinds <- vapply(blocks, `[[`, character(1), "kind")
+  # the title, one empty paragraph, then each block followed by two empty
+  # paragraphs
+  expect_identical(blocks[[1L]][["runs"]][[1L]][["text"]], title)
+  expect_true(blocks[[1L]][["runs"]][[1L]][["bold"]])
+  tables <- which(kinds == "table")
+  # one survey, two groups, two questions, one quota
+  expect_length(tables, 6L)
+  expect_identical(tables, seq(3L, by = 3L, length.out = length(tables)))
+  expect_identical(length(blocks), tables[[length(tables)]] + 2L)
+  empty <- setdiff(seq_along(blocks), c(1L, tables))
+  expect_true(all(kinds[empty] == "par"))
+  expect_true(all(lengths(lapply(blocks[empty], `[[`, "runs")) == 0L))
 })

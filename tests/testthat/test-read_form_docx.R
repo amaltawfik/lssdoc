@@ -5,9 +5,9 @@
 # (`canonical_spec()`), not raw objects, because the contract carries a survey,
 # not an R field order.
 #
-# The reader itself needs only xml2 and utils::unzip. officer and flextable
-# appear here to GENERATE fixtures (and, once, to build a document the reader
-# must refuse), never to read one.
+# The reader itself needs only xml2 and utils::unzip. Fixtures are written
+# with the writer's own builders; officer and flextable appear here only to
+# build documents the reader must refuse, never to read one.
 
 skip_if_no_docx <- function() {
   skip_if_not_installed("officer")
@@ -28,24 +28,18 @@ form_fixture <- function(
   theme$content_width_in <- lss_content_width_in("A4-portrait")
   theme$chrome <- chrome
   theme$chrome_lang <- chrome_lang
-  doc <- officer::read_docx()
-  doc <- officer::body_add_par(doc, "Questionnaire")
+  theme$lang_tags <- c(fr = "fr-FR")
+  body <- list()
   for (i in seq_along(blocks)) {
     b <- blocks[[i]]
     rows <- lapply(b$rows, function(r) form_row(r[[1L]], r[[2L]]))
-    doc <- form_add_block(doc, theme, rows, b$title, b$value %||% "")
-    if (!is.null(stray) && i == 1L) doc <- officer::body_add_par(doc, stray)
+    body <- form_add_block(body, theme, rows, b$title, b$value %||% "")
+    if (!is.null(stray) && i == 1L) body <- c(body, list(doc_par(stray)))
   }
-  if (!is.na(version)) {
-    doc <- officer::set_doc_properties(
-      doc,
-      values = list(
-        `lssdoc-template-version` = version,
-        `lssdoc-chrome-lang` = chrome_lang
-      )
-    )
+  custom <- if (!is.na(version)) {
+    c("lssdoc-template-version" = version, "lssdoc-chrome-lang" = chrome_lang)
   }
-  print(doc, target = path)
+  docx_write(form_document(body, theme, "Questionnaire", custom), path)
   path
 }
 
@@ -2479,17 +2473,14 @@ form_fixture_no_lang <- function(path, blocks, chrome_lang = "fr") {
   theme$content_width_in <- lss_content_width_in("A4-portrait")
   theme$chrome <- chrome
   theme$chrome_lang <- chrome_lang
-  doc <- officer::read_docx()
-  doc <- officer::body_add_par(doc, "Questionnaire")
+  theme$lang_tags <- c(fr = "fr-FR")
+  body <- list()
   for (b in blocks) {
     rows <- lapply(b$rows, function(r) form_row(r[[1L]], r[[2L]]))
-    doc <- form_add_block(doc, theme, rows, b$title, b$value %||% "")
+    body <- form_add_block(body, theme, rows, b$title, b$value %||% "")
   }
-  doc <- officer::set_doc_properties(
-    doc,
-    values = list(`lssdoc-template-version` = as.character(LSS_FORM_VERSION))
-  )
-  print(doc, target = path)
+  custom <- c("lssdoc-template-version" = as.character(LSS_FORM_VERSION))
+  docx_write(form_document(body, theme, "Questionnaire", custom), path)
   path
 }
 

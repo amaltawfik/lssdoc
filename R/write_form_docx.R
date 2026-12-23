@@ -14,13 +14,12 @@
 # * a value cell holds content and nothing else -- hints live in the KEY cell,
 #   after a soft return, where the reader's "first line of the key cell" rule
 #   discards them;
-# * several values in one cell are separated by soft returns (flextable emits
-#   one paragraph per cell, so `"\n"` is the only separator available), which
-#   is why a single-line field carrying a line break is refused outright
-#   rather than written as something the reader would read back as two values;
-# * cells are NEVER merged: `merge_at()` / `merge_h()` / `merge_v()` would make
-#   the document unreadable to the parser, which refuses `w:gridSpan` and
-#   `w:vMerge`;
+# * several values in one cell are separated by soft returns, in the one
+#   paragraph of the cell, which is why a single-line field carrying a line
+#   break is refused outright rather than written as something the reader
+#   would read back as two values;
+# * cells are NEVER merged: a cell spanning columns would make the document
+#   unreadable to the parser, which refuses `w:gridSpan` and `w:vMerge`;
 # * the contract version travels in the custom document property
 #   `lssdoc-template-version` (see `LSS_FORM_VERSION`).
 
@@ -1182,16 +1181,25 @@ form_rows_for_quota <- function(quota, k, chrome, languages, hints = FALSE) {
 
 # ---- the block table -----------------------------------------------------------
 
-#' Build one block as a two-column flextable
+#' Build one block as a two-column table of the document model
 #'
 #' Row 1 is the title row on the dark band (block word on the left, with
-#' the hint on the question code after a soft return in a blank template,
+#' the hint on the question code after a line break in a blank template,
 #' the question code on the right for a Question block, empty otherwise); rows
 #' 2..n are key/value rows, the key bold on the light band with its optional
-#' muted hint after a soft return, the value on white. Widths come from
+#' muted hint after a line break, the value without a fill. Widths come from
 #' `theme$content_width_in` so the block sits flush between the margins like
-#' every other panel of the package. No cell is ever merged.
+#' every other panel of the package. No cell is ever merged. Every row is
+#' kept with the next, and the last one with the paragraph after the table:
+#' a block stays on one page when it fits, and Word does not cut its last
+#' row between two pages.
 #'
+#' The languages for Word's spelling checker: the keys, their hints and the
+#' block word are chrome, the code of the title row and the values in the
+#' code font are left out of proofing, and a value takes the language of its
+#' row, or the chrome (yes / no, the action of a quota).
+#'
+#' @return A `doc_table()`.
 #' @keywords internal
 #' @noRd
 form_block_table <- function(
@@ -1201,163 +1209,99 @@ form_block_table <- function(
   title_value = "",
   title_hint = NULL
 ) {
-  n <- length(rows) + 1L
-  df <- data.frame(
-    key = rep("", n),
-    value = rep("", n),
-    stringsAsFactors = FALSE
-  )
-  ft <- flextable::flextable(df)
-  ft <- flextable::delete_part(ft, part = "header")
-
-  txt <- function(...) officer::fp_text(font.family = theme$font_body, ...)
-  title_key_props <- txt(
-    font.size = theme$size_question,
-    bold = TRUE,
-    color = theme$color_white
-  )
-  title_val_props <- officer::fp_text(
-    font.family = theme$font_code,
-    font.size = theme$size_question,
-    bold = TRUE,
-    color = theme$color_white
-  )
-  key_props <- txt(
-    font.size = theme$size_question,
-    bold = TRUE,
-    color = theme$color_primary
-  )
-  hint_props <- txt(
-    font.size = theme$size_help,
-    italic = TRUE,
-    color = theme$color_muted
-  )
-  body_props <- txt(font.size = theme$size_question, color = theme$color_text)
-  code_props <- officer::fp_text(
-    font.family = theme$font_code,
-    font.size = theme$size_question,
-    color = theme$color_text
-  )
+  size <- theme$size_question
+  chrome_tag <- lss_proofing_tag(theme, "chrome")
+  key_runs <- function(key, hint, color, hint_color) {
+    list(
+      doc_text(key, bold = TRUE, color = color, size = size, lang = chrome_tag),
+      if (!is.null(hint) && nzchar(hint)) {
+        list(
+          doc_break(),
+          doc_text(
+            hint,
+            italic = TRUE,
+            color = hint_color,
+            size = theme$size_help,
+            lang = chrome_tag
+          )
+        )
+      }
+    )
+  }
 
   # The hint of the title row sits on the dark band, where the muted grey of
   # the other hints would not read: it takes the light band colour. Like
   # every key cell, the reader keeps only the first line (the block word).
-  title_chunks <- list(flextable::as_chunk(title_key, props = title_key_props))
-  if (!is.null(title_hint) && nzchar(title_hint)) {
-    title_hint_props <- txt(
-      font.size = theme$size_help,
-      italic = TRUE,
-      color = theme$color_band
-    )
-    title_chunks <- c(
-      title_chunks,
-      list(
-        flextable::as_chunk("\n", props = title_key_props),
-        flextable::as_chunk(title_hint, props = title_hint_props)
+  title <- doc_row(
+    list(
+      doc_cell(
+        doc_par(key_runs(
+          title_key,
+          title_hint,
+          theme$color_white,
+          theme$color_band
+        )),
+        fill = theme$color_band_dark
+      ),
+      doc_cell(
+        doc_par(doc_text(
+          title_value,
+          bold = TRUE,
+          color = theme$color_white,
+          size = size,
+          font = "code",
+          noproof = TRUE
+        )),
+        fill = theme$color_band_dark
       )
-    )
-  }
-  ft <- flextable::compose(
-    ft,
-    i = 1L,
-    j = "key",
-    value = do.call(flextable::as_paragraph, title_chunks)
-  )
-  ft <- flextable::compose(
-    ft,
-    i = 1L,
-    j = "value",
-    value = flextable::as_paragraph(
-      flextable::as_chunk(title_value, props = title_val_props)
-    )
+    ),
+    keep_next = TRUE,
+    rule_below = doc_rule(1, theme$color_band_dark)
   )
 
-  for (k in seq_along(rows)) {
+  body <- lapply(seq_along(rows), function(k) {
     r <- rows[[k]]
-    chunks <- list(flextable::as_chunk(r$key, props = key_props))
-    if (!is.null(r$hint) && nzchar(r$hint)) {
-      chunks <- c(
-        chunks,
-        list(
-          flextable::as_chunk("\n", props = key_props),
-          flextable::as_chunk(r$hint, props = hint_props)
-        )
-      )
-    }
-    ft <- flextable::compose(
-      ft,
-      i = k + 1L,
-      j = "key",
-      value = do.call(flextable::as_paragraph, chunks)
-    )
-    props <- if (isTRUE(r$mono)) code_props else body_props
+    mono <- isTRUE(r$mono)
+    lang <- if (!mono) lss_proofing_tag(theme, r$lang %||% "chrome")
     lines <- lss_form_sanitize(r$lines)
-    value_chunks <- list()
+    value <- vector("list", 2L * length(lines) - 1L)
     for (i in seq_along(lines)) {
       if (i > 1L) {
-        value_chunks[[length(value_chunks) + 1L]] <-
-          flextable::as_chunk("\n", props = props)
+        value[[2L * i - 2L]] <- doc_break()
       }
-      value_chunks[[length(value_chunks) + 1L]] <-
-        flextable::as_chunk(lines[[i]], props = props)
+      value[[2L * i - 1L]] <- doc_text(
+        lines[[i]],
+        color = theme$color_text,
+        size = size,
+        font = if (mono) "code",
+        lang = lang,
+        noproof = if (mono) TRUE
+      )
     }
-    ft <- flextable::compose(
-      ft,
-      i = k + 1L,
-      j = "value",
-      value = do.call(flextable::as_paragraph, value_chunks)
+    doc_row(
+      list(
+        doc_cell(
+          doc_par(key_runs(
+            r$key,
+            r$hint,
+            theme$color_primary,
+            theme$color_muted
+          )),
+          fill = theme$color_band
+        ),
+        doc_cell(doc_par(value))
+      ),
+      keep_next = TRUE
     )
-  }
+  })
 
-  body_rows <- seq_len(n)[-1L]
-  ft <- flextable::bg(ft, i = 1L, bg = theme$color_band_dark, part = "body")
-  if (length(body_rows)) {
-    ft <- flextable::bg(
-      ft,
-      i = body_rows,
-      j = "key",
-      bg = theme$color_band,
-      part = "body"
-    )
-    ft <- flextable::bg(
-      ft,
-      i = body_rows,
-      j = "value",
-      bg = theme$color_white,
-      part = "body"
-    )
-  }
-  ft <- flextable::valign(ft, valign = "top", part = "body")
-  ft <- flextable::align(ft, align = "left", part = "body")
-  ft <- flextable::padding(ft, padding = 3, part = "body")
-  ft <- flextable::border_remove(ft)
-  thin <- officer::fp_border(color = theme$color_grid, width = 0.5)
-  strong <- officer::fp_border(color = theme$color_band_dark, width = 1)
-  ft <- flextable::border_outer(ft, border = thin, part = "body")
-  ft <- flextable::border_inner_h(ft, border = thin, part = "body")
-  ft <- flextable::vline(ft, j = "key", border = thin, part = "body")
-  ft <- flextable::hline(ft, i = 1L, border = strong, part = "body")
-  ft <- flextable::set_table_properties(ft, layout = "fixed")
   key_width <- 1.60
-  ft <- flextable::width(ft, j = "key", width = key_width, unit = "in")
-  ft <- flextable::width(
-    ft,
-    j = "value",
-    width = theme$content_width_in - key_width,
-    unit = "in"
+  doc_table(
+    doc_in(c(key_width, theme$content_width_in - key_width)),
+    c(list(title), body),
+    grid = doc_rule(0.5, theme$color_grid),
+    padding = c(3, 3, 3, 3)
   )
-  # The languages for Word's spelling checker: the keys, their hints and
-  # the block word are chrome, the code of the title row and the values in
-  # the code font are left out of proofing, and a value takes the language
-  # of its row, or the chrome (yes / no, the action of a quota).
-  roles <- c(
-    list(c("chrome", "code")),
-    lapply(rows, function(r) {
-      c("chrome", if (isTRUE(r$mono)) "code" else r$lang %||% "chrome")
-    })
-  )
-  ft <- lss_proofing_mark_rows(ft, theme, roles)
-  flextable::keep_with_next(ft, part = "body")
 }
 
 #' Tame the control characters a cell cannot carry
@@ -1366,10 +1310,9 @@ form_block_table <- function(
 #' space (Word would store it as an invisible jump and the reader would see it
 #' inside a label), a carriage return is DROPPED (the value splitter already
 #' cut the text on it, so a leftover CR could only add an empty value), and
-#' every other C0 control character is dropped outright -- flextable would
-#' emit invalid XML and Word would refuse the file. Line feeds never reach
-#' here: they are consumed by the line splitters above and re-emitted as soft
-#' returns.
+#' every other C0 control character is dropped outright -- XML cannot carry
+#' it and Word would refuse the file. Line feeds never reach here: they are
+#' consumed by the line splitters above and re-emitted as line breaks.
 #' @keywords internal
 #' @noRd
 lss_form_sanitize <- function(lines) {
@@ -1387,21 +1330,69 @@ lss_form_sanitize <- function(lines) {
 #'
 #' Word merges two tables that touch into a single table when the document is
 #' saved, which would destroy the block boundary; the separator is structural,
-#' not cosmetic.
+#' not cosmetic, and the reader wants it empty.
+#'
+#' @param blocks The blocks of the body so far.
+#' @return `blocks`, with the table and the two paragraphs appended.
 #' @keywords internal
 #' @noRd
 form_add_block <- function(
-  doc,
+  blocks,
   theme,
   rows,
   title_key,
   title_value = "",
   title_hint = NULL
 ) {
-  ft <- form_block_table(theme, rows, title_key, title_value, title_hint)
-  doc <- flextable::body_add_flextable(doc, ft, align = "left")
-  doc <- officer::body_add_par(doc, "")
-  officer::body_add_par(doc, "")
+  c(
+    blocks,
+    list(
+      form_block_table(theme, rows, title_key, title_value, title_hint),
+      doc_par(list()),
+      doc_par(list())
+    )
+  )
+}
+
+#' The form, in the document model
+#'
+#' The title of the survey and one empty paragraph, then the blocks, on the
+#' page of the other documents with the page counter at the foot of every
+#' page. The contract version and the chrome language travel as custom
+#' properties, where `read_form_docx()` looks for them.
+#'
+#' @param blocks The blocks, as `form_add_block()` builds them.
+#' @param title The title of the survey in its first language.
+#' @param custom The custom properties: a named character vector, or `NULL`
+#'   for none.
+#' @return A `doc_document()`.
+#' @keywords internal
+#' @noRd
+form_document <- function(blocks, theme, title, custom = NULL) {
+  heading <- doc_par(doc_text(
+    title,
+    bold = TRUE,
+    color = theme$color_primary,
+    size = theme$size_heading1
+  ))
+  meta <- list(
+    title = doc_clean(title),
+    subject = "lssdoc form",
+    lang = theme$lang_tags[[1L]]
+  )
+  meta$custom <- custom
+  doc_document(
+    c(list(heading, doc_par(list())), blocks),
+    page = lss_q_page(),
+    defaults = list(
+      font_body = theme$font_body,
+      font_code = theme$font_code,
+      size = theme$size_question,
+      color = theme$color_text
+    ),
+    meta = meta,
+    footer = lss_page_counter(theme)
+  )
 }
 
 # ---- the exported renderers ------------------------------------------------------
@@ -1481,22 +1472,19 @@ form_add_block <- function(
 #'   the version of this contract: 2 since lssdoc 0.4.0, which added the
 #'   Encrypted row. lssdoc 0.3.0 reads version 1 only.
 #'
-#' Requires the suggested packages \pkg{officer} and \pkg{flextable}.
+#' lssdoc writes the file itself: no suggested package is needed.
 #'
 #' @examples
-#' if (requireNamespace("officer", quietly = TRUE) &&
-#'     requireNamespace("flextable", quietly = TRUE)) {
-#'   spec <- lss_spec(
-#'     title = "Demo",
-#'     groups = list(list(title = "G", questions = list(
-#'       list(code = "q1", kind = "single", text = "Oui ou non ?",
-#'            options = list(list(text = "Oui"), list(text = "Non")))
-#'     )))
-#'   )
-#'   out <- tempfile(fileext = ".docx")
-#'   write_form_docx(spec, out, lang = "fr")
-#'   file.exists(out)
-#' }
+#' spec <- lss_spec(
+#'   title = "Demo",
+#'   groups = list(list(title = "G", questions = list(
+#'     list(code = "q1", kind = "single", text = "Oui ou non ?",
+#'          options = list(list(text = "Oui"), list(text = "Non")))
+#'   )))
+#' )
+#' out <- tempfile(fileext = ".docx")
+#' write_form_docx(spec, out, lang = "fr")
+#' file.exists(out)
 #' @seealso [lss_template_docx()] for a blank template, [lss_spec()],
 #'   [write_lss()], [render_documentation()].
 #' @export
@@ -1508,18 +1496,6 @@ write_form_docx <- function(
   strict = TRUE,
   proofing_lang = NULL
 ) {
-  for (pkg in c("officer", "flextable")) {
-    if (!requireNamespace(pkg, quietly = TRUE)) {
-      lssdoc_abort(
-        # nocov start
-        c(
-          "Writing a {.file .docx} form requires the {.pkg {pkg}} package.",
-          "i" = "Install it with {.run install.packages(\"{pkg}\")}."
-        ),
-        class = "lssdoc_missing_suggest"
-      ) # nocov end
-    }
-  }
   if (!inherits(spec, "lss_spec")) {
     # A parsed survey is the "modify an existing questionnaire" entry point:
     # it is converted to a specification first, so the author edits the form
@@ -1574,50 +1550,30 @@ write_form_docx <- function(
   theme$chrome <- chrome
   theme$chrome_lang <- lang
   # The language tag of each content language, for Word's spelling checker:
-  # the first goes to styles.xml, the others to the rows of their language
-  # (form_block_table(), lss_apply_proofing()).
+  # the first is the language of the document, the others go to the runs
+  # of their rows (form_block_table()).
   theme$lang_tags <- stats::setNames(
     lss_proofing_tags(proofing_lang, languages),
     languages
   )
 
-  doc <- officer::read_docx()
-  survey_title <- loc_text(spec$title, languages[[1L]])
-  doc <- officer::body_add_fpar(
-    doc,
-    officer::fpar(lss_proofing_run(
-      officer::ftext(
-        survey_title,
-        prop = officer::fp_text(
-          font.family = theme$font_body,
-          font.size = theme$size_heading1,
-          bold = TRUE,
-          color = theme$color_primary
-        )
-      ),
-      theme,
-      languages[[1L]]
-    ))
-  )
-  doc <- officer::body_add_par(doc, "")
-
-  doc <- form_add_block(
-    doc,
+  blocks <- form_add_block(
+    list(),
     theme,
     form_rows_for_survey(spec, chrome, languages, hints),
     chrome$form_block_survey
   )
   for (gi in seq_along(spec$groups)) {
     g <- spec$groups[[gi]]
-    doc <- form_add_block(
-      doc,
+    blocks <- form_add_block(
+      blocks,
       theme,
       form_rows_for_group(g, gi, chrome, languages),
       chrome$form_block_group
     )
     for (q in g$questions) {
-      doc <- form_add_block(
-        doc,
+      blocks <- form_add_block(
+        blocks,
         theme,
         form_rows_for_question(q, lss_kinds, chrome, languages, hints),
         chrome$form_block_question,
@@ -1627,37 +1583,24 @@ write_form_docx <- function(
     }
   }
   for (k in seq_along(spec$quotas)) {
-    doc <- form_add_block(
-      doc,
+    blocks <- form_add_block(
+      blocks,
       theme,
       form_rows_for_quota(spec$quotas[[k]], k, chrome, languages, hints),
       chrome$form_block_quota
     )
   }
 
-  doc <- officer::set_doc_properties(
-    doc,
-    title = survey_title,
-    subject = "lssdoc form",
-    values = list(
-      `lssdoc-template-version` = as.character(LSS_FORM_VERSION),
-      `lssdoc-chrome-lang` = lang
+  doc <- form_document(
+    blocks,
+    theme,
+    loc_text(spec$title, languages[[1L]]),
+    custom = c(
+      "lssdoc-template-version" = as.character(LSS_FORM_VERSION),
+      "lssdoc-chrome-lang" = lang
     )
   )
-  doc <- officer::body_set_default_section(
-    doc,
-    lss_render_section_props(
-      "A4-portrait",
-      1L,
-      theme = theme,
-      header_titles = character(0)
-    )
-  )
-  # The officer template declares en-US for the whole document: the first
-  # language takes its place, the marked blocks declare the others.
-  lss_q_set_styles_lang(doc, theme$lang_tags[[1]])
-  lss_apply_proofing(doc, theme)
-  print(doc, target = path)
+  docx_write(doc, path)
 
   n_q <- sum(vapply(spec$groups, function(g) length(g$questions), integer(1)))
   cli::cli_alert_success(
@@ -1709,24 +1652,18 @@ write_form_docx <- function(
 #' "Autre" is written with an explicit code (`9 = Autre`) -- which the hint
 #' under the Options key spells out.
 #'
-#' Requires the suggested packages \pkg{officer} and \pkg{flextable}.
+#' lssdoc writes the file itself: no suggested package is needed.
 #'
 #' @examples
-#' if (requireNamespace("officer", quietly = TRUE) &&
-#'     requireNamespace("flextable", quietly = TRUE)) {
-#'   out <- tempfile(fileext = ".docx")
-#'   lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
-#'   file.exists(out)
-#' }
+#' out <- tempfile(fileext = ".docx")
+#' lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
+#' file.exists(out)
 #' \donttest{
 #' # A bilingual questionnaire, with French labels on the form itself.
-#' if (requireNamespace("officer", quietly = TRUE) &&
-#'     requireNamespace("flextable", quietly = TRUE)) {
-#'   both <- tempfile(fileext = ".docx")
-#'   lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
-#'                     kinds = "single")
-#'   file.exists(both)
-#' }
+#' both <- tempfile(fileext = ".docx")
+#' lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
+#'                   kinds = "single")
+#' file.exists(both)
 #' }
 #' @seealso [write_form_docx()] to render an existing specification,
 #'   [lss_spec()], [write_lss()].

@@ -9,16 +9,15 @@
 #
 # Constraints this file obeys:
 #
-# * xml2 + `utils::unzip()` only. officer and flextable stay in Suggests and
-#   are needed to WRITE a form, never to read one: an author hands back a
-#   `.docx` and must be able to turn it into a `.lss` on a bare installation.
+# * xml2 + `utils::unzip()` only: an author hands back a `.docx` and must be
+#   able to turn it into a `.lss` on a bare installation.
 # * a value cell is CONTENT and nothing else; hints live in the key cell after
 #   a soft return, and only the first line of a key cell is read.
 # * a text keeps its no-break spaces (U+00A0, U+202F) as typed: they are the
 #   French typography of its author. A key, a code and every other structural
 #   value reads them as plain spaces.
-# * a line is a paragraph OR a soft return (`w:br`): flextable can only emit
-#   soft returns, a Word author types either, and both must mean "next value".
+# * a line is a paragraph OR a soft return (`w:br`): the writer emits soft
+#   returns, a Word author types either, and both must mean "next value".
 # * the case of a code is never changed (`A`, `Y`, `Q01Single` must survive).
 #   Only keys,
 #   the closed vocabularies (kind, yes/no, quota action, other position) and
@@ -344,7 +343,7 @@ form_record <- function(ctx, cnd, severity = "error") {
 #'
 #' `word/document.xml` carries the blocks, `docProps/custom.xml` the contract
 #' version. Only these two entries are extracted, and only with
-#' [utils::unzip()], so reading a form never needs officer.
+#' [utils::unzip()], so reading a form needs no other package.
 #'
 #' @param path Path to the `.docx` file.
 #' @return A list with `path`, `document` (an `xml_document`) and `custom`
@@ -539,10 +538,10 @@ form_refuse_document_features <- function(doc, ctx) {
 
 #' The lines of one cell, plus the automatic-numbering flag
 #'
-#' A line is a paragraph OR a soft return: flextable writes a multi-valued
-#' cell with `w:br` (its model is one paragraph per cell), an author typing
-#' Enter creates `w:p` and Shift+Enter creates `w:br`, and all three must mean
-#' "next value". `keep_nbsp = TRUE` for a value cell (`form_clean_line()`).
+#' A line is a paragraph OR a soft return: the writer puts the values of a
+#' cell in one paragraph, separated by `w:br`, an author typing Enter creates
+#' `w:p` and Shift+Enter creates `w:br`, and all three must mean "next
+#' value". `keep_nbsp = TRUE` for a value cell (`form_clean_line()`).
 #' @keywords internal
 #' @noRd
 form_cell_lines <- function(tc, keep_nbsp = FALSE) {
@@ -3279,8 +3278,6 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #'
 #' Reading needs no suggested package: only \pkg{xml2} and [utils::unzip()],
 #' so an author's file can be turned into a `.lss` on a bare installation.
-#' \pkg{officer} and \pkg{flextable} are needed to WRITE a form, never to read
-#' one.
 #'
 #' @param path Character. Path of the `.docx` form to read.
 #'
@@ -3341,13 +3338,10 @@ form_assemble <- function(survey, groups, quotas, ctx) {
 #' instead of stopping at the first.
 #'
 #' @examples
-#' if (requireNamespace("officer", quietly = TRUE) &&
-#'     requireNamespace("flextable", quietly = TRUE)) {
-#'   form <- tempfile(fileext = ".docx")
-#'   lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-#'   spec <- read_form_docx(form)
-#'   spec
-#' }
+#' form <- tempfile(fileext = ".docx")
+#' lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+#' spec <- read_form_docx(form)
+#' spec
 #' @seealso [write_form_docx()] and [lss_template_docx()] to write the form,
 #'   [check_form_docx()] for a dry run, [lss_spec()], [write_lss()].
 #' @export
@@ -3381,12 +3375,9 @@ read_form_docx <- function(path) {
 #'   A `print()` method summarizes it.
 #'
 #' @examples
-#' if (requireNamespace("officer", quietly = TRUE) &&
-#'     requireNamespace("flextable", quietly = TRUE)) {
-#'   form <- tempfile(fileext = ".docx")
-#'   lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-#'   check_form_docx(form)
-#' }
+#' form <- tempfile(fileext = ".docx")
+#' lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+#' check_form_docx(form)
 #' @seealso [read_form_docx()], [write_form_docx()], [lss_template_docx()].
 #' @export
 check_form_docx <- function(path) {

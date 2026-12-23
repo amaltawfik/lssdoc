@@ -384,11 +384,56 @@ surveys, each exported to PDF by Word:
   broken at the same characters, every baseline within 0.17 pt and the
   lines of the tables within 0.12 pt.
 
+## The form
+
+`write_form_docx()` and `lss_template_docx()` are the third on the Word
+writer (`R/write_form_docx.R`). The form has no PDF.
+`form_block_table()` gives a block as a `doc_table()` of two columns,
+`form_add_block()` follows it with two empty paragraphs and
+`form_document()` adds the title, the page, the page counter and the two
+custom properties `read_form_docx()` looks for
+(`lssdoc-template-version`, `lssdoc-chrome-lang`).
+
+What the reader relies on is written as before: one paragraph in a cell,
+values separated by a line break, a hint after a line break in the key
+cell, no merged cell, two empty paragraphs between two tables (Word
+joins tables that touch when it saves).
+
+Every row is kept with the next, the last one with the paragraph after
+the table, as flextable did. Without it on the last row Word cut that
+row between two pages: two tables of the blank template ran over a page
+break.
+
+flextable wrote the padding of a cell as paragraph spacing and indents,
+in cells without margins. The model writes cell margins. In Word the
+two give the same rows within 1 pt. flextable also wrote a row height of
+0.25 in with the rule `auto` on every row: Word takes the height from
+the content (the rows of the old cover, 16.2 pt, are under it), so the
+model needs no row height.
+
+Compared on 2026-12-23 with the blank template of the old engine, each
+exported to PDF by Word:
+
+- Word opens the new file without a repair and it validates against the
+  schema.
+- The 28 blocks start on the same pages and no table runs over a page
+  break in either file. The columns have the same widths, the rows the
+  same heights within 1 pt, and the fills, lines and font sizes are the
+  same, except that the value cells have no fill where they were white.
+- An empty paragraph is 12.2 pt tall where officer's was 14.1 pt. The
+  first table sits 2 pt higher and the gap between two tables is about
+  4 pt smaller, so a block starts up to 10 pt higher on its page.
+- A form saved again by Word, and one converted by LibreOffice, read
+  back identical to the original with `read_form_docx()`, for the demo
+  survey and for a blank template in two languages. The count of tables
+  stays the same and the two custom properties survive.
+- The blank template is written in 0.8 s and the form of the demo survey
+  in 1.4 s. The old engine took 40 to 45 s for the latter.
+
 ## The PDF
 
 `typst_write()` writes a document of the model as a PDF with Typst. The
-questionnaire is the first document on it (2026-12-23). Tables are not
-written yet.
+questionnaire and the audit document are on it (2026-12-23).
 
 ### Finding Typst
 

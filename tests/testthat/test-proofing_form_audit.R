@@ -170,8 +170,6 @@ test_that("the PDF path of the audit passes proofing_lang on", {
 
 test_that("the form declares the language of each row", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   spec <- lss_example_spec(
     kinds = c("single", "multiple", "text"),
     languages = c("fr", "en")
@@ -244,8 +242,6 @@ test_that("the form declares the language of each row", {
 
 test_that("proofing_lang gives the tags of the form", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   spec <- lss_example_spec(kinds = "single", languages = c("fr", "en"))
   parts <- fa_form(
     spec,
@@ -263,8 +259,6 @@ test_that("proofing_lang gives the tags of the form", {
 
 test_that("lss_template_docx() passes proofing_lang on", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(lss_template_docx(
@@ -282,8 +276,6 @@ test_that("lss_template_docx() passes proofing_lang on", {
 
 test_that("a form written with proofing_lang reads back the same", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   spec <- lss_example_spec(
     kinds = c("single", "multiple", "array", "text"),
     languages = c("fr", "en")
@@ -303,8 +295,6 @@ test_that("a form written with proofing_lang reads back the same", {
 # ---- a wrong proofing_lang ------------------------------------------------------
 
 test_that("a wrong proofing_lang stops each writer with a classed error", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   spec <- lss_example_spec(kinds = "single", languages = c("fr", "en"))
   for (value in list("fr CH", c(it = "it-CH"), "fr-CH", NA_character_)) {

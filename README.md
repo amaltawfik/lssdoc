@@ -128,9 +128,8 @@ Or with **remotes**:
 remotes::install_github("amaltawfik/lssdoc")
 ```
 
-`render_documentation()` and `write_form_docx()` use **officer** and
-**flextable** (declared as `Suggests`). The rest of the package works
-without them.
+`render_documentation()` uses **officer** and **flextable** (declared as
+`Suggests`). The rest of the package works without them.
 
 ## Quick tour
 

@@ -94,22 +94,19 @@ the version of this contract: 2 since lssdoc 0.4.0, which added the
 Encrypted row. lssdoc 0.3.0 reads version 1 only.
 }
 
-Requires the suggested packages \pkg{officer} and \pkg{flextable}.
+lssdoc writes the file itself: no suggested package is needed.
 }
 \examples{
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  spec <- lss_spec(
-    title = "Demo",
-    groups = list(list(title = "G", questions = list(
-      list(code = "q1", kind = "single", text = "Oui ou non ?",
-           options = list(list(text = "Oui"), list(text = "Non")))
-    )))
-  )
-  out <- tempfile(fileext = ".docx")
-  write_form_docx(spec, out, lang = "fr")
-  file.exists(out)
-}
+spec <- lss_spec(
+  title = "Demo",
+  groups = list(list(title = "G", questions = list(
+    list(code = "q1", kind = "single", text = "Oui ou non ?",
+         options = list(list(text = "Oui"), list(text = "Non")))
+  )))
+)
+out <- tempfile(fileext = ".docx")
+write_form_docx(spec, out, lang = "fr")
+file.exists(out)
 }
 \seealso{
 \code{\link[=lss_template_docx]{lss_template_docx()}} for a blank template, \code{\link[=lss_spec]{lss_spec()}},
