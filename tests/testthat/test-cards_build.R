@@ -195,7 +195,8 @@ test_that("a group condition sits under the banner, a hidden banner still counts
   expect_true(filter$keep_next)
   expect_identical(filter$runs[[1L]]$color, s$theme$color_muted)
   expect_true(any(vapply(filter$runs, function(r) isTRUE(r$noproof), NA)))
-  expect_identical(blocks[[3L]]$kind, "space")
+  expect_identical(blocks[[3L]]$kind, "table")
+  expect_identical(blocks[[4L]]$kind, "space")
 
   hidden <- lss_group_blocks(
     g,
