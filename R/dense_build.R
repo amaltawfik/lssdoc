@@ -17,7 +17,10 @@ lss_dense_meta <- c(
 
 #' The table layout of the documentation
 #'
-#' One `doc_table()`: a header row repeated on every page, then one row for
+#' A legend, then one `doc_table()`. The legend is a muted chrome paragraph
+#' at the size of the meta, kept with the table, that says how a language
+#' column reads (`table_legend`, or `table_legend_no_help` without the
+#' help). The table: a header row repeated on every page, then one row for
 #' each record of `rows`. A record of kind `group` carries the anchor of the
 #' group (`lss_group_bookmark()`) on its Field cell, the target of the table
 #' of contents.
@@ -27,7 +30,8 @@ lss_dense_meta <- c(
 #' @param langs The languages of the document, one column each.
 #' @param show_help Whether a question cell shows the help text.
 #' @param state The render state: `show_raw_filter` is read.
-#' @return A list holding the table, or an empty list when there is no row.
+#' @return A list holding the legend and the table, or an empty list when
+#'   there is no row.
 #' @keywords internal
 #' @noRd
 lss_dense_blocks <- function(
@@ -74,13 +78,32 @@ lss_dense_blocks <- function(
       table_rows[[i]][[field]] <- looks[[i]][[field]]
     }
   }
-  list(lss_grid_table(
-    widths,
-    table_rows,
-    theme,
-    header_rows = 1L,
-    padding = c(2, 3, 2, 3)
-  ))
+  legend <- doc_par(
+    lss_run(
+      if (isTRUE(show_help)) {
+        theme$chrome$table_legend
+      } else {
+        theme$chrome$table_legend_no_help
+      },
+      theme,
+      "chrome",
+      size = theme$size_meta,
+      color = theme$color_muted
+    ),
+    space_before = 0,
+    space_after = 4,
+    keep_next = TRUE
+  )
+  list(
+    legend,
+    lss_grid_table(
+      widths,
+      table_rows,
+      theme,
+      header_rows = 1L,
+      padding = c(2, 3, 2, 3)
+    )
+  )
 }
 
 #' The sizes of the table: body and header
@@ -208,7 +231,7 @@ lss_dense_field_labels <- function(rows, theme) {
         welcome = chrome$welcome_text_title,
         endtext = chrome$end_text_title,
         group = chrome$item_group,
-        group_description = ,
+        group_description = chrome$description_title,
         group_filter = ,
         group_random = ,
         scale_header = ,

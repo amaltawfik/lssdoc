@@ -175,43 +175,46 @@ test_that("cards: the names block sits under the heading and the filter, above t
                c(en = "", fr = ""))
   doc <- gn_render(gn_lss(descriptions = desc, relevance = "age > 17"),
                    "cards")
-  # Group 1: heading, filter paragraph, then one table of two rows.
+  # Group 1: heading, filter paragraph, then one table: the row of language
+  # names, the names row and the description row.
   a <- gn_after(doc, "lssdoc_group_1", 2L)
   expect_identical(parity_node_text(a$at), "1. \u00C9tudes")
   expect_identical(xml2::xml_name(a$after[[1]]), "p")
   expect_match(parity_node_text(a$after[[1]]), "^Filter: ")
   expect_identical(xml2::xml_name(a$after[[2]]), "tbl")
   rows <- gn_cells(a$after[[2]])
-  expect_length(rows, 2L)
-  expect_identical(rows[[1]], c(theme$empty_marker, "1. \u00C9tudes"))
-  expect_identical(rows[[2]], c("About studies.", "Sur les \u00E9tudes."))
-  # No header row.
+  expect_length(rows, 3L)
+  expect_identical(rows[[1]], c("Language", "English", "Fran\u00E7ais"))
+  expect_identical(rows[[2]], c("Group", theme$empty_marker, "1. \u00C9tudes"))
+  expect_identical(rows[[3]],
+                   c("Description", "About studies.", "Sur les \u00E9tudes."))
   expect_length(xml2::xml_find_all(a$after[[2]], "w:tr[w:trPr/w:tblHeader]",
-                                   gn_w), 0L)
+                                   gn_w), 1L)
   trs <- xml2::xml_find_all(a$after[[2]], "w:tr", gn_w)
-  tcs <- xml2::xml_find_all(trs[[1]], "w:tc", gn_w)
-  name_run <- gn_run(tcs[[2]])
+  tcs <- xml2::xml_find_all(trs[[2]], "w:tc", gn_w)
+  name_run <- gn_run(tcs[[3]])
   expect_identical(name_run,
                    list(bold = TRUE, italic = FALSE,
                         color = gn_hex(theme$color_text),
                         size = as.numeric(theme$size_subq)))
-  marker_run <- gn_run(tcs[[1]])
+  marker_run <- gn_run(tcs[[2]])
   expect_identical(marker_run$color, gn_hex(theme$color_muted))
   expect_identical(marker_run$size, as.numeric(theme$size_subq))
   # The description row keeps its italic and the formatting of the author,
   # at the same size as the names row.
-  desc_tc <- xml2::xml_find_all(trs[[2]], "w:tc", gn_w)[[1]]
+  desc_tc <- xml2::xml_find_all(trs[[3]], "w:tc", gn_w)[[2]]
   expect_true(gn_run(desc_tc)$italic)
   expect_identical(gn_run(desc_tc)$size, as.numeric(theme$size_subq))
   runs <- xml2::xml_find_all(desc_tc, ".//w:r[w:t]", gn_w)
   bold <- vapply(runs, function(r) gn_run(r)$bold, logical(1))
   expect_identical(xml2::xml_text(runs[bold]), "studies")
-  # Group 2, without a description: the names row alone, right under the
-  # heading.
+  # Group 2, without a description: the names row alone under the row of
+  # language names, right under the heading.
   a <- gn_after(doc, "lssdoc_group_2", 1L)
   expect_identical(parity_node_text(a$at), "1 Studies")
   expect_identical(xml2::xml_name(a$after[[1]]), "tbl")
-  expect_identical(gn_cells(a$after[[1]]), list(c("1 Studies", "1 \u00C9tudes")))
+  expect_identical(gn_cells(a$after[[1]])[-1],
+                   list(c("Group", "1 Studies", "1 \u00C9tudes")))
 })
 
 test_that("cards: show_group_description = FALSE keeps the names row alone", {
@@ -219,7 +222,8 @@ test_that("cards: show_group_description = FALSE keeps the names row alone", {
   lss <- gn_lss()
   doc <- gn_render(lss, "cards", show_group_description = FALSE)
   a <- gn_after(doc, "lssdoc_group_2", 1L)
-  expect_identical(gn_cells(a$after[[1]]), list(c("1 Studies", "1 \u00C9tudes")))
+  expect_identical(gn_cells(a$after[[1]])[-1],
+                   list(c("Group", "1 Studies", "1 \u00C9tudes")))
 })
 
 test_that("cards: one language or show_groups = FALSE adds no names block", {
@@ -227,19 +231,22 @@ test_that("cards: one language or show_groups = FALSE adds no names block", {
   lss <- gn_lss(list(c(en = "Studies", fr = "\u00C9tudes"),
                      c(en = "Work", fr = "Travail")))
   desc <- lss$group_l10ns$description[lss$group_l10ns$language == "en"]
-  # One language: the description block of one row and one cell, as before.
+  # One language: the description block of one row, its label and one cell.
   doc <- gn_render(lss, "cards", languages = "en")
   a <- gn_after(doc, "lssdoc_group_1", 1L)
   expect_identical(parity_node_text(a$at), "Studies")
   rows <- gn_cells(a$after[[1]])
   expect_length(rows, 1L)
-  expect_length(rows[[1]], 1L)
-  expect_true(gn_run(a$after[[1]])$italic)
+  expect_length(rows[[1]], 2L)
+  expect_identical(rows[[1]][[1]], "Description")
+  tcs <- xml2::xml_find_all(a$after[[1]], "w:tr/w:tc", gn_w)
+  expect_true(gn_run(tcs[[2]])$italic)
   # Without the headings: the description alone, no names anywhere.
   doc <- gn_render(lss, "cards", show_groups = FALSE)
   tbls <- xml2::xml_find_all(doc, "/w:document/w:body/w:tbl", gn_w)
   all_rows <- unlist(lapply(tbls, gn_cells), recursive = FALSE)
-  for (nm in list(c("Studies", "\u00C9tudes"), c("Work", "Travail"))) {
+  for (nm in list(c("Group", "Studies", "\u00C9tudes"),
+                  c("Group", "Work", "Travail"))) {
     expect_false(any(vapply(all_rows, identical, logical(1), nm)))
   }
   hit <- Filter(function(t) {
@@ -247,7 +254,10 @@ test_that("cards: one language or show_groups = FALSE adds no names block", {
               unlist(gn_cells(t)), fixed = TRUE))
   }, tbls)
   expect_length(hit, 1L)
-  expect_length(gn_cells(hit[[1]]), 1L)
+  rows <- gn_cells(hit[[1]])
+  expect_length(rows, 2L)
+  expect_identical(rows[[1]][[1]], "Language")
+  expect_identical(rows[[2]][[1]], "Description")
 })
 
 test_that("an entry of the table of contents reads like the heading it points to", {
@@ -286,8 +296,8 @@ test_that("a number typed in front of a group name is printed whole in the three
   expect_identical(unname(gn_toc(table)), c("1. Studies", "1 Work"))
   expect_identical(parity_node_text(gn_after(cards, "lssdoc_group_1", 0L)$at),
                    "1. Studies")
-  expect_identical(gn_cells(gn_after(cards, "lssdoc_group_2", 1L)$after[[1]])[[1]],
-                   c("1 Work", "2) Travail"))
+  expect_identical(gn_cells(gn_after(cards, "lssdoc_group_2", 1L)$after[[1]])[[2]],
+                   c("Group", "1 Work", "2) Travail"))
   cells <- function(k) {
     vapply(xml2::xml_find_all(gn_table_row(table, k), "w:tc", gn_w),
            parity_node_text, "")[8:9]

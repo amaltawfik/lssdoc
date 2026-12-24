@@ -35,14 +35,14 @@ test_that("lss_dense_blocks renders scale-header, empty-name, empty-label and ex
     list(kind = "mc_exclusive", text = "When checked, clears others")
   )
   out <- lss_dense_blocks(rows, L2, th, TRUE, state)
-  expect_length(out, 1L)
+  expect_length(out, 2L)
   text <- function(cell) {
     paste(
       vapply(cell$blocks[[1]]$runs, function(r) r$text %||% "\n", ""),
       collapse = ""
     )
   }
-  body <- lapply(out[[1]]$rows[-1], function(r) vapply(r$cells, text, ""))
+  body <- lapply(out[[2]]$rows[-1], function(r) vapply(r$cells, text, ""))
   expect_length(body, 4L)
   expect_identical(body[[1]][8:9], rep(th$empty_marker, 2L))
   expect_identical(body[[2]][[7]], "Value (scale 1)")

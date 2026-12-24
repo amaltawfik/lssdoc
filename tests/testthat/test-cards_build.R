@@ -215,13 +215,20 @@ test_that("a description has its table, under the names with several languages",
   s <- cards_setup(cards_langs(2))
   g <- s$model$groups[[1L]]
   g$descriptions <- stats::setNames(list("<p>Une <b>note</b></p>", NA), s$langs)
+  ch <- s$theme$chrome
   one <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, FALSE, TRUE, s$state)
   expect_identical(one[[1L]], lss_card_spacer())
   expect_identical(one[[2L]]$kind, "table")
-  expect_length(one[[2L]]$rows, 1L)
-  expect_true(one[[2L]]$rows[[1L]]$cells[[1L]]$blocks[[1L]]$runs[[1L]]$italic)
+  expect_identical(
+    row_labels(one[[2L]]),
+    c(ch$item_language, ch$description_title)
+  )
+  expect_true(one[[2L]]$rows[[2L]]$cells[[2L]]$blocks[[1L]]$runs[[1L]]$italic)
   both <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, TRUE, TRUE, s$state)
-  expect_length(both[[2L]]$rows, 2L)
+  expect_identical(
+    row_labels(both[[2L]]),
+    c(ch$item_language, ch$item_group, ch$description_title)
+  )
   none <- lss_group_blocks(
     g,
     s$langs,
@@ -232,7 +239,73 @@ test_that("a description has its table, under the names with several languages",
     FALSE,
     s$state
   )
-  expect_length(none[[2L]]$rows, 1L)
+  expect_identical(row_labels(none[[2L]]), c(ch$item_language, ch$item_group))
+})
+
+test_that("the table that opens a group has the shape of an item table", {
+  s <- cards_setup(cards_langs(3))
+  g <- s$model$groups[[1L]]
+  g$descriptions <- stats::setNames(list("Note", NA, "Nota"), s$langs)
+  tbl <- lss_group_names_table(g, s$langs, s$theme, TRUE)
+  rows <- list(list(
+    label = "x",
+    texts = stats::setNames(list("a", "b", "c"), s$langs)
+  ))
+  expect_identical(tbl$widths, lss_item_table(rows, s$langs, s$theme)$widths)
+  expect_length(tbl$widths, 4L)
+  expect_identical(tbl$header_rows, 1L)
+  ch <- s$theme$chrome
+  expect_identical(
+    vapply(tbl$rows[[1L]]$cells, cell_text, ""),
+    c(ch$item_language, lss_language_label(s$langs))
+  )
+  expect_identical(
+    row_labels(tbl),
+    c(ch$item_language, ch$item_group, ch$description_title)
+  )
+  expect_true(all(vapply(tbl$rows, \(r) isTRUE(r$keep_next), NA)))
+  label <- tbl$rows[[2L]]$cells[[1L]]$blocks[[1L]]$runs[[1L]]
+  expect_true(label$bold)
+  expect_identical(label$color, s$theme$color_primary)
+  expect_identical(
+    cell_text(tbl$rows[[2L]]$cells[[2L]]),
+    g$names[[s$langs[1L]]]
+  )
+  s$theme$show_language_header <- FALSE
+  off <- lss_group_names_table(g, s$langs, s$theme, FALSE)
+  expect_null(off$header_rows)
+  expect_identical(row_labels(off), ch$item_group)
+})
+
+test_that("one language: the description table has its label and no header", {
+  s <- cards_setup(cards_langs(1))
+  g <- s$model$groups[[1L]]
+  g$descriptions <- stats::setNames(list("Note"), s$langs)
+  blocks <- lss_group_blocks(
+    g,
+    s$langs,
+    s$theme,
+    TRUE,
+    NULL,
+    TRUE,
+    TRUE,
+    s$state
+  )
+  tbl <- Filter(\(b) identical(b$kind, "table"), blocks)[[1L]]
+  expect_null(tbl$header_rows)
+  expect_length(tbl$widths, 2L)
+  expect_identical(row_labels(tbl), s$theme$chrome$description_title)
+})
+
+test_that("the label column fits the labels of the table of a group", {
+  s <- cards_setup(cards_langs(1))
+  width <- function(key) {
+    th <- s$theme
+    th$chrome[[key]] <- "Gruppenbezeichnung"
+    lss_cards_label_width(s$model, th, s$langs, s$state$show_attrs)
+  }
+  expect_gt(width("item_group"), s$theme$card_label_width_in)
+  expect_gt(width("description_title"), s$theme$card_label_width_in)
 })
 
 test_that("each kind of card has its rows", {

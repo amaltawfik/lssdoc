@@ -186,6 +186,12 @@ lss_chrome_strings <- function(lang = "en") {
     # ---- Table row labels ----
     item_group            = "Group",
     item_field            = "Field",
+    # The line above the table of the table layout: how a language column
+    # reads, with and without the help (show_help).
+    table_legend          =
+      "In a language column: the question, the subquestion in italic, the help between quotation marks.",
+    table_legend_no_help  =
+      "In a language column: the question, then the subquestion in italic.",
     # ---- Mandatory values ----
     # Sentence case to match the row label style used everywhere else
     # in the document ("Question", "Value", "Help", ...). The previous
@@ -610,6 +616,10 @@ lss_chrome_strings <- function(lang = "en") {
     item_encrypted        = "R\u00E9ponses stock\u00E9es chiffr\u00E9es",
     item_group            = "Groupe",
     item_field            = "Champ",
+    table_legend          =
+      "Dans une colonne de langue\u00A0: la question, la sous-question en italique, l\u2019aide entre guillemets.",
+    table_legend_no_help  =
+      "Dans une colonne de langue\u00A0: la question, puis la sous-question en italique.",
     mandatory_yes         = "Oui",
     mandatory_no          = "Non",
     # LimeSurvey's French caption of the option, "Non contraignant", is too
@@ -991,6 +1001,10 @@ lss_chrome_strings <- function(lang = "en") {
     item_encrypted        = "Antworten verschl\u00FCsselt gespeichert",
     item_group            = "Gruppe",
     item_field            = "Feld",
+    table_legend          =
+      "In einer Sprachspalte: die Frage, die Teilfrage kursiv, die Hilfe in Anf\u00FChrungszeichen.",
+    table_legend_no_help  =
+      "In einer Sprachspalte: die Frage, dann die Teilfrage kursiv.",
     mandatory_yes         = "Ja",
     mandatory_no          = "Nein",
     mandatory_soft        = "Sanft",
@@ -1367,6 +1381,10 @@ lss_chrome_strings <- function(lang = "en") {
     item_encrypted        = "Respuestas almacenadas encriptadas",
     item_group            = "Grupo",
     item_field            = "Campo",
+    table_legend          =
+      "En una columna de idioma: la pregunta, la subpregunta en cursiva, la ayuda entre comillas.",
+    table_legend_no_help  =
+      "En una columna de idioma: la pregunta y luego la subpregunta en cursiva.",
     mandatory_yes         = "S\u00ED",
     mandatory_no          = "No",
     mandatory_soft        = "Suave",
@@ -1740,6 +1758,10 @@ lss_chrome_strings <- function(lang = "en") {
     item_encrypted        = "Risposte memorizzate criptate",
     item_group            = "Gruppo",
     item_field            = "Campo",
+    table_legend          =
+      "In una colonna di lingua: la domanda, la sotto-domanda in corsivo, l\u2019aiuto tra virgolette.",
+    table_legend_no_help  =
+      "In una colonna di lingua: la domanda, poi la sotto-domanda in corsivo.",
     mandatory_yes         = "S\u00EC",
     mandatory_no          = "No",
     mandatory_soft        = "Soft",

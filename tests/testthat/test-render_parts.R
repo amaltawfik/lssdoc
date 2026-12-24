@@ -99,24 +99,13 @@ test_that("a language table without its row of names", {
     list(list(doc_text("a")), list(doc_text("b"))),
     list(doc_par(doc_text("c")), NULL)
   )
-  tbl <- lss_lang_table(cells, c("fr", "en"), theme, keep_next = TRUE)
+  tbl <- lss_lang_table(cells, c("fr", "en"), theme)
   expect_null(tbl$header_rows)
   expect_length(tbl$rows, 2)
   expect_null(tbl$rows[[1]]$rule_above)
-  expect_true(all(vapply(tbl$rows, \(r) isTRUE(r$keep_next), TRUE)))
   expect_identical(tbl$rows[[2]]$cells[[2]]$blocks[[1]]$runs, list())
-  open <- lss_lang_table(cells, c("fr", "en"), theme, top_rule = FALSE)
-  expect_false(open$rows[[1]]$rule_above)
   one <- lss_lang_table(cells[1], "fr", parts_theme("fr"))
   expect_identical(one$widths, doc_in(theme$content_width_in))
-  keep <- lss_lang_table(
-    cells,
-    c("fr", "en"),
-    theme,
-    header = TRUE,
-    keep_next = TRUE
-  )
-  expect_true(keep$rows[[1]]$keep_next)
 })
 
 test_that("the header row of an item table has a cell for its labels", {

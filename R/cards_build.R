@@ -145,10 +145,11 @@ lss_group_random <- function(note, theme) {
 
 #' The table of the names of a group in every language
 #'
-#' One column per language: the name, bold at the size of the description
-#' (the muted empty marker, not bold, for a language without one), then,
-#' with `show_description`, the description in italic. Every row is kept
-#' with the next block, down to the first card.
+#' A table in the shape of an item table (`lss_group_table()`): a row
+#' labeled `item_group` with the name in each language, bold at the size of
+#' the description (the muted empty marker, not bold, for a language
+#' without one), then, with `show_description`, a row labeled
+#' `description_title` with the description in italic.
 #'
 #' @return A `doc_table()`.
 #' @keywords internal
@@ -165,25 +166,69 @@ lss_group_names_table <- function(group, langs, theme, show_description) {
       role = lg
     )
   })
-  cells <- list(names)
+  rows <- list(list(label = theme$chrome$item_group, cells = names))
   if (isTRUE(show_description)) {
-    cells[[2L]] <- lss_group_description_cells(group, langs, theme)
+    rows[[2L]] <- list(
+      label = theme$chrome$description_title,
+      cells = lss_group_description_cells(group, langs, theme)
+    )
   }
-  lss_lang_table(cells, langs, theme, keep_next = TRUE)
+  lss_group_table(rows, langs, theme)
 }
 
-#' The table of the description of a group: one row, one column per
-#' language, kept with the next block
+#' The table of the description of a group: one row labeled
+#' `description_title`, in the shape of an item table (`lss_group_table()`)
 #' @return A `doc_table()`.
 #' @keywords internal
 #' @noRd
 lss_group_description_table <- function(group, langs, theme) {
-  lss_lang_table(
-    list(lss_group_description_cells(group, langs, theme)),
+  lss_group_table(
+    list(list(
+      label = theme$chrome$description_title,
+      cells = lss_group_description_cells(group, langs, theme)
+    )),
     langs,
-    theme,
-    keep_next = TRUE
+    theme
   )
+}
+
+#' A table that opens a group, in the shape of an item table
+#'
+#' The column of labels and the language columns at the widths of
+#' `lss_item_table()`, the row of language names first when
+#' `lss_show_language_header()` says so (the header row of the table);
+#' otherwise the first row carries the line of the grid on its top edge.
+#' Each row: its label cell (`lss_card_label_cell()`), then one cell per
+#' language. Every row is kept with the next block, down to the first card.
+#'
+#' @param rows A list of rows, each a list: `label`, and `cells`, the runs
+#'   of each language in the order of `langs`.
+#' @return A `doc_table()`.
+#' @keywords internal
+#' @noRd
+lss_group_table <- function(rows, langs, theme) {
+  label_w <- theme$card_label_width_in %||% 1.0
+  lang_w <- (theme$content_width_in - label_w) / length(langs)
+  widths <- doc_in(c(label_w, rep(lang_w, length(langs))))
+  body <- lapply(rows, function(r) {
+    cells <- lapply(r$cells, \(runs) doc_cell(doc_par(runs), valign = "top"))
+    doc_row(
+      c(list(lss_card_label_cell(r$label, theme)), cells),
+      keep_next = TRUE
+    )
+  })
+  header <- lss_show_language_header(theme, langs)
+  if (header) {
+    head <- lss_lang_header_row(
+      theme,
+      langs,
+      size = theme$size_question,
+      label = theme$chrome$item_language
+    )
+    head[["keep_next"]] <- TRUE
+    body <- c(list(head), body)
+  }
+  lss_grid_table(widths, body, theme, header_rows = if (header) 1L)
 }
 
 #' The description of a group in each language, in italic
@@ -1173,12 +1218,12 @@ lss_item_table <- function(rows, langs, theme) {
 
 #' One row of an item table from its record
 #'
-#' The label cell: bold in the primary color at the left, or in the
-#' regular weight at the right for the code of a value or of an option. A
-#' row that opens a section is on the band across the row. The language
-#' cells are merged into one when the record is a note (`span_note`) and
-#' the document has several languages: that cell holds the text of the
-#' first language.
+#' The label cell (`lss_card_label_cell()`): bold in the primary color at
+#' the left, or in the regular weight at the right for the code of a value
+#' or of an option. A row that opens a section is on the band across the
+#' row. The language cells are merged into one when the record is a note
+#' (`span_note`) and the document has several languages: that cell holds
+#' the text of the first language.
 #'
 #' Languages: the label is chrome, each column is in its language, and a
 #' note row (`span_note` but neither `raw` nor `plain`, or `chrome_note`)
@@ -1191,21 +1236,7 @@ lss_item_table <- function(rows, langs, theme) {
 lss_card_row <- function(r, langs, theme) {
   code <- isTRUE(r$value_row) || isTRUE(r$code_row)
   fill <- if (isTRUE(r$section_header)) theme$color_band
-  label <- doc_cell(
-    doc_par(
-      lss_run(
-        r$label,
-        theme,
-        "chrome",
-        bold = if (!code) TRUE,
-        color = theme$color_primary,
-        size = theme$size_question
-      ),
-      align = if (code) "right" else "left"
-    ),
-    fill = fill,
-    valign = "top"
-  )
+  label <- lss_card_label_cell(r$label, theme, code = code, fill = fill)
   chrome_row <- (isTRUE(r$span_note) && !isTRUE(r$raw) && !isTRUE(r$plain)) ||
     isTRUE(r$chrome_note)
   span <- isTRUE(r$span_note) && length(langs) > 1L
@@ -1223,6 +1254,33 @@ lss_card_row <- function(r, langs, theme) {
     )
   })
   doc_row(c(list(label), cells))
+}
+
+#' The label cell of a row of a card
+#'
+#' Chrome in the primary color at the size of the card body, at the top:
+#' bold at the left, or in the regular weight at the right for a `code`.
+#'
+#' @param fill The fill of the cell, `NULL` for none.
+#' @return A `doc_cell()`.
+#' @keywords internal
+#' @noRd
+lss_card_label_cell <- function(label, theme, code = FALSE, fill = NULL) {
+  doc_cell(
+    doc_par(
+      lss_run(
+        label,
+        theme,
+        "chrome",
+        bold = if (!code) TRUE,
+        color = theme$color_primary,
+        size = theme$size_question
+      ),
+      align = if (code) "right" else "left"
+    ),
+    fill = fill,
+    valign = "top"
+  )
 }
 
 #' The runs of one language cell of an item table

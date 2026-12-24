@@ -84,7 +84,9 @@ more white Value rows. Group banners (and a group's
 description, when the author wrote one) become section rows;
 the column header repeats on every page. The body font
 steps down for three or four languages so the columns stay
-within the portrait content width.
+within the portrait content width. A line above the table says
+how a language column reads: the question, the subquestion in
+italic, the help between quotation marks.
 }}
 
 \item{layout}{Deprecated. The argument was reserved for a later use and
@@ -183,10 +185,10 @@ for scroll-time navigation. An unnumbered item shows its variable
 alone.}
 
 \item{show_language_header}{Logical or \code{NULL}. Whether each card of the
-\code{"cards"} template, each text block and the data protection and
-consent block open with a row that names the language of each
-column. \code{NULL}, the default, shows it when the document has more
-than one language.}
+\code{"cards"} template, the table that opens a group, each text block and
+the data protection and consent block open with a row that names the
+language of each column. \code{NULL}, the default, shows it when the
+document has more than one language.}
 
 \item{show_raw_filter}{Logical. If \code{FALSE} (the default), the
 Filter cell shows only the human-readable form (e.g.

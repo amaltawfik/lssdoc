@@ -490,7 +490,13 @@ Differences from the old document, on purpose:
 - The consent box and the notice are one table of two rows. The old
   document set two tables that touched, each with its row of language
   names.
-- The table of the group names has a line on its top edge.
+- The table that opens a group has the shape of an item table: the column of
+  labels ("Group", "Description"), the row of language names when the cards
+  have theirs (`show_language_header`), the widths of the cards. The old
+  document set a table of language columns alone, without labels. Without its
+  row of names, the table has a line on its top edge.
+- A line above the table of the table layout says how a language column
+  reads, and the row of a group's description is labeled in the Field column.
 - The title of a description, a welcome or an end text stays with its
   table.
 - Without the banners (`show_groups = FALSE`), the description of a
@@ -852,6 +858,23 @@ audit demo in both layouts. Word exported each `.docx` to PDF.
   starts after the line, and the cell margin of Word is counted from the
   middle of the line. Two lines of the seven documents hold one more
   word, and a row moves to the page before in two of them.
+
+The five documents of the documentation were compared again later that
+day, with the table that opens a group in the shape of an item table and
+the legend above the table of the table layout. The cards have 30, 34 and
+40 pages, the tables 21 in English and 25 in four languages, in Word and
+in the PDF, and every page starts with the same text in both. The legend
+takes one line. In four languages that line moves a row to the next page
+at the foot of several pages in turn, and the document has one page more
+than without it (24). The counts of the tables differ from the record
+above. Rendered again, the code of that record gives 21 pages in English,
+22 in French, the base language of the demo, and 24 in four languages:
+the 22 was the document in French, and the 25 was not found again.
+
+No group of the demo has a description. A copy of the demo with a
+description on each of its six groups was compared the same way: 42 pages
+in the cards layout and 26 in the table layout, in Word and in the PDF,
+with the same page starts.
 
 Comparing pixels with Word's PDF makes no sense. Word exports through a
 grid of 600 dpi: its positions are multiples of 0.12 pt, a text of 10 pt

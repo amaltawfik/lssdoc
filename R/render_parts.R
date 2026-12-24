@@ -206,33 +206,22 @@ lss_lang_header_row <- function(
 
 #' A table with one column per language and no column of labels
 #'
-#' The tables of the group names, of the description of a group, of the
-#' consent box, notice and error, of the description, the welcome and the
-#' end texts. The columns share the width of the text. With `header`, the
-#' row of language names opens the table and repeats on each page; without
-#' it, the first row opens the table. The body is aligned at the top.
+#' The tables of the consent box, notice and error, of the description, the
+#' welcome and the end texts. The columns share the width of the text. With
+#' `header`, the row of language names opens the table and repeats on each
+#' page; without it, the first row opens the table and carries a line on
+#' its top edge. The body is aligned at the top.
 #'
 #' @param cells The content, row by row: a list of rows, each a list of one
 #'   entry per language, in the order of `langs`. An entry is a list of
 #'   runs (the paragraph of the cell), or a `doc_par()`.
 #' @param header Whether the row of language names is shown; the consent
 #'   block and the survey texts pass `lss_show_language_header(theme,
-#'   langs)`, the tables of a group show none.
-#' @param keep_next Keep every row with the next one, and the table with
-#'   the block that follows it.
-#' @param top_rule Whether a table without its row of names carries a line
-#'   on its top edge.
+#'   langs)`.
 #' @return A `doc_table()`.
 #' @keywords internal
 #' @noRd
-lss_lang_table <- function(
-  cells,
-  langs,
-  theme,
-  header = FALSE,
-  keep_next = FALSE,
-  top_rule = TRUE
-) {
+lss_lang_table <- function(cells, langs, theme, header = FALSE) {
   n <- length(langs)
   rows <- lapply(cells, function(row) {
     doc_row(
@@ -244,23 +233,17 @@ lss_lang_table <- function(
           doc_par(content)
         }
         doc_cell(par, valign = "top")
-      }),
-      keep_next = if (keep_next) TRUE
+      })
     )
   })
   if (header) {
-    head <- lss_lang_header_row(theme, langs)
-    if (keep_next) {
-      head[["keep_next"]] <- TRUE
-    }
-    rows <- c(list(head), rows)
+    rows <- c(list(lss_lang_header_row(theme, langs)), rows)
   }
   lss_grid_table(
     rep(doc_in(theme$content_width_in) / n, n),
     rows,
     theme,
-    header_rows = if (header) 1L,
-    top_rule = !header && top_rule
+    header_rows = if (header) 1L
   )
 }
 
