@@ -774,8 +774,10 @@ not known. The renderers keep short rows whole.
 ### The file
 
 - Two renders give the same bytes: the document states no date.
-- The PDF is tagged and passes Typst's check for PDF/UA-1 on the demo
-  with every option. PDF/A needs a date and is refused without one.
+- The PDF is tagged. Typst's check for PDF/UA-1 passes on the
+  questionnaire of the demo with every option, on the documentation in
+  both layouts and on the audit document. PDF/A needs a date and is
+  refused without one.
 - The title and the language are in the metadata, and the fonts are
   embedded as subsets.
 
