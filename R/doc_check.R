@@ -266,7 +266,8 @@ doc_check <- function(doc) {
   )
   if (!sound) {
     doc_walk(doc, trace = TRUE)
-    doc_fail("document", "fails a first check and passes a second")
+    # Not reached: the walk finds the same breach with and without the trace.
+    doc_fail("document", "fails a first check and passes a second") # nocov
   }
   invisible(doc)
 }

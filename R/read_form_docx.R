@@ -987,8 +987,8 @@ form_type_labels <- function() {
       # no kind label of lss_kinds, in any of the five chrome languages,
       # normalizes to the empty string
       if (!nzchar(label)) {
-        return(invisible(NULL))
-      } # nocov
+        return(invisible(NULL)) # nocov
+      }
       map[[label]] <<- unique(c(map[[label]], kind))
       invisible(NULL)
     }

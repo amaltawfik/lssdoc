@@ -52,6 +52,13 @@ test_that("a program the user names is the one candidate", {
   }
   Sys.setenv(LSSDOC_TYPST = "/bin/typst.exe")
   expect_identical(typst_candidates()[[1]][["prefix"]], character())
+  # a name that is not one string names no program: Typst is looked for
+  options(lssdoc.typst = "")
+  searched <- typst_candidates()
+  for (name in list(NA_character_, c("a", "b"), 1)) {
+    options(lssdoc.typst = name)
+    expect_identical(typst_candidates(), searched)
+  }
 })
 
 test_that("without a name, Typst comes first, then Quarto, if the files exist", {

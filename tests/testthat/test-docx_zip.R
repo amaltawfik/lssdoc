@@ -62,6 +62,21 @@ test_that("docx_zip() refuses entries an archive cannot take", {
   expect_false(file.exists(path))
 })
 
+test_that("the optional fields of a gzip header are skipped", {
+  tmp <- tempfile(fileext = ".gz")
+  on.exit(unlink(tmp), add = TRUE)
+  con <- gzfile(tmp, "wb")
+  writeBin(charToRaw("lssdoc"), con)
+  close(con)
+  gz <- readBin(tmp, "raw", file.size(tmp))
+  expect_identical(gz[4L], as.raw(0))
+  # An extra field of three bytes, a name, a comment and a header CRC, in
+  # the order of RFC 1952.
+  fields <- as.raw(c(3, 0, 1, 0, 3, 0x61, 0, 0x62, 0x63, 0, 0xAA, 0xBB))
+  full <- c(gz[1:3], as.raw(2 + 4 + 8 + 16), gz[5:10], fields, gz[-(1:10)])
+  expect_identical(docx_gzip_parts(full), docx_gzip_parts(gz))
+})
+
 test_that("numbers are written least significant byte first", {
   expect_identical(docx_u16(0x1234), as.raw(c(0x34, 0x12)))
   expect_identical(docx_u32(0x12345678), as.raw(c(0x78, 0x56, 0x34, 0x12)))

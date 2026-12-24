@@ -310,6 +310,14 @@ test_that("fatal errors stop everything", {
     apply_translation_file(src, xlf, tempfile(fileext = ".xml")),
     class = "lssdoc_bad_output_ext"
   )
+  expect_error(
+    apply_translation_file(src, xlf, NA_character_),
+    class = "lssdoc_bad_path"
+  )
+  expect_error(
+    tr_check_pair("en", "en", list(languages = "en"), file = "a.xlf"),
+    class = "lssdoc_same_language"
+  )
   # languages the survey cannot take, given by the caller or by the file
   expect_error(
     check_translation_file(xlf, src, from = "xx"),
@@ -332,6 +340,18 @@ test_that("fatal errors stop everything", {
   xml2::xml_set_attr(file, "lssdoc:to", "en", ns = ns)
   xml2::write_xml(doc, xlf)
   expect_error(check_translation_file(xlf, src), class = "lssdoc_same_language")
+})
+
+test_that("two paths that differ by their case are one file on Windows", {
+  expect_identical(
+    tr_path_key("Dir/File.LSS", windows = TRUE),
+    tolower(tr_path_key("Dir/File.LSS", windows = FALSE))
+  )
+  expect_match(
+    tr_path_key("Dir/File.LSS", windows = FALSE),
+    "File.LSS",
+    fixed = TRUE
+  )
 })
 
 test_that("an output that cannot be written gives one error", {
@@ -471,6 +491,32 @@ test_that("each problem of the checks is reported with its severity", {
   )
   expect_identical(chk$counts[["ignored"]], 3L)
   expect_identical(chk$counts[["translated"]], 2L)
+})
+
+test_that("a line without a key is ignored, a line without a source is applied", {
+  texts <- data.frame(
+    key = "a",
+    source = "Yes",
+    current = NA_character_,
+    stringsAsFactors = FALSE
+  )
+  tab <- data.frame(
+    key = c("", "a"),
+    source = "",
+    translation = c("Oui", "Sim"),
+    comment = "",
+    hash = NA_character_,
+    initial = NA_character_,
+    confirmed = TRUE,
+    stringsAsFactors = FALSE
+  )
+  meta <- list(to = "pt", from = "en", sid = NA)
+  got <- tr_check_table(texts, tab, meta, list(languages = "en", sid = NA))
+  p <- got$problems
+  expect_identical(p$problem[p$severity == "error"], "unknown_key")
+  expect_true(is.na(p$key[p$problem == "unknown_key"]))
+  expect_false("source_changed" %in% p$problem)
+  expect_identical(got$values, c(a = "Sim"))
 })
 
 test_that("the Excel file detects a changed source by its hash", {

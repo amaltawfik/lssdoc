@@ -109,9 +109,6 @@ typst_candidates <- function() {
   named <- getOption("lssdoc.typst", default = Sys.getenv("LSSDOC_TYPST"))
   out <- list()
   add <- function(command, given = FALSE) {
-    if (!is.character(command) || length(command) != 1L || is.na(command)) {
-      command <- ""
-    }
     if (nzchar(command) && (given || file.exists(command))) {
       quarto <- grepl(
         "^quarto",
@@ -124,7 +121,8 @@ typst_candidates <- function() {
       )
     }
   }
-  if (is.character(named) && length(named) == 1L && nzchar(named)) {
+  one <- is.character(named) && length(named) == 1L && !is.na(named)
+  if (one && nzchar(named)) {
     add(path.expand(named), given = TRUE)
     return(out)
   }

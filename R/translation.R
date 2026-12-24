@@ -714,11 +714,7 @@ tr_check_output <- function(output, input, call = rlang::caller_env()) {
       .envir = environment()
     )
   }
-  norm <- function(p) {
-    p <- normalizePath(p, winslash = "/", mustWork = FALSE)
-    if (.Platform$OS.type == "windows") tolower(p) else p
-  }
-  if (identical(norm(output), norm(input))) {
+  if (identical(tr_path_key(output), tr_path_key(input))) {
     lssdoc_abort(
       c(
         "{.arg output} must be another file than {.arg input}.",
@@ -731,6 +727,16 @@ tr_check_output <- function(output, input, call = rlang::caller_env()) {
   }
   tr_check_writable(output, call = call)
   invisible(output)
+}
+
+#' A path as the file system tells one file from another
+#'
+#' Windows opens the same file under names that differ only by their case.
+#' @keywords internal
+#' @noRd
+tr_path_key <- function(path, windows = .Platform$OS.type == "windows") {
+  path <- normalizePath(path, winslash = "/", mustWork = FALSE)
+  if (windows) tolower(path) else path
 }
 
 #' Read the previous files of `write_translation_file()`
@@ -780,11 +786,7 @@ tr_check_not_previous <- function(
   if (is.null(previous)) {
     return(invisible(output))
   }
-  norm <- function(p) {
-    p <- normalizePath(p, winslash = "/", mustWork = FALSE)
-    if (.Platform$OS.type == "windows") tolower(p) else p
-  }
-  hit <- output[norm(output) %in% norm(previous)]
+  hit <- output[tr_path_key(output) %in% tr_path_key(previous)]
   if (length(hit)) {
     lssdoc_abort(
       c(
@@ -1391,11 +1393,9 @@ tr_check_table <- function(texts, tab, meta, info, to_file = TRUE) {
     texts$current,
     ""
   )
-  # what becomes of a text the file does not translate
+  # what becomes of a text that neither the file nor the survey translates
   stays <- function(j) {
-    if (nzchar(own_now[j])) {
-      "the survey keeps its translation"
-    } else if (empty_now[j]) {
+    if (empty_now[j]) {
       sprintf("the text stays empty in \"%s\"", to)
     } else {
       sprintf("the text stays in \"%s\"", meta$from)

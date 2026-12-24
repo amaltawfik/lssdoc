@@ -665,9 +665,6 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
     weight = "thin",
     as_text = FALSE
   ) {
-    if (!length(dims)) {
-      return(invisible())
-    }
     first <- dims[1]
     wb$add_cell_style(
       sheet = main,
@@ -786,9 +783,6 @@ tr_xlsx_translation_sheet <- function(wb, table, meta, chrome, several) {
   fit <- function(x, min, max) {
     w <- nchar(x[!is.na(x)], type = "width", allowNA = TRUE)
     w <- suppressWarnings(max(w, na.rm = TRUE))
-    if (!is.finite(w)) {
-      return(min)
-    }
     min(max(w + 3, min), max)
   }
   wb$set_col_widths(

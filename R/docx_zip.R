@@ -118,11 +118,22 @@ docx_deflate <- function(bytes) {
   on.exit(unlink(tmp), add = TRUE)
   con <- gzfile(tmp, "wb", compression = 6L)
   tryCatch(writeBin(bytes, con), finally = close(con))
-  gz <- readBin(tmp, "raw", file.size(tmp))
-  n <- length(gz)
+  docx_gzip_parts(readBin(tmp, "raw", file.size(tmp)))
+}
 
-  # A gzip stream: a header of ten bytes, the optional fields its flags
-  # announce, the deflate stream, then the CRC-32 and the size (RFC 1952).
+#' Take a gzip stream apart
+#'
+#' A gzip stream: a header of ten bytes, the optional fields its flags
+#' announce, the deflate stream, then the CRC-32 and the size (RFC 1952).
+#' R writes none of the optional fields. They are skipped all the same, so
+#' that a later R that writes one gives the same ZIP file.
+#'
+#' @param gz The bytes of the stream.
+#' @return As `docx_deflate()`.
+#' @keywords internal
+#' @noRd
+docx_gzip_parts <- function(gz) {
+  n <- length(gz)
   flags <- as.integer(gz[4L])
   at <- 11L
   if (bitwAnd(flags, 4L) > 0L) {
