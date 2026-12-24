@@ -128,7 +128,7 @@
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"amaltawfik/lssdoc"</span><span class="op">)</span></span></code></pre></div>
-<p>The package depends on <strong>officer</strong> and <strong>flextable</strong> (declared as <code>Suggests</code> – the parse and audit paths work without them).</p>
+<p>lssdoc writes its Word files itself: a <code>.docx</code> needs no other package. A <code>.pdf</code> is laid out by <a href="https://typst.app" class="external-link">Typst</a>, a program that Quarto brings from its version 1.9 on.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-tour">Quick tour<a class="anchor" aria-label="anchor" href="#quick-tour"></a>
@@ -336,12 +336,15 @@
 <h3 id="pdf-output">PDF output<a class="anchor" aria-label="anchor" href="#pdf-output"></a>
 </h3>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Same call, just pass a .pdf path. The package writes the .docx</span></span>
-<span><span class="co"># into a temp file and converts it locally with LibreOffice,</span></span>
-<span><span class="co"># which must be installed.</span></span>
+<code class="sourceCode R"><span><span class="co"># Same call, just pass a .pdf path. The PDF is laid out by Typst, which</span></span>
+<span><span class="co"># Quarto brings, from the same document as the Word file.</span></span>
 <span><span class="fu"><a href="reference/render_questionnaire.html">render_questionnaire</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"questionnaire.pdf"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/render_documentation.html">render_documentation</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"documentation.pdf"</span>, template <span class="op">=</span> <span class="st">"table"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/render_audit.html">render_audit</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"qa.pdf"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/render_audit.html">render_audit</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"qa.pdf"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The PDF is tagged for screen readers. On request it declares PDF/UA-1,</span></span>
+<span><span class="co"># the standard of accessible PDF files, which Typst checks.</span></span>
+<span><span class="fu"><a href="reference/render_questionnaire.html">render_questionnaire</a></span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"questionnaire.pdf"</span>, pdf_standard <span class="op">=</span> <span class="st">"ua-1"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">

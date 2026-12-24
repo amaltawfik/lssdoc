@@ -35,8 +35,7 @@ written as a form and read back describes the same survey.
 
 Reading needs no suggested package: only xml2 and
 [`utils::unzip()`](https://rdrr.io/r/utils/unzip.html), so an author's
-file can be turned into a `.lss` on a bare installation. officer and
-flextable are needed to WRITE a form, never to read one.
+file can be turned into a `.lss` on a bare installation.
 
 The contract the document must honor – all of it written by
 [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/write_form_docx.md),
@@ -117,14 +116,11 @@ for a dry run,
 ## Examples
 
 ``` r
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  form <- tempfile(fileext = ".docx")
-  lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-  spec <- read_form_docx(form)
-  spec
-}
-#> ✔ Wrote /tmp/RtmpUDKxdT/file19417bef998a.docx (2 questions, 2 groups, 1 quota).
+form <- tempfile(fileext = ".docx")
+lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+#> ✔ Wrote /tmp/Rtmpo18hrF/file198b73a77eda.docx (2 questions, 2 groups, 1 quota).
+spec <- read_form_docx(form)
+spec
 #> <lss_spec> "Questionnaire d’exemple lssdoc" (fr)
 #> 2 groups, 2 questions, 1 quota
 ```

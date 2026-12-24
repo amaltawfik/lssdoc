@@ -63,15 +63,12 @@ only row reported.
 ## Examples
 
 ``` r
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  form <- tempfile(fileext = ".docx")
-  lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-  check_form_docx(form)
-}
-#> ✔ Wrote /tmp/RtmpUDKxdT/file19417dc8da11.docx (2 questions, 2 groups, 1 quota).
+form <- tempfile(fileext = ".docx")
+lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+#> ✔ Wrote /tmp/Rtmpo18hrF/file198b6497b9fe.docx (2 questions, 2 groups, 1 quota).
+check_form_docx(form)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/RtmpUDKxdT/file19417dc8da11.docx
+#> File: /tmp/Rtmpo18hrF/file198b6497b9fe.docx
 #> ✔ No problems found: the form reads.
 ```

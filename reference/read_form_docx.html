@@ -76,9 +76,7 @@ author in Word – back into an <code><a href="lss_spec.html">lss_spec()</a></co
 LimeSurvey import. The round trip is exact: a specification written as a
 form and read back describes the same survey.</p>
 <p>Reading needs no suggested package: only <span class="pkg">xml2</span> and <code><a href="https://rdrr.io/r/utils/unzip.html" class="external-link">utils::unzip()</a></code>,
-so an author's file can be turned into a <code>.lss</code> on a bare installation.
-<span class="pkg">officer</span> and <span class="pkg">flextable</span> are needed to WRITE a form, never to read
-one.</p>
+so an author's file can be turned into a <code>.lss</code> on a bare installation.</p>
 <p>The contract the document must honor – all of it written by
 <code><a href="write_form_docx.html">write_form_docx()</a></code>, and spelled out in the blank template's hints:</p><ul><li><p>one top-level two-column table per block (Survey, Group, Question,
 Quota), the key on the left and the value on the right; the first row of
@@ -137,14 +135,11 @@ instead of stopping at the first.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"officer"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"flextable"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">form</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="lss_template_docx.html">lss_template_docx</a></span><span class="op">(</span><span class="va">form</span>, lang <span class="op">=</span> <span class="st">"fr"</span>, kinds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"single"</span>, <span class="st">"text"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">read_form_docx</span><span class="op">(</span><span class="va">form</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">spec</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/RtmpUDKxdT/file19417bef998a.docx</span> (2 questions, 2 groups, 1 quota).</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">form</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="lss_template_docx.html">lss_template_docx</a></span><span class="op">(</span><span class="va">form</span>, lang <span class="op">=</span> <span class="st">"fr"</span>, kinds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"single"</span>, <span class="st">"text"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Wrote <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b73a77eda.docx</span> (2 questions, 2 groups, 1 quota).</span>
+<span class="r-in"><span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu">read_form_docx</span><span class="op">(</span><span class="va">form</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">spec</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> &lt;lss_spec&gt; <span style="color: #0000BB;">"Questionnaire d’exemple lssdoc"</span> (fr)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 2 groups, 2 questions, 1 quota</span>
 </code></pre></div>

@@ -23,7 +23,8 @@ render_audit(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
-  proofing_lang = NULL
+  proofing_lang = NULL,
+  pdf_standard = NULL
 )
 ```
 
@@ -39,11 +40,11 @@ render_audit(
 
 - output:
 
-  Character. Path to the file to create. The extension determines the
-  output format: `.docx` writes a Word document directly, `.pdf` writes
-  a Word document into a temporary location and converts it locally with
-  LibreOffice. Any other extension is rejected with
-  `lssdoc_bad_output_ext`.
+  Character. Path to the file to create. The extension sets the format:
+  `.docx` writes a Word document, `.pdf` a PDF file of the same
+  document, which needs Typst (see the section on PDF files of
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)).
+  Any other extension is rejected with `lssdoc_bad_output_ext`.
 
 - languages:
 
@@ -59,6 +60,7 @@ render_audit(
 
   Image dimensions in inches. Defaults `1.5` and `0.75`, tuned to a 2:1
   logo. Resize or pre-crop your image to fit a different aspect ratio.
+  The logo must fit between the margins of the page.
 
 - font:
 
@@ -103,6 +105,16 @@ render_audit(
   `"fr-FR"`, `"de-CH"` stays as it is). Word does not check the codes
   and the expressions.
 
+- pdf_standard:
+
+  The standard a `.pdf` declares. `NULL`, the default: none. The PDF is
+  tagged for screen readers all the same. `"ua-1"`: PDF/UA-1, the
+  standard of accessible PDF files. Typst then checks the document
+  against the standard. A document that breaks one of its rules, such as
+  a character that no installed font can draw, stops the call with an
+  error of class `lssdoc_pdf_standard` that lists them. Ignored for a
+  `.docx`.
+
 ## Value
 
 The `output` path, invisibly.
@@ -119,15 +131,17 @@ for the questionnaire as it reads.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# One-shot (path -> .docx)
-render_audit(
-  system.file("extdata", "demo_survey.lss",
-              package = "lssdoc"),
-  tempfile(fileext = ".docx")
-)
+# \donttest{
+# The audit of a survey with flaws left in on purpose, as a Word file
+file <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
+out <- tempfile(fileext = ".docx")
+render_audit(file, out)
+#> ✔ Saved /tmp/Rtmpo18hrF/file198b12415133.docx (5 KB, 12 findings)
+unlink(out)
+# }
 
-# PDF output -- same call, just pass a .pdf path
-render_audit("survey.lss", "qa.pdf")
+if (FALSE) { # \dontrun{
+# A PDF needs Typst: the same call with a .pdf path
+render_audit("survey.lss", "audit.pdf")
 } # }
 ```

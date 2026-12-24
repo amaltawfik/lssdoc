@@ -9,9 +9,10 @@ committee or a translator. For the full documentation of a survey, with
 the type, the filter expression and the attributes of every question and
 with several languages side by side, see
 [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
-Rendering uses the suggested package officer, which must be installed.
-When gdtools is installed too, it measures the text to align the codes.
-Without it the widths are estimated.
+lssdoc writes the Word document itself and needs no other package for
+it. A PDF file is laid out by Typst from the same document (see the
+section on PDF files). When gdtools is installed, it measures the text
+to align the codes. Without it the widths are estimated.
 
 ## Usage
 
@@ -43,6 +44,7 @@ render_questionnaire(
   proofing_lang = NULL,
   base_size = 10L,
   toc_page_numbers = FALSE,
+  pdf_standard = NULL,
   ...
 )
 ```
@@ -56,10 +58,9 @@ render_questionnaire(
 
 - output:
 
-  Path of the file to create. The extension sets the format, as in
-  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md):
-  `.docx` writes a Word document, `.pdf` converts that document locally
-  with LibreOffice.
+  Path of the file to create. The extension sets the format: `.docx`
+  writes a Word document, `.pdf` a PDF file of the same document, which
+  needs Typst (see the section on PDF files).
 
 - language:
 
@@ -149,7 +150,9 @@ render_questionnaire(
 
 - logo_width, logo_height:
 
-  Size of the logo in inches, `1.5` and `0.75` by default.
+  Size of the logo in inches, `1.5` and `0.75` by default. The logo
+  stays between the margins of the page: at most 6.31 inches wide and
+  9.69 inches high.
 
 - font, font_code:
 
@@ -175,9 +178,10 @@ render_questionnaire(
 
 - proofing_lang:
 
-  Language declared to Word for its spelling checker and its
-  hyphenation, as a tag such as `"fr-CH"` or `"de-CH"`. `NULL` (default)
-  derives it from `language`: `fr` gives `fr-FR`.
+  Language declared in the document, as a tag such as `"fr-CH"` or
+  `"de-CH"`. Word takes it for its spelling checker and its hyphenation,
+  and a PDF file is hyphenated in it. `NULL` (default) derives it from
+  `language`: `fr` gives `fr-FR`.
 
 - base_size:
 
@@ -187,10 +191,19 @@ render_questionnaire(
 - toc_page_numbers:
 
   Logical. If `TRUE`, each entry of the table of contents ends with its
-  page number, after a dot leader. Word fills in the numbers when it
-  updates the fields of the document, which it offers to do on opening.
-  LibreOffice computes them when it lays out the document, so a PDF has
-  them. Default `FALSE`.
+  page number, after a dot leader. A PDF file has the numbers. In a Word
+  document, Word fills them in when it updates the fields, which it
+  offers to do on opening. Default `FALSE`.
+
+- pdf_standard:
+
+  The standard a `.pdf` declares. `NULL`, the default: none. The PDF is
+  tagged for screen readers all the same. `"ua-1"`: PDF/UA-1, the
+  standard of accessible PDF files. Typst then checks the document
+  against the standard. A document that breaks one of its rules, such as
+  a character that no installed font can draw, stops the call with an
+  error of class `lssdoc_pdf_standard` that lists them. Ignored for a
+  `.docx`.
 
 - ...:
 
@@ -247,6 +260,32 @@ The type of a question, its attributes, the audit and the variable index
 belong to
 [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
 
+## PDF files
+
+A PDF file is laid out by Typst (<https://typst.app>) from the same
+document as the Word file, with the same fonts and the same measures. On
+the surveys lssdoc is tested with, it has the pages of the Word file
+opened in Word, and a few lines break elsewhere: Word tightens the
+spaces of a justified line to fit one more word, and the two programs do
+not hyphenate alike. Its headings are bookmarks, and it is tagged for
+screen readers.
+
+Typst is a program, not an R package. Quarto brings it, from version 1.9
+on a recent enough one, and it can be installed on its own. lssdoc takes
+the program named by the option `lssdoc.typst` or by the environment
+variable `LSSDOC_TYPST`, or else looks for `typst` and then for Quarto.
+It needs Typst 0.14 or later and never downloads it. Typst runs on your
+machine: nothing is uploaded.
+
+The fonts of the document should be installed on the machine that writes
+the PDF. Calibri and Consolas, the default ones, come with Windows and
+with Microsoft Office. Carlito, a free font with the metrics of Calibri,
+takes its place where Calibri is missing. A font that is not found, and
+has no such twin installed, gives a warning of class
+`lssdoc_missing_font`. An installed font of the same kind then takes its
+place, Arial or Liberation Sans for Calibri, and the lines and the pages
+of the PDF may differ from those of the Word document.
+
 ## Change in lssdoc 0.4.0
 
 Before 0.4.0, `render_questionnaire()` rendered the full documentation
@@ -270,24 +309,22 @@ to parse a survey once and render it several times.
 
 ``` r
 # \donttest{
-if (requireNamespace("officer", quietly = TRUE)) {
-  lss <- read_lss(
-    system.file("extdata", "demo_survey.lss", package = "lssdoc")
-  )
+lss <- read_lss(
+  system.file("extdata", "demo_survey.lss", package = "lssdoc")
+)
 
-  # The questionnaire in the base language of the survey
-  out <- tempfile(fileext = ".docx")
-  render_questionnaire(lss, out)
-
-  # The German version without codes: the copy a respondent reads
-  out_de <- tempfile(fileext = ".docx")
-  render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
-
-  unlink(c(out, out_de))
-}
+# The questionnaire in the base language of the survey
+out <- tempfile(fileext = ".docx")
+render_questionnaire(lss, out)
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/RtmpUDKxdT/file1941669cd00e.docx (28 KB)
-#> ✔ Saved /tmp/RtmpUDKxdT/file19414471c8d.docx (26 KB)
+#> ✔ Saved /tmp/Rtmpo18hrF/file198b1627cc14.docx (15 KB)
+
+# The German version without codes: the copy a respondent reads
+out_de <- tempfile(fileext = ".docx")
+render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
+#> ✔ Saved /tmp/Rtmpo18hrF/file198b49eaf612.docx (12 KB)
+
+unlink(c(out, out_de))
 # }
 ```

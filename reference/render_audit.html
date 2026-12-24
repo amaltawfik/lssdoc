@@ -81,7 +81,8 @@ distributing the full questionnaire.</p>
 <span>  authors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chrome_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pdf_standard <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -98,10 +99,10 @@ a workflow that already inspected the audit.</p></dd>
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>Character. Path to the file to create. The extension
-determines the output format: <code>.docx</code> writes a Word document
-directly, <code>.pdf</code> writes a Word document into a temporary location
-and converts it locally with LibreOffice.
-Any other extension is rejected with <code>lssdoc_bad_output_ext</code>.</p></dd>
+sets the format: <code>.docx</code> writes a Word document, <code>.pdf</code> a PDF file
+of the same document, which needs Typst (see the section on PDF
+files of <code><a href="render_questionnaire.html">render_questionnaire()</a></code>). Any other extension is rejected
+with <code>lssdoc_bad_output_ext</code>.</p></dd>
 
 
 <dt id="arg-languages">languages<a class="anchor" aria-label="anchor" href="#arg-languages"></a></dt>
@@ -119,7 +120,8 @@ the cover logo-free.</p></dd>
 <dt id="arg-logo-width-logo-height">logo_width, logo_height<a class="anchor" aria-label="anchor" href="#arg-logo-width-logo-height"></a></dt>
 <dd><p>Image dimensions in inches. Defaults
 <code>1.5</code> and <code>0.75</code>, tuned to a 2:1 logo. Resize or pre-crop your
-image to fit a different aspect ratio.</p></dd>
+image to fit a different aspect ratio. The logo must fit between
+the margins of the page.</p></dd>
 
 
 <dt id="arg-font">font<a class="anchor" aria-label="anchor" href="#arg-font"></a></dt>
@@ -164,6 +166,16 @@ language without a tag of its own derives it from its code (<code>"fr"</code>
 gives <code>"fr-FR"</code>, <code>"de-CH"</code> stays as it is). Word does not check the
 codes and the expressions.</p></dd>
 
+
+<dt id="arg-pdf-standard">pdf_standard<a class="anchor" aria-label="anchor" href="#arg-pdf-standard"></a></dt>
+<dd><p>The standard a <code>.pdf</code> declares. <code>NULL</code>, the default:
+none. The PDF is tagged for screen readers all the same. <code>"ua-1"</code>:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class <code>lssdoc_pdf_standard</code> that lists them.
+Ignored for a <code>.docx</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -178,16 +190,18 @@ codes and the expressions.</p></dd>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># One-shot (path -&gt; .docx)</span></span></span>
-<span class="r-in"><span><span class="fu">render_audit</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"demo_survey.lss"</span>,</span></span>
-<span class="r-in"><span>              package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># The audit of a survey with flaws left in on purpose, as a Word file</span></span></span>
+<span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"audit_demo.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_audit</span><span class="op">(</span><span class="va">file</span>, <span class="va">out</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b12415133.docx</span> (5 KB, 12 findings)</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># PDF output -- same call, just pass a .pdf path</span></span></span>
-<span class="r-in"><span><span class="fu">render_audit</span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"qa.pdf"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># A PDF needs Typst: the same call with a .pdf path</span></span></span>
+<span class="r-in"><span><span class="fu">render_audit</span><span class="op">(</span><span class="st">"survey.lss"</span>, <span class="st">"audit.pdf"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -2,6 +2,22 @@
 
 ## lssdoc 0.5.0
 
+### Breaking changes
+
+- A `.pdf` now needs Typst (<https://typst.app>), where it needed
+  LibreOffice ([\#56](https://github.com/amaltawfik/lssdoc/issues/56)).
+  Quarto brings Typst from its version 1.9 on, and the option
+  `lssdoc.typst` or the environment variable `LSSDOC_TYPST` names
+  another one. Without Typst, a call that asks for a `.pdf` stops with
+  an error of class `lssdoc_missing_typst`. A `.docx` needs nothing more
+  than lssdoc.
+
+- The argument `layout` of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  is deprecated. It was reserved for a later use and never had an
+  effect. A call that passes it now gets a warning of class
+  `lssdoc_deprecated`, and the document is the same.
+
 ### New features
 
 - A survey can be translated outside LimeSurvey, by someone who has no
@@ -52,15 +68,90 @@
   (`.sps` and `.sav`), R and Stata. Every column of these files carries
   the name lssdoc gives it.
 
+- lssdoc writes its Word and PDF files itself
+  ([\#56](https://github.com/amaltawfik/lssdoc/issues/56)). The officer
+  and flextable packages are no longer used, and a `.docx` needs no
+  suggested package. A `.pdf` is laid out by Typst from the same
+  document as the Word file, where the Word file was converted by
+  LibreOffice. On the demo survey, the documentation in four languages
+  is written in about 5 seconds where it took more than 3 minutes, the
+  questionnaire in about one second where it took 5 to 10, and the form
+  in about two seconds where it took about 40. On the surveys lssdoc is
+  tested with, a PDF has as many pages as its Word file opened in Word,
+  and each page starts at the same line. The headings of a PDF are
+  bookmarks and the file is tagged for screen readers. The fonts of the
+  document should be installed on the machine that writes the PDF.
+  Carlito takes the place of Calibri where Calibri is missing. A font
+  that is not found gives a warning of class `lssdoc_missing_font`, and
+  an installed font of the same kind takes its place: a sans-serif font
+  for Calibri. The files state no user name, and two renders of a
+  questionnaire give the same file.
+
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
+  and
+  [`render_audit()`](https://amaltawfik.github.io/lssdoc/reference/render_audit.md)
+  gain `pdf_standard`. With `pdf_standard = "ua-1"` the PDF declares
+  PDF/UA-1, the standard of accessible PDF files, and Typst checks the
+  document against it. A document that breaks a rule of the standard,
+  such as a character that no installed font can draw, stops the call
+  with an error of class `lssdoc_pdf_standard`, which lists what Typst
+  found, and no PDF is written. By default the PDF declares no standard.
+  It is tagged for screen readers in both cases.
+
 ### Minor improvements and bug fixes
 
-- The conversion to `.pdf` starts LibreOffice with a profile of its own,
-  in a temporary folder. The PDF no longer depends on the settings saved
-  in the user’s LibreOffice, such as the options last chosen in its PDF
-  export dialog, and the conversion no longer runs inside a LibreOffice
-  already open. A folder or user name with a space no longer breaks the
-  conversion. The documentation no longer says that Word can do the
-  conversion: only LibreOffice does.
+- [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)
+  and
+  [`render_audit()`](https://amaltawfik.github.io/lssdoc/reference/render_audit.md)
+  check their logo before they write. `logo_width` and `logo_height`
+  must fit between the margins of the page (`lssdoc_bad_logo_size`), and
+  the logo must be a PNG or a JPEG by its content, whatever its
+  extension (`lssdoc_bad_logo_format`).
+
+- The document of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  changes in a few places. Texts that were black whatever `colors` said
+  now take the text color, which `colors = list(text = )` sets. In the
+  consent section, the box and the notice are one table under one row of
+  language names, where two tables touched. The table of the group names
+  has a line on its top edge. The title of a description, of a welcome
+  text or of an end text stays on the page of its table. With
+  `show_groups = FALSE`, the description of a group starts after a
+  space: its table touched the table before it, and Word joined the two.
+  A text no longer shows an empty line at the end of its cell when its
+  HTML goes on with white space after the last paragraph. The blank line
+  between two paragraphs of a text is as tall as the text around it,
+  where it was as tall as a line of 10 pt whatever the size of the text.
+  The text of a cell has half a point more room, so a line may hold one
+  more word. Word asks to update the fields only when the table of
+  contents shows page numbers (`toc_page_numbers = TRUE`), where it
+  asked each time the file was opened.
+
+- The table layout of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  never runs into the right margin. The Filter and Variable columns give
+  back the width they took when a language column gets narrow. When a
+  language column would be narrower than a quarter of an inch, the call
+  stops with an error of class `lssdoc_page_too_narrow`: pass a wider
+  page or fewer languages.
+
+- In the document of
+  [`render_audit()`](https://amaltawfik.github.io/lssdoc/reference/render_audit.md),
+  the tables of findings fit between the margins. They were 7.9 in wide
+  on a text of 6.3 in and ran into both margins, and the heading of the
+  language column was cut before its last letter. The headings no longer
+  carry the numbers of Word’s heading styles (“1.”, “1.1.”) and look
+  like the section headings of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
+  The page numbers at the foot of the page follow `font` and `colors`:
+  they stayed in Calibri and in the default gray.
+
+- In the table of contents of
+  [`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md),
+  the dots that lead to a page number take the font, the size and the
+  color of the number. They were in 12 pt black Cambria.
 
 - [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
   writes the same file on every system. Its lines end with a line feed
@@ -69,6 +160,20 @@
   written as a line feed too, whether the text was typed with `\n` or
   with `\r\n`: a carriage return used to reach LimeSurvey as a character
   of the text.
+
+- [`as_lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/as_lss_spec.md)
+  no longer reads the start of an unfinished display condition as the
+  whole condition. `Q1 == "A" or (Q1 == "B"`, whose parenthesis stays
+  open, was read as `Q1 == "A"`. Such a condition is now reported with
+  the conditions the specification cannot express.
+
+- [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  stops with an error of class `lssdoc_bad_spec` when an option, a row
+  or a column of the specification is no longer a list because the
+  specification was changed after
+  [`lss_spec()`](https://amaltawfik.github.io/lssdoc/reference/lss_spec.md).
+  The call stopped on an R error that named neither the question nor the
+  field.
 
 ## lssdoc 0.4.0
 

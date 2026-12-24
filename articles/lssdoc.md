@@ -54,7 +54,7 @@ broken <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 audit_lss(read_lss(broken))
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpE8YGwV/temp_libpath18ec5b15fc20/lssdoc/extdata/audit_demo.lss
+#> File: /tmp/RtmpSuu1aT/temp_libpath19345d4942e2/lssdoc/extdata/audit_demo.lss
 #> Languages: "en" and "fr"
 #> 12 findings: 5 errors, 7 warnings, 0 notes.
 #> ✖ Survey: Duplicate question code: 'age'.
@@ -85,8 +85,7 @@ audit_lss(read_lss(broken))
 writes the questionnaire as a respondent reads it, in one language: each
 question with its number and its text, then its subquestions and its
 answer options, one per line. The output format is inferred from the
-file extension (`.docx` or `.pdf`). Rendering uses the suggested package
-**officer**.
+file extension (`.docx` or `.pdf`).
 
 ``` r
 
@@ -128,8 +127,7 @@ render_questionnaire(
 [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
 writes the full documentation of the survey: every question with its
 variable, its type, its filter and its attributes, in up to four
-languages side by side. Rendering uses the suggested packages
-**officer** and **flextable**.
+languages side by side.
 
 ``` r
 
@@ -179,14 +177,25 @@ render_documentation(
 
 ## PDF output
 
-Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally with LibreOffice, which must be installed. No
+Pass a `.pdf` path. The PDF is laid out by Typst, a program that Quarto
+brings (see the help page of
+[`render_questionnaire()`](https://amaltawfik.github.io/lssdoc/reference/render_questionnaire.md)),
+from the same document as the Word file. Typst runs on your machine: no
 upload, no network call.
 
 ``` r
 
 render_questionnaire(lss, "questionnaire.pdf")
 render_documentation(lss, "documentation.pdf")
+```
+
+The PDF is tagged for screen readers. With `pdf_standard = "ua-1"` it
+declares PDF/UA-1, the standard of accessible PDF files. Typst then
+checks the document against the standard before the file is written.
+
+``` r
+
+render_questionnaire(lss, "questionnaire.pdf", pdf_standard = "ua-1")
 ```
 
 ## Audit-only document

@@ -78,7 +78,7 @@ other option, and an ordinary option that happens to read "Autre" is
 written with an explicit code (`9 = Autre`) – which the hint under the
 Options key spells out.
 
-Requires the suggested packages officer and flextable.
+lssdoc writes the file itself: no suggested package is needed.
 
 ## See also
 
@@ -90,24 +90,18 @@ to render an existing specification,
 ## Examples
 
 ``` r
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  out <- tempfile(fileext = ".docx")
-  lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
-  file.exists(out)
-}
-#> ✔ Wrote /tmp/RtmpUDKxdT/file19413cecc543.docx (2 questions, 1 group, 1 quota).
+out <- tempfile(fileext = ".docx")
+lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
+#> ✔ Wrote /tmp/Rtmpo18hrF/file198b10bbc511.docx (2 questions, 1 group, 1 quota).
+file.exists(out)
 #> [1] TRUE
 # \donttest{
 # A bilingual questionnaire, with French labels on the form itself.
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  both <- tempfile(fileext = ".docx")
-  lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
-                    kinds = "single")
-  file.exists(both)
-}
-#> ✔ Wrote /tmp/RtmpUDKxdT/file1941684ef549.docx (1 question, 1 group, 1 quota).
+both <- tempfile(fileext = ".docx")
+lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
+                  kinds = "single")
+#> ✔ Wrote /tmp/Rtmpo18hrF/file198b5f10f2df.docx (1 question, 1 group, 1 quota).
+file.exists(both)
 #> [1] TRUE
 # }
 ```

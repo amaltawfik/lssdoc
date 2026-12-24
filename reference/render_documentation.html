@@ -7,23 +7,25 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/IBM_Plex_Sans-0.5.0/font.css" rel="stylesheet"><link href="../deps/IBM_Plex_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Render the documentation of a LimeSurvey questionnaire to Word or PDF — render_documentation"><meta name="description" content="Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
-compact flextable with a meta header (variable code, type, mandatory,
+compact table with a meta header (variable code, type, mandatory,
 filter) shown once, a row that names the language of each column when
 there are several, the question text per language, and the subquestion
 or answer-option rows underneath – codes on the left, labels per
 language on the right. Headings, a metadata cover page, an optional
 table of contents, and an optional audit summary tie the document
-together. Rendering uses the suggested packages officer and
-flextable; both must be installed."><meta property="og:description" content="Build a professional questionnaire document from a LimeSurvey survey,
+together. lssdoc writes the Word document itself and needs no other
+package for it. A PDF file is laid out by Typst from the same document
+(see the section on PDF output)."><meta property="og:description" content="Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
-compact flextable with a meta header (variable code, type, mandatory,
+compact table with a meta header (variable code, type, mandatory,
 filter) shown once, a row that names the language of each column when
 there are several, the question text per language, and the subquestion
 or answer-option rows underneath – codes on the left, labels per
 language on the right. Headings, a metadata cover page, an optional
 table of contents, and an optional audit summary tie the document
-together. Rendering uses the suggested packages officer and
-flextable; both must be installed."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
+together. lssdoc writes the Word document itself and needs no other
+package for it. A PDF file is laid out by Typst from the same document
+(see the section on PDF output)."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -68,14 +70,15 @@ flextable; both must be installed."><meta property="og:image" content="https://a
     <div class="ref-description section level2">
     <p>Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
-compact <code>flextable</code> with a meta header (variable code, type, mandatory,
+compact table with a meta header (variable code, type, mandatory,
 filter) shown once, a row that names the language of each column when
 there are several, the question text per language, and the subquestion
 or answer-option rows underneath – codes on the left, labels per
 language on the right. Headings, a metadata cover page, an optional
 table of contents, and an optional audit summary tie the document
-together. Rendering uses the suggested packages <span class="pkg">officer</span> and
-<span class="pkg">flextable</span>; both must be installed.</p>
+together. lssdoc writes the Word document itself and needs no other
+package for it. A PDF file is laid out by Typst from the same document
+(see the section on PDF output).</p>
     </div>
 
     <div class="section level2">
@@ -85,7 +88,7 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  <span class="va">output</span>,</span>
 <span>  languages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  template <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cards"</span>, <span class="st">"table"</span><span class="op">)</span>,</span>
-<span>  layout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"side-by-side"</span>, <span class="st">"stacked"</span><span class="op">)</span>,</span>
+<span>  layout <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  show_audit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_help <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_attrs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prefix"</span>, <span class="st">"suffix"</span>, <span class="st">"validation"</span>, <span class="st">"equation"</span>, <span class="st">"time_limit"</span><span class="op">)</span>,</span>
@@ -121,7 +124,8 @@ together. Rendering uses the suggested packages <span class="pkg">officer</span>
 <span>  variable_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"brackets"</span>, <span class="st">"underscore"</span>, <span class="st">"expression"</span><span class="op">)</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  show_assessments <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  show_assessments <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  pdf_standard <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -139,9 +143,8 @@ multiple language subsets) in the same session.</p></dd>
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>Character. Path to the file to create. The extension
-determines the output format: <code>.docx</code> writes a Word document
-directly, <code>.pdf</code> writes a Word document into a temporary location
-and converts it locally with LibreOffice.
+sets the format: <code>.docx</code> writes a Word document, <code>.pdf</code> a PDF file of
+the same document, which needs Typst (see the section on PDF output).
 Any other extension is rejected with <code>lssdoc_bad_output_ext</code>.</p></dd>
 
 
@@ -174,7 +177,10 @@ within the portrait content width.</p></li>
 
 
 <dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
-<dd><p>Reserved for future use. Currently <code>"auto"</code> only.</p></dd>
+<dd><p>Deprecated. The argument was reserved for a later use and
+never had an effect. A call that passes it gets a warning of class
+<code>lssdoc_deprecated</code>, and the document is the same. The argument will
+be removed in a later version.</p></dd>
 
 
 <dt id="arg-show-audit">show_audit<a class="anchor" aria-label="anchor" href="#arg-show-audit"></a></dt>
@@ -233,7 +239,10 @@ the dense <code>"table"</code> template gets A4 landscape, which it needs to
 stay readable. Pass an explicit value to override; selecting a wider
 page makes every panel (meta table, item table, audit/quota tables
 and the dense table) expand automatically to fill the
-content width, in both templates.</p></dd>
+content width, in both templates. When a language column of the
+<code>"table"</code> template would be narrower than a quarter of an inch, the
+function stops with an error of class <code>lssdoc_page_too_narrow</code>: pass
+a wider page or fewer languages.</p></dd>
 
 
 <dt id="arg-show-toc">show_toc<a class="anchor" aria-label="anchor" href="#arg-show-toc"></a></dt>
@@ -394,18 +403,18 @@ the caller.</p></dd>
 <dt id="arg-logo-width-logo-height">logo_width, logo_height<a class="anchor" aria-label="anchor" href="#arg-logo-width-logo-height"></a></dt>
 <dd><p>Image dimensions in inches.
 Defaults <code>1.5</code> and <code>0.75</code>, tuned to a 2:1 logo. Resize or
-pre-crop your image to fit a different aspect ratio.</p></dd>
+pre-crop your image to fit a different aspect ratio. The logo must
+fit between the margins of the page.</p></dd>
 
 
 <dt id="arg-font">font<a class="anchor" aria-label="anchor" href="#arg-font"></a></dt>
 <dd><p>Optional body font name (character). <code>NULL</code> (default)
-keeps Calibri, which is pre-installed on every recent Windows
-Office and metric-substituted with Carlito (OFL) on Mac and
-Linux LibreOffice, so column widths stay stable across
-platforms. Pass any string to override (e.g. <code>"Source Sans 3"</code>,
+keeps Calibri, which comes with Windows and with Microsoft Office.
+Pass any string to override (e.g. <code>"Source Sans 3"</code>,
 <code>"IBM Plex Sans"</code>, or a corporate brand font); install the font
 on the machine that opens the document, otherwise the reader's
-application substitutes its own fallback face.</p></dd>
+application substitutes its own fallback face. A PDF file needs the
+font on the machine that writes it (see the section on PDF output).</p></dd>
 
 
 <dt id="arg-font-code">font_code<a class="anchor" aria-label="anchor" href="#arg-font-code"></a></dt>
@@ -535,10 +544,10 @@ range: 7 to 16.</p></dd>
 
 <dt id="arg-toc-page-numbers">toc_page_numbers<a class="anchor" aria-label="anchor" href="#arg-toc-page-numbers"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, each entry of the table of
-contents ends with its page number, after a dot leader. Word fills
-in the numbers when it updates the fields of the document, which it
-offers to do on opening. LibreOffice computes them when it lays out
-the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
+contents ends with its page number, after a dot leader. A PDF file
+has the numbers. In a Word document, Word fills them in when it
+updates the fields, which it offers to do on opening. Default
+<code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-show-assessments">show_assessments<a class="anchor" aria-label="anchor" href="#arg-show-assessments"></a></dt>
@@ -546,6 +555,16 @@ the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
 at least one assessment rule gets a section after the quotas, with
 the rules and the scores of the answer options. <code>FALSE</code> leaves the
 section out.</p></dd>
+
+
+<dt id="arg-pdf-standard">pdf_standard<a class="anchor" aria-label="anchor" href="#arg-pdf-standard"></a></dt>
+<dd><p>The standard a <code>.pdf</code> declares. <code>NULL</code>, the default:
+none. The PDF is tagged for screen readers all the same. <code>"ua-1"</code>:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class <code>lssdoc_pdf_standard</code> that lists them.
+Ignored for a <code>.docx</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -749,36 +768,40 @@ next render will show the bumped timestamp.</p>
     <h2 id="field-update-prompt-in-word">Field-update prompt in Word<a class="anchor" aria-label="anchor" href="#field-update-prompt-in-word"></a></h2>
 
 
-<p>Opening the rendered <code>.docx</code> in Microsoft Word may surface a
-security-style prompt: <em>"This document contains fields that may
-refer to other files. Do you want to update the fields in this
-document?"</em>. This is expected: the package marks the page-number
-and bookmark-reference fields as needing a refresh so the footer
-shows the correct page count and the table of contents links
-resolve to the right pages on first open (this is also what makes
-headless PDF conversion via LibreOffice produce correctly
-paginated output without a manual F9). Clicking <strong>Yes</strong> is safe –
-the document has no <code>INCLUDETEXT</code>, <code>INCLUDEPICTURE</code>-linked, or DDE
+<p>With <code>toc_page_numbers = TRUE</code>, opening the rendered <code>.docx</code> in
+Microsoft Word may surface a security-style prompt: <em>"This document
+contains fields that may refer to other files. Do you want to update
+the fields in this document?"</em>. This is expected: the package asks
+Word to update the fields so that the entries of the table of contents
+show their pages on first open. Clicking <strong>Yes</strong> is safe – the
+document has no <code>INCLUDETEXT</code>, <code>INCLUDEPICTURE</code>-linked, or DDE
 fields; the only external links are the ORCID and DOI URLs in the
 cover credits, which are static <code>HYPERLINK</code> targets and not fetched
-on update.</p>
+on update. Without page numbers in the table of contents, Word does
+not ask.</p>
     </div>
     <div class="section level2">
     <h2 id="pdf-output">PDF output<a class="anchor" aria-label="anchor" href="#pdf-output"></a></h2>
 
 
-<p>When <code>output</code> ends in <code>.pdf</code>, the function first renders a <code>.docx</code>
-to a temporary location and then converts it locally with
-LibreOffice headless. LibreOffice must be installed: the package
-looks for its <code>soffice</code> program on the <code>PATH</code> and in the usual
-installation folders, and otherwise a classed error explains how to
-install it. The conversion runs in a LibreOffice profile of its own:
-the settings saved in the user's LibreOffice, such as its PDF export
-options, do not apply, and a LibreOffice already open is left alone.
-The conversion stays on the user's machine: no upload, no network
-call. LibreOffice lays out the pages itself, so a page can break at
-another place than in Word. For a PDF paginated as in Word, render to
-<code>.docx</code>, open the document in Word and use <code>File &gt; Save As &gt; PDF</code>.</p>
+<p>A PDF file is laid out by Typst (<a href="https://typst.app" class="external-link">https://typst.app</a>) from the same
+document as the Word file, with the same fonts and the same measures.
+Its pages can break at other places than in Word. Its headings are
+bookmarks.</p>
+<p>Typst is a program, not an R package. Quarto brings it, from version
+1.9 on a recent enough one, and it can be installed on its own. lssdoc
+takes the program named by the option <code>lssdoc.typst</code> or by the
+environment variable <code>LSSDOC_TYPST</code>, or else looks for <code>typst</code> and then
+for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
+runs on your machine: nothing is uploaded.</p>
+<p>The fonts of the document should be installed on the machine that
+writes the PDF. Calibri and Consolas, the default ones, come with
+Windows and with Microsoft Office. Carlito, a free font with the metrics
+of Calibri, takes its place where Calibri is missing. A font that is not
+found, and has no such twin installed, gives a warning of class
+<code>lssdoc_missing_font</code>. An installed font of the same kind then takes its
+place, Arial or Liberation Sans for Calibri, and the lines and the
+pages of the PDF may differ from those of the Word document.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -791,37 +814,48 @@ render multiple variants.</p></div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"demo_survey.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># One-shot: parse + render Word document</span></span></span>
-<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">file</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Same call, PDF output (format inferred from extension)</span></span></span>
-<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">file</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".pdf"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Parse once, render several variants without re-parsing</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"demo_survey.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lss</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">lss</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                     languages <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">lss</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                     template <span class="op">=</span> <span class="st">"table"</span>,</span></span>
-<span class="r-in"><span>                     languages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"en"</span>, <span class="st">"fr"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Branded cover with authors block and palette override</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># The documentation in one language, as a Word file</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out</span>, languages <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b6b5387c5.docx</span> (25 KB, 6 groups)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Two languages side by side, in the table layout</span></span></span>
+<span class="r-in"><span><span class="va">out_table</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">lss</span>,</span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  template    <span class="op">=</span> <span class="st">"table"</span>,</span></span>
-<span class="r-in"><span>  chrome_lang <span class="op">=</span> <span class="st">"en"</span>,</span></span>
-<span class="r-in"><span>  colors      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>primary <span class="op">=</span> <span class="st">"#5C9F1A"</span>, accent <span class="op">=</span> <span class="st">"#7FA82E"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  authors     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">out_table</span>,</span></span>
+<span class="r-in"><span>  template <span class="op">=</span> <span class="st">"table"</span>,</span></span>
+<span class="r-in"><span>  languages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"en"</span>, <span class="st">"fr"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b2858bc29.docx</span> (30 KB, 6 groups)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A cover with the authors, and other colors</span></span></span>
+<span class="r-in"><span><span class="va">out_cover</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">lss</span>,</span></span>
+<span class="r-in"><span>  <span class="va">out_cover</span>,</span></span>
+<span class="r-in"><span>  languages <span class="op">=</span> <span class="st">"en"</span>,</span></span>
+<span class="r-in"><span>  colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>primary <span class="op">=</span> <span class="st">"#5C9F1A"</span>, accent <span class="op">=</span> <span class="st">"#7FA82E"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  authors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Jane Doe"</span>, affiliation <span class="op">=</span> <span class="st">"HESAV"</span>,</span></span>
 <span class="r-in"><span>         orcid <span class="op">=</span> <span class="st">"0009-0001-2345-6789"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"John Doe"</span>, affiliation <span class="op">=</span> <span class="st">"HESAV"</span>,</span></span>
 <span class="r-in"><span>         orcid <span class="op">=</span> <span class="st">"0009-0002-3456-7890"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b1b629d00.docx</span> (26 KB, 6 groups)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">out_table</span>, <span class="va">out_cover</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># A PDF needs Typst: the same call with a .pdf path. The path of the</span></span></span>
+<span class="r-in"><span><span class="co"># .lss file can take the place of the object read from it.</span></span></span>
+<span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">file</span>, <span class="st">"survey.pdf"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -13,9 +13,10 @@ name. It is the copy to read through, and the one to hand to an ethics
 committee or a translator. For the full documentation of a survey, with
 the type, the filter expression and the attributes of every question and
 with several languages side by side, see render_documentation().
-Rendering uses the suggested package officer, which must be
-installed. When gdtools is installed too, it measures the text
-to align the codes. Without it the widths are estimated."><meta property="og:description" content="Build a short document that shows a questionnaire the way a respondent
+lssdoc writes the Word document itself and needs no other package for
+it. A PDF file is laid out by Typst from the same document (see the
+section on PDF files). When gdtools is installed, it measures the
+text to align the codes. Without it the widths are estimated."><meta property="og:description" content="Build a short document that shows a questionnaire the way a respondent
 goes through it, in one language: each question with its number and its
 text, then its subquestions and its answer options, one per line. The
 codes of LimeSurvey are printed in small gray type next to what they
@@ -23,9 +24,10 @@ name. It is the copy to read through, and the one to hand to an ethics
 committee or a translator. For the full documentation of a survey, with
 the type, the filter expression and the attributes of every question and
 with several languages side by side, see render_documentation().
-Rendering uses the suggested package officer, which must be
-installed. When gdtools is installed too, it measures the text
-to align the codes. Without it the widths are estimated."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
+lssdoc writes the Word document itself and needs no other package for
+it. A PDF file is laid out by Typst from the same document (see the
+section on PDF files). When gdtools is installed, it measures the
+text to align the codes. Without it the widths are estimated."><meta property="og:image" content="https://amaltawfik.github.io/lssdoc/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -76,9 +78,10 @@ name. It is the copy to read through, and the one to hand to an ethics
 committee or a translator. For the full documentation of a survey, with
 the type, the filter expression and the attributes of every question and
 with several languages side by side, see <code><a href="render_documentation.html">render_documentation()</a></code>.
-Rendering uses the suggested package <span class="pkg">officer</span>, which must be
-installed. When <span class="pkg">gdtools</span> is installed too, it measures the text
-to align the codes. Without it the widths are estimated.</p>
+lssdoc writes the Word document itself and needs no other package for
+it. A PDF file is laid out by Typst from the same document (see the
+section on PDF files). When <span class="pkg">gdtools</span> is installed, it measures the
+text to align the codes. Without it the widths are estimated.</p>
     </div>
 
     <div class="section level2">
@@ -110,6 +113,7 @@ to align the codes. Without it the widths are estimated.</p>
 <span>  proofing_lang <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  toc_page_numbers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pdf_standard <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -125,8 +129,8 @@ by <code><a href="read_lss.html">read_lss()</a></code>.</p></dd>
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>Path of the file to create. The extension sets the
-format, as in <code><a href="render_documentation.html">render_documentation()</a></code>: <code>.docx</code> writes a Word
-document, <code>.pdf</code> converts that document locally with LibreOffice.</p></dd>
+format: <code>.docx</code> writes a Word document, <code>.pdf</code> a PDF file of the same
+document, which needs Typst (see the section on PDF files).</p></dd>
 
 
 <dt id="arg-language">language<a class="anchor" aria-label="anchor" href="#arg-language"></a></dt>
@@ -217,7 +221,8 @@ title. The <code>.lss</code> file embeds no logo.</p></dd>
 
 <dt id="arg-logo-width-logo-height">logo_width, logo_height<a class="anchor" aria-label="anchor" href="#arg-logo-width-logo-height"></a></dt>
 <dd><p>Size of the logo in inches, <code>1.5</code> and
-<code>0.75</code> by default.</p></dd>
+<code>0.75</code> by default. The logo stays between the margins of the page: at
+most 6.31 inches wide and 9.69 inches high.</p></dd>
 
 
 <dt id="arg-font-font-code">font, font_code<a class="anchor" aria-label="anchor" href="#arg-font-font-code"></a></dt>
@@ -243,9 +248,10 @@ French.</p></dd>
 
 
 <dt id="arg-proofing-lang">proofing_lang<a class="anchor" aria-label="anchor" href="#arg-proofing-lang"></a></dt>
-<dd><p>Language declared to Word for its spelling checker
-and its hyphenation, as a tag such as <code>"fr-CH"</code> or <code>"de-CH"</code>. <code>NULL</code>
-(default) derives it from <code>language</code>: <code>fr</code> gives <code>fr-FR</code>.</p></dd>
+<dd><p>Language declared in the document, as a tag such
+as <code>"fr-CH"</code> or <code>"de-CH"</code>. Word takes it for its spelling checker and
+its hyphenation, and a PDF file is hyphenated in it. <code>NULL</code> (default)
+derives it from <code>language</code>: <code>fr</code> gives <code>fr-FR</code>.</p></dd>
 
 
 <dt id="arg-base-size">base_size<a class="anchor" aria-label="anchor" href="#arg-base-size"></a></dt>
@@ -255,10 +261,19 @@ Every other size follows from it. Accepted range: 7 to 16.</p></dd>
 
 <dt id="arg-toc-page-numbers">toc_page_numbers<a class="anchor" aria-label="anchor" href="#arg-toc-page-numbers"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, each entry of the table of
-contents ends with its page number, after a dot leader. Word fills
-in the numbers when it updates the fields of the document, which it
-offers to do on opening. LibreOffice computes them when it lays out
-the document, so a PDF has them. Default <code>FALSE</code>.</p></dd>
+contents ends with its page number, after a dot leader. A PDF file
+has the numbers. In a Word document, Word fills them in when it
+updates the fields, which it offers to do on opening. Default <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-pdf-standard">pdf_standard<a class="anchor" aria-label="anchor" href="#arg-pdf-standard"></a></dt>
+<dd><p>The standard a <code>.pdf</code> declares. <code>NULL</code>, the default:
+none. The PDF is tagged for screen readers all the same. <code>"ua-1"</code>:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class <code>lssdoc_pdf_standard</code> that lists them.
+Ignored for a <code>.docx</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -310,6 +325,32 @@ its limit and the message shown when it is full.</p>
 index belong to <code><a href="render_documentation.html">render_documentation()</a></code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="pdf-files">PDF files<a class="anchor" aria-label="anchor" href="#pdf-files"></a></h2>
+
+
+<p>A PDF file is laid out by Typst (<a href="https://typst.app" class="external-link">https://typst.app</a>) from the same
+document as the Word file, with the same fonts and the same measures.
+On the surveys lssdoc is tested with, it has the pages of the Word file
+opened in Word, and a few lines break elsewhere: Word tightens the
+spaces of a justified line to fit one more word, and the two programs
+do not hyphenate alike. Its headings are bookmarks, and it is tagged for
+screen readers.</p>
+<p>Typst is a program, not an R package. Quarto brings it, from version
+1.9 on a recent enough one, and it can be installed on its own. lssdoc
+takes the program named by the option <code>lssdoc.typst</code> or by the
+environment variable <code>LSSDOC_TYPST</code>, or else looks for <code>typst</code> and then
+for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
+runs on your machine: nothing is uploaded.</p>
+<p>The fonts of the document should be installed on the machine that
+writes the PDF. Calibri and Consolas, the default ones, come with
+Windows and with Microsoft Office. Carlito, a free font with the metrics
+of Calibri, takes its place where Calibri is missing. A font that is not
+found, and has no such twin installed, gives a warning of class
+<code>lssdoc_missing_font</code>. An installed font of the same kind then takes its
+place, Arial or Liberation Sans for Calibri, and the lines and the
+pages of the PDF may differ from those of the Word document.</p>
+    </div>
+    <div class="section level2">
     <h2 id="change-in-lssdoc-">Change in lssdoc 0.4.0<a class="anchor" aria-label="anchor" href="#change-in-lssdoc-"></a></h2>
 
 
@@ -330,25 +371,23 @@ a survey once and render it several times.</p></div>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"officer"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">lss</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"demo_survey.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">lss</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_lss.html">read_lss</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"demo_survey.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># The questionnaire in the base language of the survey</span></span></span>
-<span class="r-in"><span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># The German version without codes: the copy a respondent reads</span></span></span>
-<span class="r-in"><span>  <span class="va">out_de</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out_de</span>, language <span class="op">=</span> <span class="st">"de"</span>, show_codes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">out_de</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># The questionnaire in the base language of the survey</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpUDKxdT/file1941669cd00e.docx</span> (28 KB)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpUDKxdT/file19414471c8d.docx</span> (26 KB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b1627cc14.docx</span> (15 KB)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The German version without codes: the copy a respondent reads</span></span></span>
+<span class="r-in"><span><span class="va">out_de</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out_de</span>, language <span class="op">=</span> <span class="st">"de"</span>, show_codes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmpo18hrF/file198b49eaf612.docx</span> (12 KB)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">out_de</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

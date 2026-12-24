@@ -127,7 +127,7 @@ Conventions the document obeys, and the companion reader relies on:
   lssdoc 0.4.0, which added the Encrypted row. lssdoc 0.3.0 reads
   version 1 only.
 
-Requires the suggested packages officer and flextable.
+lssdoc writes the file itself: no suggested package is needed.
 
 ## See also
 
@@ -140,19 +140,16 @@ for a blank template,
 ## Examples
 
 ``` r
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  spec <- lss_spec(
-    title = "Demo",
-    groups = list(list(title = "G", questions = list(
-      list(code = "q1", kind = "single", text = "Oui ou non ?",
-           options = list(list(text = "Oui"), list(text = "Non")))
-    )))
-  )
-  out <- tempfile(fileext = ".docx")
-  write_form_docx(spec, out, lang = "fr")
-  file.exists(out)
-}
-#> ✔ Wrote /tmp/RtmpUDKxdT/file194151260f9f.docx (1 question, 1 group, 0 quotas).
+spec <- lss_spec(
+  title = "Demo",
+  groups = list(list(title = "G", questions = list(
+    list(code = "q1", kind = "single", text = "Oui ou non ?",
+         options = list(list(text = "Oui"), list(text = "Non")))
+  )))
+)
+out <- tempfile(fileext = ".docx")
+write_form_docx(spec, out, lang = "fr")
+#> ✔ Wrote /tmp/Rtmpo18hrF/file198b4fdbb81d.docx (1 question, 1 group, 0 quotas).
+file.exists(out)
 #> [1] TRUE
 ```
