@@ -731,3 +731,53 @@ test_that("questionnaire: the group paragraph and the filters of subquestions", 
   )))
   expect_true(any(grepl(lab, paras2, fixed = TRUE)))
 })
+
+# ---- lssdoc_abort() ---------------------------------------------------------
+
+# The function an error names, NULL when it names none.
+cnd_fn <- function(expr) {
+  call <- conditionCall(rlang::catch_cnd(expr, "error"))
+  if (is.call(call)) rlang::call_name(call)
+}
+
+# A function defined as the package defines its own, at its top level.
+pkg_fn <- function(fn) {
+  environment(fn) <- asNamespace("lssdoc")
+  fn
+}
+
+test_that("an error names the outermost function of lssdoc among the callers", {
+  fails <- pkg_fn(function() lssdoc_abort("No.", class = "lssdoc_test"))
+  calls <- pkg_fn(function(f) f())
+  keeps <- pkg_fn(function(x) x)
+  outside <- function(f) f()
+
+  expect_identical(cnd_fn(fails()), "fails")
+  expect_identical(cnd_fn(calls(fails)), "calls")
+  expect_identical(cnd_fn(calls(\() outside(fails))), "calls")
+  expect_identical(cnd_fn(outside(\() calls(fails))), "calls")
+  # Written as an argument, a function is called by the user.
+  expect_identical(cnd_fn(keeps(fails())), "fails")
+})
+
+test_that("the functions of the package name themselves in their errors", {
+  out <- tempfile(fileext = ".docx")
+  none <- tempfile(fileext = ".lss")
+  expect_identical(cnd_fn(audit_lss(1)), "audit_lss")
+  expect_identical(cnd_fn(read_form_docx(none)), "read_form_docx")
+  expect_identical(
+    cnd_fn(render_documentation(none, out)),
+    "render_documentation"
+  )
+  expect_identical(
+    cnd_fn(render_documentation(read_lss(none), out)),
+    "read_lss"
+  )
+})
+
+test_that("lssdoc_entry_frame() keeps what is no frame of the stack", {
+  env <- new.env()
+  expect_identical(lssdoc_entry_frame(env), env)
+  expect_null(lssdoc_entry_frame(NULL))
+  expect_identical(lssdoc_entry_frame(quote(f())), quote(f()))
+})

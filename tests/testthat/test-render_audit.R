@@ -256,6 +256,37 @@ test_that("render_audit() refuses a wrong pdf_standard, for a .docx too", {
   expect_false(file.exists(out))
 })
 
+test_that("an argument error of render_audit() names the function", {
+  skip_on_cran()
+  lss <- demo_lss()
+  out <- tempfile(fileext = ".docx")
+  bad <- list(
+    output = tempfile(fileext = ".txt"),
+    languages = "xx",
+    logo = "no-such-file.png",
+    logo_width = -1,
+    font = 1,
+    colors = 1,
+    authors = 1,
+    description = 1,
+    chrome_lang = "xx",
+    pdf_standard = "x"
+  )
+  for (arg in names(bad)) {
+    args <- utils::modifyList(list(input = lss, output = out), bad[arg])
+    cnd <- rlang::catch_cnd(
+      rlang::inject(render_audit(!!!args)),
+      "error"
+    )
+    expect_identical(
+      rlang::call_name(conditionCall(cnd)),
+      "render_audit",
+      info = arg
+    )
+  }
+  expect_false(file.exists(out))
+})
+
 test_that("the audit document meets PDF/UA-1", {
   skip_if_no_typst()
   out <- tempfile(fileext = ".pdf")

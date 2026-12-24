@@ -144,6 +144,11 @@
   because the specification was changed after `lss_spec()`. The call
   stopped on an R error that named neither the question nor the field.
 
+* An error names the function that was called, such as
+  `render_documentation()`. An error about an argument of
+  `render_documentation()` named no function, and other errors named an
+  internal function of lssdoc, such as `lss_validate_font()`.
+
 # lssdoc 0.4.0
 
 ## Breaking changes
