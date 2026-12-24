@@ -48,9 +48,11 @@ test_that("typst_lang() gives a language and a region of two letters", {
 
 test_that("typst_font() takes the family or one with the same metrics", {
   calibri <- list(top = 0.952, bottom = 0.269)
+  # the installed fonts are not known: Typst tries them all
+  all <- c("Calibri", "Carlito", typst_font_stand_ins$sans)
   expect_identical(
     typst_font("Calibri"),
-    c(list(family = list("Calibri", "Carlito")), calibri)
+    c(list(family = as.list(all)), calibri)
   )
   expect_identical(
     typst_font("Calibri", c("calibri", "carlito")),
@@ -60,15 +62,52 @@ test_that("typst_font() takes the family or one with the same metrics", {
     typst_font("Calibri", "carlito"),
     c(list(family = list("Carlito")), calibri)
   )
+})
+
+test_that("a missing font leaves its place to installed fonts of its kind", {
+  guess <- list(top = 0.93, bottom = 0.27)
   expect_identical(
-    typst_font("Consolas", c("arial", "dejavu sans mono"), "DejaVu Sans Mono"),
-    list(
-      family = list("Consolas", "DejaVu Sans Mono"),
-      top = 0.93,
-      bottom = 0.27,
-      missing = list("Consolas")
+    typst_font("Calibri", c("helvetica", "arial", "times new roman")),
+    c(
+      list(family = list("Calibri", "Arial", "Helvetica")),
+      guess,
+      list(missing = list("Calibri", "Carlito"))
     )
   )
+  expect_identical(
+    typst_font("Cambria", c("arial", "libertinus serif")),
+    c(
+      list(family = list("Cambria", "Libertinus Serif")),
+      guess,
+      list(missing = list("Cambria", "Caladea"))
+    )
+  )
+  expect_identical(
+    typst_font("Fira Sans", c("arial", "dejavu sans mono"), kind = "mono"),
+    c(
+      list(family = list("Fira Sans", "DejaVu Sans Mono")),
+      guess,
+      list(missing = list("Fira Sans"))
+    )
+  )
+  # none of its kind is installed: Typst is left to choose
+  expect_identical(typst_font("Calibri", "courier")$family, list("Calibri"))
+})
+
+test_that("the kind of a family is read from its name or from the list", {
+  kinds <- c(
+    Calibri = "sans",
+    "Open Sans" = "sans",
+    "MS Sans Serif" = "sans",
+    Cambria = "serif",
+    "Noto Serif" = "serif",
+    Consolas = "mono",
+    "Courier New" = "mono",
+    "Fira Code" = "mono"
+  )
+  for (family in names(kinds)) {
+    expect_identical(typst_font_kind(family), kinds[[family]], info = family)
+  }
 })
 
 test_that("typst_warn_fonts() warns once for each missing font", {
@@ -80,10 +119,17 @@ test_that("typst_warn_fonts() warns once for each missing font", {
     warning_classes(typst_warn_fonts(fonts)),
     rep("lssdoc_missing_font", 2L)
   )
-  expect_identical(
-    warning_classes(typst_warn_fonts(fonts["body"])),
-    "lssdoc_missing_font"
+  # the warning names the font and the one that stands in, if there is one
+  w <- expect_warning(
+    typst_warn_fonts(fonts["body"]),
+    class = "lssdoc_missing_font"
   )
+  expect_identical(c(w$font, w$used), c("Calibri", "Arial"))
+  w <- expect_warning(
+    typst_warn_fonts(fonts["code"]),
+    class = "lssdoc_missing_font"
+  )
+  expect_identical(c(w$font, w$used), c("Consolas", NA))
   expect_silent(typst_warn_fonts(list(body = typst_font("Calibri"))))
 })
 
@@ -716,9 +762,9 @@ test_that("typst_write() warns about a missing font and still writes", {
   on.exit(unlink(path), add = TRUE)
   doc <- doc_fixture()
   doc$defaults$font_body <- "No Such Font lssdoc"
-  expect_true(
-    "lssdoc_missing_font" %in% warning_classes(typst_write(doc, path))
-  )
+  w <- expect_warning(typst_write(doc, path), class = "lssdoc_missing_font")
+  # Typst carries the last family of the list: one always stands in.
+  expect_true(w$used %in% typst_font_stand_ins$sans)
   expect_true(file.exists(path))
 })
 

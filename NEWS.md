@@ -62,11 +62,12 @@
   where it took about 40. On the surveys lssdoc is tested with, a PDF has
   as many pages as its Word file opened in Word, and each page starts at
   the same line. The headings of a PDF are bookmarks and the file is
-  tagged for screen readers. The fonts of the document must be installed on the machine
-  that writes the PDF: Carlito takes the place of Calibri where Calibri is
-  missing, and a font that is not found gives a warning of class
-  `lssdoc_missing_font`. The files state no user name, and two renders of
-  a questionnaire give the same file.
+  tagged for screen readers. The fonts of the document should be installed
+  on the machine that writes the PDF. Carlito takes the place of Calibri
+  where Calibri is missing. A font that is not found gives a warning of
+  class `lssdoc_missing_font`, and an installed font of the same kind
+  takes its place: a sans-serif font for Calibri. The files state no user
+  name, and two renders of a questionnaire give the same file.
 
 ## Minor improvements and bug fixes
 

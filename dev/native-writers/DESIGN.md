@@ -757,10 +757,21 @@ not known. The renderers keep short rows whole.
   Liberation Serif or Tinos for Times New Roman, Liberation Mono or
   Cousine for Courier New. Such a font breaks its lines at the same
   places.
-- When none is installed, the warning `lssdoc_missing_font` names the
-  font, and Typst falls back on its own choice (DejaVu Sans Mono, which
-  it carries, for the font of the codes). The list of fonts is then asked
-  again at the next render, in case the font was installed meanwhile.
+- When none is installed, an installed family of the same kind stands
+  in. For a sans-serif family: Arial, Liberation Sans, Arimo, Helvetica
+  Neue, Helvetica, DejaVu Sans, Noto Sans. For a family with serifs:
+  Times New Roman, Liberation Serif, Tinos. For the font of the codes:
+  DejaVu Sans Mono. The kind is read from the name of the family, or from
+  a list of the families with serifs whose name does not say so, and a
+  family that is not known is taken for a sans-serif one. The two first
+  lists end with Libertinus Serif, which Typst carries as it carries
+  DejaVu Sans Mono, so a family is always found.
+- The warning `lssdoc_missing_font` names the font and the one that
+  stands in, which are its fields `font` and `used`. The list of fonts
+  is then asked again at the next render, in case the font was installed
+  meanwhile.
+- lssdoc ships no font. Carlito alone is about 2.6 MB, and CRAN asks for
+  packages under 5 MB.
 - The shares of a line above and below the baseline are in a table, for
   Calibri, Carlito and Consolas. Another font takes 0.93 and 0.27, which
   is a guess: with such a font the lines of the PDF may sit a little
@@ -953,11 +964,6 @@ in that direction: the renderers set no `dir` yet.
 
 - The set of named styles (which roles become Word styles a user can
   restyle).
-- PDF fonts when the theme font is missing. An installed font with the
-  same metrics is taken today. To decide: ship Carlito with the package
-  (about 2.6 MB), and which font the codes take where Consolas is
-  missing, since it comes with Windows and with Microsoft Office only.
-- Minimum Typst version: 0.14.0 is enforced, 0.15.1 is the only one run.
 - PDF/UA-1 or PDF/A, as an option or as the default. PDF/A needs a date,
   and two renders would no longer give the same bytes.
 - Kerning and ligatures in the PDF: off as in Word today, which keeps the

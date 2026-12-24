@@ -642,12 +642,14 @@ environment variable \code{LSSDOC_TYPST}, or else looks for \code{typst} and the
 for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
 runs on your machine: nothing is uploaded.
 
-The fonts of the document must be installed on the machine that writes
-the PDF. Calibri and Consolas, the default ones, come with Windows and
-with Microsoft Office. Carlito, a free font with the metrics of
-Calibri, takes its place where Calibri is missing. A font that is not
-found gives a warning of class \code{lssdoc_missing_font}, and the PDF is
-set in another font.
+The fonts of the document should be installed on the machine that
+writes the PDF. Calibri and Consolas, the default ones, come with
+Windows and with Microsoft Office. Carlito, a free font with the metrics
+of Calibri, takes its place where Calibri is missing. A font that is not
+found, and has no such twin installed, gives a warning of class
+\code{lssdoc_missing_font}. An installed font of the same kind then takes its
+place, Arial or Liberation Sans for Calibri, and the lines and the
+pages of the PDF may differ from those of the Word document.
 }
 
 \examples{

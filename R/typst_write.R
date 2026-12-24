@@ -152,7 +152,7 @@ typst_data <- function(doc, dir, fonts = NULL) {
       ),
       fonts = list(
         body = typst_font(defaults[["font_body"]], fonts),
-        code = typst_font(defaults[["font_code"]], fonts, "DejaVu Sans Mono")
+        code = typst_font(defaults[["font_code"]], fonts, kind = "mono")
       ),
       size = st$size,
       color = st$color,
@@ -243,27 +243,87 @@ typst_font_lines <- list(
   consolas = c(top = 0.920, bottom = 0.251)
 )
 
+# The families that stand in for a family when neither it nor a family
+# with its metrics is installed, by the kind of the family and in the order
+# they are tried. Each list ends with a family Typst carries.
+typst_font_stand_ins <- list(
+  sans = c(
+    "Arial",
+    "Liberation Sans",
+    "Arimo",
+    "Helvetica Neue",
+    "Helvetica",
+    "DejaVu Sans",
+    "Noto Sans",
+    "Libertinus Serif"
+  ),
+  serif = c("Times New Roman", "Liberation Serif", "Tinos", "Libertinus Serif"),
+  mono = "DejaVu Sans Mono"
+)
+
+# Families with serifs whose name does not say so.
+typst_font_serifs <- c(
+  "baskerville",
+  "book antiqua",
+  "caladea",
+  "cambria",
+  "charter",
+  "constantia",
+  "eb garamond",
+  "garamond",
+  "georgia",
+  "new computer modern",
+  "palatino",
+  "palatino linotype",
+  "times",
+  "times new roman",
+  "tinos"
+)
+
+#' The kind of a font family
+#'
+#' Read from the name of the family, or from the list of the families with
+#' serifs whose name does not say so. A family that is not known is taken
+#' for a sans-serif one, as the default font of the documents is.
+#'
+#' @return `"sans"`, `"serif"` or `"mono"`.
+#' @keywords internal
+#' @noRd
+typst_font_kind <- function(family) {
+  name <- tolower(family)
+  if (grepl("mono|courier|consol|code", name)) {
+    return("mono")
+  }
+  serif <- name %in% typst_font_serifs
+  if (serif || (grepl("serif", name) && !grepl("sans", name))) {
+    return("serif")
+  }
+  "sans"
+}
+
 #' A font of the document: its families and the height of its lines
 #'
 #' The family the theme asks for, or else the first installed family with
-#' the same metrics. When none of them is installed, Typst is left to
-#' choose after `last`, and `missing` says so.
+#' the same metrics. When none of them is installed, the installed
+#' families of the same kind stand in, and `missing` says so.
 #'
 #' @param family The family the theme asks for.
 #' @param fonts The font families Typst can use, in lower case, or `NULL`
 #'   when they are not known: Typst then tries them all.
-#' @param last Families to fall back on, in order, whatever their metrics.
+#' @param kind The kind of the family, which chooses the families that
+#'   stand in for it.
 #' @return A list: `family`, the families to try in order; `top` and
 #'   `bottom`, the height of a line above and below the baseline, as shares
 #'   of the font size; and `missing`, the families that were looked for,
 #'   when none is installed.
 #' @keywords internal
 #' @noRd
-typst_font <- function(family, fonts = NULL, last = character()) {
+typst_font <- function(family, fonts = NULL, kind = typst_font_kind(family)) {
   wanted <- c(family, typst_font_kin[[tolower(family)]])
+  last <- typst_font_stand_ins[[kind]]
   missing <- NULL
   if (is.null(fonts)) {
-    use <- wanted
+    use <- unique(c(wanted, last))
   } else {
     use <- wanted[tolower(wanted) %in% fonts]
     if (length(use) == 0L) {
@@ -288,6 +348,9 @@ typst_font <- function(family, fonts = NULL, last = character()) {
 
 #' Warn about the fonts of the document that are not installed
 #'
+#' The warning carries the family that is missing (`font`) and the one the
+#' PDF is set in (`used`), `NA` when Typst is left to choose.
+#'
 #' @param fonts The fonts of `typst_data()`.
 #' @keywords internal
 #' @noRd
@@ -301,9 +364,15 @@ typst_warn_fonts <- function(fonts) {
     typst_cache$fonts <- NULL
     family <- wanted[[1L]]
     kin <- wanted[-1L]
+    used <- unlist(font[["family"]])[-1L]
+    used <- if (length(used) > 0L) used[[1L]] else NA_character_
     lssdoc_warn(
       c(
-        "The font {.val {family}} is not installed: the PDF is set in another font.",
+        if (is.na(used)) {
+          "The font {.val {family}} is not installed: the PDF is set in another font."
+        } else {
+          "The font {.val {family}} is not installed: the PDF is set in {.val {used}}."
+        },
         if (length(kin) > 0L) {
           c(
             "i" = "A font with the same metrics would do as well, but none is installed: {.val {kin}}."
@@ -313,6 +382,8 @@ typst_warn_fonts <- function(fonts) {
         "i" = "Install the font, or choose one that is installed."
       ),
       class = "lssdoc_missing_font",
+      font = family,
+      used = used,
       call = environment()
     )
   }
