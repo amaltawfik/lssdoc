@@ -890,7 +890,10 @@ test_that("typst_write() warns about a missing font and still writes", {
   on.exit(unlink(path), add = TRUE)
   doc <- doc_fixture()
   doc$defaults$font_body <- "No Such Font lssdoc"
+  # The code font is one Typst carries: the body font alone is missing.
+  doc$defaults$font_code <- "DejaVu Sans Mono"
   w <- expect_warning(typst_write(doc, path), class = "lssdoc_missing_font")
+  expect_identical(w$font, "No Such Font lssdoc")
   # Typst carries the last family of the list: one always stands in.
   expect_true(w$used %in% typst_font_stand_ins$sans)
   expect_true(file.exists(path))
