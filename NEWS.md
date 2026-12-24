@@ -113,8 +113,9 @@
   "Description", and in a document in several languages the table opens
   with the row of language names, as the cards do
   (`show_language_header`). Its columns line up with those of the cards
-  below it. The names and the description stood in a table without
-  labels, whose columns shared the whole width.
+  below it. The description is in roman, as in the table layout. The
+  names and the description stood in a table without labels, whose
+  columns shared the whole width, and the description was in italic.
 
 * The table layout of `render_documentation()` never runs into the right
   margin. The Filter and Variable columns give back the width they took

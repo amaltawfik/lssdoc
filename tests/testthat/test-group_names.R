@@ -200,10 +200,10 @@ test_that("cards: the names block sits under the heading and the filter, above t
   marker_run <- gn_run(tcs[[2]])
   expect_identical(marker_run$color, gn_hex(theme$color_muted))
   expect_identical(marker_run$size, as.numeric(theme$size_subq))
-  # The description row keeps its italic and the formatting of the author,
-  # at the same size as the names row.
+  # The description row is in roman, keeps the formatting of the author and
+  # the size of the names row.
   desc_tc <- xml2::xml_find_all(trs[[3]], "w:tc", gn_w)[[2]]
-  expect_true(gn_run(desc_tc)$italic)
+  expect_false(gn_run(desc_tc)$italic)
   expect_identical(gn_run(desc_tc)$size, as.numeric(theme$size_subq))
   runs <- xml2::xml_find_all(desc_tc, ".//w:r[w:t]", gn_w)
   bold <- vapply(runs, function(r) gn_run(r)$bold, logical(1))
@@ -240,7 +240,7 @@ test_that("cards: one language or show_groups = FALSE adds no names block", {
   expect_length(rows[[1]], 2L)
   expect_identical(rows[[1]][[1]], "Description")
   tcs <- xml2::xml_find_all(a$after[[1]], "w:tr/w:tc", gn_w)
-  expect_true(gn_run(tcs[[2]])$italic)
+  expect_false(gn_run(tcs[[2]])$italic)
   # Without the headings: the description alone, no names anywhere.
   doc <- gn_render(lss, "cards", show_groups = FALSE)
   tbls <- xml2::xml_find_all(doc, "/w:document/w:body/w:tbl", gn_w)

@@ -214,7 +214,10 @@ test_that("a group condition sits under the banner, a hidden banner still counts
 test_that("a description has its table, under the names with several languages", {
   s <- cards_setup(cards_langs(2))
   g <- s$model$groups[[1L]]
-  g$descriptions <- stats::setNames(list("<p>Une <b>note</b></p>", NA), s$langs)
+  g$descriptions <- stats::setNames(
+    list("<p>Une <b>note</b> <em>vue</em></p>", NA),
+    s$langs
+  )
   ch <- s$theme$chrome
   one <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, FALSE, TRUE, s$state)
   expect_identical(one[[1L]], lss_card_spacer())
@@ -223,7 +226,9 @@ test_that("a description has its table, under the names with several languages",
     row_labels(one[[2L]]),
     c(ch$item_language, ch$description_title)
   )
-  expect_true(one[[2L]]$rows[[2L]]$cells[[2L]]$blocks[[1L]]$runs[[1L]]$italic)
+  runs <- one[[2L]]$rows[[2L]]$cells[[2L]]$blocks[[1L]]$runs
+  expect_false(isTRUE(runs[[1L]]$italic))
+  expect_true(runs[[length(runs)]]$italic)
   both <- lss_group_blocks(g, s$langs, s$theme, TRUE, NULL, TRUE, TRUE, s$state)
   expect_identical(
     row_labels(both[[2L]]),

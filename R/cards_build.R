@@ -149,7 +149,7 @@ lss_group_random <- function(note, theme) {
 #' labeled `item_group` with the name in each language, bold at the size of
 #' the description (the muted empty marker, not bold, for a language
 #' without one), then, with `show_description`, a row labeled
-#' `description_title` with the description in italic.
+#' `description_title` with the description in roman.
 #'
 #' @return A `doc_table()`.
 #' @keywords internal
@@ -231,7 +231,8 @@ lss_group_table <- function(rows, langs, theme) {
   lss_grid_table(widths, body, theme, header_rows = if (header) 1L)
 }
 
-#' The description of a group in each language, in italic
+#' The description of a group in each language, in roman; a run the author
+#' set in italic stays italic
 #' @keywords internal
 #' @noRd
 lss_group_description_cells <- function(group, langs, theme) {
@@ -240,7 +241,6 @@ lss_group_description_cells <- function(group, langs, theme) {
       group$descriptions[[lg]],
       theme,
       size = theme$size_subq,
-      italic = TRUE,
       role = lg
     )
   })
