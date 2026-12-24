@@ -885,10 +885,17 @@ above. Rendered again, the code of that record gives 21 pages in English,
 22 in French, the base language of the demo, and 24 in four languages:
 the 22 was the document in French, and the 25 was not found again.
 
-No group of the demo has a description. A copy of the demo with a
+No group of the demo had a description then. A copy of the demo with a
 description on each of its six groups was compared the same way: 42 pages
 in the cards layout and 26 in the table layout, in Word and in the PDF,
 with the same page starts.
+
+The demo has since had a description on its third group, and the
+description of a group is in roman in the cards. The five documents were
+compared once more. The cards have 30, 35 and 40 pages, where the
+document in English and French had 34, and the tables 21 and 25, in Word
+and in the PDF, with the same page starts. The questionnaire keeps its 6
+pages.
 
 Comparing pixels with Word's PDF makes no sense. Word exports through a
 grid of 600 dpi: its positions are multiples of 0.12 pt, a text of 10 pt
