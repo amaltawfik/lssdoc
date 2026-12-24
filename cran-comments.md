@@ -12,8 +12,12 @@ This is lssdoc 0.5.0, a minor release. What changes for users:
 * lssdoc writes its Word and PDF files itself. It no longer uses the
   packages \pkg{officer} and \pkg{flextable}, and a `.docx` needs no
   suggested package. A `.pdf` is compiled by Typst, where the Word file
-  was converted by LibreOffice. This is the one breaking change of the
-  release, listed first in `NEWS.md`.
+  was converted by LibreOffice. This is one of the two breaking changes
+  of the release.
+* `write_lss()` now refuses a path that does not end in `.lss`, and
+  `write_form_docx()` and `lss_template_docx()` a path that does not end
+  in `.docx`. They wrote the file under any name. This is the other
+  breaking change. `NEWS.md` lists both under "Breaking changes".
 * `render_documentation()` gains `variable_names = "expression"`, the
   variable names of the LimeSurvey Expression Manager.
 * `write_lss()` ends its lines with a line feed alone on every system,
@@ -44,7 +48,9 @@ minutes. The exhaustive render and round-trip tests still call
 translation functions that take 1.5 s or more. The tests that CRAN runs
 take about a fifth less time than they did with \pkg{officer} and
 \pkg{flextable}, timed one after the other on the same machine. On
-win-builder they take 196 s under R-release and 230 s under R-devel.
+win-builder they take 214 s under R-release and 217 s under R-devel. On
+my machine the whole check takes about 5 minutes (310 s), of which 185 s
+for the tests.
 
 ## R CMD check results
 
@@ -63,7 +69,8 @@ win-builder they take 196 s under R-release and 230 s under R-devel.
 ## Test environments
 
 * Local: Windows 11, R 4.6.2, `R CMD check --as-cran` on the built
-  tarball, `NOT_CRAN` unset.
+  tarball, with `NOT_CRAN` unset and
+  `_R_CHECK_CRAN_INCOMING_REMOTE_=false`: no note.
 * win-builder: R-devel and R-release, with the note above.
 * GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`),
   with Typst installed:
@@ -76,8 +83,10 @@ win-builder they take 196 s under R-release and 230 s under R-devel.
 
 * The examples of `render_documentation()`, `render_questionnaire()` and
   `render_audit()` that write a `.docx` are in `\donttest{}`: each takes
-  a few seconds. The other examples that write a file run on check.
-  Every example writes to `tempfile()` or `tempdir()` only.
+  a few seconds. So is the second example of `lss_template_docx()`, a
+  form in two languages. The other examples that write a file run on
+  check. Every example that runs writes to `tempfile()` or `tempdir()`
+  only.
 * The example of the translation functions runs on check: it writes an
   XLIFF file and a `.lss` file to `tempdir()`. The example with several
   languages is in `\donttest{}`.
