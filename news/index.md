@@ -115,10 +115,9 @@
   changes in a few places. Texts that were black whatever `colors` said
   now take the text color, which `colors = list(text = )` sets. In the
   consent section, the box and the notice are one table under one row of
-  language names, where two tables touched. The table of the group names
-  has a line on its top edge. The title of a description, of a welcome
-  text or of an end text stays on the page of its table. With
-  `show_groups = FALSE`, the description of a group starts after a
+  language names, where two tables touched. The title of a description,
+  of a welcome text or of an end text stays on the page of its table.
+  With `show_groups = FALSE`, the description of a group starts after a
   space: its table touched the table before it, and Word joined the two.
   A text no longer shows an empty line at the end of its cell when its
   HTML goes on with white space after the last paragraph. The blank line
@@ -129,6 +128,15 @@
   contents shows page numbers (`toc_page_numbers = TRUE`), where it
   asked each time the file was opened.
 
+- In the cards layout of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md),
+  the table that opens a group reads like a card. A first column holds
+  the labels “Group” and “Description”, and in a document in several
+  languages the table opens with the row of language names, as the cards
+  do (`show_language_header`). Its columns line up with those of the
+  cards below it. The names and the description stood in a table without
+  labels, whose columns shared the whole width.
+
 - The table layout of
   [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
   never runs into the right margin. The Filter and Variable columns give
@@ -136,6 +144,11 @@
   language column would be narrower than a quarter of an inch, the call
   stops with an error of class `lssdoc_page_too_narrow`: pass a wider
   page or fewer languages.
+
+- In the table layout, a line above the table says how a language column
+  reads: the question, the subquestion in italic, the help between
+  quotation marks. The row of the description of a group has the label
+  “Description” in the Field column, which was empty.
 
 - In the document of
   [`render_audit()`](https://amaltawfik.github.io/lssdoc/reference/render_audit.md),

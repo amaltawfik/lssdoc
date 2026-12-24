@@ -105,7 +105,9 @@ render_documentation(
     white Value rows. Group banners (and a group's description, when the
     author wrote one) become section rows; the column header repeats on
     every page. The body font steps down for three or four languages so
-    the columns stay within the portrait content width.
+    the columns stay within the portrait content width. A line above the
+    table says how a language column reads: the question, the
+    subquestion in italic, the help between quotation marks.
 
 - layout:
 
@@ -227,10 +229,11 @@ render_documentation(
 
 - show_language_header:
 
-  Logical or `NULL`. Whether each card of the `"cards"` template, each
-  text block and the data protection and consent block open with a row
-  that names the language of each column. `NULL`, the default, shows it
-  when the document has more than one language.
+  Logical or `NULL`. Whether each card of the `"cards"` template, the
+  table that opens a group, each text block and the data protection and
+  consent block open with a row that names the language of each column.
+  `NULL`, the default, shows it when the document has more than one
+  language.
 
 - show_raw_filter:
 
@@ -738,7 +741,7 @@ lss <- read_lss(file)
 # The documentation in one language, as a Word file
 out <- tempfile(fileext = ".docx")
 render_documentation(lss, out, languages = "en")
-#> ✔ Saved /tmp/RtmpeQuS7W/file1df811a7d562.docx (25 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpYBCQHw/file197a7714bc1e.docx (25 KB, 6 groups)
 
 # Two languages side by side, in the table layout
 out_table <- tempfile(fileext = ".docx")
@@ -748,7 +751,7 @@ render_documentation(
   template = "table",
   languages = c("en", "fr")
 )
-#> ✔ Saved /tmp/RtmpeQuS7W/file1df8187d057c.docx (30 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpYBCQHw/file197a777ac8e5.docx (30 KB, 6 groups)
 
 # A cover with the authors, and other colors
 out_cover <- tempfile(fileext = ".docx")
@@ -764,7 +767,7 @@ render_documentation(
          orcid = "0009-0002-3456-7890")
   )
 )
-#> ✔ Saved /tmp/RtmpeQuS7W/file1df85f2f5a0.docx (26 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpYBCQHw/file197a2746b879.docx (26 KB, 6 groups)
 
 unlink(c(out, out_table, out_cover))
 # }
