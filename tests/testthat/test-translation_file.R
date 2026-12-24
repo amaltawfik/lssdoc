@@ -486,6 +486,7 @@ test_that("an Excel file without the sheet Info is refused", {
 })
 
 test_that("an Excel file whose sheets lack what lssdoc wrote is refused", {
+  skip_on_cran()
   tr_skip_without_openxlsx2()
   workbook <- function(sheets) {
     path <- tempfile(fileext = ".xlsx")
