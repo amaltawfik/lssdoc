@@ -65,10 +65,10 @@ only row reported.
 ``` r
 form <- tempfile(fileext = ".docx")
 lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-#> ✔ Wrote /tmp/Rtmp4iio7X/file194d342be3d2.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/RtmpeQuS7W/file1df81b3a5af9.docx (2 questions, 2 groups, 1 quota).
 check_form_docx(form)
 #> 
 #> ── lssdoc form check ───────────────────────────────────────────────────────────
-#> File: /tmp/Rtmp4iio7X/file194d342be3d2.docx
+#> File: /tmp/RtmpeQuS7W/file1df81b3a5af9.docx
 #> ✔ No problems found: the form reads.
 ```

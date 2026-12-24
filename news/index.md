@@ -175,6 +175,13 @@
   The call stopped on an R error that named neither the question nor the
   field.
 
+- An error names the function that was called, such as
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md).
+  An error about an argument of
+  [`render_documentation()`](https://amaltawfik.github.io/lssdoc/reference/render_documentation.md)
+  named no function, and other errors named an internal function of
+  lssdoc, such as `lss_validate_font()`.
+
 ## lssdoc 0.4.0
 
 CRAN release: 2026-12-16

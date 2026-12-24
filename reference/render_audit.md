@@ -136,7 +136,7 @@ for the questionnaire as it reads.
 file <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 out <- tempfile(fileext = ".docx")
 render_audit(file, out)
-#> ✔ Saved /tmp/Rtmp4iio7X/file194d11dac0bf.docx (5 KB, 12 findings)
+#> ✔ Saved /tmp/RtmpeQuS7W/file1df85f252b1f.docx (5 KB, 12 findings)
 unlink(out)
 # }
 
