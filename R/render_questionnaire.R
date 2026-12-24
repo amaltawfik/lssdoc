@@ -87,7 +87,10 @@
 #' @param proofing_lang Language declared in the document, as a tag such
 #'   as `"fr-CH"` or `"de-CH"`. Word takes it for its spelling checker and
 #'   its hyphenation, and a PDF file is hyphenated in it. `NULL` (default)
-#'   derives it from `language`: `fr` gives `fr-FR`.
+#'   derives it from `language`: `fr` gives `fr-FR`. With a Swiss German tag
+#'   (`"de-CH"`, `"de-LI"`), German labels take the Swiss spelling:
+#'   guillemets for the low and high quotation marks and `ss` for the sharp
+#'   s.
 #' @param base_size Size of the question text in points, `10` by default.
 #'   Every other size follows from it. Accepted range: 7 to 16.
 #' @param toc_page_numbers Logical. If `TRUE`, each entry of the table of

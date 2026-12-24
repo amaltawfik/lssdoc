@@ -280,6 +280,12 @@ lss_documentation_context <- function(
     lss_proofing_tags(proofing_lang, langs),
     langs
   )
+  # German labels declared Swiss German take the Swiss spelling.
+  theme$chrome <- lss_chrome_regional(
+    theme$chrome,
+    chrome_lang,
+    lss_chrome_tag(theme)
+  )
   state <- lss_render_state(model)
   # Cards: every meta band shares one width of the No cell, 0.35 in at
   # least, wide enough for the widest label (2 pt of padding each side).

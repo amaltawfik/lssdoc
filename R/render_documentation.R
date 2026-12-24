@@ -275,7 +275,11 @@
 #'   language. The first language goes to the whole document, the others
 #'   to their columns. A language without a tag of its own derives it from
 #'   its code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is). Word does
-#'   not check the codes and the expressions.
+#'   not check the codes and the expressions. A Swiss German tag (`"de-CH"`,
+#'   `"de-LI"`) also sets the Swiss spelling of what lssdoc writes in
+#'   German: guillemets for the low and high quotation marks around a help
+#'   text of the table layout and in the labels, and `ss` for the sharp s in
+#'   the labels.
 #' @param variable_names How response-variable names are written, so the
 #'   document matches the data file the reader holds. One of:
 #'   * `"brackets"` (default) -- the column names of the **CSV / Excel

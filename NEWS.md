@@ -113,8 +113,9 @@
   "Description", and in a document in several languages the table opens
   with the row of language names, as the cards do
   (`show_language_header`). Its columns line up with those of the cards
-  below it. The names and the description stood in a table without
-  labels, whose columns shared the whole width.
+  below it. The description is in roman, as in the table layout. The
+  names and the description stood in a table without labels, whose
+  columns shared the whole width, and the description was in italic.
 
 * The table layout of `render_documentation()` never runs into the right
   margin. The Filter and Variable columns give back the width they took
@@ -126,6 +127,14 @@
   reads: the question, the subquestion in italic, the help between
   quotation marks. The row of the description of a group has the label
   "Description" in the Field column, which was empty.
+
+* A Swiss German tag in `proofing_lang` (`"de-CH"`, `"de-LI"`) now sets
+  the Swiss spelling of what lssdoc writes in German. In the table layout
+  of `render_documentation()`, the help of a column with that tag stands
+  between `« »`, where it stood between `„ “`. The German labels of
+  `render_documentation()`, `render_questionnaire()` and `render_audit()`
+  have `« »` for `„ “` and `ss` for `ß`, as in `Begrüssungstext`. The
+  labels of the Word form do not change.
 
 * In the document of `render_audit()`, the tables of findings fit between
   the margins. They were 7.9 in wide on a text of 6.3 in and ran into both

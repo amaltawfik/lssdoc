@@ -288,7 +288,7 @@ test_that("a validation message and a time limit message keep their formatting i
 test_that("the description of a group keeps its formatting in both layouts", {
   skip_on_cran()
   has <- "These questions are about your health and habits."
-  # Cards: the description is in italic, the italic of the author upright;
+  # Cards: the description is upright, the italic of the author in italic;
   # with two languages in the names block of the group, with one in the
   # block of its language.
   cards <- list(c("en", "fr"), "en")
@@ -303,7 +303,7 @@ test_that("the description of a group keeps its formatting in both layouts", {
     expect_length(tcs, 1L)
     tf_expect(
       tcs,
-      list(health = "b,i", habits = ""),
+      list(health = "b", habits = "i"),
       has,
       info = paste("cards", length(langs))
     )

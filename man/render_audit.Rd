@@ -75,7 +75,9 @@ or a single tag for a survey in one language. The first language goes
 to the whole report, the labels to the language of \code{chrome_lang}. A
 language without a tag of its own derives it from its code (\code{"fr"}
 gives \code{"fr-FR"}, \code{"de-CH"} stays as it is). Word does not check the
-codes and the expressions.}
+codes and the expressions. With a Swiss German tag (\code{"de-CH"},
+\code{"de-LI"}), German labels take the Swiss spelling: guillemets for the
+low and high quotation marks and \code{ss} for the sharp s.}
 
 \item{pdf_standard}{The standard a \code{.pdf} declares. \code{NULL}, the default:
 none. The PDF is tagged for screen readers all the same. \code{"ua-1"}:

@@ -502,6 +502,13 @@ Differences from the old document, on purpose:
   have theirs (`show_language_header`), the widths of the cards. The old
   document set a table of language columns alone, without labels. Without its
   row of names, the table has a line on its top edge.
+- The description of a group is in roman in the cards, as in the table
+  layout. The old document set it in italic, which told it from the names
+  in a table without labels.
+- A language declared Swiss German (`de-CH`, `de-LI`) is written the Swiss
+  way: `« »` around a help text of the table layout, and `« »` and `ss` in
+  the German labels of the three documents (`lss_chrome_regional()`). The
+  form keeps its labels, which `read_form_docx()` reads back.
 - A line above the table of the table layout says how a language column
   reads, and the row of a group's description is labeled in the Field column.
 - The title of a description, a welcome or an end text stays with its

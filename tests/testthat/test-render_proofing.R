@@ -146,6 +146,47 @@ test_that("the tags derive from the language codes or are given", {
   expect_null(lss_proofing_tag(list(), "de"))
 })
 
+test_that("lss_swiss_german() knows the tags of Swiss Standard German", {
+  for (tag in c("de-CH", "de-LI", "DE_ch", "de-Latn-CH")) {
+    expect_true(lss_swiss_german(tag), info = tag)
+  }
+  for (tag in list("de", "de-DE", "de-AT", "fr-CH", "ch", NA, "", NULL)) {
+    expect_false(lss_swiss_german(tag), info = format(tag))
+  }
+})
+
+test_that("lss_lang_tag() and lss_chrome_tag() read the tags of the theme", {
+  theme <- list(lang_tags = c(fr = "fr-CH", de = "de-CH"), chrome_lang = "de")
+  expect_identical(lss_lang_tag(theme, "de"), "de-CH")
+  expect_identical(lss_lang_tag(theme, "en"), "en")
+  expect_identical(lss_lang_tag(list(), "de"), "de")
+  expect_identical(lss_chrome_tag(theme), "de-CH")
+  theme$chrome_lang <- "en"
+  expect_identical(lss_chrome_tag(theme), "en-GB")
+  theme <- list(lang_tags = c(gsw = "de-CH"), chrome_lang = "de")
+  expect_identical(lss_chrome_tag(theme), "de-CH")
+  expect_null(lss_chrome_tag(list(chrome_lang = "de")))
+  expect_null(lss_chrome_tag(list(lang_tags = c(de = "de-CH"))))
+})
+
+test_that("lss_chrome_regional() gives German labels the Swiss spelling", {
+  de <- lss_chrome_strings("de")
+  sw <- lss_chrome_regional(de, "de", "de-CH")
+  expect_identical(names(sw), names(de))
+  expect_identical(lengths(sw), lengths(de))
+  expect_false(any(grepl("[\u201E\u201C\u00DF]", unlist(sw))))
+  expect_identical(sw$welcome_text_title, "Begr\u00FCssungstext")
+  expect_identical(lss_chrome_regional(de, "de", "de-DE"), de)
+  expect_identical(lss_chrome_regional(de, "de", NULL), de)
+  fr <- lss_chrome_strings("fr")
+  expect_identical(lss_chrome_regional(fr, "fr", "de-CH"), fr)
+  mixed <- list(a = "Stra\u00DFe", b = NULL, c = 1L)
+  expect_identical(
+    lss_chrome_regional(mixed, "de", "de-CH"),
+    list(a = "Strasse", b = NULL, c = 1L)
+  )
+})
+
 test_that("a wrong proofing_lang stops with a classed error", {
   lss <- small_lss(c("fr", "de"))
   out <- tempfile(fileext = ".docx")

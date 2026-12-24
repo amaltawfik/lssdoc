@@ -2220,3 +2220,19 @@ test_that("the questionnaire meets PDF/UA-1", {
   ))
   expect_identical(readBin(out, "raw", 4L), charToRaw("%PDF"))
 })
+
+test_that("a Swiss German tag gives the German labels the Swiss spelling", {
+  skip_on_cran()
+  heads <- function(proofing_lang) {
+    ctx <- lss_q_context(
+      demo_lss(),
+      "de",
+      chrome_lang = "de",
+      proofing_lang = proofing_lang,
+      measure = FALSE
+    )
+    plan_text(lss_q_plan_body(ctx)$paras)
+  }
+  expect_true("Begr\u00FCssung" %in% heads("de-CH"))
+  expect_true("Begr\u00FC\u00DFung" %in% heads(NULL))
+})

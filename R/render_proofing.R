@@ -82,17 +82,96 @@ lss_proofing_tag <- function(theme, role) {
   tags <- theme$lang_tags
   if (is.null(tags) || is.null(role) || !nzchar(role)) return(NULL)
   tag <- if (identical(role, "chrome")) {
-    if (is.null(theme$chrome_lang)) return(NULL)
-    same <- which(tolower(sub("-.*$", "", names(tags))) == theme$chrome_lang)
-    if (length(same)) {
-      tags[[same[1]]]
-    } else {
-      lss_q_chrome_tag(theme$chrome_lang, tags[[1]])
-    }
+    lss_chrome_tag(theme)
   } else if (role %in% names(tags)) {
     tags[[role]]
   } else {
     lss_q_chrome_tag(role, tags[[1]])
   }
   if (is.null(tag) || identical(tag, tags[[1]])) NULL else tag
+}
+
+#' Whether a language tag names Swiss Standard German
+#'
+#' German with the region of Switzerland or of Liechtenstein, whatever the
+#' case, with `-` or `_` between the subtags: `de-CH`, `de-LI`, `de-Latn-CH`.
+#' `NA`, `""` and `NULL` give `FALSE`.
+#'
+#' @param tag A language tag or a LimeSurvey language code.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+#' @noRd
+lss_swiss_german <- function(tag) {
+  if (!length(tag) || is.na(tag[1])) {
+    return(FALSE)
+  }
+  parts <- strsplit(tolower(as.character(tag[1])), "[-_]")[[1]]
+  identical(parts[1], "de") && any(parts[-1] %in% c("ch", "li"))
+}
+
+#' The tag a language of the document declares, else its code
+#'
+#' @param theme The theme, with its `lang_tags` named by language code.
+#' @param lang A language code.
+#' @return A length-one character.
+#' @keywords internal
+#' @noRd
+lss_lang_tag <- function(theme, lang) {
+  tags <- theme$lang_tags
+  if (!is.null(tags) && lang %in% names(tags)) tags[[lang]] else lang
+}
+
+#' The tag of the chrome
+#'
+#' That of the language of the document that the chrome language names (its
+#' primary subtag), else the tag `lss_q_chrome_tag()` derives for it, else
+#' the tag of the first language. `NULL` when the theme declares no language
+#' or has no chrome language.
+#'
+#' @param theme The theme, with its `lang_tags` and its `chrome_lang`.
+#' @return A length-one character, or `NULL`.
+#' @keywords internal
+#' @noRd
+lss_chrome_tag <- function(theme) {
+  tags <- theme$lang_tags
+  if (is.null(tags) || is.null(theme$chrome_lang)) {
+    return(NULL)
+  }
+  same <- which(tolower(sub("-.*$", "", names(tags))) == theme$chrome_lang)
+  if (length(same)) {
+    return(tags[[same[1]]])
+  }
+  lss_q_chrome_tag(theme$chrome_lang, tags[[1]]) %||% tags[[1]]
+}
+
+#' The strings of the chrome in the spelling of their region
+#'
+#' German labels declared Swiss German (`lss_swiss_german()`) take the Swiss
+#' spelling: guillemets for the low and high quotation marks, `ss` for the
+#' sharp s. Any other chrome comes back as it is.
+#'
+#' @param chrome The strings of `lss_chrome_strings(chrome_lang)`.
+#' @param chrome_lang The language of the chrome.
+#' @param tag The tag of the chrome (`lss_chrome_tag()`), or `NULL`.
+#' @return `chrome`, its strings respelled when the tag is Swiss German.
+#' @keywords internal
+#' @noRd
+lss_chrome_regional <- function(chrome, chrome_lang, tag) {
+  if (!identical(chrome_lang, "de") || !lss_swiss_german(tag)) {
+    return(chrome)
+  }
+  rapply(chrome, lss_swiss_spelling, classes = "character", how = "replace")
+}
+
+#' Swiss spelling of German strings
+#'
+#' @param x A character vector.
+#' @return `x` with guillemets for the low and high marks and `ss` for the
+#'   sharp s.
+#' @keywords internal
+#' @noRd
+lss_swiss_spelling <- function(x) {
+  x <- gsub("\u201E", "\u00AB", x, fixed = TRUE)
+  x <- gsub("\u201C", "\u00BB", x, fixed = TRUE)
+  gsub("\u00DF", "ss", x, fixed = TRUE)
 }
