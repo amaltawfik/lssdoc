@@ -229,3 +229,29 @@ test_that("a logo larger than the page is refused", {
     class = "lssdoc_bad_logo_size"
   )
 })
+
+test_that("a Swiss German tag gives the German labels and helps the Swiss spelling", {
+  skip_on_cran()
+  lss <- demo_lss()
+  texts <- function(proofing_lang) {
+    ctx <- lss_documentation_context(
+      lss,
+      languages = "de",
+      proofing_lang = proofing_lang
+    )
+    db_texts(lss_documentation_document(
+      lss,
+      ctx$model,
+      ctx$theme,
+      ctx$state,
+      template = "table"
+    ))
+  }
+  swiss <- texts("de-CH")
+  expect_true("Begr\u00FCssungstext" %in% swiss)
+  expect_true("\u00AB" %in% swiss)
+  expect_false("\u201E" %in% swiss)
+  german <- texts(NULL)
+  expect_true("Begr\u00FC\u00DFungstext" %in% german)
+  expect_true("\u201E" %in% german)
+})

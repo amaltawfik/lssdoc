@@ -194,13 +194,15 @@ lss_language_label <- function(code) {
 
 #' The quotation marks of a language, opening and closing
 #'
-#' Read from the primary subtag of a LimeSurvey language code, whatever its
-#' case: `fr-CA` quotes as `fr`, `de-informal` as `de`. French takes
-#' guillemets with a no-break space inside, German the low-high marks,
-#' Spanish and Italian bare guillemets; any other language, and a missing
-#' code, the English curly double quotes.
+#' Read from the primary subtag of a LimeSurvey language code or of a
+#' language tag, whatever its case: `fr-CA` quotes as `fr`, `de-informal` as
+#' `de`. French takes guillemets with a no-break space inside, German the
+#' low-high marks, Spanish and Italian bare guillemets; any other language,
+#' and a missing code, the English curly double quotes. Swiss German
+#' (`lss_swiss_german()`: `de-CH`, `de-LI`) takes bare guillemets, as
+#' Spanish and Italian do.
 #'
-#' @param lang A language code (`NA`, `""` and `NULL` accepted).
+#' @param lang A language code or tag (`NA`, `""` and `NULL` accepted).
 #' @return A character vector of two: the opening and the closing string.
 #' @keywords internal
 #' @noRd
@@ -212,7 +214,11 @@ lss_quote_marks <- function(lang) {
   }
   switch(primary,
     fr = c("\u00AB\u00A0", "\u00A0\u00BB"),
-    de = c("\u201E", "\u201C"),
+    de = if (lss_swiss_german(lang)) {
+      c("\u00AB", "\u00BB")
+    } else {
+      c("\u201E", "\u201C")
+    },
     es = ,
     it = c("\u00AB", "\u00BB"),
     c("\u201C", "\u201D")

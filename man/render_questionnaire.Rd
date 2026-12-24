@@ -128,7 +128,10 @@ French.}
 \item{proofing_lang}{Language declared in the document, as a tag such
 as \code{"fr-CH"} or \code{"de-CH"}. Word takes it for its spelling checker and
 its hyphenation, and a PDF file is hyphenated in it. \code{NULL} (default)
-derives it from \code{language}: \code{fr} gives \code{fr-FR}.}
+derives it from \code{language}: \code{fr} gives \code{fr-FR}. With a Swiss German tag
+(\code{"de-CH"}, \code{"de-LI"}), German labels take the Swiss spelling:
+guillemets for the low and high quotation marks and \code{ss} for the sharp
+s.}
 
 \item{base_size}{Size of the question text in points, \code{10} by default.
 Every other size follows from it. Accepted range: 7 to 16.}

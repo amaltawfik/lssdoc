@@ -609,7 +609,11 @@ test_that("lss_quote_marks(): the quotation marks of each language", {
   expect_identical(lss_quote_marks("fr-CA"), fr)
   expect_identical(lss_quote_marks("FR"), fr)
   expect_identical(lss_quote_marks("de-informal"), de)
-  expect_identical(lss_quote_marks("de-CH"), de)
+  expect_identical(lss_quote_marks("de-AT"), de)
+  # Swiss German: bare guillemets
+  expect_identical(lss_quote_marks("de-CH"), es)
+  expect_identical(lss_quote_marks("de-LI"), es)
+  expect_identical(lss_quote_marks("DE_ch"), es)
   expect_identical(lss_quote_marks("es-MX"), es)
   expect_identical(lss_quote_marks("it-informal"), es)
   expect_identical(lss_quote_marks("en-GB"), en)
@@ -642,6 +646,24 @@ test_that("table cell: the help between the quotation marks of its column", {
     # the marks in the muted italic of the help
     expect_identical(got$italic, c(FALSE, FALSE, TRUE, TRUE, TRUE), info = lg)
   }
+})
+
+test_that("table cell: a German help declared de-CH stands between guillemets", {
+  th <- ta_theme()
+  row <- list(
+    kind = "leaf",
+    parent_text = list(de = "Frage"),
+    help = list(de = "Hilfe")
+  )
+  expect_identical(
+    ta_cell(row, "de", th, show_help = TRUE)$txt,
+    c("Frage", "\n", "\u201E", "Hilfe", "\u201C")
+  )
+  th$lang_tags <- c(de = "de-CH")
+  expect_identical(
+    ta_cell(row, "de", th, show_help = TRUE)$txt,
+    c("Frage", "\n", "\u00AB", "Hilfe", "\u00BB")
+  )
 })
 
 test_that("table: the Other, comment and exclusive rows of the parity survey, cell by cell", {

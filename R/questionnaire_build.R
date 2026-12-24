@@ -164,14 +164,19 @@ lss_q_context <- function(
   if (!is.null(colors)) {
     theme <- utils::modifyList(theme, colors)
   }
-  theme$chrome <- lss_chrome_strings(chrome_lang)
+  ctx$proofing <- lss_q_proofing_lang(language, proofing_lang)
+  ctx$chrome_tag <- lss_q_chrome_tag(chrome_lang, ctx$proofing)
+  # German labels declared Swiss German take the Swiss spelling.
+  theme$chrome <- lss_chrome_regional(
+    lss_chrome_strings(chrome_lang),
+    chrome_lang,
+    ctx$chrome_tag %||% ctx$proofing
+  )
   theme$chrome_lang <- chrome_lang
   ctx$theme <- theme
   ctx$chrome <- theme$chrome
   ctx$base_size <- as.integer(base_size)
   ctx$french <- grepl("^fr", tolower(language))
-  ctx$proofing <- lss_q_proofing_lang(language, proofing_lang)
-  ctx$chrome_tag <- lss_q_chrome_tag(chrome_lang, ctx$proofing)
   # The labels LimeSurvey builds in (yes / no / uncertain, increase / same
   # / decrease, female / male, the "Other" option) are read by the
   # respondent: they come in the content language when lssdoc has strings

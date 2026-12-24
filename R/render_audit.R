@@ -50,7 +50,9 @@
 #'   to the whole report, the labels to the language of `chrome_lang`. A
 #'   language without a tag of its own derives it from its code (`"fr"`
 #'   gives `"fr-FR"`, `"de-CH"` stays as it is). Word does not check the
-#'   codes and the expressions.
+#'   codes and the expressions. With a Swiss German tag (`"de-CH"`,
+#'   `"de-LI"`), German labels take the Swiss spelling: guillemets for the
+#'   low and high quotation marks and `ss` for the sharp s.
 #' @param pdf_standard The standard a `.pdf` declares. `NULL`, the default:
 #'   none. The PDF is tagged for screen readers all the same. `"ua-1"`:
 #'   PDF/UA-1, the standard of accessible PDF files. Typst then checks the

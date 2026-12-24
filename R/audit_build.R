@@ -50,6 +50,12 @@
     lss_proofing_tags(proofing_lang, model$languages),
     model$languages
   )
+  # German labels declared Swiss German take the Swiss spelling.
+  theme$chrome <- lss_chrome_regional(
+    theme$chrome,
+    chrome_lang,
+    lss_chrome_tag(theme)
+  )
   audit <- audit_lss(lss)
 
   doc <- lss_audit_document(

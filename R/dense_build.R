@@ -843,7 +843,7 @@ lss_dense_question_runs <- function(row, lg, theme, show_help, size) {
   }
 
   if (isTRUE(show_help) && !identical(row$kind, "other")) {
-    quote <- lss_quote_marks(lg)
+    quote <- lss_quote_marks(lss_lang_tag(theme, lg))
     add_part(
       lss_html_to_text(row$help[[lg]]),
       c(
