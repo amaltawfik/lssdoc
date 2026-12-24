@@ -87,7 +87,7 @@ test_that("a new file keeps the translations, the comments and the texts that re
   x2 <- tempfile(fileext = ".xlsx")
   said <- tr_said(write_translation_file(f$later, x2, previous = f$x1))
   expect_true(any(grepl(
-    "214 translations kept, 1 to check because the source text changed",
+    "215 translations kept, 1 to check because the source text changed",
     said,
     fixed = TRUE
   )))

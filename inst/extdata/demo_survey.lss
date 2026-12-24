@@ -2154,7 +2154,7 @@
     <id><![CDATA[2782]]></id>
     <gid><![CDATA[2359]]></gid>
     <group_name><![CDATA[Ressourcen, Belastungen und Alltag]]></group_name>
-    <description/>
+    <description><![CDATA[Die Fragen in diesem Teil betreffen das Einkommen Ihres Haushalts und Ihren Alltag. Es gibt keine richtigen oder falschen Antworten.]]></description>
     <language><![CDATA[de]]></language>
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
@@ -2165,7 +2165,7 @@
     <id><![CDATA[2783]]></id>
     <gid><![CDATA[2359]]></gid>
     <group_name><![CDATA[Ressources, contraintes et vie quotidienne]]></group_name>
-    <description/>
+    <description><![CDATA[Les questions de cette partie portent sur le revenu de votre ménage et sur votre vie quotidienne. Il n'y a pas de bonne ou de mauvaise réponse.]]></description>
     <language><![CDATA[fr]]></language>
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
@@ -2176,7 +2176,7 @@
     <id><![CDATA[2784]]></id>
     <gid><![CDATA[2359]]></gid>
     <group_name><![CDATA[Recursos, limitaciones y vida cotidiana]]></group_name>
-    <description/>
+    <description><![CDATA[Las preguntas de esta parte tratan de los ingresos de su hogar y de su vida cotidiana. No hay respuestas correctas ni incorrectas.]]></description>
     <language><![CDATA[es]]></language>
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
@@ -2187,7 +2187,7 @@
     <id><![CDATA[2785]]></id>
     <gid><![CDATA[2359]]></gid>
     <group_name><![CDATA[Resources, constraints and daily life]]></group_name>
-    <description/>
+    <description><![CDATA[The questions in this part are about your household's income and your daily life. There are no right or wrong answers.]]></description>
     <language><![CDATA[en]]></language>
     <sid><![CDATA[354814]]></sid>
     <group_order><![CDATA[2]]></group_order>
