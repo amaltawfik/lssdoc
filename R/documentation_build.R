@@ -70,9 +70,9 @@
       class = "lssdoc_bad_output"
     )
   }
-  template <- rlang::arg_match(template)
-  page_format <- rlang::arg_match(page_format)
-  variable_names <- rlang::arg_match(variable_names)
+  template <- rlang::arg_match(template, error_call = call)
+  page_format <- rlang::arg_match(page_format, error_call = call)
+  variable_names <- rlang::arg_match(variable_names, error_call = call)
   base_size <- lss_validate_base_size(base_size)
   lss_validate_pdf_standard(pdf_standard)
   if (

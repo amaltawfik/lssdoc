@@ -2181,6 +2181,36 @@ test_that("render_questionnaire() refuses a wrong pdf_standard, for a .docx too"
   expect_false(file.exists(out))
 })
 
+test_that("an argument error of render_questionnaire() names the function", {
+  skip_on_cran()
+  lss <- demo_lss()
+  out <- tempfile(fileext = ".docx")
+  bad <- list(
+    output = tempfile(fileext = ".txt"),
+    language = "xx",
+    logo = "no-such-file.png",
+    logo_width = -1,
+    font = 1,
+    colors = 1,
+    chrome_lang = "xx",
+    base_size = 99,
+    pdf_standard = "x"
+  )
+  for (arg in names(bad)) {
+    args <- utils::modifyList(list(input = lss, output = out), bad[arg])
+    cnd <- rlang::catch_cnd(
+      rlang::inject(render_questionnaire(!!!args)),
+      "error"
+    )
+    expect_identical(
+      rlang::call_name(conditionCall(cnd)),
+      "render_questionnaire",
+      info = arg
+    )
+  }
+  expect_false(file.exists(out))
+})
+
 test_that("the questionnaire meets PDF/UA-1", {
   skip_if_no_typst()
   out <- tempfile(fileext = ".pdf")
