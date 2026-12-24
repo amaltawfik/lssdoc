@@ -326,6 +326,10 @@ audit_lss(read_lss(demo))
 render_questionnaire("survey.lss", "questionnaire.pdf")
 render_documentation("survey.lss", "documentation.pdf", template = "table")
 render_audit("survey.lss", "qa.pdf")
+
+# The PDF is tagged for screen readers. On request it declares PDF/UA-1,
+# the standard of accessible PDF files, which Typst checks.
+render_questionnaire("survey.lss", "questionnaire.pdf", pdf_standard = "ua-1")
 ```
 
 ## Write a questionnaire in Word
