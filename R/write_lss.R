@@ -12,7 +12,8 @@
 #'
 #' @param spec An [lss_spec()] object, or a plain list with the same
 #'   structure (it is then validated through `lss_spec()` first).
-#' @param file Character. Path of the `.lss` file to write.
+#' @param file Character. Path of the `.lss` file to write. Any other
+#'   extension is rejected with `lssdoc_bad_output_ext`.
 #' @param sid Integer. Survey id embedded in the file. LimeSurvey assigns
 #'   a fresh id on import when this one is taken, so the value rarely
 #'   matters.
@@ -156,9 +157,18 @@ write_lss <- function(spec, file, sid = 100001L, settings = list()) {
       quotas = spec$quotas
     )
   }
-  if (!is.character(file) || length(file) != 1L) {
+  if (!is.character(file) || length(file) != 1L || is.na(file)) {
     lssdoc_abort("{.arg file} must be a single file path.",
                  class = "lssdoc_bad_path")
+  }
+  if (tolower(tools::file_ext(file)) != "lss") {
+    lssdoc_abort(
+      c(
+        "{.arg file} must end in {.file .lss}.",
+        "x" = "Got {.path {file}}."
+      ),
+      class = "lssdoc_bad_output_ext"
+    )
   }
   if (!is.numeric(sid) || length(sid) != 1L || !is.finite(sid) ||
       sid != trunc(sid) || sid < 1) {

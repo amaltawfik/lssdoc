@@ -385,9 +385,11 @@ test_that("user strings with braces keep classed errors", {
 })
 
 test_that("sid must be a whole positive number", {
-  expect_error(write_lss(full_spec(), tempfile(), sid = "abc"),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
+                         sid = "abc"),
                class = "lssdoc_bad_sid")
-  expect_error(write_lss(full_spec(), tempfile(), sid = 100001.9),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
+                         sid = 100001.9),
                class = "lssdoc_bad_sid")
 })
 
@@ -437,16 +439,17 @@ test_that("group titles and question texts must be single strings", {
 })
 
 test_that("settings values and reserved names are validated", {
-  expect_error(write_lss(full_spec(), tempfile(),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
                          settings = list(language = "en")),
                class = "lssdoc_bad_settings")
-  expect_error(write_lss(full_spec(), tempfile(),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
                          settings = list(anonymized = TRUE)),
                class = "lssdoc_bad_settings")
-  expect_error(write_lss(full_spec(), tempfile(),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
                          settings = list(showprogress = NULL)),
                class = "lssdoc_bad_settings")
-  expect_error(write_lss(full_spec(), tempfile(), settings = list("Y")),
+  expect_error(write_lss(full_spec(), tempfile(fileext = ".lss"),
+                         settings = list("Y")),
                class = "lssdoc_bad_settings")
 })
 
@@ -474,10 +477,12 @@ test_that("a multi-element welcome always gets paragraph wrapping", {
 test_that("a spec mutated after construction is revalidated at write time", {
   spec <- full_spec()
   spec$groups[[2]]$questions[[3]]$relevance <- "du grand n'importe quoi"
-  expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+  expect_error(write_lss(spec, tempfile(fileext = ".lss")),
+               class = "lssdoc_bad_spec")
   spec <- full_spec()
   spec$groups[[2]]$questions[[3]]$encrypted <- "Y"
-  expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_spec")
+  expect_error(write_lss(spec, tempfile(fileext = ".lss")),
+               class = "lssdoc_bad_spec")
 })
 
 test_that("the storage flag is written on the question row only", {
@@ -1123,6 +1128,18 @@ test_that("write_lss accepts a plain list and refuses anything else", {
   expect_true(file.exists(out))
 
   expect_error(write_lss(plain, 1L), class = "lssdoc_bad_path")
+  expect_error(write_lss(plain, NA_character_), class = "lssdoc_bad_path")
+})
+
+test_that("write_lss refuses a path that does not end in .lss", {
+  spec <- lss_example_spec(kinds = "text", lang = "fr")
+  expect_error(write_lss(spec, tempfile(fileext = ".txt")),
+               class = "lssdoc_bad_output_ext")
+  expect_error(write_lss(spec, tempfile()), class = "lssdoc_bad_output_ext")
+  out <- tempfile(fileext = ".LSS")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(write_lss(spec, out))
+  expect_true(file.exists(out))
 })
 
 test_that("write_lss names an unknown settings field", {

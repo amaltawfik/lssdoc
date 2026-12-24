@@ -17,7 +17,8 @@ write_form_docx(
 \item{spec}{An \code{\link[=lss_spec]{lss_spec()}} object, or a plain list with the same structure
 (it is then validated through \code{lss_spec()} first).}
 
-\item{path}{Character. Path of the \code{.docx} file to write.}
+\item{path}{Character. Path of the \code{.docx} file to write. Any other
+extension is rejected with \code{lssdoc_bad_output_ext}.}
 
 \item{lang}{Language of the form's own labels (its "chrome"), one of
 \code{"en"}, \code{"fr"}, \code{"de"}, \code{"es"}, \code{"it"}. \code{NULL} (default) follows the
