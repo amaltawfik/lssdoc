@@ -147,6 +147,19 @@ test_that("the kinds the demo lacks are built too", {
   expect_identical(dense_runs(body[[5]]$cells[[1]])[[1]]$lang, "en-GB")
 })
 
+test_that("a row without a label or a variable leaves its cell empty", {
+  rows <- list(
+    list(kind = "default"),
+    list(kind = "order_note", field_label = NA_character_)
+  )
+  expect_identical(lss_dense_field_labels(rows, dense_theme()), c("", ""))
+  expect_identical(lss_dense_variable(list(kind = "leaf")), "")
+  expect_identical(
+    lss_dense_variable(list(kind = "subq", variable = NA_character_)),
+    ""
+  )
+})
+
 test_that("language cells merge only with more than one language", {
   one <- dense_body(dense_demo(1L))
   four <- dense_demo(4L)

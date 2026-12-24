@@ -225,6 +225,46 @@ test_that("the rows of the scores", {
   )
 })
 
+test_that("a rule the file leaves incomplete reads with its defaults", {
+  rules <- lss_assessment_rules(data.frame(id = "1", scope = "T"), "en")
+  expect_identical(rules[[1]]$maximum, NA_character_)
+  expect_identical(rules[[1]]$names, list(en = NA_character_))
+  m <- lss_model(as_lss(), c("en", "fr"))
+  m$assessments[[1]]$names <- list(en = NA_character_, fr = "")
+  m$assessments[[1]]$gid <- "999"
+  m$assessments[[1]]$messages <- list()
+  th <- as_theme()
+  rows <- lss_assessment_rule_rows(m, th)
+  expect_identical(rows$rule[1], th$empty_marker)
+  expect_identical(rows$scope[1], "Group 999")
+  expect_length(rows$messages[[1]], 0L)
+})
+
+test_that("a score without its scale or its value takes the first scale and 1", {
+  m <- lss_model(as_lss(), c("en", "fr"))
+  for (gi in seq_along(m$groups)) {
+    for (qi in seq_along(m$groups[[gi]]$questions)) {
+      q <- m$groups[[gi]]$questions[[qi]]
+      if (q$code == "trustinstitutions") {
+        for (ai in seq_along(q$answers)) {
+          q$answers[[ai]]$scale_id <- NA_character_
+        }
+      }
+      if (q$code == "nationality") {
+        q$subquestions[[1]]$assessment_value <- NULL
+      }
+      m$groups[[gi]]$questions[[qi]] <- q
+    }
+  }
+  rows <- lss_assessment_score_rows(m, as_theme())
+  scores <- stats::setNames(rows$scores, rows$question)
+  expect_identical(scores[["nationality"]], "CH = 1, FR = 1, DE = 1, IT = 1")
+  expect_identical(
+    scores[["trustinstitutions"]],
+    "scale 1: L = 1, M = 2, H = 3, L = 0, M = 0, H = 5"
+  )
+})
+
 test_that("the note follows the setting assessments", {
   th <- as_theme()
   lss <- as_lss()

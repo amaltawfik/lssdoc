@@ -101,6 +101,17 @@ test_that("cards: a section row of an item table is kept with the next row", {
   expect_gt(n_kept, 20L)
 })
 
+test_that("cards: a section row is kept only when a plain row follows it", {
+  rows <- list(
+    list(section_header = TRUE),
+    list(),
+    list(section_header = TRUE),
+    list(section_header = TRUE)
+  )
+  expect_identical(lss_card_keep_rows(rows), c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(lss_card_keep_rows(list()), logical(0))
+})
+
 test_that("cards: a group heading is kept with the bar of its first card", {
   skip_on_cran()
   b <- ck_blocks(parity_render(demo_lss(), "cards", key = "demo"))

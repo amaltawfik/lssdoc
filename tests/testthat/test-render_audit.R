@@ -149,6 +149,14 @@ test_that("the audit document passes doc_check()", {
   expect_true(any(vapply(doc$blocks, \(b) b$kind == "page_break", NA)))
 })
 
+test_that("the audit of a survey without a title takes the subtitle as title", {
+  lss <- flawed_lss()
+  lss$survey_language_settings$surveyls_title <- ""
+  s <- cover_setup(lss)
+  doc <- lss_audit_document(lss, s$model, s$theme, audit_lss(lss))
+  expect_identical(doc$meta$title, s$theme$chrome$cover_subtitle_audit)
+})
+
 test_that("render_audit writes a .docx with a table for each severity", {
   skip_on_cran()
   out <- tempfile(fileext = ".docx")

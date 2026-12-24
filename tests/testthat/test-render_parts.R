@@ -161,6 +161,10 @@ test_that("short rows are kept together, long rows may break", {
   expect_identical(lss_row_lines_model(ten, widths, pad, 10), 10)
   expect_true(rows[[1]]$keep_together)
   expect_null(rows[[2]]$keep_together)
+  # the line breaks inside a link count as the others
+  link <- doc_link("https://example.org", list("a", doc_break(), "b"))
+  linked <- doc_row(list(doc_cell(doc_par(list(link))), doc_cell("b")))
+  expect_identical(lss_row_lines_model(linked, widths, pad, 10), 2)
 })
 
 test_that("a spanning cell takes the width of its columns", {

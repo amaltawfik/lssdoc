@@ -110,6 +110,8 @@ test_that("typst_data() gives the page, the language and the first page", {
   )
   expect_false(data$first_page)
   expect_null(data$header_first)
+  doc$meta$author <- "Ada"
+  expect_identical(typst_data(doc, tempdir())$meta$author, "Ada")
   # Without a color of its own the text is black.
   expect_null(doc$defaults$color)
   expect_identical(data$color, "#000000")
@@ -186,6 +188,15 @@ test_that("a paragraph takes its style and leaves out the defaults", {
     )),
     list(plain, plain)
   )
+})
+
+test_that("a style takes what its parent gives and keeps what it states", {
+  styles <- typst_styles(list(
+    doc_style("Base", level = 1, run = list(bold = TRUE, size = 9)),
+    doc_style("Sub", based_on = "Base", run = list(size = 11))
+  ))
+  expect_identical(styles$Sub$run, list(bold = TRUE, size = 11))
+  expect_identical(styles$Sub$level, 1)
 })
 
 test_that("an empty paragraph states the size of its line", {
@@ -308,6 +319,37 @@ test_that("tabs cut the runs into segments, each with its stop", {
   expect_identical(typst_blocks(list(plain))[[1]]$stops, list(list(end = TRUE)))
 })
 
+test_that("the run after a tab is found inside a link, or is none", {
+  url <- "https://example.org"
+  bold <- doc_text("b", bold = TRUE)
+  runs <- list(doc_tab(), doc_link(url, list(doc_tab())), doc_link(url, bold))
+  expect_identical(typst_next_run(runs, 1L), bold)
+  expect_null(typst_next_run(runs[1:2], 1L))
+  expect_identical(typst_look(NULL, NULL, NULL), list())
+})
+
+test_that("a running header repeats the text of breaks and links", {
+  runs <- list(
+    doc_text("a"),
+    doc_break(),
+    doc_link("https://example.org", "b"),
+    doc_tab(),
+    doc_text("c")
+  )
+  expect_identical(typst_plain(runs), "a b c")
+})
+
+test_that("a field states the anchor it points to", {
+  blocks <- typst_blocks(list(
+    doc_par("Group", id = "g1"),
+    doc_par(doc_field("pageref", target = "g1"))
+  ))
+  expect_identical(
+    blocks[[2]]$segs[[1]][[1]],
+    list(kind = "field", type = "pageref", target = "g1")
+  )
+})
+
 test_that("a space, a page break and a running mark are blocks of their own", {
   blocks <- typst_blocks(
     list(
@@ -379,6 +421,12 @@ test_that("a line that holds only a line break is as tall as the break", {
   pages <- function(n) quiet_fonts(typst_pages(doc_fixture(rep(list(par), n))))
   expect_identical(pages(23), 1L)
   expect_identical(pages(24), 2L)
+})
+
+test_that("a line break inside a link stays a break of the link", {
+  link <- doc_link("https://example.org", list("a", doc_break(), "b"))
+  seg <- typst_blocks(list(doc_par(list(link))))[[1]]$segs[[1]]
+  expect_identical(seg[[1]]$runs[[2]], list(kind = "break"))
 })
 
 test_that("an image is copied once into the folder", {
@@ -619,6 +667,19 @@ test_that("typst_write() reports Typst that fails or cannot be found", {
     typst_run = function(...) list(status = 1L, output = c("error: no", ""))
   )
   expect_error(typst_write(doc_fixture(), path), class = "lssdoc_typst_failed")
+  expect_false(file.exists(path))
+})
+
+test_that("typst_write() reports a PDF it cannot copy to the path", {
+  path <- tempfile(fileext = ".pdf")
+  local_mocked_bindings(
+    typst_find = function(...) {
+      list(command = "typst", prefix = character(), version = "0.15.1")
+    },
+    typst_fonts = function(...) NULL,
+    typst_compile = function(...) tempfile(fileext = ".pdf")
+  )
+  expect_error(typst_write(doc_fixture(), path), class = "lssdoc_cannot_write")
   expect_false(file.exists(path))
 })
 

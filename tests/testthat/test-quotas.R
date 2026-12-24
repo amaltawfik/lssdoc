@@ -133,6 +133,11 @@ test_that("the condition of a quota: questions joined by AND, answers as a set",
     lss_quota_condition(odd, "1", en, label_lang = "en"),
     "99 = X AND gender = Z"
   )
+  # An answer without a label in the language: its code.
+  expect_identical(
+    lss_quota_condition(one, "1", en, label_lang = "de"),
+    "gender = M"
+  )
   # A label that is its own code adds nothing to it. A label is read as
   # plain text.
   own <- quota_lss("10", "M")

@@ -3,6 +3,7 @@ test_that("empty, NA, and whitespace inputs yield no blocks", {
   expect_length(lss_html_to_blocks(NA_character_), 0L)
   expect_length(lss_html_to_blocks(""), 0L)
   expect_length(lss_html_to_blocks("   \n  "), 0L)
+  expect_identical(lss_html_plain_blocks(" \t\n "), list())
   expect_identical(lss_html_to_text(NA_character_), "")
 })
 

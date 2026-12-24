@@ -182,6 +182,162 @@ test_that("a file that cannot be rewritten is refused", {
   broken <- tempfile(fileext = ".lss")
   writeLines("<document><a></document>", broken)
   expect_error(tr_read_doc(broken), class = "lssdoc_invalid_xml")
+  # a NUL byte: the text cannot be read, nor the XML
+  writeBin(
+    c(charToRaw("<document>"), as.raw(0), charToRaw("</document>")),
+    broken
+  )
+  expect_error(tr_read_doc(broken), class = "lssdoc_invalid_xml")
+})
+
+test_that("a document without the frame of its file is written as it is", {
+  plain <- xml2::read_xml("<document/>")
+  expect_match(rawToChar(tr_serialize(plain)), "<document/>", fixed = TRUE)
+  other <- xml2::read_xml("<root/>")
+  attr(other, "tr_io") <- list(mark = NULL, head = raw(), tail = raw())
+  expect_match(rawToChar(tr_serialize(other)), "<root/>", fixed = TRUE)
+  expect_null(tr_root_span("<root/>"))
+  expect_null(tr_root_span("</document> <document>"))
+})
+
+test_that("no mark is found in a text that holds every one of them", {
+  marks <- intToUtf8(0xe000 + 0:63)
+  expect_null(tr_free_mark(marks))
+  expect_identical(tr_free_mark("abc"), intToUtf8(0xe000))
+})
+
+# A survey file made of the sections given, each a data frame of its rows,
+# or NULL for a section without fields.
+tr_doc_of <- function(sections, languages = "<language>en</language>") {
+  tag <- function(name, x) sprintf("<%s>%s</%s>", name, x, name)
+  all <- function(x) paste(x, collapse = "")
+  one <- function(name, df) {
+    if (is.null(df)) {
+      return(sprintf("<%s/>", name))
+    }
+    fields <- names(df)
+    rows <- vapply(
+      seq_len(nrow(df)),
+      \(i) tag("row", all(tag(fields, unlist(df[i, ])))),
+      character(1)
+    )
+    tag(
+      name,
+      paste0(
+        tag("fields", all(tag("fieldname", fields))),
+        tag("rows", all(rows))
+      )
+    )
+  }
+  body <- unlist(Map(one, names(sections), sections))
+  xml2::read_xml(tag(
+    "document",
+    paste0(tag("languages", languages), all(body))
+  ))
+}
+
+test_that("a section without fields, or of an unknown kind, is read with care", {
+  doc <- tr_doc_of(list(groups = NULL))
+  expect_null(tr_section(doc, "groups"))
+  spec <- tr_section_spec(list(
+    name = "foo_l10ns",
+    fields = c("id", "fooid", "language")
+  ))
+  expect_identical(spec, list(lang = "language", entity = "fooid", id = "id"))
+  spec <- tr_section_spec(list(
+    name = "foo_l10ns",
+    fields = c("fooid", "language")
+  ))
+  expect_identical(spec$entity, "fooid")
+  expect_null(spec$id)
+  expect_null(tr_section_spec(list(
+    name = "foo_l10ns",
+    fields = c("id", "language")
+  )))
+  expect_null(tr_section_spec(list(
+    name = "group_l10ns",
+    fields = c("id", "language")
+  )))
+})
+
+test_that("the languages of a file without the section surveys", {
+  info <- tr_doc_info(tr_doc_of(list()))
+  expect_identical(info$base, "en")
+  expect_identical(info$additional, character(0))
+})
+
+test_that("tr_texts() reads a file that lacks optional fields and sections", {
+  df <- function(...) data.frame(..., stringsAsFactors = FALSE)
+  l10n <- df(id = "1", gid = "1", group_name = "G", language = "en")
+  doc <- tr_doc_of(list(
+    groups = df(gid = "1", sid = "9"),
+    questions = df(
+      qid = c("1", "2"),
+      parent_qid = "0",
+      gid = c("1", "2"),
+      title = c("Q1", "Q2"),
+      question_order = "0"
+    ),
+    subquestions = df(
+      qid = "3",
+      parent_qid = "1",
+      gid = "1",
+      title = "SQ1",
+      question_order = "0"
+    ),
+    answers = df(aid = "5", qid = "1", code = "A1"),
+    question_l10ns = df(
+      id = c("1", "2", "3"),
+      qid = c("1", "2", "3"),
+      question = c("First", "Orphan", "Sub"),
+      language = "en"
+    ),
+    answer_l10ns = df(id = "1", aid = "5", answer = "Yes", language = "en"),
+    group_l10ns = l10n,
+    group_l10ns = l10n,
+    quota_languagesettings = NULL
+  ))
+  t <- tr_texts(doc, "en", "de")$texts
+  expect_identical(t$source, c("G", "First", "Sub", "Yes", "Orphan"))
+  expect_identical(t$code, c("1", "Q1", "Q1 / SQ1", "Q1 / A1", "Q2"))
+  empty <- tr_texts(tr_doc_of(list()), "en", "de")$texts
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(t))
+})
+
+test_that("tr_set_field() adds a field the row lacks", {
+  row <- xml2::read_xml("<row><id>1</id></row>")
+  tr_set_field(row, "help", "Text")
+  expect_identical(xml2::xml_text(xml2::xml_child(row, "help")), "Text")
+})
+
+test_that("a new language is added to a file that lists none, its ids from 1", {
+  doc <- tr_doc_of(
+    list(
+      groups = data.frame(gid = "1"),
+      questions = data.frame(
+        qid = "1",
+        parent_qid = "0",
+        gid = "1",
+        title = "Q1",
+        question_order = "0"
+      ),
+      question_l10ns = data.frame(
+        id = "",
+        qid = "1",
+        question = "A",
+        language = "en"
+      )
+    ),
+    languages = ""
+  )
+  tx <- tr_texts(doc, "en", "de")
+  written <- tr_write_language(doc, tx, "en", "de", c("question:Q1:text" = "A"))
+  expect_identical(written, 0L)
+  langs <- xml2::xml_find_all(doc, "/document/languages/language")
+  expect_identical(xml2::xml_text(langs), "de")
+  de <- xml2::xml_find_first(doc, "//question_l10ns/rows/row[language='de']")
+  expect_identical(xml2::xml_text(xml2::xml_child(de, "id")), "1")
 })
 
 test_that("a key does not depend on which texts are filled in", {

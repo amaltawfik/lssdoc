@@ -448,6 +448,30 @@ test_that("tr_carry() keeps what a survey cannot record and marks what to check"
   prev$initial[2] <- hash("Nao")
   got <- tr_carry(table, list(list(table = prev, meta = list(to = "pt"))))
   expect_identical(got$table$basis[2], hash("Non"))
+  # the source text a tool copied into a target it left untranslated
+  copy <- prev[5, ]
+  copy$translation <- "Other"
+  copy$confirmed <- FALSE
+  table$translation[5] <- ""
+  got <- tr_carry(table, list(list(table = copy, meta = list(to = "pt"))))
+  expect_identical(got$table$translation[5], "")
+})
+
+test_that("a sheet taken out of a file of several languages is left out", {
+  skip_on_cran()
+  tr_skip_without_openxlsx2()
+  both <- tempfile(fileext = ".xlsx")
+  suppressMessages(write_translation_file(
+    tr_demo_path(),
+    both,
+    to = c("pt", "it"),
+    from = "en"
+  ))
+  wb <- openxlsx2::wb_load(both)
+  wb$remove_worksheet(2L)
+  wb$save(both, overwrite = TRUE)
+  got <- tr_read_previous(both)
+  expect_identical(vapply(got, \(u) u$meta$to, character(1)), "pt")
 })
 
 test_that("a line to check that the translator did not revise gives a warning", {
@@ -509,6 +533,12 @@ test_that("the message says what came from the previous files", {
   said <- tr_said(tr_carry_message(NULL, 0L, lang = "es"))
   expect_true(any(grepl(
     "no previous file for this language, it starts from the survey alone",
+    said,
+    fixed = TRUE
+  )))
+  said <- tr_said(tr_carry_message(NULL, 0L))
+  expect_true(any(grepl(
+    "No previous file for this language: it starts from the survey alone",
     said,
     fixed = TRUE
   )))

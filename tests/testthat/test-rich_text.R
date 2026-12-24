@@ -87,6 +87,9 @@ test_that("blocks are separated by a line break, list items get a marker", {
   )
   expect_null(runs[[3]]$italic)
   expect_true(runs[[4]]$italic)
+  # in a bold base the marker is bold too
+  bold <- lss_rich_runs("<ul><li>one</li></ul>", theme, bold = TRUE)
+  expect_true(bold[[1]]$bold)
 })
 
 test_that("the empty blocks at the ends of a text draw no line", {

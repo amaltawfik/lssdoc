@@ -342,6 +342,7 @@ test_that("links hold text and an address", {
   expect_breach(link("example.org"), "blocks[[1]]$runs[[1]]$url")
   expect_breach(link("https://example.org/a b"), "blocks[[1]]$runs[[1]]$url")
   expect_breach(link("javascript:alert(1)"), "blocks[[1]]$runs[[1]]$url")
+  expect_breach(link(1), "blocks[[1]]$runs[[1]]$url")
   expect_breach(
     link("https://example.org", list()),
     "blocks[[1]]$runs[[1]]$runs"

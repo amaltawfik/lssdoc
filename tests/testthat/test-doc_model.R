@@ -91,6 +91,12 @@ test_that("text reaches the document in UTF-8", {
   expect_identical(doc_utf8("x"), "x")
 })
 
+test_that("a value that is no string is left for the checker", {
+  expect_identical(doc_text(1)$text, 1)
+  expect_identical(doc_link(NA, "a")$url, NA)
+  expect_identical(doc_image("x.png", 10, 10, alt = 1)$alt, 1)
+})
+
 test_that("doc_clean() makes one line of a text", {
   expect_identical(
     doc_clean(c("a\r\nb\tc", "x\fy", NA)),

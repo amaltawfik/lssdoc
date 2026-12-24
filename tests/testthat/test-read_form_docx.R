@@ -2397,6 +2397,24 @@ test_that("canonical_spec drops empty texts and keeps extra attributes", {
   expect_identical(q$attributes$zzz, "2")
 })
 
+test_that("canonical_spec keeps an attribute in the languages given", {
+  spec <- list(
+    languages = c("fr", "en"),
+    title = list(fr = "T", en = "T"),
+    groups = list(list(
+      title = list(fr = "G"),
+      questions = list(list(
+        code = "Q1",
+        kind = "numeric",
+        text = list(fr = "Combien ?"),
+        attributes = list(prefix = list(fr = "CHF"))
+      ))
+    ))
+  )
+  q <- canonical_spec(spec)$groups[[1L]]$questions[[1L]]
+  expect_identical(q$attributes$prefix, list(fr = "CHF"))
+})
+
 # ---- documents the reader has to refuse as documents --------------------------
 
 test_that("an archive that is not a Word document is refused as a file", {
@@ -2834,6 +2852,11 @@ test_that("form_straighten_braces() leaves strings and plain text alone", {
   expect_identical(
     form_straighten_braces("{f(\"}\", \u201Cb\u201D)} \u201Cc\u201D"),
     "{f(\"}\", \"b\")} \u201Cc\u201D"
+  )
+  # a brace inside an expression opens a level that the next one closes
+  expect_identical(
+    form_straighten_braces("{if(x, {a}, \u201Cb\u201D)} \u201Cc\u201D"),
+    "{if(x, {a}, \"b\")} \u201Cc\u201D"
   )
   expect_identical(form_straighten_braces(NA_character_), NA_character_)
 })

@@ -47,6 +47,10 @@ test_that("run properties come in the order of the schema", {
       "<w:lang w:val=\"fr-CH\" w:eastAsia=\"fr-CH\" w:bidi=\"fr-CH\"/></w:rPr>"
     )
   )
+  expect_identical(
+    docx_rpr(doc_text("a", noproof = FALSE, underline = FALSE), st),
+    "<w:rPr><w:noProof w:val=\"0\"/><w:u w:val=\"none\"/></w:rPr>"
+  )
   expect_null(docx_rpr(doc_text("a"), st))
   expect_null(docx_rpr(doc_field("pageref", target = "x"), st))
 })
@@ -368,7 +372,8 @@ test_that("a paragraph written right to left states the side its style gives", {
       doc_style("Side", par = list(align = "right")),
       doc_style("Sub", based_on = "Side"),
       doc_style("Mid", par = list(align = "center")),
-      doc_style("Bare")
+      doc_style("Bare"),
+      doc_style("Start", par = list(align = "left"))
     )
   )
   jc <- function(...) {
@@ -379,6 +384,7 @@ test_that("a paragraph written right to left states the side its style gives", {
   }
   expect_identical(jc(style = "Side", dir = "rtl"), "left")
   expect_identical(jc(style = "Sub", dir = "rtl"), "left")
+  expect_identical(jc(style = "Start", dir = "rtl"), "right")
   expect_identical(jc(style = "Side", dir = "rtl", align = "left"), "right")
   # Nothing to state: the style is read the same in both directions, or
   # the paragraph is written left to right.

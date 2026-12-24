@@ -141,6 +141,8 @@ test_that("the tags derive from the language codes or are given", {
   expect_null(lss_proofing_tag(theme, ""))
   theme$chrome_lang <- "fr"
   expect_null(lss_proofing_tag(theme, "chrome"))
+  theme$chrome_lang <- NULL
+  expect_null(lss_proofing_tag(theme, "chrome"))
   expect_null(lss_proofing_tag(list(), "de"))
 })
 
