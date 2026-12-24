@@ -330,7 +330,7 @@ tr_entity <- function(sec, spec) {
 #' @keywords internal
 #' @noRd
 tr_doc_info <- function(doc) {
-  languages <- trimws(tr_unmark(
+  languages <- lss_trim(tr_unmark(
     xml2::xml_text(
       xml2::xml_find_all(doc, "/document/languages/language", ns = character())
     ),
@@ -351,7 +351,7 @@ tr_doc_info <- function(doc) {
   add <- if (is.na(add)) {
     character(0)
   } else {
-    strsplit(trimws(add), "[[:space:]]+")[[1]]
+    strsplit(lss_trim(add), "[[:space:]]+")[[1]]
   }
   list(
     languages = languages,
@@ -764,7 +764,7 @@ tr_texts <- function(doc, from, to) {
   texts$key <- tr_dedupe_keys(texts$key)
   texts$source <- lss_eol(texts$source)
   texts$current <- lss_eol(texts$current)
-  keep <- !is.na(texts$source) & nzchar(trimws(texts$source))
+  keep <- !is.na(texts$source) & nzchar(lss_trim(texts$source))
   texts <- texts[keep, , drop = FALSE]
   row.names(texts) <- NULL
   list(texts = texts, sections = sections)
@@ -799,7 +799,7 @@ tr_clone_after <- function(node, doc) {
   if (
     !inherits(ws, "xml_missing") &&
       xml2::xml_type(ws) == "text" &&
-      !nzchar(trimws(tr_unmark(xml2::xml_text(ws), doc)))
+      !nzchar(lss_trim(tr_unmark(xml2::xml_text(ws), doc)))
   ) {
     xml2::xml_add_sibling(node, ws, .where = "after")
   }

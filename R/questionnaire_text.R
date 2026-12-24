@@ -7,7 +7,7 @@
 #' @keywords internal
 #' @noRd
 lss_q_blank <- function(x) {
-  is.null(x) || length(x) == 0L || is.na(x[1]) || !nzchar(trimws(x[1]))
+  is.null(x) || length(x) == 0L || is.na(x[1]) || !nzchar(lss_trim(x[1]))
 }
 
 #' A LimeSurvey text on one line: HTML stripped, spaces collapsed
@@ -23,8 +23,10 @@ lss_q_clean <- function(html, french = FALSE) {
     return("")
   }
   s <- lss_html_to_text(as.character(html[1]))
-  s <- trimws(gsub("[[:space:]\u00A0]+", " ", s, perl = TRUE))
-  if (isTRUE(french)) s <- lss_q_french(s)
+  s <- lss_trim(gsub("[[:space:]\u00A0]+", " ", s, perl = TRUE))
+  if (isTRUE(french)) {
+    s <- lss_q_french(s)
+  }
   s
 }
 
@@ -55,8 +57,11 @@ lss_q_french <- function(s) {
   s <- gsub("(?<=\u00AB)[ \u00A0]+", "\u00A0", s, perl = TRUE)
   # A number written in groups of three digits: 1 to 3 digits, then groups
   # of exactly 3, not inside a longer run of digits ("en 2024 500" is left).
-  groups <- gregexpr("(?<![0-9])[0-9]{1,3}(?:[ \u00A0][0-9]{3})+(?![0-9])",
-                     s, perl = TRUE)
+  groups <- gregexpr(
+    "(?<![0-9])[0-9]{1,3}(?:[ \u00A0][0-9]{3})+(?![0-9])",
+    s,
+    perl = TRUE
+  )
   regmatches(s, groups) <- lapply(regmatches(s, groups), function(m) {
     gsub(" ", "\u00A0", m, fixed = TRUE)
   })
@@ -65,8 +70,12 @@ lss_q_french <- function(s) {
   # amount may end with the Swiss mark of a round sum, ".-" or ".\u2013".
   code <- "(?<![\\p{L}\\p{N}])(CHF|EUR|USD)(?![\\p{L}\\p{N}])"
   s <- gsub(paste0(code, "[ \u00A0]+(?=[0-9])"), "\\1\u00A0", s, perl = TRUE)
-  gsub(paste0("(?<=[0-9]|[0-9]\\.[-\u2013\u2014])[ \u00A0]+(?=", code, ")"),
-       "\u00A0", s, perl = TRUE)
+  gsub(
+    paste0("(?<=[0-9]|[0-9]\\.[-\u2013\u2014])[ \u00A0]+(?=", code, ")"),
+    "\u00A0",
+    s,
+    perl = TRUE
+  )
 }
 
 #' The paragraphs of an HTML text, for the front and end matter
@@ -95,14 +104,21 @@ lss_q_html_paras <- function(html, french = FALSE) {
     }
     for (k in seq_along(pieces)) {
       runs <- pieces[[k]]
-      txt <- paste(vapply(runs, function(r) r$text, character(1)), collapse = "")
-      txt <- trimws(gsub("[[:space:]\u00A0]+", " ", txt, perl = TRUE))
-      if (!nzchar(txt)) next
-      if (isTRUE(french)) txt <- lss_q_french(txt)
+      txt <- paste(
+        vapply(runs, function(r) r$text, character(1)),
+        collapse = ""
+      )
+      txt <- lss_trim(gsub("[[:space:]\u00A0]+", " ", txt, perl = TRUE))
+      if (!nzchar(txt)) {
+        next
+      }
+      if (isTRUE(french)) {
+        txt <- lss_q_french(txt)
+      }
       if (identical(b$type, "list_item") && k == 1L) {
         txt <- paste0(lss_list_marker(b), txt)
       }
-      filled <- Filter(function(r) nzchar(trimws(r$text)), runs)
+      filled <- Filter(function(r) nzchar(lss_trim(r$text)), runs)
       bold <- length(filled) > 0L &&
         all(vapply(filled, function(r) isTRUE(r$bold), logical(1)))
       out[[length(out) + 1L]] <- list(text = txt, bold = bold)
@@ -125,7 +141,7 @@ lss_q_strip_code <- function(label, code) {
   }
   tail <- paste0(" ", code)
   if (endsWith(label, tail) && nchar(label) > nchar(tail)) {
-    label <- trimws(substr(label, 1L, nchar(label) - nchar(tail)))
+    label <- lss_trim(substr(label, 1L, nchar(label) - nchar(tail)))
   }
   label
 }
@@ -137,7 +153,9 @@ lss_q_strip_code <- function(label, code) {
 #' `pt-BR`, `zh-Hant-TW`) is used as it is; any other suffix
 #' (`de-informal`, `sr-Latn`) is dropped; the five languages of the chrome
 #' get their usual region (`fr` gives `fr-FR`, `en` gives `en-GB`, as in
-#' the prototype); any other code is passed bare.
+#' the prototype); any other code is passed bare. A code that is no
+#' language tag, in a file edited by hand, gives `und`: the language is
+#' undetermined.
 #'
 #' @keywords internal
 #' @noRd
@@ -145,14 +163,24 @@ lss_q_proofing_lang <- function(language, proofing_lang = NULL) {
   if (!is.null(proofing_lang)) {
     return(proofing_lang)
   }
+  if (!grepl(doc_patterns[["lang"]], language)) {
+    return("und")
+  }
   parts <- strsplit(language, "-", fixed = TRUE)[[1]]
-  if (length(parts) > 1L &&
-      any(grepl("^([A-Z]{2}|[0-9]{3})$", parts[-1L]))) {
+  if (
+    length(parts) > 1L &&
+      any(grepl("^([A-Z]{2}|[0-9]{3})$", parts[-1L]))
+  ) {
     return(language)
   }
   primary <- tolower(parts[1])
-  known <- c(fr = "fr-FR", de = "de-DE", it = "it-IT", es = "es-ES",
-             en = "en-GB")
+  known <- c(
+    fr = "fr-FR",
+    de = "de-DE",
+    it = "it-IT",
+    es = "es-ES",
+    en = "en-GB"
+  )
   if (primary %in% names(known)) known[[primary]] else primary
 }
 
@@ -184,8 +212,11 @@ lss_q_chrome_tag <- function(chrome_lang, proofing_lang) {
 lss_q_filter_unsimplified <- function(plain) {
   s <- gsub("[\u2208\u2209]\\s*\\{[^}]*\\}", "", plain, perl = TRUE)
   s <- gsub("\"[^\"]*\"", "", s, perl = TRUE)
-  grepl("[A-Za-z_][A-Za-z0-9_]*\\s*\\(|[{}!&|]|==|[A-Za-z0-9_]\\.[A-Za-z_]",
-        s, perl = TRUE)
+  grepl(
+    "[A-Za-z_][A-Za-z0-9_]*\\s*\\(|[{}!&|]|==|[A-Za-z0-9_]\\.[A-Za-z_]",
+    s,
+    perl = TRUE
+  )
 }
 
 #' The filter of a question as the readable questionnaire prints it
@@ -200,7 +231,7 @@ lss_q_filter <- function(relevance, theme) {
   if (lss_q_blank(relevance)) {
     return(NULL)
   }
-  raw <- trimws(lss_strip_outer_parens(as.character(relevance[1])))
+  raw <- lss_trim(lss_strip_outer_parens(as.character(relevance[1])))
   if (identical(raw, "1") || !nzchar(raw)) {
     return(NULL)
   }
@@ -246,11 +277,19 @@ lss_q_abridge <- function(n, max_options) {
 #'   and `hidden`: what the document prints.
 #' @keywords internal
 #' @noRd
-lss_q_legend <- function(chrome, counts, show_codes = TRUE,
-                         mandatory = FALSE, soft = FALSE,
-                         language = NULL) {
+lss_q_legend <- function(
+  chrome,
+  counts,
+  show_codes = TRUE,
+  mandatory = FALSE,
+  soft = FALSE,
+  language = NULL
+) {
   n_of <- function(key, n) {
-    paste(n, chrome[[paste0(key, if (identical(as.integer(n), 1L)) "_1" else "_n")]])
+    paste(
+      n,
+      chrome[[paste0(key, if (identical(as.integer(n), 1L)) "_1" else "_n")]]
+    )
   }
   items <- sprintf(
     chrome$q_legend_in_fmt,
@@ -266,7 +305,10 @@ lss_q_legend <- function(chrome, counts, show_codes = TRUE,
   } else {
     paste0(
       paste(items[-length(items)], collapse = ", "),
-      " ", chrome$q_and, " ", items[length(items)]
+      " ",
+      chrome$q_and,
+      " ",
+      items[length(items)]
     )
   }
   paste(
@@ -291,8 +333,14 @@ lss_q_legend <- function(chrome, counts, show_codes = TRUE,
 #'   to force the estimate.
 #' @keywords internal
 #' @noRd
-lss_q_text_width <- function(x, font, size, bold = FALSE, code = FALSE,
-                             measure = NULL) {
+lss_q_text_width <- function(
+  x,
+  font,
+  size,
+  bold = FALSE,
+  code = FALSE,
+  measure = NULL
+) {
   x <- as.character(x)
   x <- x[!is.na(x) & nzchar(x)]
   if (length(x) == 0L) {
@@ -303,8 +351,13 @@ lss_q_text_width <- function(x, font, size, bold = FALSE, code = FALSE,
   }
   if (isTRUE(measure)) {
     w <- tryCatch(
-      gdtools::strings_sizes(x, fontname = font, fontsize = size,
-                             bold = bold)$width * 72,
+      gdtools::strings_sizes(
+        x,
+        fontname = font,
+        fontsize = size,
+        bold = bold
+      )$width *
+        72,
       error = function(e) NULL
     )
     if (!is.null(w) && length(w) == length(x) && all(is.finite(w))) {
@@ -324,8 +377,7 @@ lss_q_text_width <- function(x, font, size, bold = FALSE, code = FALSE,
 #'
 #' @keywords internal
 #' @noRd
-lss_q_margin_width <- function(numbers, tags, font, base_size,
-                               measure = NULL) {
+lss_q_margin_width <- function(numbers, tags, font, base_size, measure = NULL) {
   w <- max(
     lss_q_text_width(numbers, font, base_size, bold = TRUE, measure = measure),
     lss_q_text_width(tags, font, base_size - 2L, measure = measure)
@@ -349,5 +401,9 @@ lss_q_code_width <- function(codes, font, base_size, measure = NULL) {
 #' @keywords internal
 #' @noRd
 lss_q_or <- function(x, default) {
-  if (is.null(x) || length(x) == 0L || is.na(x[1])) default else as.character(x[1])
+  if (is.null(x) || length(x) == 0L || is.na(x[1])) {
+    default
+  } else {
+    as.character(x[1])
+  }
 }

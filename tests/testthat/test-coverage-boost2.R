@@ -2,8 +2,8 @@
 # branches, the output-extension guard, and the audit-marker /
 # URL-splitting helpers. (The audit detectors that only fire on
 # malformed surveys are covered by test-audit-fixture.R, which audits
-# the bundled audit_demo.lss.) These lift render_audit_section.R,
-# render_cover.R and render_documentation.R toward full coverage.
+# the bundled audit_demo.lss.) These lift the audit section, the cover and
+# render_documentation.R toward full coverage.
 
 # ---- print.lss_audit: the clean and the capped/overflow branches ---
 
@@ -23,9 +23,14 @@ fake_audit <- function(findings_df) {
 }
 
 test_that("print.lss_audit reports a clean survey", {
-  empty <- data.frame(severity = character(), check = character(),
-                      location = character(), language = character(),
-                      message = character(), stringsAsFactors = FALSE)
+  empty <- data.frame(
+    severity = character(),
+    check = character(),
+    location = character(),
+    language = character(),
+    message = character(),
+    stringsAsFactors = FALSE
+  )
   out <- cli::cli_fmt(print(fake_audit(empty)))
   expect_true(any(grepl("No anomalies", out)))
 })
@@ -33,10 +38,10 @@ test_that("print.lss_audit reports a clean survey", {
 test_that("print.lss_audit caps the list and summarizes the remainder", {
   df <- data.frame(
     severity = c("error", "warning", "note"),
-    check    = c("c1", "c2", "c3"),
+    check = c("c1", "c2", "c3"),
     location = c("Question 'Q1'", "Question 'Q2'", "Question 'Q3'"),
     language = c(NA, "fr", NA),
-    message  = c("m1", "m2", "m3"),
+    message = c("m1", "m2", "m3"),
     stringsAsFactors = FALSE
   )
   out <- cli::cli_fmt(print(fake_audit(df), n = 1L))
@@ -57,8 +62,6 @@ test_that("render_documentation rejects an output path that is neither .docx nor
 
 # ---- URL splitter on an empty fragment ------------------------------
 
-test_that("lss_split_text_urls returns no chunks for an empty fragment", {
-  skip_if_not_installed("officer")
-  props <- officer::fp_text()
-  expect_identical(lss_split_text_urls("", props, props), list())
+test_that("lss_text_urls returns no pieces for an empty fragment", {
+  expect_identical(lss_text_urls(""), list())
 })

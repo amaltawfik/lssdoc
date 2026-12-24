@@ -12,14 +12,24 @@ SFX <- list("suffix", "cm", "")
 # ---- the rows ----------------------------------------------------------------
 
 test_that("table rows: the attributes of a leaf question follow its Question row", {
-  q <- ta_q("L", "q1", ta_attrs(PFX, PFX_FR, SFX),
-            answers = list(ta_answer("A1"), ta_answer("A2")), other = "Y")
+  q <- ta_q(
+    "L",
+    "q1",
+    ta_attrs(PFX, PFX_FR, SFX),
+    answers = list(ta_answer("A1"), ta_answer("A2")),
+    other = "Y"
+  )
   rows <- ta_rows(list(q))
-  expect_identical(ta_kinds(rows),
-                   c("leaf", "attr", "attr", "value", "value", "other"))
+  expect_identical(
+    ta_kinds(rows),
+    c("leaf", "attr", "attr", "value", "value", "other")
+  )
   a <- ta_attr(rows)
   expect_identical(vapply(a, function(r) r$label, ""), c("Prefix", "Suffix"))
-  expect_identical(vapply(a, function(r) r$attribute, ""), c("prefix", "suffix"))
+  expect_identical(
+    vapply(a, function(r) r$attribute, ""),
+    c("prefix", "suffix")
+  )
   expect_identical(a[[1]]$texts, list(en = "approx.", fr = "env."))
   expect_false(a[[1]]$merge)
   # Texts of the author, not expressions.
@@ -29,8 +39,10 @@ test_that("table rows: the attributes of a leaf question follow its Question row
   expect_true(a[[2]]$merge)
   # The same rows as the cards, from the same function.
   cards <- lss_attr_rows(q, TA_LANGS, ta_theme(), TA_ATTRS)
-  expect_identical(lapply(a, function(r) r[c("label", "texts")]),
-                   lapply(cards, function(r) r[c("label", "texts")]))
+  expect_identical(
+    lapply(a, function(r) r[c("label", "texts")]),
+    lapply(cards, function(r) r[c("label", "texts")])
+  )
 })
 
 test_that("table rows: a list with comment prints no attribute on its comment row", {
@@ -72,7 +84,10 @@ test_that("lss_attr_rows(): the formula row is marked raw, its text as written",
   r <- lss_attr_rows(q, TA_LANGS, ta_theme(), "equation")
   expect_length(r, 1L)
   expect_identical(r[[1]]$label, "Equation")
-  expect_identical(r[[1]]$texts, list(en = "if(a<b, 1, 2)", fr = "if(a<b, 1, 2)"))
+  expect_identical(
+    r[[1]]$texts,
+    list(en = "if(a<b, 1, 2)", fr = "if(a<b, 1, 2)")
+  )
   expect_true(r[[1]]$raw)
   # Data only: the layout composes the text.
   expect_null(r[[1]]$paragraph)
@@ -85,61 +100,116 @@ test_that("lss_attr_rows(): the formula row is marked raw, its text as written",
 })
 
 test_that("table rows: a multiple choice and a ranking print theirs under the parent row", {
-  mc <- ta_q("M", "q4", ta_attrs(SFX),
-             subquestions = list(ta_sq("S1"), ta_sq("S2")))
-  expect_identical(ta_kinds(ta_rows(list(mc))),
-                   c("leaf", "attr", "mc_option", "mc_option"))
-  rk <- ta_q("R", "q5", ta_attrs(PFX),
-             subquestions = list(ta_sq("A1"), ta_sq("A2")))
-  expect_identical(ta_kinds(ta_rows(list(rk))),
-                   c("leaf", "attr", "mc_option", "mc_option", "value", "value"))
+  mc <- ta_q(
+    "M",
+    "q4",
+    ta_attrs(SFX),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(mc))),
+    c("leaf", "attr", "mc_option", "mc_option")
+  )
+  rk <- ta_q(
+    "R",
+    "q5",
+    ta_attrs(PFX),
+    subquestions = list(ta_sq("A1"), ta_sq("A2"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(rk))),
+    c("leaf", "attr", "mc_option", "mc_option", "value", "value")
+  )
 })
 
 test_that("table rows: each subquestion row carries its attributes, then the parent's", {
-  arr <- ta_q("F", "q6", ta_attrs(SFX),
-              answers = list(ta_answer("A1"), ta_answer("A2")),
-              subquestions = list(
-                ta_sq("S1", attributes = ta_attrs(list("prefix", "own", ""))),
-                ta_sq("S2")
-              ))
+  arr <- ta_q(
+    "F",
+    "q6",
+    ta_attrs(SFX),
+    answers = list(ta_answer("A1"), ta_answer("A2")),
+    subquestions = list(
+      ta_sq("S1", attributes = ta_attrs(list("prefix", "own", ""))),
+      ta_sq("S2")
+    )
+  )
   rows <- ta_rows(list(arr))
-  expect_identical(ta_kinds(rows), c(
-    "subq", "attr", "attr", "value", "value",
-    "subq", "attr", "value", "value"
-  ))
-  expect_identical(vapply(ta_attr(rows), function(r) r$texts$en, ""),
-                   c("own", "cm", "cm"))
+  expect_identical(
+    ta_kinds(rows),
+    c(
+      "subq",
+      "attr",
+      "attr",
+      "value",
+      "value",
+      "subq",
+      "attr",
+      "value",
+      "value"
+    )
+  )
+  expect_identical(
+    vapply(ta_attr(rows), function(r) r$texts$en, ""),
+    c("own", "cm", "cm")
+  )
   # A multiple numeric: no Value rows.
-  num <- ta_q("K", "q7", ta_attrs(PFX, SFX),
-              subquestions = list(ta_sq("S1"), ta_sq("S2")))
-  expect_identical(ta_kinds(ta_rows(list(num))),
-                   c("subq", "attr", "attr", "subq", "attr", "attr"))
+  num <- ta_q(
+    "K",
+    "q7",
+    ta_attrs(PFX, SFX),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(num))),
+    c("subq", "attr", "attr", "subq", "attr", "attr")
+  )
 })
 
 test_that("table rows: a dual scale and a two-dimensional array, row by row", {
-  dual <- ta_q("1", "q8", ta_attrs(SFX),
-               scales = list(list(ta_answer("A1")), list(ta_answer("B1", "1"))),
-               answers = list(ta_answer("A1"), ta_answer("B1", "1")),
-               subquestions = list(ta_sq("S1")))
-  expect_identical(ta_kinds(ta_rows(list(dual))),
-                   c("subq", "attr", "value", "subq", "attr", "value"))
-  two_d <- ta_q(":", "q9", ta_attrs(SFX), subquestions = list(
-    ta_sq("R1", attributes = ta_attrs(list("prefix", "row", ""))),
-    ta_sq("C1", scale = "1", attributes = ta_attrs(list("prefix", "col", ""))),
-    ta_sq("C2", scale = "1")
-  ))
+  dual <- ta_q(
+    "1",
+    "q8",
+    ta_attrs(SFX),
+    scales = list(list(ta_answer("A1")), list(ta_answer("B1", "1"))),
+    answers = list(ta_answer("A1"), ta_answer("B1", "1")),
+    subquestions = list(ta_sq("S1"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(dual))),
+    c("subq", "attr", "value", "subq", "attr", "value")
+  )
+  two_d <- ta_q(
+    ":",
+    "q9",
+    ta_attrs(SFX),
+    subquestions = list(
+      ta_sq("R1", attributes = ta_attrs(list("prefix", "row", ""))),
+      ta_sq(
+        "C1",
+        scale = "1",
+        attributes = ta_attrs(list("prefix", "col", ""))
+      ),
+      ta_sq("C2", scale = "1")
+    )
+  )
   rows <- ta_rows(list(two_d))
-  expect_identical(ta_kinds(rows),
-                   c("subq", "attr", "attr", "subq", "attr", "attr"))
+  expect_identical(
+    ta_kinds(rows),
+    c("subq", "attr", "attr", "subq", "attr", "attr")
+  )
   # The attributes of the row subquestion, as on the card of the cell.
-  expect_identical(vapply(ta_attr(rows), function(r) r$texts$en, ""),
-                   c("row", "cm", "row", "cm"))
+  expect_identical(
+    vapply(ta_attr(rows), function(r) r$texts$en, ""),
+    c("row", "cm", "row", "cm")
+  )
 })
 
 test_that("table rows: no attribute row without show_attrs", {
   q <- ta_q("N", "q10", ta_attrs(PFX, SFX))
-  expect_identical(ta_kinds(ta_rows(list(q), show_attrs = character(0))),
-                   "leaf")
+  expect_identical(
+    ta_kinds(ta_rows(list(q), show_attrs = character(0))),
+    "leaf"
+  )
   expect_identical(ta_kinds(ta_rows(list(q), show_attrs = NULL)), "leaf")
 })
 
@@ -147,8 +217,6 @@ test_that("table rows: no attribute row without show_attrs", {
 
 test_that("table: the attribute rows of the parity survey, cell by cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   doc <- parity_render(parity_lss(), "table", key = "parity")
   grid <- parity_table_grid(doc)
   muted <- sub("^#", "", ta_theme()$color_muted)
@@ -157,15 +225,24 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
   # one row each under the Question row, a cell per language. Then the row
   # of its rules (bounds, maximum length), the validation family.
   b <- parity_grid_block(grid, "physicalactivitydays")
-  expect_identical(unname(b[, "Field"]),
-                   c("Question", "Prefix", "Suffix", "Validation"))
+  expect_identical(
+    unname(b[, "Field"]),
+    c("Question", "Prefix", "Suffix", "Validation")
+  )
   expect_identical(unname(b[2:3, "en"]), c("approx.", "day(s)"))
   expect_identical(unname(b[2:3, "fr"]), c("env.", "jour(s)"))
-  expect_true(all(b[2:3, c("No", "Variable", "Type", "Mandatory", "Filter",
-                           "Value")] == ""))
+  expect_true(all(
+    b[2:3, c("No", "Variable", "Type", "Mandatory", "Filter", "Value")] == ""
+  ))
   rows <- ta_xml_rows(doc)
-  k <- which(vapply(rows, function(r) identical(r$cells[1], "Prefix") &&
-                      "approx." %in% r$cells, logical(1)))
+  k <- which(vapply(
+    rows,
+    function(r) {
+      identical(r$cells[1], "Prefix") &&
+        "approx." %in% r$cells
+    },
+    logical(1)
+  ))
   expect_length(k, 1L)
   expect_identical(rows[[k]]$cells[8:9], c("approx.", "env."))
   # Muted italic, as the other annotation rows.
@@ -175,10 +252,15 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
 
   # The same text in every language: the language columns merged.
   b <- parity_grid_block(grid, "height")
-  expect_identical(unname(b[, "Field"]),
-                   c("Question", "Suffix", "Validation"))
-  k <- which(vapply(rows, function(r) identical(r$cells[1], "Suffix") &&
-                      "cm" %in% r$cells, logical(1)))
+  expect_identical(unname(b[, "Field"]), c("Question", "Suffix", "Validation"))
+  k <- which(vapply(
+    rows,
+    function(r) {
+      identical(r$cells[1], "Suffix") &&
+        "cm" %in% r$cells
+    },
+    logical(1)
+  ))
   expect_length(k, 1L)
   expect_identical(length(rows[[k]]$cells), 8L)
   expect_identical(ta_span(rows[[k]]$tcs[[8]]), 2L)
@@ -190,21 +272,32 @@ test_that("table: the attribute rows of the parity survey, cell by cell", {
   expect_length(sq_vars, 2L)
   for (v in sq_vars) {
     b <- parity_grid_block(grid, v)
-    expect_identical(unname(b[, "Field"]),
-                     c("Question", "Prefix", "Suffix", "Validation",
-                       if (identical(v, "sleephours[WEEK]")) "Default value"),
-                     info = v)
-    expect_identical(unname(b[2:3, "en"]), c("approximately", "hours a night"),
-                     info = v)
-    expect_identical(unname(b[2:3, "fr"]),
-                     c("approximativement", "heures par nuit"), info = v)
+    expect_identical(
+      unname(b[, "Field"]),
+      c(
+        "Question",
+        "Prefix",
+        "Suffix",
+        "Validation",
+        if (identical(v, "sleephours[WEEK]")) "Default value"
+      ),
+      info = v
+    )
+    expect_identical(
+      unname(b[2:3, "en"]),
+      c("approximately", "hours a night"),
+      info = v
+    )
+    expect_identical(
+      unname(b[2:3, "fr"]),
+      c("approximativement", "heures par nuit"),
+      info = v
+    )
   }
 })
 
 test_that("both layouts print a formula with a comparison as written", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- demo_lss()
   imc <- lss$questions$qid[lss$questions$title == "imc"]
   lss$questions <- lss$questions[lss$questions$qid == imc, , drop = FALSE]
@@ -217,10 +310,13 @@ test_that("both layouts print a formula with a comparison as written", {
   th <- ta_theme()
   rows_with <- function(doc, label) {
     trs <- xml2::xml_find_all(doc$xml, "//w:tbl/w:tr", parity_w)
-    Filter(function(r) identical(r$cells[1], label), lapply(trs, function(tr) {
-      tcs <- xml2::xml_find_all(tr, "w:tc", parity_w)
-      list(tcs = tcs, cells = vapply(tcs, parity_node_text, ""))
-    }))
+    Filter(
+      function(r) identical(r$cells[1], label),
+      lapply(trs, function(tr) {
+        tcs <- xml2::xml_find_all(tr, "w:tc", parity_w)
+        list(tcs = tcs, cells = vapply(tcs, parity_node_text, ""))
+      })
+    )
   }
 
   # Cards: the Equation row reads the formula whole, once across the
@@ -240,24 +336,32 @@ test_that("both layouts print a formula with a comparison as written", {
   hit <- rows_with(parity_render(lss, "table"), "Equation")
   expect_length(hit, 1L)
   expect_true(formula %in% hit[[1]]$cells)
-  expect_identical(ta_run(hit[[1]]$tcs[[which(hit[[1]]$cells == formula)]])$font,
-                   th$font_code)
+  expect_identical(
+    ta_run(hit[[1]]$tcs[[which(hit[[1]]$cells == formula)]])$font,
+    th$font_code
+  )
 })
 
 test_that("table: a language without the attribute shows the empty marker", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- demo_lss()
-  lss$questions <- lss$questions[lss$questions$title == "physicalactivitydays", ,
-                                 drop = FALSE]
+  lss$questions <- lss$questions[
+    lss$questions$title == "physicalactivitydays",
+    ,
+    drop = FALSE
+  ]
   qa <- lss$question_attributes
-  lss$question_attributes <- qa[!(qa$attribute == "prefix" & qa$language == "fr"), ,
-                                drop = FALSE]
+  lss$question_attributes <- qa[
+    !(qa$attribute == "prefix" & qa$language == "fr"),
+    ,
+    drop = FALSE
+  ]
   grid <- parity_table_grid(parity_render(lss, "table"))
   b <- parity_grid_block(grid, "physicalactivitydays")
-  expect_identical(unname(b[2, c("Field", "en", "fr")]),
-                   c("Prefix", "approx.", ta_theme()$empty_marker))
+  expect_identical(
+    unname(b[2, c("Field", "en", "fr")]),
+    c("Prefix", "approx.", ta_theme()$empty_marker)
+  )
 })
 
 # ---- the Other row, the comment row, the empty marker per part, the
@@ -270,74 +374,155 @@ test_that("the exclusive codes are separated by a semicolon", {
   expect_identical(lss_exclusive_codes(q), c("S8", "S9"))
   ch <- lss_chrome_strings("en")
   # The grouped form: one sentence naming the options.
-  expect_identical(lss_exclusive_options_text(q, ch),
-                   "S8, S9: when checked, clears all other selections")
+  expect_identical(
+    lss_exclusive_options_text(q, ch),
+    "S8, S9: when checked, clears all other selections"
+  )
   expect_null(lss_exclusive_options_text(ta_q("M", "q2"), ch))
   # The form of a subquestion: only the named ones.
-  expect_identical(lss_exclusive_text(q, list(code = "S9"), ch),
-                   "When answered, clears all other answers of q1")
+  expect_identical(
+    lss_exclusive_text(q, list(code = "S9"), ch),
+    "When answered, clears all other answers of q1"
+  )
   expect_null(lss_exclusive_text(q, list(code = "S1"), ch))
-  expect_identical(lss_exclusive_row(q, list(code = "S9"), TA_LANGS,
-                                     ta_theme())$texts$fr,
-                   "When answered, clears all other answers of q1")
+  expect_identical(
+    lss_exclusive_row(q, list(code = "S9"), TA_LANGS, ta_theme())$texts$fr,
+    "When answered, clears all other answers of q1"
+  )
 })
 
 test_that("table rows: the exclusive sentence of a multiple choice is the cards'", {
-  mc <- ta_q("M", "q4", ta_attrs(EXCL("S1;S2")),
-             subquestions = list(ta_sq("S1"), ta_sq("S2"), ta_sq("S3")))
+  mc <- ta_q(
+    "M",
+    "q4",
+    ta_attrs(EXCL("S1;S2")),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"), ta_sq("S3"))
+  )
   rows <- ta_rows(list(mc))
-  expect_identical(ta_kinds(rows),
-                   c("leaf", "mc_option", "mc_option", "mc_option", "mc_exclusive"))
-  expect_identical(rows[[5]]$text,
-                   "S1, S2: when checked, clears all other selections")
-  expect_identical(rows[[5]]$text,
-                   lss_exclusive_options_text(mc, ta_theme()$chrome))
+  expect_identical(
+    ta_kinds(rows),
+    c("leaf", "mc_option", "mc_option", "mc_option", "mc_exclusive")
+  )
+  expect_identical(
+    rows[[5]]$text,
+    "S1, S2: when checked, clears all other selections"
+  )
+  expect_identical(
+    rows[[5]]$text,
+    lss_exclusive_options_text(mc, ta_theme()$chrome)
+  )
 })
 
 test_that("table rows: an exclusive subquestion has its row where its card has it", {
   # After the attribute rows of the subquestion row, before its Value rows.
-  arr <- ta_q("F", "q6", ta_attrs(SFX, EXCL("S2")),
-              answers = list(ta_answer("A1"), ta_answer("A2")),
-              subquestions = list(ta_sq("S1"), ta_sq("S2")))
+  arr <- ta_q(
+    "F",
+    "q6",
+    ta_attrs(SFX, EXCL("S2")),
+    answers = list(ta_answer("A1"), ta_answer("A2")),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"))
+  )
   rows <- ta_rows(list(arr))
-  expect_identical(ta_kinds(rows), c(
-    "subq", "attr", "value", "value",
-    "subq", "attr", "mc_exclusive", "value", "value"
-  ))
-  expect_identical(rows[[7]]$text, "When answered, clears all other answers of q6")
+  expect_identical(
+    ta_kinds(rows),
+    c(
+      "subq",
+      "attr",
+      "value",
+      "value",
+      "subq",
+      "attr",
+      "mc_exclusive",
+      "value",
+      "value"
+    )
+  )
+  expect_identical(
+    rows[[7]]$text,
+    "When answered, clears all other answers of q6"
+  )
   # The same function as the card, under the same condition.
   for (sq in arr$subquestions) {
     card <- lss_exclusive_row(arr, sq, TA_LANGS, ta_theme())
-    in_table <- any(vapply(seq_along(rows), function(i) {
-      identical(rows[[i]]$kind, "mc_exclusive") &&
-        identical(rows[[max(which(ta_kinds(rows)[seq_len(i)] == "subq"))]]$sq$code,
-                  sq$code)
-    }, logical(1)))
+    in_table <- any(vapply(
+      seq_along(rows),
+      function(i) {
+        identical(rows[[i]]$kind, "mc_exclusive") &&
+          identical(
+            rows[[max(which(ta_kinds(rows)[seq_len(i)] == "subq"))]]$sq$code,
+            sq$code
+          )
+      },
+      logical(1)
+    ))
     expect_identical(in_table, !is.null(card), info = sq$code)
   }
   # A multiple numeric: no Value rows.
-  num <- ta_q("K", "q7", ta_attrs(EXCL("S1")),
-              subquestions = list(ta_sq("S1"), ta_sq("S2")))
-  expect_identical(ta_kinds(ta_rows(list(num))), c("subq", "mc_exclusive", "subq"))
+  num <- ta_q(
+    "K",
+    "q7",
+    ta_attrs(EXCL("S1")),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(num))),
+    c("subq", "mc_exclusive", "subq")
+  )
   # A dual scale: on the row of each scale of that subquestion.
-  dual <- ta_q("1", "q8", ta_attrs(EXCL("S1")),
-               scales = list(list(ta_answer("A1")), list(ta_answer("B1", "1"))),
-               answers = list(ta_answer("A1"), ta_answer("B1", "1")),
-               subquestions = list(ta_sq("S1"), ta_sq("S2")))
-  expect_identical(ta_kinds(ta_rows(list(dual))), c(
-    "subq", "mc_exclusive", "value", "subq", "mc_exclusive", "value",
-    "subq", "value", "subq", "value"
-  ))
+  dual <- ta_q(
+    "1",
+    "q8",
+    ta_attrs(EXCL("S1")),
+    scales = list(list(ta_answer("A1")), list(ta_answer("B1", "1"))),
+    answers = list(ta_answer("A1"), ta_answer("B1", "1")),
+    subquestions = list(ta_sq("S1"), ta_sq("S2"))
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(dual))),
+    c(
+      "subq",
+      "mc_exclusive",
+      "value",
+      "subq",
+      "mc_exclusive",
+      "value",
+      "subq",
+      "value",
+      "subq",
+      "value"
+    )
+  )
   # A two-dimensional array: on every cell of the row subquestion.
-  two_d <- ta_q(":", "q9", ta_attrs(EXCL("R1")), subquestions = list(
-    ta_sq("R1"), ta_sq("R2"), ta_sq("C1", scale = "1"), ta_sq("C2", scale = "1")
-  ))
-  expect_identical(ta_kinds(ta_rows(list(two_d))), c(
-    "subq", "mc_exclusive", "subq", "mc_exclusive", "subq", "subq"
-  ))
+  two_d <- ta_q(
+    ":",
+    "q9",
+    ta_attrs(EXCL("R1")),
+    subquestions = list(
+      ta_sq("R1"),
+      ta_sq("R2"),
+      ta_sq("C1", scale = "1"),
+      ta_sq("C2", scale = "1")
+    )
+  )
+  expect_identical(
+    ta_kinds(ta_rows(list(two_d))),
+    c(
+      "subq",
+      "mc_exclusive",
+      "subq",
+      "mc_exclusive",
+      "subq",
+      "subq"
+    )
+  )
   # A code that no subquestion has: no row, as on the cards.
-  ghost <- ta_q("F", "q10", ta_attrs(EXCL("S9")),
-                answers = list(ta_answer("A1")), subquestions = list(ta_sq("S1")))
+  ghost <- ta_q(
+    "F",
+    "q10",
+    ta_attrs(EXCL("S9")),
+    answers = list(ta_answer("A1")),
+    subquestions = list(ta_sq("S1"))
+  )
   expect_identical(ta_kinds(ta_rows(list(ghost))), c("subq", "value"))
 })
 
@@ -359,8 +544,6 @@ test_that("table rows: the comment row of a list with comment", {
 })
 
 test_that("table cell: a part one language lacks shows the empty marker", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   th <- ta_theme()
   mk <- th$empty_marker
   row <- list(
@@ -369,39 +552,45 @@ test_that("table cell: a part one language lacks shows the empty marker", {
     subq_text = list(en = "Row", fr = ""),
     help = list(en = "Help", fr = NA_character_)
   )
-  en <- ta_chunks(lss_table_question_paragraph(row, "en", th, show_help = TRUE))
-  fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = TRUE))
-  # The quotation marks of the language are chunks of their own, around the
-  # chunks of the help.
-  expect_identical(en$txt, c("Stem", "\n", "Row", "\n", "\u201C", "Help",
-                             "\u201D"))
+  en <- ta_cell(row, "en", th, show_help = TRUE)
+  fr <- ta_cell(row, "fr", th, show_help = TRUE)
+  # The quotation marks of the language are runs of their own, around the
+  # runs of the help.
+  expect_identical(
+    en$txt,
+    c("Stem", "\n", "Row", "\n", "\u201C", "Help", "\u201D")
+  )
   expect_identical(fr$txt, c(mk, "\n", mk, "\n", mk))
   # Each marker in the style of its part, in the muted colour.
   expect_identical(fr$italic, c(FALSE, FALSE, TRUE, FALSE, TRUE))
-  expect_identical(toupper(fr$color[c(1, 3, 5)]),
-                   rep(toupper(th$color_muted), 3L))
+  expect_identical(
+    toupper(fr$color[c(1, 3, 5)]),
+    rep(toupper(th$color_muted), 3L)
+  )
   # One part only: the others keep their text.
   row$parent_text$fr <- "Tige"
   row$help$fr <- "Aide"
-  fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = TRUE))
-  expect_identical(fr$txt, c("Tige", "\n", mk, "\n", "\u00AB\u00A0", "Aide",
-                             "\u00A0\u00BB"))
+  fr <- ta_cell(row, "fr", th, show_help = TRUE)
+  expect_identical(
+    fr$txt,
+    c("Tige", "\n", mk, "\n", "\u00AB\u00A0", "Aide", "\u00A0\u00BB")
+  )
   # A part that no language has: no line and no marker.
   row$subq_text <- list(en = "", fr = "")
   row$help <- list(en = "", fr = NULL)
-  fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = TRUE))
+  fr <- ta_cell(row, "fr", th, show_help = TRUE)
   expect_identical(fr$txt, "Tige")
   # Without show_help, a missing help is not marked.
   row$help <- list(en = "Help", fr = "")
-  fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = FALSE))
+  fr <- ta_cell(row, "fr", th, show_help = FALSE)
   expect_identical(fr$txt, "Tige")
   # The facet of a dual scale or of a column is part of the subquestion
   # line: with it, the line is never missing.
   row$subq_text <- list(en = "Row", fr = "")
   row$scale_header <- list(en = "Trust", fr = "Confiance")
-  en <- ta_chunks(lss_table_question_paragraph(row, "en", th, show_help = FALSE))
-  fr <- ta_chunks(lss_table_question_paragraph(row, "fr", th, show_help = FALSE))
-  # The subquestion, the parentheses and the facet are chunks of their own.
+  en <- ta_cell(row, "en", th, show_help = FALSE)
+  fr <- ta_cell(row, "fr", th, show_help = FALSE)
+  # The subquestion, the parentheses and the facet are runs of their own.
   expect_identical(en$txt, c("Stem", "\n", "Row", " (", "Trust", ")"))
   expect_identical(fr$txt, c("Tige", "\n", "Confiance"))
 })
@@ -434,20 +623,22 @@ test_that("lss_quote_marks(): the quotation marks of each language", {
 })
 
 test_that("table cell: the help between the quotation marks of its column", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   th <- ta_theme()
   langs <- c("fr", "de", "en", "es", "it")
   help <- stats::setNames(as.list(paste("Help", langs)), langs)
-  row <- list(kind = "leaf",
-              parent_text = stats::setNames(as.list(rep("Stem", 5L)), langs),
-              help = help)
+  row <- list(
+    kind = "leaf",
+    parent_text = stats::setNames(as.list(rep("Stem", 5L)), langs),
+    help = help
+  )
   for (lg in langs) {
-    got <- ta_chunks(lss_table_question_paragraph(row, lg, th,
-                                                  show_help = TRUE))
+    got <- ta_cell(row, lg, th, show_help = TRUE)
     marks <- lss_quote_marks(lg)
-    expect_identical(got$txt, c("Stem", "\n", marks[[1L]], help[[lg]],
-                                marks[[2L]]), info = lg)
+    expect_identical(
+      got$txt,
+      c("Stem", "\n", marks[[1L]], help[[lg]], marks[[2L]]),
+      info = lg
+    )
     # the marks in the muted italic of the help
     expect_identical(got$italic, c(FALSE, FALSE, TRUE, TRUE, TRUE), info = lg)
   }
@@ -455,8 +646,6 @@ test_that("table cell: the help between the quotation marks of its column", {
 
 test_that("table: the Other, comment and exclusive rows of the parity survey, cell by cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- parity_lss()
   m <- lss_model(lss, TA_LANGS)
   qs <- unlist(lapply(m$groups, function(g) g$questions), recursive = FALSE)
@@ -477,8 +666,11 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
   expect_length(k, 1L)
   expect_identical(unname(grid[k, c("Field", "Value")]), c("Comment", "[text]"))
   for (lg in TA_LANGS) {
-    expect_identical(unname(sq(grid[k, lg])), flat(qs$langhome$texts[[lg]]$question),
-                     info = lg)
+    expect_identical(
+      unname(sq(grid[k, lg])),
+      flat(qs$langhome$texts[[lg]]$question),
+      info = lg
+    )
   }
   expect_true(nzchar(flat(qs$langhome$texts$en$help)))
 
@@ -487,8 +679,10 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
   expect_identical(strsplit(b[1, "fr"], "\n")[[1]][1], mk)
   d1 <- qs$dailyresources$subquestions[[1]]$code
   k <- which(grid[, "Variable"] == sprintf("dailyresources[%s]", d1))
-  expect_identical(strsplit(grid[k, "fr"], "\n")[[1]][1:2],
-                   c(lss_html_to_text(qs$dailyresources$texts$fr$question), mk))
+  expect_identical(
+    strsplit(grid[k, "fr"], "\n")[[1]][1:2],
+    c(lss_html_to_text(qs$dailyresources$texts$fr$question), mk)
+  )
   # The parent row of nationality: the last Question row before its
   # options (the row of its default value comes between them).
   first <- min(grep("^nationality\\[", grid[, "Variable"]))
@@ -509,18 +703,32 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
       expect_identical(ex, 2L)
       expect_identical(unname(b[3, "Field"]), "")
       expect_true(nzchar(b[3, "Value"]))
-      expect_identical(unname(b[2, TA_LANGS]), rep(
-        "When answered, clears all other answers of dailyresources", 2L))
+      expect_identical(
+        unname(b[2, TA_LANGS]),
+        rep(
+          "When answered, clears all other answers of dailyresources",
+          2L
+        )
+      )
     } else {
       expect_length(ex, 0L)
     }
   }
 
   # The two exclusive options of socialmedia, after its option rows.
-  codes <- utils::tail(vapply(qs$socialmedia$subquestions, function(s) s$code, ""), 2L)
-  k <- which(grid[, "Field"] == "Exclusive" &
-               grid[, "en"] == sprintf("%s, %s: when checked, clears all other selections",
-                                       codes[1], codes[2]))
+  codes <- utils::tail(
+    vapply(qs$socialmedia$subquestions, function(s) s$code, ""),
+    2L
+  )
+  k <- which(
+    grid[, "Field"] == "Exclusive" &
+      grid[, "en"] ==
+        sprintf(
+          "%s, %s: when checked, clears all other selections",
+          codes[1],
+          codes[2]
+        )
+  )
   expect_length(k, 1L)
   last_option <- max(grep("^socialmedia\\[", grid[, "Variable"]))
   expect_identical(k, last_option + 1L)
@@ -528,8 +736,6 @@ test_that("table: the Other, comment and exclusive rows of the parity survey, ce
 
 test_that("cards: the exclusive sentences of the parity survey", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- parity_lss()
   m <- lss_model(lss, TA_LANGS)
   qs <- unlist(lapply(m$groups, function(g) g$questions), recursive = FALSE)
@@ -538,12 +744,21 @@ test_that("cards: the exclusive sentences of the parity survey", {
   label_of <- function(rows) vapply(rows, function(r) r[[1]], "")
 
   # The multiple choice: one row naming its two options.
-  codes <- utils::tail(vapply(qs$socialmedia$subquestions, function(s) s$code, ""), 2L)
+  codes <- utils::tail(
+    vapply(qs$socialmedia$subquestions, function(s) s$code, ""),
+    2L
+  )
   rows <- parity_card_rows(doc, "socialmedia[*]")
   k <- which(label_of(rows) == "Exclusive")
   expect_length(k, 1L)
-  expect_identical(rows[[k]][2], sprintf(
-    "%s, %s: when checked, clears all other selections", codes[1], codes[2]))
+  expect_identical(
+    rows[[k]][2],
+    sprintf(
+      "%s, %s: when checked, clears all other selections",
+      codes[1],
+      codes[2]
+    )
+  )
 
   # The array: a row on the card of the exclusive subquestion only, before
   # its Value rows.
@@ -553,8 +768,10 @@ test_that("cards: the exclusive sentences of the parity survey", {
     k <- which(label_of(rows) == "Exclusive")
     if (identical(s$code, d2)) {
       expect_length(k, 1L)
-      expect_identical(rows[[k]][2],
-                       "When answered, clears all other answers of dailyresources")
+      expect_identical(
+        rows[[k]][2],
+        "When answered, clears all other answers of dailyresources"
+      )
       expect_identical(label_of(rows)[k + 1L], "Value")
     } else {
       expect_identical(length(k), 0L, info = s$code)

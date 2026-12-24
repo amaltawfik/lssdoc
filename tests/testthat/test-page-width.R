@@ -1,6 +1,6 @@
 # The usable body width follows the page orientation, never the language
 # count. lss_content_width_in() is the single source of truth that
-# render_lss_docx() pushes into theme$content_width_in.
+# render_documentation() pushes into theme$content_width_in.
 
 test_that("lss_content_width_in depends on orientation, not language count", {
   expect_equal(lss_content_width_in("auto"), 6.30)
@@ -11,8 +11,6 @@ test_that("lss_content_width_in depends on orientation, not language count", {
 
 test_that("page_format = 'auto' is template-aware (cards portrait, table landscape)", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -22,8 +20,10 @@ test_that("page_format = 'auto' is template-aware (cards portrait, table landsca
     dir.create(tmp)
     on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
     utils::unzip(out, exdir = tmp)
-    xml <- paste(readLines(file.path(tmp, "word", "document.xml"),
-                           warn = FALSE), collapse = "")
+    xml <- paste(
+      readLines(file.path(tmp, "word", "document.xml"), warn = FALSE),
+      collapse = ""
+    )
     if (grepl("w:orient=\"landscape\"", xml, fixed = TRUE)) {
       "landscape"
     } else {
@@ -39,8 +39,6 @@ test_that("page_format = 'auto' is template-aware (cards portrait, table landsca
 
 test_that("landscape cards widen every panel without overflowing", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -51,8 +49,13 @@ test_that("landscape cards widen every panel without overflowing", {
   for (tmpl in c("cards", "table")) {
     out <- tempfile(fileext = ".docx")
     expect_no_error(
-      render_documentation(lss, out, template = tmpl,
-                           page_format = "A4-landscape", chrome_lang = "en")
+      render_documentation(
+        lss,
+        out,
+        template = tmpl,
+        page_format = "A4-landscape",
+        chrome_lang = "en"
+      )
     )
     expect_true(file.size(out) > 10000L)
     unlink(out)

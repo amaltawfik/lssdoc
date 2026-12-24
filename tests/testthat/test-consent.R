@@ -2,13 +2,12 @@
 
 test_that("show_consent renders the policy notice and consent checkbox", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out <- demo_docx(chrome_lang = "en", from_path = TRUE)
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text,
+    collapse = " | "
   )
   expect_true(grepl("Data protection and consent", txt, fixed = TRUE))
   # The consent checkbox glyph precedes the localized label.
@@ -20,8 +19,6 @@ test_that("show_consent renders the policy notice and consent checkbox", {
 
 test_that("show_consent = FALSE omits the consent block", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   # A small survey that shows the policy notice: the block is there by
@@ -32,12 +29,14 @@ test_that("show_consent = FALSE omits the consent block", {
   on.exit(unlink(out), add = TRUE)
   render_documentation(lss, out, chrome_lang = "en")
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text,
+    collapse = " | "
   )
   expect_true(grepl("Data protection and consent", txt, fixed = TRUE))
   render_documentation(lss, out, chrome_lang = "en", show_consent = FALSE)
   txt <- paste(
-    officer::docx_summary(officer::read_docx(out))$text, collapse = " | "
+    read_docx_summary(out)$text,
+    collapse = " | "
   )
   expect_false(grepl("Data protection and consent", txt, fixed = TRUE))
 })
@@ -63,8 +62,12 @@ cs_render <- function(lss, template = "cards", chrome_lang = "en") {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(suppressWarnings(render_documentation(
-    lss, out, languages = c("en", "fr"), template = template,
-    chrome_lang = chrome_lang, show_audit = FALSE
+    lss,
+    out,
+    languages = c("en", "fr"),
+    template = template,
+    chrome_lang = chrome_lang,
+    show_audit = FALSE
   )))
   parity_read_docx(out)
 }
@@ -85,20 +88,27 @@ cs_run_text <- function(r) {
 # is there and its w:val, if any, is not "0" or "false".
 cs_on <- function(r, tag) {
   x <- xml2::xml_find_first(r, paste0("w:rPr/w:", tag), parity_w)
-  if (inherits(x, "xml_missing")) return(FALSE)
+  if (inherits(x, "xml_missing")) {
+    return(FALSE)
+  }
   v <- xml2::xml_attr(x, "val")
   is.na(v) || !(v %in% c("0", "false"))
 }
 
 test_that("consent_default_label in the five chrome languages", {
   expect_identical(
-    vapply(c("en", "fr", "de", "es", "it"),
-           function(lg) lss_chrome_strings(lg)$consent_default_label, ""),
-    c(en = "LimeSurvey's default text",
+    vapply(
+      c("en", "fr", "de", "es", "it"),
+      function(lg) lss_chrome_strings(lg)$consent_default_label,
+      ""
+    ),
+    c(
+      en = "LimeSurvey's default text",
       fr = "Texte par d\u00e9faut de LimeSurvey",
       de = "Standardtext von LimeSurvey",
       es = "Texto predeterminado de LimeSurvey",
-      it = "Testo predefinito di LimeSurvey")
+      it = "Testo predefinito di LimeSurvey"
+    )
   )
 })
 
@@ -112,14 +122,14 @@ test_that("lss_consent_present() follows showsurveypolicynotice", {
   ))
   # Without the column: a notice or a label in one language, as before.
   expect_false(lss_consent_present(cs_lss(NULL), langs))
-  expect_true(lss_consent_present(cs_lss(NULL, labels = c("I agree", "")),
-                                  langs))
+  expect_true(lss_consent_present(
+    cs_lss(NULL, labels = c("I agree", "")),
+    langs
+  ))
 })
 
 test_that("the setting at 1 or 2 without any text prints the box and the marker, both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   cell <- paste0("\u25a1  ", ch$consent_default_label)
   for (show in c("1", "2")) {
@@ -131,8 +141,11 @@ test_that("the setting at 1 or 2 without any text prints the box and the marker,
         info = paste(show, tpl)
       )
       # The table of contents lists the block it points to.
-      expect_identical(cs_paragraphs(doc, ch$consent_title), 2L,
-                       info = paste(show, tpl))
+      expect_identical(
+        cs_paragraphs(doc, ch$consent_title),
+        2L,
+        info = paste(show, tpl)
+      )
     }
   }
   doc <- cs_render(cs_lss("1"))
@@ -144,28 +157,35 @@ test_that("the setting at 1 or 2 without any text prints the box and the marker,
     expect_true(cs_on(r, "i"))
     expect_false(cs_on(r, "b"))
     expect_identical(
-      toupper(xml2::xml_attr(xml2::xml_find_first(r, "w:rPr/w:color",
-                                                  parity_w), "val")),
+      toupper(xml2::xml_attr(
+        xml2::xml_find_first(r, "w:rPr/w:color", parity_w),
+        "val"
+      )),
       toupper(sub("^#", "", lss_render_theme()$color_muted))
     )
   }
   # In French the marker is French.
   doc <- cs_render(cs_lss("1"), chrome_lang = "fr")
   fr <- lss_chrome_strings("fr")
-  expect_identical(doc$consent[4:5],
-                   rep(paste0("\u25a1  ", fr$consent_default_label), 2L))
+  expect_identical(
+    doc$consent[4:5],
+    rep(paste0("\u25a1  ", fr$consent_default_label), 2L)
+  )
 })
 
 test_that("a label in one language of two: the other has the marker", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   doc <- cs_render(cs_lss("1", labels = c("I agree", "")))
   expect_identical(
     doc$consent,
-    c(ch$consent_title, "English", "Fran\u00e7ais", "\u25a1  I agree",
-      paste0("\u25a1  ", ch$consent_default_label))
+    c(
+      ch$consent_title,
+      "English",
+      "Fran\u00e7ais",
+      "\u25a1  I agree",
+      paste0("\u25a1  ", ch$consent_default_label)
+    )
   )
   # The label of the survey stays bold; the marker is not.
   rs <- xml2::xml_find_all(doc$xml, "//w:r[w:t]", parity_w)
@@ -176,19 +196,18 @@ test_that("a label in one language of two: the other has the marker", {
 
 test_that("the setting at 0 prints no block, whatever the texts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
-  doc <- cs_render(cs_lss("0", labels = c("I agree", "J'accepte"),
-                          notices = c("Notice", "Avis")))
+  doc <- cs_render(cs_lss(
+    "0",
+    labels = c("I agree", "J'accepte"),
+    notices = c("Notice", "Avis")
+  ))
   expect_length(doc$consent, 0L)
   expect_identical(cs_paragraphs(doc, ch$consent_title), 0L)
 })
 
 test_that("without the column the box is printed as before", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   doc <- cs_render(cs_lss(NULL, labels = c("I agree", "")))
   expect_identical(
@@ -207,8 +226,9 @@ test_that("without the column the box is printed as before", {
 cs_cells <- function(lss) {
   theme <- lss_render_theme()
   theme$chrome <- lss_chrome_strings("en")
-  doc <- lss_render_consent(officer::read_docx(), lss, c("en", "fr"), theme)
-  sm <- officer::docx_summary(doc)
+  sm <- read_docx_summary(blocks_docx(
+    lss_consent_blocks(lss, c("en", "fr"), theme)
+  ))
   sm$text[sm$content_type %in% "table cell" & sm$is_header %in% FALSE]
 }
 
@@ -216,46 +236,55 @@ cs_cells <- function(lss) {
 # box is not ticked.
 cs_errors <- function(lss, errors) {
   ls <- lss$survey_language_settings
-  ls$surveyls_policy_error <- errors[match(ls$surveyls_language,
-                                           c("en", "fr"))]
+  ls$surveyls_policy_error <- errors[match(ls$surveyls_language, c("en", "fr"))]
   lss$survey_language_settings <- ls
   lss
 }
 
 test_that("a language without a message of its own reads the marker", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   both <- c("\u25a1  I agree", "\u25a1  J'accepte")
   lss <- cs_lss("1", labels = c("I agree", "J'accepte"))
   # LimeSurvey shows its own sentence where the survey has no message.
-  expect_identical(cs_cells(cs_errors(lss, c("Tick the box", ""))),
-                   c(both, "Tick the box", ch$consent_default_label))
-  expect_identical(cs_cells(cs_errors(lss, c(NA, "Cochez la case"))),
-                   c(both, ch$consent_default_label, "Cochez la case"))
+  expect_identical(
+    cs_cells(cs_errors(lss, c("Tick the box", ""))),
+    c(both, "Tick the box", ch$consent_default_label)
+  )
+  expect_identical(
+    cs_cells(cs_errors(lss, c(NA, "Cochez la case"))),
+    c(both, ch$consent_default_label, "Cochez la case")
+  )
   # No message in any language: no row.
   expect_identical(cs_cells(cs_errors(lss, c("", ""))), both)
   # Without the setting, the empty marker as before.
-  lss <- cs_errors(cs_lss(NULL, labels = c("I agree", "J'accepte")),
-                   c("Tick the box", ""))
-  expect_identical(cs_cells(lss),
-                   c(both, "Tick the box", lss_render_theme()$empty_marker))
+  lss <- cs_errors(
+    cs_lss(NULL, labels = c("I agree", "J'accepte")),
+    c("Tick the box", "")
+  )
+  expect_identical(
+    cs_cells(lss),
+    c(both, "Tick the box", lss_render_theme()$empty_marker)
+  )
 })
 
 test_that("only a text PHP reads as empty takes LimeSurvey's sentence", {
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   marker <- paste0("\u25a1  ", ch$consent_default_label)
   # An empty text, a missing one and "0" are empty for PHP.
-  expect_identical(cs_cells(cs_lss("1", labels = c("0", NA))),
-                   c(marker, marker))
-  expect_identical(cs_cells(cs_lss("2", labels = c("", "J'accepte"))),
-                   c(marker, "\u25a1  J'accepte"))
+  expect_identical(
+    cs_cells(cs_lss("1", labels = c("0", NA))),
+    c(marker, marker)
+  )
+  expect_identical(
+    cs_cells(cs_lss("2", labels = c("", "J'accepte"))),
+    c(marker, "\u25a1  J'accepte")
+  )
   # A label without a visible character is a label: the box alone.
-  expect_identical(trimws(cs_cells(cs_lss("1", labels = c("<br />", " ")))),
-                   c("\u25a1", "\u25a1"))
+  expect_identical(
+    trimws(cs_cells(cs_lss("1", labels = c("<br />", " ")))),
+    c("\u25a1", "\u25a1")
+  )
 })
 
 # ---- the box in the readable questionnaire ---------------------------------
@@ -264,8 +293,8 @@ test_that("only a text PHP reads as empty takes LimeSurvey's sentence", {
 # the text of each paragraph, a tab as "\t"; `consent`, the paragraphs of the
 # consent section, from its heading (the one with its bookmark) to the next
 # heading, empty without the section; `runs`, the runs of that section;
-# `level`, TRUE when its heading has an outline level; `warnings`, the
-# messages of the warnings.
+# `level`, TRUE when its heading has an outline level, which it takes from
+# its style; `warnings`, the messages of the warnings.
 cs_questionnaire <- function(lss, language = "en", ...) {
   out <- tempfile(fileext = ".docx")
   dir <- tempfile()
@@ -281,26 +310,52 @@ cs_questionnaire <- function(lss, language = "en", ...) {
   utils::unzip(out, exdir = dir)
   doc <- xml2::read_xml(file.path(dir, "word", "document.xml"))
   ps <- xml2::xml_find_all(doc, "/w:document/w:body/w:p", parity_w)
-  paras <- vapply(ps, function(p) {
-    bits <- xml2::xml_find_all(p, ".//w:r/w:t | .//w:r/w:tab", parity_w)
-    paste(ifelse(xml2::xml_name(bits) == "tab", "\t", xml2::xml_text(bits)),
-          collapse = "")
-  }, "")
-  level <- !vapply(xml2::xml_find_first(ps, "w:pPr/w:outlineLvl", parity_w),
-                   inherits, NA, "xml_missing")
-  mark <- vapply(ps, function(p) {
-    b <- xml2::xml_find_first(p, "w:bookmarkStart", parity_w)
-    if (inherits(b, "xml_missing")) NA_character_ else xml2::xml_attr(b, "name")
-  }, "")
+  paras <- vapply(
+    ps,
+    function(p) {
+      bits <- xml2::xml_find_all(p, ".//w:r/w:t | .//w:r/w:tab", parity_w)
+      paste(
+        ifelse(xml2::xml_name(bits) == "tab", "\t", xml2::xml_text(bits)),
+        collapse = ""
+      )
+    },
+    ""
+  )
+  styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
+  outlined <- xml2::xml_attr(
+    xml2::xml_find_all(styles, "//w:style[w:pPr/w:outlineLvl]", parity_w),
+    "styleId"
+  )
+  level <- xml2::xml_attr(
+    xml2::xml_find_first(ps, "w:pPr/w:pStyle", parity_w),
+    "val"
+  ) %in%
+    outlined
+  mark <- vapply(
+    ps,
+    function(p) {
+      b <- xml2::xml_find_first(p, "w:bookmarkStart", parity_w)
+      if (inherits(b, "xml_missing")) {
+        NA_character_
+      } else {
+        xml2::xml_attr(b, "name")
+      }
+    },
+    ""
+  )
   from <- which(mark %in% lss_section_bookmark("consent"))
   at <- integer(0)
   if (length(from)) {
     to <- c(which(level & seq_along(ps) > from), length(ps) + 1L)[1] - 1L
     at <- from:to
   }
-  list(paras = paras, consent = paras[at],
-       runs = xml2::xml_find_all(ps[at], ".//w:r[w:t]", parity_w),
-       level = length(at) > 0L && level[at[1]], warnings = warnings)
+  list(
+    paras = paras,
+    consent = paras[at],
+    runs = xml2::xml_find_all(ps[at], ".//w:r[w:t]", parity_w),
+    level = length(at) > 0L && level[at[1]],
+    warnings = warnings
+  )
 }
 
 # The runs of `runs` whose text is `text`.
@@ -310,8 +365,10 @@ cs_runs <- function(runs, text) {
 
 # The value of the property `tag` ("color", "lang") of the run `r`.
 cs_prop <- function(r, tag) {
-  xml2::xml_attr(xml2::xml_find_first(r, paste0("w:rPr/w:", tag), parity_w),
-                 "val")
+  xml2::xml_attr(
+    xml2::xml_find_first(r, paste0("w:rPr/w:", tag), parity_w),
+    "val"
+  )
 }
 
 # The colour `role` of the default theme ("color_note"), as Word writes it.
@@ -339,22 +396,35 @@ test_that("lss_consent_replaced() reads a text as PHP's empty() does", {
 })
 
 test_that("the questionnaire plans the box alone for a blank label", {
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   # A blank French label is not empty for PHP: LimeSurvey shows the box
   # without a sentence, and the English label is not taken in its place.
-  ctx <- lss_q_context(cs_lss("1", labels = c("I agree", " ")), "fr",
-                       measure = FALSE)
+  ctx <- lss_q_context(
+    cs_lss("1", labels = c("I agree", " ")),
+    "fr",
+    measure = FALSE
+  )
   body <- lss_q_plan_body(ctx)
-  at <- which(vapply(body$paras, function(p) {
-    identical(p$bookmark, lss_section_bookmark("consent"))
-  }, NA))
+  at <- which(vapply(
+    body$paras,
+    function(p) {
+      identical(p$bookmark, lss_section_bookmark("consent"))
+    },
+    NA
+  ))
   expect_length(at, 1L)
   box <- body$paras[[at + 1L]]
   expect_identical(
-    paste(vapply(box$runs, function(r) {
-      if (inherits(r, "run_tab")) "\t" else as.character(r$value)
-    }, ""), collapse = ""),
+    paste(
+      vapply(
+        doc_runs(box$runs),
+        function(r) {
+          if (r[["kind"]] == "tab") "\t" else r[["text"]]
+        },
+        ""
+      ),
+      collapse = ""
+    ),
     "\u25a1\t"
   )
   expect_length(ctx$missing, 0L)
@@ -366,7 +436,6 @@ test_that("the questionnaire plans the box alone for a blank label", {
 
 test_that("the questionnaire prints the label of its language after the box", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   doc <- cs_questionnaire(cs_lss("2", labels = c("I agree", "J'accepte")))
   expect_identical(doc$consent, c(ch$consent_title, "\u25a1\tI agree"))
@@ -380,18 +449,21 @@ test_that("the questionnaire prints the label of its language after the box", {
 
 test_that("the questionnaire names LimeSurvey's sentence for a missing label", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   doc <- cs_questionnaire(
     cs_lss("1", labels = c("I agree", ""), notices = c("Notice", "")),
-    language = "fr", chrome_lang = "en"
+    language = "fr",
+    chrome_lang = "en"
   )
   # The notice falls back on the base language, marked; the label does not.
-  expect_identical(doc$consent, c(
-    ch$consent_title,
-    paste0(ch$q_tag_text, "\tNotice ", ch$q_not_translated),
-    paste0("\u25a1\t", ch$consent_default_label)
-  ))
+  expect_identical(
+    doc$consent,
+    c(
+      ch$consent_title,
+      paste0(ch$q_tag_text, "\tNotice ", ch$q_not_translated),
+      paste0("\u25a1\t", ch$consent_default_label)
+    )
+  )
   expect_false(any(grepl("I agree", doc$paras, fixed = TRUE)))
   # One warning, for the notice only.
   expect_length(doc$warnings, 1L)
@@ -408,7 +480,6 @@ test_that("the questionnaire names LimeSurvey's sentence for a missing label", {
 
 test_that("a box without any text gets its section in the questionnaire", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   for (show in c("1", "2")) {
     doc <- cs_questionnaire(cs_lss(show))
@@ -430,28 +501,36 @@ test_that("a box without any text gets its section in the questionnaire", {
 
 test_that("the questionnaire keeps its box without the setting, none at 0", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   ch <- lss_chrome_strings("en")
   # Without the setting: the label of the base language, marked, with a
   # warning, as before.
-  doc <- cs_questionnaire(cs_lss(NULL, labels = c("I agree", "")),
-                          language = "fr", chrome_lang = "en")
-  expect_identical(doc$consent, c(
-    ch$consent_title, paste0("\u25a1\tI agree ", ch$q_not_translated)
-  ))
+  doc <- cs_questionnaire(
+    cs_lss(NULL, labels = c("I agree", "")),
+    language = "fr",
+    chrome_lang = "en"
+  )
+  expect_identical(
+    doc$consent,
+    c(
+      ch$consent_title,
+      paste0("\u25a1\tI agree ", ch$q_not_translated)
+    )
+  )
   expect_length(doc$warnings, 1L)
   expect_match(doc$warnings, "consent label", fixed = TRUE)
   expect_length(cs_questionnaire(cs_lss(NULL))$consent, 0L)
   # At 0: no section, whatever the texts.
-  doc <- cs_questionnaire(cs_lss("0", labels = c("I agree", "J'accepte"),
-                                 notices = c("Notice", "Avis")))
+  doc <- cs_questionnaire(cs_lss(
+    "0",
+    labels = c("I agree", "J'accepte"),
+    notices = c("Notice", "Avis")
+  ))
   expect_length(doc$consent, 0L)
   expect_false(ch$consent_title %in% doc$paras)
 })
 
 test_that("the mention of the questionnaire comes in the chrome language", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   de <- lss_chrome_strings("de")
   doc <- cs_questionnaire(cs_lss("2"), chrome_lang = "de")
   expect_identical(

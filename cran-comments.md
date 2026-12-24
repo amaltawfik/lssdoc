@@ -1,7 +1,6 @@
 ## Submission
 
-This is lssdoc 0.5.0, a minor release with no breaking change. What
-changes for users:
+This is lssdoc 0.5.0, a minor release. What changes for users:
 
 * Three new functions let a survey be translated outside LimeSurvey.
   `write_translation_file()` writes the texts of the survey to a file
@@ -10,6 +9,11 @@ changes for users:
   file with the translations. The file is an Excel workbook or an XLIFF
   1.2 file, for one language or several. The three functions are marked
   experimental.
+* lssdoc writes its Word and PDF files itself. It no longer uses the
+  packages \pkg{officer} and \pkg{flextable}, and a `.docx` needs no
+  suggested package. A `.pdf` is compiled by Typst, where the Word file
+  was converted by LibreOffice. This is the one breaking change of the
+  release, listed first in `NEWS.md`.
 * `render_documentation()` gains `variable_names = "expression"`, the
   variable names of the LimeSurvey Expression Manager.
 * `write_lss()` ends its lines with a line feed alone on every system,
@@ -20,14 +24,26 @@ release. Its use is guarded with `requireNamespace()` and a classed,
 actionable error. The XLIFF format needs only \pkg{xml2}, already
 imported.
 
+### Typst
+
+A `.pdf` needs Typst 0.14.0 or later, declared in `SystemRequirements`.
+lssdoc looks for the program on the `PATH` and in a Quarto install, and
+never downloads it. It runs Typst on a copy of its template in a folder
+under `tempdir()`, which it deletes afterwards. Without Typst, a call
+that asks for a `.pdf` stops with an error of class
+`lssdoc_missing_typst` that says what to install. Everything else works
+without it. The examples that write a `.pdf` are in `\dontrun{}`. The
+tests that run Typst call `skip_on_cran()`: they run on GitHub Actions,
+with Typst 0.14.0 and with its latest version.
+
 ### Check time
 
 The first submission of 0.3.0 was refused for a check time of 13
 minutes. The exhaustive render and round-trip tests still call
 `skip_on_cran()` and run on GitHub Actions, and so do the tests of the
-translation functions that take 1.5 s or more. With `NOT_CRAN` unset,
-`R CMD check --as-cran` takes 6 minutes (363 s) on my machine, of which
-152 s for the tests.
+translation functions that take 1.5 s or more. The tests that CRAN runs
+take about a fifth less time than they did with \pkg{officer} and
+\pkg{flextable}, timed one after the other on the same machine.
 
 ## R CMD check results
 
@@ -47,7 +63,8 @@ translation functions that take 1.5 s or more. With `NOT_CRAN` unset,
 
 * Local: Windows 11, R 4.6.2, `R CMD check --as-cran` on the built
   tarball, `NOT_CRAN` unset.
-* GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`):
+* GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`),
+  with Typst installed:
   * macOS-latest (R release)
   * windows-latest (R release)
   * ubuntu-latest (R devel, release, oldrel-1)
@@ -55,17 +72,10 @@ translation functions that take 1.5 s or more. With `NOT_CRAN` unset,
 
 ## Notes for the reviewer
 
-* The rendering path (`render_documentation()`, `render_questionnaire()`,
-  `render_audit()`) and the form writer rely on the suggested packages
-  \pkg{officer} and \pkg{flextable}. Every use is guarded with
-  `requireNamespace()` and a classed, actionable error. Parsing,
-  auditing, writing `.lss` files and reading a Word form all work
-  without them. The examples of `render_documentation()` and
-  `render_audit()` are wrapped in `\dontrun{}`, because rendering a
-  whole questionnaire takes a while and the PDF variant needs a local
-  LibreOffice install. The example of `render_questionnaire()` is in
-  `\donttest{}`. The authoring examples run on check, guarded by
-  `requireNamespace()`, and write only to `tempfile()`.
+* The examples of `render_documentation()`, `render_questionnaire()` and
+  `render_audit()` that write a `.docx` are in `\donttest{}`: each takes
+  a few seconds. The other examples that write a file run on check.
+  Every example writes to `tempfile()` or `tempdir()` only.
 * The example of the translation functions runs on check: it writes an
   XLIFF file and a `.lss` file to `tempdir()`. The example with several
   languages is in `\donttest{}`.

@@ -42,12 +42,9 @@ unsupported contract version, and a document-wide structural refusal
 row reported.
 }
 \examples{
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  form <- tempfile(fileext = ".docx")
-  lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-  check_form_docx(form)
-}
+form <- tempfile(fileext = ".docx")
+lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+check_form_docx(form)
 }
 \seealso{
 \code{\link[=read_form_docx]{read_form_docx()}}, \code{\link[=write_form_docx]{write_form_docx()}}, \code{\link[=lss_template_docx]{lss_template_docx()}}.

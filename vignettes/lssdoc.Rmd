@@ -68,8 +68,7 @@ audit_lss(read_lss(broken))
 `render_questionnaire()` writes the questionnaire as a respondent reads
 it, in one language: each question with its number and its text, then its
 subquestions and its answer options, one per line. The output format is
-inferred from the file extension (`.docx` or `.pdf`). Rendering uses the
-suggested package **officer**.
+inferred from the file extension (`.docx` or `.pdf`).
 
 ```{r, eval = FALSE}
 # Parse once (above), then render without re-reading.
@@ -110,8 +109,7 @@ render_questionnaire(
 
 `render_documentation()` writes the full documentation of the survey:
 every question with its variable, its type, its filter and its
-attributes, in up to four languages side by side. Rendering uses the
-suggested packages **officer** and **flextable**.
+attributes, in up to four languages side by side.
 
 ```{r, eval = FALSE}
 render_documentation(lss, "documentation.docx")
@@ -162,13 +160,22 @@ render_documentation(
 
 ## PDF output
 
-Pass a `.pdf` path: the package writes a `.docx` to a temporary location
-and converts it locally with LibreOffice, which must be installed. No
-upload, no network call.
+Pass a `.pdf` path. The PDF is laid out by Typst, a program that Quarto
+brings (see the help page of `render_questionnaire()`), from the same
+document as the Word file. Typst runs on your machine: no upload, no
+network call.
 
 ```{r, eval = FALSE}
 render_questionnaire(lss, "questionnaire.pdf")
 render_documentation(lss, "documentation.pdf")
+```
+
+The PDF is tagged for screen readers. With `pdf_standard = "ua-1"` it
+declares PDF/UA-1, the standard of accessible PDF files. Typst then
+checks the document against the standard before the file is written.
+
+```{r, eval = FALSE}
+render_questionnaire(lss, "questionnaire.pdf", pdf_standard = "ua-1")
 ```
 
 ## Audit-only document

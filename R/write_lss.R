@@ -199,9 +199,9 @@ write_lss <- function(spec, file, sid = 100001L, settings = list()) {
 #' @keywords internal
 #' @noRd
 translate_relevance <- function(expr, defined) {
-  expr <- trimws(expr %||% "")
+  expr <- lss_trim(expr %||% "")
   if (!nzchar(expr)) return(lss_spec_defaults$relevance)
-  ls_code <- function(x) ifelse(tolower(trimws(x)) == "autre", "-oth-", trimws(x))
+  ls_code <- function(x) ifelse(tolower(lss_trim(x)) == "autre", "-oth-", lss_trim(x))
   not_equal <- function(field, value) {
     sprintf('(is_empty(%s) || %s != "%s")', field, field, value)
   }

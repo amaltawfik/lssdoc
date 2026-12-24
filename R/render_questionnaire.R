@@ -8,15 +8,16 @@
 #' committee or a translator. For the full documentation of a survey, with
 #' the type, the filter expression and the attributes of every question and
 #' with several languages side by side, see [render_documentation()].
-#' Rendering uses the suggested package \pkg{officer}, which must be
-#' installed. When \pkg{gdtools} is installed too, it measures the text
-#' to align the codes. Without it the widths are estimated.
+#' lssdoc writes the Word document itself and needs no other package for
+#' it. A PDF file is laid out by Typst from the same document (see the
+#' section on PDF files). When \pkg{gdtools} is installed, it measures the
+#' text to align the codes. Without it the widths are estimated.
 #'
 #' @param input Either a path to a `.lss` file or an `lss` object returned
 #'   by [read_lss()].
 #' @param output Path of the file to create. The extension sets the
-#'   format, as in [render_documentation()]: `.docx` writes a Word
-#'   document, `.pdf` converts that document locally with LibreOffice.
+#'   format: `.docx` writes a Word document, `.pdf` a PDF file of the same
+#'   document, which needs Typst (see the section on PDF files).
 #' @param language Language code of the questionnaire to render, one only.
 #'   `NULL` (default) takes the base language of the survey. A survey in
 #'   three languages gives three calls and three files. To see languages
@@ -68,7 +69,8 @@
 #' @param logo Optional path to a PNG or JPEG image printed above the
 #'   title. The `.lss` file embeds no logo.
 #' @param logo_width,logo_height Size of the logo in inches, `1.5` and
-#'   `0.75` by default.
+#'   `0.75` by default. The logo stays between the margins of the page: at
+#'   most 6.31 inches wide and 9.69 inches high.
 #' @param font,font_code Body font and font of the codes. `NULL` (default)
 #'   keeps Calibri and Consolas, as in [render_documentation()].
 #' @param colors Optional named list of hex colors, with the names
@@ -82,16 +84,23 @@
 #'   is one of them and falls back to `"en"`. With `language = "de"` and
 #'   `chrome_lang = "fr"` the questions are in German and the labels in
 #'   French.
-#' @param proofing_lang Language declared to Word for its spelling checker
-#'   and its hyphenation, as a tag such as `"fr-CH"` or `"de-CH"`. `NULL`
-#'   (default) derives it from `language`: `fr` gives `fr-FR`.
+#' @param proofing_lang Language declared in the document, as a tag such
+#'   as `"fr-CH"` or `"de-CH"`. Word takes it for its spelling checker and
+#'   its hyphenation, and a PDF file is hyphenated in it. `NULL` (default)
+#'   derives it from `language`: `fr` gives `fr-FR`.
 #' @param base_size Size of the question text in points, `10` by default.
 #'   Every other size follows from it. Accepted range: 7 to 16.
 #' @param toc_page_numbers Logical. If `TRUE`, each entry of the table of
-#'   contents ends with its page number, after a dot leader. Word fills
-#'   in the numbers when it updates the fields of the document, which it
-#'   offers to do on opening. LibreOffice computes them when it lays out
-#'   the document, so a PDF has them. Default `FALSE`.
+#'   contents ends with its page number, after a dot leader. A PDF file
+#'   has the numbers. In a Word document, Word fills them in when it
+#'   updates the fields, which it offers to do on opening. Default `FALSE`.
+#' @param pdf_standard The standard a `.pdf` declares. `NULL`, the default:
+#'   none. The PDF is tagged for screen readers all the same. `"ua-1"`:
+#'   PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+#'   document against the standard. A document that breaks one of its
+#'   rules, such as a character that no installed font can draw, stops the
+#'   call with an error of class `lssdoc_pdf_standard` that lists them.
+#'   Ignored for a `.docx`.
 #' @param ... Not used. It catches the arguments of the function that
 #'   carried this name before lssdoc 0.4.0, now [render_documentation()],
 #'   so that the error can name that function.
@@ -136,6 +145,31 @@
 #' The type of a question, its attributes, the audit and the variable
 #' index belong to [render_documentation()].
 #'
+#' @section PDF files:
+#' A PDF file is laid out by Typst (<https://typst.app>) from the same
+#' document as the Word file, with the same fonts and the same measures.
+#' On the surveys lssdoc is tested with, it has the pages of the Word file
+#' opened in Word, and a few lines break elsewhere: Word tightens the
+#' spaces of a justified line to fit one more word, and the two programs
+#' do not hyphenate alike. Its headings are bookmarks, and it is tagged for
+#' screen readers.
+#'
+#' Typst is a program, not an R package. Quarto brings it, from version
+#' 1.9 on a recent enough one, and it can be installed on its own. lssdoc
+#' takes the program named by the option `lssdoc.typst` or by the
+#' environment variable `LSSDOC_TYPST`, or else looks for `typst` and then
+#' for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
+#' runs on your machine: nothing is uploaded.
+#'
+#' The fonts of the document should be installed on the machine that
+#' writes the PDF. Calibri and Consolas, the default ones, come with
+#' Windows and with Microsoft Office. Carlito, a free font with the metrics
+#' of Calibri, takes its place where Calibri is missing. A font that is not
+#' found, and has no such twin installed, gives a warning of class
+#' `lssdoc_missing_font`. An installed font of the same kind then takes its
+#' place, Arial or Liberation Sans for Calibri, and the lines and the
+#' pages of the PDF may differ from those of the Word document.
+#'
 #' @section Change in lssdoc 0.4.0:
 #' Before 0.4.0, `render_questionnaire()` rendered the full documentation
 #' of a survey. That function is now [render_documentation()], with the
@@ -152,21 +186,19 @@
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("officer", quietly = TRUE)) {
-#'   lss <- read_lss(
-#'     system.file("extdata", "demo_survey.lss", package = "lssdoc")
-#'   )
+#' lss <- read_lss(
+#'   system.file("extdata", "demo_survey.lss", package = "lssdoc")
+#' )
 #'
-#'   # The questionnaire in the base language of the survey
-#'   out <- tempfile(fileext = ".docx")
-#'   render_questionnaire(lss, out)
+#' # The questionnaire in the base language of the survey
+#' out <- tempfile(fileext = ".docx")
+#' render_questionnaire(lss, out)
 #'
-#'   # The German version without codes: the copy a respondent reads
-#'   out_de <- tempfile(fileext = ".docx")
-#'   render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
+#' # The German version without codes: the copy a respondent reads
+#' out_de <- tempfile(fileext = ".docx")
+#' render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
 #'
-#'   unlink(c(out, out_de))
-#' }
+#' unlink(c(out, out_de))
 #' }
 #' @export
 render_questionnaire <- function(
@@ -196,6 +228,7 @@ render_questionnaire <- function(
   proofing_lang = NULL,
   base_size = 10L,
   toc_page_numbers = FALSE,
+  pdf_standard = NULL,
   ...
 ) {
   # `...` only catches the arguments of the function that carried this name
@@ -204,7 +237,9 @@ render_questionnaire <- function(
   dots <- names(match.call(expand.dots = FALSE)$...)
   n_dots <- length(match.call(expand.dots = FALSE)$...)
   if (n_dots > 0L) {
-    if (is.null(dots)) dots <- rep("", n_dots)
+    if (is.null(dots)) {
+      dots <- rep("", n_dots)
+    }
     old <- setdiff(
       names(formals(render_documentation)),
       names(formals(render_questionnaire))
@@ -217,7 +252,11 @@ render_questionnaire <- function(
           "{.arg {name}} is an argument of {.fn render_documentation}, the new name of the function that rendered the full document before lssdoc 0.4.0.",
           "i" = paste0(
             "Since 0.4.0, {.fn render_questionnaire} renders the questionnaire as it reads, in one language.",
-            if (identical(name, "languages")) " Its argument is {.arg language}." else ""
+            if (identical(name, "languages")) {
+              " Its argument is {.arg language}."
+            } else {
+              ""
+            }
           )
         ),
         class = "lssdoc_function_renamed"
@@ -271,11 +310,17 @@ render_questionnaire <- function(
   lss_resolve_languages(lss, language)
 
   flags <- list(
-    show_codes = show_codes, show_hidden = show_hidden, show_help = show_help,
-    show_group_description = show_group_description, show_toc = show_toc,
-    show_description = show_description, show_welcome = show_welcome,
-    show_consent = show_consent, show_endtext = show_endtext,
-    show_quotas = show_quotas, toc_page_numbers = toc_page_numbers
+    show_codes = show_codes,
+    show_hidden = show_hidden,
+    show_help = show_help,
+    show_group_description = show_group_description,
+    show_toc = show_toc,
+    show_description = show_description,
+    show_welcome = show_welcome,
+    show_consent = show_consent,
+    show_endtext = show_endtext,
+    show_quotas = show_quotas,
+    toc_page_numbers = toc_page_numbers
   )
   for (flag in names(flags)) {
     value <- flags[[flag]]
@@ -286,37 +331,49 @@ render_questionnaire <- function(
       )
     }
   }
-  if (!is.numeric(max_options) || length(max_options) != 1L ||
-      is.na(max_options) || max_options < 2 ||
-      (is.finite(max_options) && max_options != round(max_options))) {
+  if (
+    !is.numeric(max_options) ||
+      length(max_options) != 1L ||
+      is.na(max_options) ||
+      max_options < 2 ||
+      (is.finite(max_options) && max_options != round(max_options))
+  ) {
     lssdoc_abort(
       "{.arg max_options} must be a whole number of at least 2, or {.code Inf}.",
       class = "lssdoc_bad_max_options"
     )
   }
-  if (!is.null(title) &&
-      (!is.character(title) || length(title) == 0L || anyNA(title))) {
+  if (
+    !is.null(title) &&
+      (!is.character(title) || length(title) == 0L || anyNA(title))
+  ) {
     lssdoc_abort(
       "{.arg title} must be {.code NULL} or a string.",
       class = "lssdoc_bad_title"
     )
   }
-  if (!is.null(subtitle) &&
-      (!is.character(subtitle) || length(subtitle) != 1L || is.na(subtitle))) {
+  if (
+    !is.null(subtitle) &&
+      (!is.character(subtitle) || length(subtitle) != 1L || is.na(subtitle))
+  ) {
     lssdoc_abort(
       "{.arg subtitle} must be {.code NULL} or a single string.",
       class = "lssdoc_bad_subtitle"
     )
   }
   lss_validate_logo(logo)
+  lss_validate_logo_size(logo_width, logo_height, page = lss_q_page())
   lss_validate_font(font, "font")
   lss_validate_font(font_code, "font_code")
   colors <- lss_validate_colors(colors)
   chrome_lang <- lss_resolve_chrome_lang(chrome_lang, language)
-  if (!is.null(proofing_lang) &&
-      (!is.character(proofing_lang) || length(proofing_lang) != 1L ||
-       is.na(proofing_lang) ||
-       !grepl("^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$", proofing_lang))) {
+  if (
+    !is.null(proofing_lang) &&
+      (!is.character(proofing_lang) ||
+        length(proofing_lang) != 1L ||
+        is.na(proofing_lang) ||
+        !grepl("^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$", proofing_lang))
+  ) {
     lssdoc_abort(
       c(
         "{.arg proofing_lang} must be {.code NULL} or a language tag such as {.val fr-CH}.",
@@ -327,15 +384,7 @@ render_questionnaire <- function(
   }
   proofing_lang <- lss_q_proofing_lang(language, proofing_lang)
   base_size <- lss_validate_base_size(base_size)
-  if (!requireNamespace("officer", quietly = TRUE)) {
-    lssdoc_abort(                                       # nocov start
-      c(
-        "Rendering a {.file .docx} document requires the {.pkg officer} package.",
-        "i" = "Install it with {.run install.packages(\"officer\")}."
-      ),
-      class = "lssdoc_missing_suggest"
-    )                                                   # nocov end
-  }
+  lss_validate_pdf_standard(pdf_standard)
 
   # The name changed meaning in 0.4.0: say so once per session, during the
   # 0.4.x releases.
@@ -350,34 +399,35 @@ render_questionnaire <- function(
   )
 
   args <- list(
-    lss = lss, output = output, language = language,
-    show_codes = show_codes, show_hidden = show_hidden, show_help = show_help,
-    show_group_description = show_group_description, show_toc = show_toc,
-    show_description = show_description, show_welcome = show_welcome,
-    show_consent = show_consent, show_endtext = show_endtext,
+    lss = lss,
+    output = output,
+    format = format,
+    language = language,
+    show_codes = show_codes,
+    show_hidden = show_hidden,
+    show_help = show_help,
+    show_group_description = show_group_description,
+    show_toc = show_toc,
+    show_description = show_description,
+    show_welcome = show_welcome,
+    show_consent = show_consent,
+    show_endtext = show_endtext,
     show_quotas = show_quotas,
-    max_options = max_options, title = title, subtitle = subtitle,
-    logo = logo, logo_width = logo_width, logo_height = logo_height,
-    font = font, font_code = font_code, colors = colors,
-    chrome_lang = chrome_lang, proofing_lang = proofing_lang,
-    base_size = base_size, toc_page_numbers = toc_page_numbers
+    max_options = max_options,
+    title = title,
+    subtitle = subtitle,
+    logo = logo,
+    logo_width = logo_width,
+    logo_height = logo_height,
+    font = font,
+    font_code = font_code,
+    colors = colors,
+    chrome_lang = chrome_lang,
+    proofing_lang = proofing_lang,
+    base_size = base_size,
+    toc_page_numbers = toc_page_numbers,
+    pdf_standard = pdf_standard,
+    call = rlang::current_env()
   )
-  do.call(
-    if (identical(format, "pdf"))
-      .render_questionnaire_pdf
-    else
-      .render_questionnaire_docx,
-    args
-  )
-}
-
-#' Render the readable questionnaire as PDF via a temporary .docx
-#'
-#' @keywords internal
-#' @noRd
-.render_questionnaire_pdf <- function(lss, output, ...) {
-  tmp <- tempfile(fileext = ".docx")
-  on.exit(unlink(tmp), add = TRUE)
-  .render_questionnaire_docx(lss, tmp, ...)
-  .docx_to_pdf(tmp, output)
+  do.call(.render_questionnaire_file, args)
 }

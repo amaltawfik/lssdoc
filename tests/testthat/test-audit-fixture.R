@@ -43,8 +43,6 @@ test_that("a dual-scale array does not raise a false array-scale warning", {
 
 test_that("audit_demo.lss parses and renders in both modes without error", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   path <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   out_a <- tempfile(fileext = ".docx")

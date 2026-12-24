@@ -1,6 +1,6 @@
 # The assessments of a survey: reading the rules of the file, modelling the
-# rules and the scores, and the section "Assessments" of
-# render_documentation().
+# rules and the scores, and the rows and the note of the section
+# "Assessments" of render_documentation(), which R/sections_build.R draws.
 #
 # What LimeSurvey does, read in its source (7.14.0): the survey setting
 # `assessments` is `Y` (on), `N` (off) or `I` (inherited from the survey
@@ -61,7 +61,7 @@ lss_option_score <- function(attrs) {
     return("1")
   }
   v <- attrs$value[attrs$attribute %in% "assessment_value"]
-  v <- trimws(v[!is.na(v) & nzchar(trimws(v))])
+  v <- lss_trim(v[!is.na(v) & nzchar(lss_trim(v))])
   if (length(v)) v[1] else "1"
 }
 
@@ -121,7 +121,7 @@ lss_assessment_rules <- function(tab, langs) {
 #' @noRd
 lss_assessment_text <- function(x) {
   if (is.null(x) || length(x) == 0L || is.na(x[1])) return("")
-  gsub("[ \t\r\n]+", " ", trimws(gsub("<[^>]+>", " ", x[1])))
+  gsub("[ \t\r\n]+", " ", lss_trim(gsub("<[^>]+>", " ", x[1])))
 }
 
 #' The rows of the table of the rules
@@ -150,12 +150,12 @@ lss_assessment_rule_rows <- function(model, theme) {
     name <- NA_character_
     for (lg in langs) {
       v <- r$names[[lg]]
-      if (!is.null(v) && !is.na(v) && nzchar(trimws(v))) { name <- v; break }
+      if (!is.null(v) && !is.na(v) && nzchar(lss_trim(v))) { name <- v; break }
     }
     if (is.na(name)) theme$empty_marker else name
   }, character(1))
   scope <- vapply(rules, function(r) {
-    if (!identical(toupper(trimws(as.character(r$scope))), "G")) {
+    if (!identical(toupper(lss_trim(as.character(r$scope))), "G")) {
       return(chrome$assess_scope_total)
     }
     gi <- match(as.character(r$gid), gids)
@@ -200,7 +200,7 @@ lss_assessment_rule_rows <- function(model, theme) {
 lss_assessment_score_rows <- function(model, theme) {
   chrome <- theme$chrome
   shown <- function(v) {
-    v <- trimws(as.character(v))
+    v <- lss_trim(as.character(v))
     ifelse(is.na(v) | !nzchar(v), "0", v)
   }
   pairs <- function(codes, values) {
@@ -259,7 +259,7 @@ lss_assessment_score_rows <- function(model, theme) {
 lss_assessment_note <- function(lss, theme) {
   chrome <- theme$chrome
   v <- if (!is.null(lss$surveys) && "assessments" %in% names(lss$surveys)) {
-    toupper(trimws(as.character(lss$surveys$assessments[1])))
+    toupper(lss_trim(as.character(lss$surveys$assessments[1])))
   } else {
     NA_character_
   }
@@ -274,120 +274,4 @@ lss_assessment_note <- function(lss, theme) {
 #' @noRd
 lss_assessments_present <- function(model) {
   length(model$assessments) > 0L
-}
-
-#' Render the section "Assessments" as back matter
-#'
-#' Printed when the survey has at least one rule, after the quotas and
-#' before the variable index, on a page of its own like the quotas: the
-#' heading with its bookmark, the note (`lss_assessment_note()`), the table
-#' of the rules (`lss_assessment_rule_rows()`) and, when a question has
-#' scores, the table of the scores (`lss_assessment_score_rows()`). The
-#' message of a rule takes one line per language that has one, opened by
-#' the name of its language when the document has several. Both layouts
-#' print the same section.
-#'
-#' @keywords internal
-#' @noRd
-lss_render_assessments <- function(doc, lss, model, langs, theme) {
-  if (!lss_assessments_present(model)) return(doc)
-  chrome <- theme$chrome
-  doc <- officer::body_add_break(doc)
-  doc <- lss_render_section_heading(
-    doc, theme, chrome$assess_title, lss_section_bookmark("assessments")
-  )
-  doc <- lss_render_survey_notes(doc, lss_assessment_note(lss, theme), theme)
-
-  cell_props <- officer::fp_text(font.family = theme$font_body,
-                                 font.size = theme$size_question,
-                                 color = theme$color_text)
-  lang_props <- officer::fp_text(font.family = theme$font_body,
-                                 font.size = theme$size_question,
-                                 color = theme$color_muted, bold = TRUE)
-  thin <- officer::fp_border(color = theme$color_grid, width = 0.5)
-  polish <- function(ft) {
-    ft <- flextable::font(ft, fontname = theme$font_body, part = "all")
-    ft <- flextable::fontsize(ft, size = theme$size_question, part = "all")
-    ft <- flextable::bold(ft, part = "header")
-    ft <- flextable::color(ft, color = theme$color_primary, part = "header")
-    ft <- flextable::bg(ft, bg = theme$color_band, part = "header")
-    ft <- flextable::border_remove(ft)
-    ft <- flextable::hline(ft, border = thin, part = "all")
-    ft <- flextable::vline(ft, border = thin, part = "all")
-    ft <- flextable::vline_left(ft, border = thin, part = "all")
-    ft <- flextable::vline_right(ft, border = thin, part = "all")
-    ft <- flextable::valign(ft, valign = "top", part = "body")
-    ft <- flextable::valign(ft, valign = "center", part = "header")
-    ft <- flextable::padding(ft, padding = 3, part = "all")
-    flextable::align(ft, align = "left", part = "all")
-  }
-
-  # The rules.
-  rows <- lss_assessment_rule_rows(model, theme)
-  df <- data.frame(rule = rows$rule, scope = rows$scope, total = rows$total,
-                   message = "", stringsAsFactors = FALSE)
-  ft <- flextable::flextable(df)
-  ft <- flextable::set_header_labels(
-    ft, rule = chrome$assess_rule, scope = chrome$assess_scope,
-    total = chrome$assess_total, message = chrome$assess_message
-  )
-  for (i in seq_len(nrow(rows))) {
-    m <- rows$messages[[i]]
-    chunks <- list()
-    for (lg in names(m)) {
-      if (length(chunks) > 0L) {
-        chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
-          "\n", props = cell_props)
-      }
-      if (length(langs) > 1L) {
-        chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
-          sprintf("%s  ", lss_language_label(lg)), props = lang_props)
-      }
-      chunks[[length(chunks) + 1L]] <- flextable::as_chunk(
-        m[[lg]], props = cell_props)
-    }
-    if (!length(chunks)) {
-      chunks <- list(flextable::as_chunk(theme$empty_marker,
-                                         props = cell_props))
-    }
-    ft <- flextable::compose(ft, i = i, j = "message",
-                             value = do.call(flextable::as_paragraph, chunks))
-  }
-  ft <- polish(ft)
-  ft <- flextable::bold(ft, j = "rule", part = "body")
-  ft <- flextable::color(ft, j = "rule", color = theme$color_primary,
-                         part = "body")
-  ft <- flextable::width(ft, j = "rule", width = 1.50, unit = "in")
-  ft <- flextable::width(ft, j = "scope", width = 1.40, unit = "in")
-  ft <- flextable::width(ft, j = "total", width = 0.90, unit = "in")
-  # The message absorbs the surplus so the table spans the body width.
-  ft <- flextable::width(ft, j = "message",
-                         width = theme$content_width_in - 3.80, unit = "in")
-  # The header is chrome. A rule's name and a group title are content, and
-  # a message cell holds every language, which a column cannot declare.
-  ft <- lss_proofing_mark(ft, theme, c("", "", "", ""),
-                          header = rep("chrome", 4L))
-  doc <- flextable::body_add_flextable(doc, ft, align = "left")
-
-  # The scores, when a question has some.
-  scores <- lss_assessment_score_rows(model, theme)
-  if (nrow(scores) > 0L) {
-    doc <- officer::body_add_par(doc, "", style = "Normal")
-    ft <- flextable::flextable(scores)
-    ft <- flextable::set_header_labels(
-      ft, question = chrome$assess_question, scores = chrome$assess_scores
-    )
-    ft <- polish(ft)
-    # Question codes are identifiers, in the monospace font as in the
-    # variable index.
-    ft <- flextable::font(ft, j = "question", fontname = theme$font_code,
-                          part = "body")
-    ft <- flextable::width(ft, j = "question", width = 1.60, unit = "in")
-    ft <- flextable::width(ft, j = "scores",
-                           width = theme$content_width_in - 1.60, unit = "in")
-    ft <- lss_proofing_mark(ft, theme, c("code", "code"),
-                            header = rep("chrome", 2L))
-    doc <- flextable::body_add_flextable(doc, ft, align = "left")
-  }
-  doc
 }

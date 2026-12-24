@@ -406,6 +406,15 @@ dvr_lss <- function() {
 }
 
 dvr_render <- function(template) parity_render(dvr_lss(), template, key = "defaults")
+# The font of a run: the one it names, else the default of the document.
+dvr_run_font <- function(rpr, doc) {
+  font <- xml2::xml_attr(xml2::xml_find_first(rpr, "w:rFonts", parity_w), "ascii")
+  if (!is.na(font)) return(font)
+  xml2::xml_attr(
+    xml2::xml_find_first(doc$styles, "//w:docDefaults//w:rFonts", parity_w),
+    "ascii"
+  )
+}
 dvr_labels <- function(rows) vapply(rows, function(r) r[1], "")
 # The row "Default value" of the card of `variable`, NULL without one.
 dvr_card_row <- function(variable) {
@@ -459,8 +468,6 @@ dvr_table_row <- function(variable) {
 
 test_that("the cards print the default of a question, a subquestion and an \"Other\"", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   dv <- "Default value"
   em <- lss_render_theme()$empty_marker
   expect_identical(dvr_card_row("age"), c(dv, "30", "30"))
@@ -492,8 +499,6 @@ test_that("the cards print the default of a question, a subquestion and an \"Oth
 
 test_that("the cards print no default where no field takes one", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (v in c("adaptability[NEW_NOW]", "adaptability[NEW_PAST]",
               "mediaquality[REL_EX]", "trustinstitutions[PARL][1]",
               "devicerank[*]", "idscan", "nationality[other]",
@@ -513,8 +518,6 @@ test_that("the cards print no default where no field takes one", {
 
 test_that("the row of a card comes after the attribute rows, before the Order and Value rows", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (v in c("age", "occupation", "height", "loneliness[COMP]",
               "dailyresources[MONEY]", "sleephours[WEEK]")) {
     lb <- dvr_labels(parity_card_rows(dvr_render("cards"), v))
@@ -534,8 +537,6 @@ test_that("the row of a card comes after the attribute rows, before the Order an
 
 test_that("the cards print one row for the options of a multiple choice", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   txt <- "CH, DE: checked by default\nIT: {age}"
   expect_identical(dvr_card_row("nationality[*]"), c("Default value", txt, txt))
   expect_identical(dvr_card_row("eservices[*]"),
@@ -546,8 +547,6 @@ test_that("the cards print one row for the options of a multiple choice", {
 
 test_that("the row of a card spans the languages when they agree", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   expect_length(dvr_card_tcs("age"), 2L)
   expect_length(dvr_card_tcs("education"), 2L)
   expect_length(dvr_card_tcs("respondentrole"), 3L)
@@ -556,8 +555,7 @@ test_that("the row of a card spans the languages when they agree", {
   th <- lss_render_theme()
   for (tc in c(dvr_card_tcs("age")[2], dvr_card_tcs("respondentrole")[2:3])) {
     rpr <- xml2::xml_find_first(tc, ".//w:r/w:rPr", parity_w)
-    expect_identical(xml2::xml_attr(xml2::xml_find_first(rpr, "w:rFonts", parity_w),
-                                    "ascii"), th$font_body)
+    expect_identical(dvr_run_font(rpr, dvr_render("cards")), th$font_body)
     expect_true(inherits(xml2::xml_find_first(rpr, "w:i", parity_w), "xml_missing") ||
                   xml2::xml_attr(xml2::xml_find_first(rpr, "w:i", parity_w), "val") %in%
                   c("false", "0"))
@@ -569,8 +567,6 @@ test_that("the row of a card spans the languages when they agree", {
 
 test_that("the table prints the default under the row of its item", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   em <- lss_render_theme()$empty_marker
   expect_identical(dvr_table_row("age"), c("30", "30"))
   expect_identical(dvr_table_row("occupation"), c("Teacher", em))
@@ -617,8 +613,6 @@ test_that("the table prints the default under the row of its item", {
 
 test_that("the table prints one row for the options of a multiple choice, before them", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grid <- dvr_grid()
   i <- which(grid[, "Variable"] == "nationality[CH]")
   txt <- "CH, DE: checked by default\nIT: {age}"
@@ -633,8 +627,6 @@ test_that("the table prints one row for the options of a multiple choice, before
 
 test_that("the row of the table spans the languages when they agree", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grid <- dvr_grid()
   row_of <- function(v) {
     b <- dvr_block(v)
@@ -647,8 +639,7 @@ test_that("the row of the table spans the languages when they agree", {
   th <- lss_render_theme()
   for (tc in dvr_table_tcs(row_of("respondentrole"))[8:9]) {
     rpr <- xml2::xml_find_first(tc, ".//w:r/w:rPr", parity_w)
-    expect_identical(xml2::xml_attr(xml2::xml_find_first(rpr, "w:rFonts", parity_w),
-                                    "ascii"), th$font_body)
+    expect_identical(dvr_run_font(rpr, dvr_render("table")), th$font_body)
     expect_true(inherits(xml2::xml_find_first(rpr, "w:i", parity_w), "xml_missing") ||
                   xml2::xml_attr(xml2::xml_find_first(rpr, "w:i", parity_w), "val") %in%
                   c("false", "0"))
@@ -660,8 +651,6 @@ test_that("the row of the table spans the languages when they agree", {
 
 test_that("the label and the sentence follow the chrome language in both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- dvr_lss()
   lss$questions <- lss$questions[lss$questions$title %in%
                                    c("age", "nationality"), , drop = FALSE]

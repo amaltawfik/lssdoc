@@ -119,6 +119,9 @@ test_that("a cell is read back with the tags of its line", {
   form <- tr_plain_form("<p>One<br />Two</p>")
   expect_identical(tr_plain_read("Un\nDeux", form), "<p>Un<br />Deux</p>")
   expect_identical(tr_plain_read("", form), "")
+  # blank lines alone give one empty paragraph
+  paragraphs <- tr_plain_form("<p>One</p><p>Two</p>")
+  expect_identical(tr_plain_restore("\n\n", paragraphs), "<p></p>")
   # a text written with its tags is taken as it is
   expect_identical(
     tr_plain_read("<p>Un</p><p>Deux</p>", form),
@@ -497,6 +500,19 @@ test_that("the XLIFF file writes the tags of a text as inline codes", {
   expect_identical(got$table$source, tab$source)
   expect_identical(got$table$translation, tab$translation)
   expect_identical(got$table$initial, tr_hash(tab$translation))
+})
+
+test_that("a tag without its partner is an isolated code that says its side", {
+  tab <- tr_html_table()
+  tab$source[1] <- "a</b> c <i>d"
+  path <- tempfile(fileext = ".xlf")
+  tr_write_file(tab, tr_meta_fixture(), path, "xliff", original = "s.lss")
+  doc <- xml2::read_xml(path)
+  src <- xml2::xml_find_first(doc, "//*[local-name()='source']")
+  kids <- xml2::xml_children(src)
+  expect_identical(xml2::xml_name(kids), c("it", "it"))
+  expect_identical(xml2::xml_attr(kids, "pos"), c("close", "open"))
+  expect_identical(tr_read_file(path)$table$source[1], tab$source[1])
 })
 
 test_that("an XLIFF file with inline codes applies as it is translated", {

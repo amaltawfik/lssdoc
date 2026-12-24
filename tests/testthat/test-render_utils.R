@@ -1,0 +1,12 @@
+test_that("lss_trim() gives what trimws() gives", {
+  x <- c("a", " a", "a ", "\ta\r\n", "", " ", NA, "a b", "\u00e9 ")
+  expect_identical(lss_trim(x), trimws(x))
+  expect_identical(lss_trim("\u00a0a\u00a0"), "\u00a0a\u00a0")
+  named <- c(one = " a ", two = "b")
+  expect_identical(lss_trim(named), trimws(named))
+  expect_identical(lss_trim(c(one = "a")), c(one = "a"))
+  expect_identical(lss_trim(character(0)), character(0))
+  expect_identical(lss_trim(NULL), trimws(NULL))
+  expect_identical(lss_trim(12), trimws(12))
+  expect_identical(lss_trim(factor(" a ")), trimws(factor(" a ")))
+})

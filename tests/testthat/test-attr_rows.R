@@ -385,7 +385,7 @@ test_that("a family gives its attributes in the order of the family", {
   # The default of both functions.
   def <- c("prefix", "suffix", "validation", "equation", "time_limit")
   expect_identical(eval(formals(render_documentation)$show_attrs), def)
-  expect_identical(eval(formals(.render_documentation_docx)$show_attrs), def)
+  expect_identical(eval(formals(.render_documentation_file)$show_attrs), def)
   q <- ar_q(c(prefix = "p", suffix = "s", rev(on), equation = "{a}",
               other_replace_text = "o"), preg = "/a/")
   expect_identical(ar_names(ar_items(q, def)),
@@ -739,7 +739,6 @@ test_that("the model keeps preg, a field of the question", {
 
 test_that("render_questionnaire() prints the validation message with its condition only", {
   skip_on_cran()
-  skip_if_not_installed("officer")
   lss <- demo_lss()
   age <- lss$questions$qid[lss$questions$title == "age"]
   qa <- lss$question_attributes
@@ -759,7 +758,7 @@ test_that("render_questionnaire() prints the validation message with its conditi
     on.exit(unlink(out), add = TRUE)
     suppressMessages(suppressWarnings(render_questionnaire(lss, out,
                                                            language = "en")))
-    s <- officer::docx_summary(officer::read_docx(out))
+    s <- read_docx_summary(out)
     paste(s$text[!is.na(s$text)], collapse = " | ")
   }
   expect_false(grepl("Age in whole years", text_of(rbind(qa, tip[, names(qa)])),
@@ -862,8 +861,6 @@ AR_WORK_RULES <- "Seconds: 30\nWhen time is up: Move on without warning"
 
 test_that("both layouts print the rules row and the message rows", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   th <- ar_theme()
   mk <- th$empty_marker
   cards <- parity_render(ar_lss(), "cards", key = "attr_rows")
@@ -918,6 +915,12 @@ test_that("both layouts print the rules row and the message rows", {
       expect_identical(ta_span(tc), 2L, info = paste(lay, lab))
       runs <- ar_runs(tc)
       runs <- runs[runs$text != "\n", , drop = FALSE]
+      # A run that names no font is in the default font of the document.
+      doc <- if (lay == "table") table else cards
+      runs$font[is.na(runs$font)] <- xml2::xml_attr(
+        xml2::xml_find_first(doc$styles, "//w:docDefaults//w:rFonts", parity_w),
+        "ascii"
+      )
       got <- function(x) runs[runs$text == x, , drop = FALSE]
       if (lab == "Validation") {
         for (l in c("Condition: ", "Minimum value: ", "Integers only")) {
@@ -961,8 +964,6 @@ test_that("both layouts print the rules row and the message rows", {
 
 test_that("both layouts print the rules in the chrome language", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render <- function(tpl, cl) {

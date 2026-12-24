@@ -24,8 +24,6 @@ form and read back describes the same survey.
 
 Reading needs no suggested package: only \pkg{xml2} and \code{\link[utils:unzip]{utils::unzip()}},
 so an author's file can be turned into a \code{.lss} on a bare installation.
-\pkg{officer} and \pkg{flextable} are needed to WRITE a form, never to read
-one.
 
 The contract the document must honor -- all of it written by
 \code{\link[=write_form_docx]{write_form_docx()}}, and spelled out in the blank template's hints:
@@ -82,13 +80,10 @@ field. Use \code{\link[=check_form_docx]{check_form_docx()}} to list every probl
 instead of stopping at the first.
 }
 \examples{
-if (requireNamespace("officer", quietly = TRUE) &&
-    requireNamespace("flextable", quietly = TRUE)) {
-  form <- tempfile(fileext = ".docx")
-  lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-  spec <- read_form_docx(form)
-  spec
-}
+form <- tempfile(fileext = ".docx")
+lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
+spec <- read_form_docx(form)
+spec
 }
 \seealso{
 \code{\link[=write_form_docx]{write_form_docx()}} and \code{\link[=lss_template_docx]{lss_template_docx()}} to write the form,

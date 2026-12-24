@@ -347,6 +347,19 @@ test_that("a flag that is not TRUE or FALSE is refused, naming the field", {
   }
 })
 
+test_that("an item that is not a list is refused, naming its list", {
+  # lss_spec() builds none: a specification changed afterwards holds one
+  path <- tempfile(fileext = ".lss")
+  for (item in list("Autre", 3, NULL)) {
+    spec <- spec_with(a_single())
+    spec$groups[[1L]]$questions[[1L]]$options[2L] <- list(item)
+    err <- expect_error(write_lss(spec, path), class = "lssdoc_bad_spec")
+    expect_identical(err$spec_field, "options")
+    expect_identical(err$spec_code, "Q1")
+  }
+  expect_false(file.exists(path))
+})
+
 # ---- the storage flag --------------------------------------------------------
 
 test_that("encrypted takes TRUE or FALSE, and is FALSE by default", {

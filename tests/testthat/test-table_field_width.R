@@ -20,11 +20,15 @@ tfw_has_calibri <- function() {
 
 # The grid column widths (twips) of the dense table of a rendered document.
 tfw_grid <- function(doc) {
-  tbls <- xml2::xml_find_all(doc$xml, "//w:tbl[w:tblGrid[count(w:gridCol) >= 8]]",
-                             parity_w)
+  tbls <- xml2::xml_find_all(
+    doc$xml,
+    "//w:tbl[w:tblGrid[count(w:gridCol) >= 8]]",
+    parity_w
+  )
   expect_length(tbls, 1L)
   as.numeric(xml2::xml_attr(
-    xml2::xml_find_all(tbls[[1]], "w:tblGrid/w:gridCol", parity_w), "w"
+    xml2::xml_find_all(tbls[[1]], "w:tblGrid/w:gridCol", parity_w),
+    "w"
   ))
 }
 
@@ -47,13 +51,21 @@ test_that("lss_filter_label_width() measures words, in the weight given", {
   # The weight reaches lss_q_text_width(): 72 pt in bold, 36 pt otherwise,
   # + 6 pt of padding + 1 pt, rounded up to 0.01 in.
   testthat::local_mocked_bindings(
-    lss_q_text_width = function(x, font, size, bold = FALSE, code = FALSE,
-                                measure = NULL) {
+    lss_q_text_width = function(
+      x,
+      font,
+      size,
+      bold = FALSE,
+      code = FALSE,
+      measure = NULL
+    ) {
       if (isTRUE(bold)) 72 else 36
     }
   )
-  expect_equal(lss_filter_label_width("Commentaire", "Calibri", 8, 6,
-                                      bold = TRUE), 1.10)
+  expect_equal(
+    lss_filter_label_width("Commentaire", "Calibri", 8, 6, bold = TRUE),
+    1.10
+  )
   expect_equal(lss_filter_label_width("Commentaire", "Calibri", 8, 6), 0.60)
 })
 
@@ -63,8 +75,14 @@ test_that("lss_table_field_width(): 0.62 in, wider for a long label", {
     lss_table_field_width(labels, kinds, th, size, measure = FALSE)
   }
   lw <- function(label, size, padding) {
-    lss_filter_label_width(label, th$font_body, size, padding, bold = TRUE,
-                           measure = FALSE)
+    lss_filter_label_width(
+      label,
+      th$font_body,
+      size,
+      padding,
+      bold = TRUE,
+      measure = FALSE
+    )
   }
   fit <- c("Question", "Comment", "Prefix", "Group", "")
   expect_identical(fw(fit, c("leaf", "leaf", "attr", "group", "value")), 0.62)
@@ -80,14 +98,16 @@ test_that("lss_table_field_width(): 0.62 in, wider for a long label", {
 
 test_that("table: a French Field label stays on one line", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- parity_lss()
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_documentation(
-    lss, out, languages = c("en", "fr"), template = "table",
-    chrome_lang = "fr", show_audit = FALSE
+    lss,
+    out,
+    languages = c("en", "fr"),
+    template = "table",
+    chrome_lang = "fr",
+    show_audit = FALSE
   ))
   fr <- parity_read_docx(out)
   g <- tfw_grid(fr)
@@ -95,9 +115,13 @@ test_that("table: a French Field label stays on one line", {
   expect_true("Commentaire" %in% grid[, "Field"])
   # Two languages: the labels are at theme$size_meta.
   size <- tfw_theme()$size_meta
-  need <- max(vapply(setdiff(unique(grid[, "Field"]), ""), function(f) {
-    max(vapply(strsplit(f, " ", fixed = TRUE)[[1]], tfw_need, 0, size = size))
-  }, 0))
+  need <- max(vapply(
+    setdiff(unique(grid[, "Field"]), ""),
+    function(f) {
+      max(vapply(strsplit(f, " ", fixed = TRUE)[[1]], tfw_need, 0, size = size))
+    },
+    0
+  ))
   expect_gt(need, 0.62)
   expect_gte(g[[1]], floor(need * 1440))
   expect_gte(g[[1]], floor(tfw_need("Commentaire", size) * 1440))
@@ -111,12 +135,13 @@ test_that("table: a French Field label stays on one line", {
 
 test_that("table: the English demo keeps a Field column of 0.62 in", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   suppressMessages(render_documentation(
-    demo_lss(), out, template = "table", chrome_lang = "en",
+    demo_lss(),
+    out,
+    template = "table",
+    chrome_lang = "en",
     page_format = "A4-landscape"
   ))
   g <- tfw_grid(parity_read_docx(out))

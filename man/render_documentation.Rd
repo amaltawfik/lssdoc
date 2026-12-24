@@ -9,7 +9,7 @@ render_documentation(
   output,
   languages = NULL,
   template = c("cards", "table"),
-  layout = c("auto", "side-by-side", "stacked"),
+  layout = NULL,
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "validation", "equation", "time_limit"),
@@ -45,7 +45,8 @@ render_documentation(
   variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
-  show_assessments = TRUE
+  show_assessments = TRUE,
+  pdf_standard = NULL
 )
 }
 \arguments{
@@ -56,9 +57,8 @@ when the same survey is rendered with different options (e.g.
 multiple language subsets) in the same session.}
 
 \item{output}{Character. Path to the file to create. The extension
-determines the output format: \code{.docx} writes a Word document
-directly, \code{.pdf} writes a Word document into a temporary location
-and converts it locally with LibreOffice.
+sets the format: \code{.docx} writes a Word document, \code{.pdf} a PDF file of
+the same document, which needs Typst (see the section on PDF output).
 Any other extension is rejected with \code{lssdoc_bad_output_ext}.}
 
 \item{languages}{Character vector of language codes to display,
@@ -87,7 +87,10 @@ steps down for three or four languages so the columns stay
 within the portrait content width.
 }}
 
-\item{layout}{Reserved for future use. Currently \code{"auto"} only.}
+\item{layout}{Deprecated. The argument was reserved for a later use and
+never had an effect. A call that passes it gets a warning of class
+\code{lssdoc_deprecated}, and the document is the same. The argument will
+be removed in a later version.}
 
 \item{show_audit}{Logical. If \code{TRUE} (default), the document has an
 audit section near the top: the findings of \code{\link[=audit_lss]{audit_lss()}} in a table.
@@ -140,7 +143,10 @@ the dense \code{"table"} template gets A4 landscape, which it needs to
 stay readable. Pass an explicit value to override; selecting a wider
 page makes every panel (meta table, item table, audit/quota tables
 and the dense table) expand automatically to fill the
-content width, in both templates.}
+content width, in both templates. When a language column of the
+\code{"table"} template would be narrower than a quarter of an inch, the
+function stops with an error of class \code{lssdoc_page_too_narrow}: pass
+a wider page or fewer languages.}
 
 \item{show_toc}{Logical. If \code{TRUE} (default), include a table of
 contents: the sections of the document and the groups, each group
@@ -263,16 +269,16 @@ the caller.}
 
 \item{logo_width, logo_height}{Image dimensions in inches.
 Defaults \code{1.5} and \code{0.75}, tuned to a 2:1 logo. Resize or
-pre-crop your image to fit a different aspect ratio.}
+pre-crop your image to fit a different aspect ratio. The logo must
+fit between the margins of the page.}
 
 \item{font}{Optional body font name (character). \code{NULL} (default)
-keeps Calibri, which is pre-installed on every recent Windows
-Office and metric-substituted with Carlito (OFL) on Mac and
-Linux LibreOffice, so column widths stay stable across
-platforms. Pass any string to override (e.g. \code{"Source Sans 3"},
+keeps Calibri, which comes with Windows and with Microsoft Office.
+Pass any string to override (e.g. \code{"Source Sans 3"},
 \code{"IBM Plex Sans"}, or a corporate brand font); install the font
 on the machine that opens the document, otherwise the reader's
-application substitutes its own fallback face.}
+application substitutes its own fallback face. A PDF file needs the
+font on the machine that writes it (see the section on PDF output).}
 
 \item{font_code}{Optional monospace font name (character) used
 for code-like content: the variable column in each meta table,
@@ -388,15 +394,23 @@ cover title and subtitle keep their fixed title-page sizes. Accepted
 range: 7 to 16.}
 
 \item{toc_page_numbers}{Logical. If \code{TRUE}, each entry of the table of
-contents ends with its page number, after a dot leader. Word fills
-in the numbers when it updates the fields of the document, which it
-offers to do on opening. LibreOffice computes them when it lays out
-the document, so a PDF has them. Default \code{FALSE}.}
+contents ends with its page number, after a dot leader. A PDF file
+has the numbers. In a Word document, Word fills them in when it
+updates the fields, which it offers to do on opening. Default
+\code{FALSE}.}
 
 \item{show_assessments}{Logical. If \code{TRUE} (default), a survey with
 at least one assessment rule gets a section after the quotas, with
 the rules and the scores of the answer options. \code{FALSE} leaves the
 section out.}
+
+\item{pdf_standard}{The standard a \code{.pdf} declares. \code{NULL}, the default:
+none. The PDF is tagged for screen readers all the same. \code{"ua-1"}:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class \code{lssdoc_pdf_standard} that lists them.
+Ignored for a \code{.docx}.}
 }
 \value{
 The \code{output} path, invisibly.
@@ -404,14 +418,15 @@ The \code{output} path, invisibly.
 \description{
 Build a professional questionnaire document from a LimeSurvey survey,
 displaying up to four languages side by side. Each question becomes a
-compact \code{flextable} with a meta header (variable code, type, mandatory,
+compact table with a meta header (variable code, type, mandatory,
 filter) shown once, a row that names the language of each column when
 there are several, the question text per language, and the subquestion
 or answer-option rows underneath -- codes on the left, labels per
 language on the right. Headings, a metadata cover page, an optional
 table of contents, and an optional audit summary tie the document
-together. Rendering uses the suggested packages \pkg{officer} and
-\pkg{flextable}; both must be installed.
+together. lssdoc writes the Word document itself and needs no other
+package for it. A PDF file is laid out by Typst from the same document
+(see the section on PDF output).
 }
 \section{Question numbers}{
 
@@ -612,69 +627,83 @@ next render will show the bumped timestamp.
 
 \section{Field-update prompt in Word}{
 
-Opening the rendered \code{.docx} in Microsoft Word may surface a
-security-style prompt: \emph{"This document contains fields that may
-refer to other files. Do you want to update the fields in this
-document?"}. This is expected: the package marks the page-number
-and bookmark-reference fields as needing a refresh so the footer
-shows the correct page count and the table of contents links
-resolve to the right pages on first open (this is also what makes
-headless PDF conversion via LibreOffice produce correctly
-paginated output without a manual F9). Clicking \strong{Yes} is safe --
-the document has no \code{INCLUDETEXT}, \code{INCLUDEPICTURE}-linked, or DDE
+With \code{toc_page_numbers = TRUE}, opening the rendered \code{.docx} in
+Microsoft Word may surface a security-style prompt: \emph{"This document
+contains fields that may refer to other files. Do you want to update
+the fields in this document?"}. This is expected: the package asks
+Word to update the fields so that the entries of the table of contents
+show their pages on first open. Clicking \strong{Yes} is safe -- the
+document has no \code{INCLUDETEXT}, \code{INCLUDEPICTURE}-linked, or DDE
 fields; the only external links are the ORCID and DOI URLs in the
 cover credits, which are static \code{HYPERLINK} targets and not fetched
-on update.
+on update. Without page numbers in the table of contents, Word does
+not ask.
 }
 
 \section{PDF output}{
 
-When \code{output} ends in \code{.pdf}, the function first renders a \code{.docx}
-to a temporary location and then converts it locally with
-LibreOffice headless. LibreOffice must be installed: the package
-looks for its \code{soffice} program on the \code{PATH} and in the usual
-installation folders, and otherwise a classed error explains how to
-install it. The conversion runs in a LibreOffice profile of its own:
-the settings saved in the user's LibreOffice, such as its PDF export
-options, do not apply, and a LibreOffice already open is left alone.
-The conversion stays on the user's machine: no upload, no network
-call. LibreOffice lays out the pages itself, so a page can break at
-another place than in Word. For a PDF paginated as in Word, render to
-\code{.docx}, open the document in Word and use \verb{File > Save As > PDF}.
+A PDF file is laid out by Typst (\url{https://typst.app}) from the same
+document as the Word file, with the same fonts and the same measures.
+Its pages can break at other places than in Word. Its headings are
+bookmarks.
+
+Typst is a program, not an R package. Quarto brings it, from version
+1.9 on a recent enough one, and it can be installed on its own. lssdoc
+takes the program named by the option \code{lssdoc.typst} or by the
+environment variable \code{LSSDOC_TYPST}, or else looks for \code{typst} and then
+for Quarto. It needs Typst 0.14 or later and never downloads it. Typst
+runs on your machine: nothing is uploaded.
+
+The fonts of the document should be installed on the machine that
+writes the PDF. Calibri and Consolas, the default ones, come with
+Windows and with Microsoft Office. Carlito, a free font with the metrics
+of Calibri, takes its place where Calibri is missing. A font that is not
+found, and has no such twin installed, gives a warning of class
+\code{lssdoc_missing_font}. An installed font of the same kind then takes its
+place, Arial or Liberation Sans for Calibri, and the lines and the
+pages of the PDF may differ from those of the Word document.
 }
 
 \examples{
-\dontrun{
 file <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
-
-# One-shot: parse + render Word document
-render_documentation(file, tempfile(fileext = ".docx"))
-
-# Same call, PDF output (format inferred from extension)
-render_documentation(file, tempfile(fileext = ".pdf"))
-
-# Parse once, render several variants without re-parsing
 lss <- read_lss(file)
-render_documentation(lss, tempfile(fileext = ".docx"),
-                     languages = "en")
-render_documentation(lss, tempfile(fileext = ".docx"),
-                     template = "table",
-                     languages = c("en", "fr"))
 
-# Branded cover with authors block and palette override
+\donttest{
+# The documentation in one language, as a Word file
+out <- tempfile(fileext = ".docx")
+render_documentation(lss, out, languages = "en")
+
+# Two languages side by side, in the table layout
+out_table <- tempfile(fileext = ".docx")
 render_documentation(
   lss,
-  tempfile(fileext = ".docx"),
-  template    = "table",
-  chrome_lang = "en",
-  colors      = list(primary = "#5C9F1A", accent = "#7FA82E"),
-  authors     = list(
+  out_table,
+  template = "table",
+  languages = c("en", "fr")
+)
+
+# A cover with the authors, and other colors
+out_cover <- tempfile(fileext = ".docx")
+render_documentation(
+  lss,
+  out_cover,
+  languages = "en",
+  colors = list(primary = "#5C9F1A", accent = "#7FA82E"),
+  authors = list(
     list(name = "Jane Doe", affiliation = "HESAV",
          orcid = "0009-0001-2345-6789"),
     list(name = "John Doe", affiliation = "HESAV",
          orcid = "0009-0002-3456-7890")
   )
 )
+
+unlink(c(out, out_table, out_cover))
+}
+
+\dontrun{
+# A PDF needs Typst: the same call with a .pdf path. The path of the
+# .lss file can take the place of the object read from it.
+render_documentation(file, "survey.pdf")
 }
 }
 \seealso{

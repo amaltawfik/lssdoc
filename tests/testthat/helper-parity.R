@@ -43,7 +43,8 @@ parity_table_rows <- function(tbl) {
 # - `consent`: the texts of the consent block, in the same form, from its
 #   heading to the heading "Questionnaire" (empty without the block);
 # - `xml`: the body of the document (word/document.xml), for a test that
-#   reads the properties of a cell or a run.
+#   reads the properties of a cell or a run;
+# - `styles`: word/styles.xml, where the default font of a run is.
 parity_read_docx <- function(path) {
   dir <- tempfile()
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
@@ -74,7 +75,8 @@ parity_read_docx <- function(path) {
     tables = lapply(kids[is_tbl], parity_table_rows),
     content = content,
     consent = consent,
-    xml = doc
+    xml = doc,
+    styles = xml2::read_xml(file.path(dir, "word", "styles.xml"))
   )
 }
 

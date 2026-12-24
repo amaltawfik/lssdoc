@@ -342,8 +342,6 @@ od_table_order <- function(code) {
 
 test_that("the cards print the order on the header of the answers or the options", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   rnd <- ch$value_order_random
   alpha <- ch$value_order_alphabetical
@@ -381,8 +379,6 @@ test_that("the cards print the order on the header of the answers or the options
 
 test_that("the table prints the order in the Order row of each question", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   ch <- lss_chrome_strings("en")
   rnd <- ch$value_order_random
   alpha <- ch$value_order_alphabetical
@@ -414,8 +410,6 @@ test_that("the table prints the order in the Order row of each question", {
 
 test_that("the Order row of an array comes once, after its last subquestion", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grid <- parity_table_grid(od_render("table"))
   rows <- grep("^loneliness\\[", grid[, "Variable"])
   o <- which(grid[, "Field"] == "Order")
@@ -429,8 +423,6 @@ test_that("the Order row of an array comes once, after its last subquestion", {
 
 test_that("the cards print the randomization group in an Order row before the Value rows", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   grp <- "Shuffled with the other questions of the randomization group \"rg1\""
   labels <- function(rows) vapply(rows, function(r) r[1], "")
   rows <- od_card("height")
@@ -464,8 +456,6 @@ test_that("the cards print the randomization group in an Order row before the Va
 
 test_that("a group in a shared randomization group gets a line where its condition goes", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   line <- "Shuffled with the other question groups of the randomization group \"G1\""
   # Cards: the paragraph right under the heading, after the condition.
   ct <- od_render("cards")$content
@@ -491,8 +481,6 @@ test_that("a group in a shared randomization group gets a line where its conditi
 
 test_that("the sentences of the order follow the chrome language in both layouts", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- od_lss()
   lss$questions <- lss$questions[lss$questions$title %in%
                                    c("height", "weight", "sleephours",

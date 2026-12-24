@@ -17,7 +17,8 @@ render_audit(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
-  proofing_lang = NULL
+  proofing_lang = NULL,
+  pdf_standard = NULL
 )
 }
 \arguments{
@@ -27,10 +28,10 @@ parses it on the fly; passing an \code{lss} object avoids re-parsing in
 a workflow that already inspected the audit.}
 
 \item{output}{Character. Path to the file to create. The extension
-determines the output format: \code{.docx} writes a Word document
-directly, \code{.pdf} writes a Word document into a temporary location
-and converts it locally with LibreOffice.
-Any other extension is rejected with \code{lssdoc_bad_output_ext}.}
+sets the format: \code{.docx} writes a Word document, \code{.pdf} a PDF file
+of the same document, which needs Typst (see the section on PDF
+files of \code{\link[=render_questionnaire]{render_questionnaire()}}). Any other extension is rejected
+with \code{lssdoc_bad_output_ext}.}
 
 \item{languages}{Character vector of language codes used on the
 cover page. \code{NULL} (default) keeps all languages of the survey in
@@ -42,7 +43,8 @@ the cover logo-free.}
 
 \item{logo_width, logo_height}{Image dimensions in inches. Defaults
 \code{1.5} and \code{0.75}, tuned to a 2:1 logo. Resize or pre-crop your
-image to fit a different aspect ratio.}
+image to fit a different aspect ratio. The logo must fit between
+the margins of the page.}
 
 \item{font}{Optional body font name (character). \code{NULL} (default)
 keeps Calibri. See \code{\link[=render_documentation]{render_documentation()}} for guidance on
@@ -74,6 +76,14 @@ to the whole report, the labels to the language of \code{chrome_lang}. A
 language without a tag of its own derives it from its code (\code{"fr"}
 gives \code{"fr-FR"}, \code{"de-CH"} stays as it is). Word does not check the
 codes and the expressions.}
+
+\item{pdf_standard}{The standard a \code{.pdf} declares. \code{NULL}, the default:
+none. The PDF is tagged for screen readers all the same. \code{"ua-1"}:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class \code{lssdoc_pdf_standard} that lists them.
+Ignored for a \code{.docx}.}
 }
 \value{
 The \code{output} path, invisibly.
@@ -87,16 +97,17 @@ for QA follow-up or to share issues with a colleague without
 distributing the full questionnaire.
 }
 \examples{
-\dontrun{
-# One-shot (path -> .docx)
-render_audit(
-  system.file("extdata", "demo_survey.lss",
-              package = "lssdoc"),
-  tempfile(fileext = ".docx")
-)
+\donttest{
+# The audit of a survey with flaws left in on purpose, as a Word file
+file <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
+out <- tempfile(fileext = ".docx")
+render_audit(file, out)
+unlink(out)
+}
 
-# PDF output -- same call, just pass a .pdf path
-render_audit("survey.lss", "qa.pdf")
+\dontrun{
+# A PDF needs Typst: the same call with a .pdf path
+render_audit("survey.lss", "audit.pdf")
 }
 }
 \seealso{

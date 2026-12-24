@@ -154,8 +154,6 @@ bl_labels_in_columns <- function(doc, template) {
 
 test_that("a rendered document prints the built-in labels in each column", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   for (tpl in c("cards", "table")) {
     doc <- parity_render(demo_lss(), tpl, key = "demo")
     expect_identical(bl_labels_in_columns(doc, tpl),

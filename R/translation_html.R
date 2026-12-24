@@ -167,7 +167,7 @@ tr_plain_show <- function(x, form) {
     blocks <- strsplit(paste0(body, form$sep), form$sep, fixed = TRUE)[[1]]
   }
   out <- paste(tr_plain_lines(blocks, form), collapse = "\n\n")
-  if (grepl(TR_HTML_BLOCK, out, perl = TRUE) || !nzchar(trimws(out))) {
+  if (grepl(TR_HTML_BLOCK, out, perl = TRUE) || !nzchar(lss_trim(out))) {
     return(NULL)
   }
   out

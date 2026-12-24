@@ -6,17 +6,16 @@
 # so a chrome string rename, a default flip or an alignment regression
 # surfaces here rather than in a manual review of every preview.
 #
-# The helpers use officer::docx_summary() which extracts every text
-# token from the .docx (paragraphs + table cells + headers + footers).
+# The helpers read the text of the body with read_docx_summary()
+# (paragraphs and table cells). The running headers and footers are not
+# read: none of the tokens below is printed there.
 
 lss_render_text <- function(lss, ..., template = "cards") {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(lss, out, template = template, ...)
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   paste(s$text[!is.na(s$text)], collapse = " | ")
 }
 
@@ -24,11 +23,7 @@ lss_render_text <- function(lss, ..., template = "cards") {
 # the whole run (demo_docx(), helper-fixtures.R).
 demo_render_text <- function(..., template = "cards") {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
-  s <- officer::docx_summary(officer::read_docx(
-    demo_docx(template = template, ...)
-  ))
+  s <- read_docx_summary(demo_docx(template = template, ...))
   paste(s$text[!is.na(s$text)], collapse = " | ")
 }
 
@@ -116,9 +111,14 @@ test_that("the table of contents lists the document sections, not only groups", 
   txt <- demo_render_text(chrome_lang = "en")
   # The static TOC names the major sections (audit, consent,
   # questionnaire, quotas, variable index), each anchored to a heading.
-  for (lbl in c("Table of contents", "Audit findings",
-                "Data protection and consent", "Questionnaire",
-                "Quotas", "Variable index")) {
+  for (lbl in c(
+    "Table of contents",
+    "Audit findings",
+    "Data protection and consent",
+    "Questionnaire",
+    "Quotas",
+    "Variable index"
+  )) {
     expect_true(grepl(lbl, txt, fixed = TRUE), info = lbl)
   }
 })
@@ -126,8 +126,7 @@ test_that("the table of contents lists the document sections, not only groups", 
 # ---- Audit summary section --------------------------------------------
 
 test_that("show_audit = TRUE places the audit findings heading near the top", {
-  path <- system.file("extdata", "demo_survey.lss",
-                      package = "lssdoc")
+  path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   txt <- demo_render_text(chrome_lang = "en", show_audit = TRUE)
   expect_true(grepl("Audit findings", txt))
@@ -138,9 +137,12 @@ test_that("show_audit = TRUE places the audit findings heading near the top", {
 test_that("requested languages each appear as a column label in cards", {
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
-  txt <- demo_render_text(languages = c("fr", "de"),
-                          template = "cards", chrome_lang = "en")
-  expect_true(grepl("Fran", txt))   # Francais (the localized name)
+  txt <- demo_render_text(
+    languages = c("fr", "de"),
+    template = "cards",
+    chrome_lang = "en"
+  )
+  expect_true(grepl("Fran", txt)) # Francais (the localized name)
   expect_true(grepl("Deutsch", txt))
 })
 
@@ -156,8 +158,10 @@ test_that("every question code appears in the variable index", {
   # fixture too tightly).
   codes <- lss$questions$title[1:min(5L, nrow(lss$questions))]
   for (code in codes) {
-    expect_true(grepl(code, txt, fixed = TRUE),
-                info = sprintf("expected code '%s' in the rendered text", code))
+    expect_true(
+      grepl(code, txt, fixed = TRUE),
+      info = sprintf("expected code '%s' in the rendered text", code)
+    )
   }
 })
 
@@ -167,10 +171,16 @@ test_that("the table template renders multiple choice as a parent row plus full-
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
-  skip_if(!("supportsources" %in% lss$questions$title),
-          "fixture changed; MC question absent")
-  txt <- lss_render_text(lss, chrome_lang = "en",
-                         languages = c("fr", "de"), template = "table")
+  skip_if(
+    !("supportsources" %in% lss$questions$title),
+    "fixture changed; MC question absent"
+  )
+  txt <- lss_render_text(
+    lss,
+    chrome_lang = "en",
+    languages = c("fr", "de"),
+    template = "table"
+  )
 
   # The parent row carries the implicit Y/blank coding once.
   expect_true(grepl("Y/blank", txt, fixed = TRUE))
@@ -184,8 +194,10 @@ test_that("the table template renders multiple choice as a parent row plus full-
   # option list).
   for (k in 1:4) {
     code <- sprintf("supportsources[%d]", k)
-    expect_true(grepl(code, txt, fixed = TRUE),
-                info = sprintf("expected full option variable '%s'", code))
+    expect_true(
+      grepl(code, txt, fixed = TRUE),
+      info = sprintf("expected full option variable '%s'", code)
+    )
   }
 })
 
@@ -196,8 +208,10 @@ test_that("a multiple-choice question renders as a single grouped card", {
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
   # supportsources is a type-M question with 4 options coded 1..4.
-  skip_if(!("supportsources" %in% lss$questions$title),
-          "fixture changed; MC question absent")
+  skip_if(
+    !("supportsources" %in% lss$questions$title),
+    "fixture changed; MC question absent"
+  )
   txt <- demo_render_text(chrome_lang = "en", languages = c("fr", "de"))
 
   # The meta band shows the variable family with the wildcard, not a
@@ -208,8 +222,10 @@ test_that("a multiple-choice question renders as a single grouped card", {
   # pattern plus the per-option suffix, which compose to the full name).
   for (k in 1:4) {
     code <- sprintf("supportsources[%d]", k)
-    expect_true(grepl(code, txt, fixed = TRUE),
-                info = sprintf("expected option variable '%s' in the index", code))
+    expect_true(
+      grepl(code, txt, fixed = TRUE),
+      info = sprintf("expected option variable '%s' in the index", code)
+    )
   }
   # The Options section header and its count are present.
   expect_true(grepl("Options (4)", txt, fixed = TRUE))
@@ -221,8 +237,10 @@ test_that("the multiple-choice stem appears once, not once per option", {
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
-  skip_if(!("supportsources" %in% lss$questions$title),
-          "fixture changed; MC question absent")
+  skip_if(
+    !("supportsources" %in% lss$questions$title),
+    "fixture changed; MC question absent"
+  )
 
   # Grab the French stem of the MC question and count how many distinct
   # paragraphs carry it: in the grouped layout it must appear exactly
@@ -233,17 +251,18 @@ test_that("the multiple-choice stem appears once, not once per option", {
   ][1]
   skip_if(is.na(stem_fr) || !nzchar(stem_fr), "no FR stem in fixture")
 
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   skip_on_cran()
   out <- demo_docx(chrome_lang = "en", languages = c("fr", "de"))
-  s <- officer::docx_summary(officer::read_docx(out))
+  s <- read_docx_summary(out)
   cells <- s$text[!is.na(s$text)]
   # Strip HTML tags the stem may carry, then count exact-containment.
   bare <- gsub("<[^>]+>", "", stem_fr)
   bare <- trimws(bare)
-  n_hits <- sum(vapply(cells, function(t) grepl(bare, t, fixed = TRUE),
-                       logical(1)))
+  n_hits <- sum(vapply(
+    cells,
+    function(t) grepl(bare, t, fixed = TRUE),
+    logical(1)
+  ))
   # If the stem could not be matched at all (HTML / encoding quirks in
   # docx_summary), skip rather than assert a false negative. When it is
   # matchable, the grouped layout must show it exactly once -- the old

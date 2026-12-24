@@ -1,10 +1,9 @@
 # Theme defaults and argument normalization / validation.
 #
-# Extracted from R/render_lss_docx.R. Contains the editorial petrol-blue
-# theme used by the cards and table templates, plus the validators for
-# the user-facing colors, font, font_code, logo, authors and
-# description arguments. The validators emit classed errors so the
-# rendering pipeline can be programmed against them.
+# Contains the editorial petrol-blue theme used by the cards and table
+# templates, plus the validators for the user-facing colors, font,
+# font_code, logo, authors and description arguments. The validators emit
+# classed errors so the rendering pipeline can be programmed against them.
 
 #' Centralized visual theme for the rendered document
 #'
@@ -25,31 +24,32 @@ lss_render_theme <- function(base_size = 10L) {
     # blue-green accent + soft blue-gray grid family follow the pattern
     # used by Pew Research / OECD / ESS publications.
     color_primary = "#133B52",
-    color_accent  = "#3A7C8C",
-    color_band    = "#E9F2F6",
+    color_accent = "#3A7C8C",
+    color_band = "#E9F2F6",
     # Dark table header tone (secondary of the petrol family). Reserved
     # for the meta-table column headers so every item opens with a
     # white-on-dark "new variable" banner. Distinct from color_primary
     # so the group banners (1.5 pt #133B52 line + #133B52 title text)
     # keep their visual dominance over per-item banners.
     color_band_dark = "#1F4E5F",
-    color_zebra   = "#F4F8FA",
-    color_grid    = "#D3DCE2",
-    color_text    = "#222222",
-    color_muted   = "#6E6E6E",
-    color_white   = "#FFFFFF",
+    color_zebra = "#F4F8FA",
+    color_grid = "#D3DCE2",
+    color_text = "#222222",
+    color_muted = "#6E6E6E",
+    color_white = "#FFFFFF",
     color_warning = "#C45911",
-    color_error   = "#9E1B1B",
-    color_note    = "#5B5B5B",
+    color_error = "#9E1B1B",
+    color_note = "#5B5B5B",
 
     # Single source of truth for the printable body width. This is the
     # A4-portrait default (8.27 in page - 2x0.98 in margins ~= 6.30 in); the
     # meta table, item table, audit/quota tables, welcome/end-text blocks,
     # and shared-scale table all use this width so group headings, the TOC,
-    # and every table land on the same left and right edges. render_lss_docx()
-    # overrides it per page orientation via lss_content_width_in() (9.72 in
-    # for A4 landscape, 14.56 in for A3), so landscape widens every panel
-    # automatically. Changing this value alone re-aligns the whole document.
+    # and every table land on the same left and right edges.
+    # render_documentation() sets it per page orientation via
+    # lss_content_width_in() (9.72 in for A4 landscape, 14.56 in for A3), so
+    # landscape widens every panel automatically. Changing this value alone
+    # re-aligns the whole document.
     content_width_in = 6.30,
 
     # Body font: Calibri is pre-installed on Windows (and metric-substituted
@@ -105,7 +105,9 @@ lss_render_theme <- function(base_size = 10L) {
 #' @keywords internal
 #' @noRd
 lss_normalize_authors <- function(authors) {
-  if (is.null(authors)) return(NULL)
+  if (is.null(authors)) {
+    return(NULL)
+  }
   fail <- function() {
     lssdoc_abort(
       c(
@@ -116,21 +118,41 @@ lss_normalize_authors <- function(authors) {
     )
   }
   if (is.character(authors)) {
-    if (any(is.na(authors))) fail()
+    if (any(is.na(authors))) {
+      fail()
+    }
     nm <- names(authors)
     out <- lapply(seq_along(authors), function(i) {
-      name <- if (!is.null(nm) && nzchar(nm[i])) nm[i] else as.character(authors[i])
-      affil <- if (!is.null(nm) && nzchar(nm[i])) as.character(authors[i]) else ""
+      name <- if (!is.null(nm) && nzchar(nm[i])) {
+        nm[i]
+      } else {
+        as.character(authors[i])
+      }
+      affil <- if (!is.null(nm) && nzchar(nm[i])) {
+        as.character(authors[i])
+      } else {
+        ""
+      }
       list(name = name, affiliation = affil, orcid = "")
     })
     return(out)
   }
   if (is.list(authors)) {
     out <- lapply(authors, function(a) {
-      if (!is.list(a) || is.null(a$name) || !nzchar(trimws(as.character(a$name)))) fail()
+      if (
+        !is.list(a) ||
+          is.null(a$name) ||
+          !nzchar(lss_trim(as.character(a$name)))
+      ) {
+        fail()
+      }
       list(
         name = as.character(a$name),
-        affiliation = if (is.null(a$affiliation)) "" else as.character(a$affiliation),
+        affiliation = if (is.null(a$affiliation)) {
+          ""
+        } else {
+          as.character(a$affiliation)
+        },
         orcid = if (is.null(a$orcid)) "" else as.character(a$orcid)
       )
     })
@@ -146,15 +168,22 @@ lss_normalize_authors <- function(authors) {
 #' @keywords internal
 #' @noRd
 lss_normalize_description <- function(description) {
-  if (is.null(description)) return(NULL)
-  if (!is.character(description) || length(description) != 1L ||
-      is.na(description)) {
+  if (is.null(description)) {
+    return(NULL)
+  }
+  if (
+    !is.character(description) ||
+      length(description) != 1L ||
+      is.na(description)
+  ) {
     lssdoc_abort(
       "{.arg description} must be {.code NULL} or a single string.",
       class = "lssdoc_bad_description"
     )
   }
-  if (!nzchar(trimws(description))) return(NULL)
+  if (!nzchar(lss_trim(description))) {
+    return(NULL)
+  }
   description
 }
 
@@ -165,9 +194,15 @@ lss_normalize_description <- function(description) {
 #' @keywords internal
 #' @noRd
 lss_validate_font <- function(value, arg_name) {
-  if (is.null(value)) return(invisible())
-  if (!is.character(value) || length(value) != 1L || is.na(value) ||
-      !nzchar(trimws(value))) {
+  if (is.null(value)) {
+    return(invisible())
+  }
+  if (
+    !is.character(value) ||
+      length(value) != 1L ||
+      is.na(value) ||
+      !nzchar(lss_trim(value))
+  ) {
     lssdoc_abort(
       "{.arg {arg_name}} must be {.code NULL} or a single non-empty string.",
       class = "lssdoc_bad_font"
@@ -183,7 +218,8 @@ lss_validate_font <- function(value, arg_name) {
 #' re-mapping. Accepts `NULL` (no override), a list with the eight
 #' palette names (`primary`, `accent`, `band`, `band_dark`, `zebra`,
 #' `grid`, `text`, `muted`), each value a hex color string
-#' (`"#XXXXXX"` or `"#XXX"`).
+#' (`"#XXXXXX"` or `"#XXX"`). The three-digit form is returned spelled out
+#' (`"#1AF"` gives `"#11AAFF"`), the one the document model takes.
 #'
 #' Unknown names are rejected with a classed condition so a typo
 #' (e.g. `"primay"`) never silently turns into a no-op.
@@ -191,16 +227,27 @@ lss_validate_font <- function(value, arg_name) {
 #' @keywords internal
 #' @noRd
 lss_validate_colors <- function(colors) {
-  if (is.null(colors)) return(NULL)
-  if (!is.list(colors) || is.null(names(colors)) ||
-      any(!nzchar(names(colors)))) {
+  if (is.null(colors)) {
+    return(NULL)
+  }
+  if (
+    !is.list(colors) || is.null(names(colors)) || any(!nzchar(names(colors)))
+  ) {
     lssdoc_abort(
       "{.arg colors} must be {.code NULL} or a named list of hex colors.",
       class = "lssdoc_bad_colors"
     )
   }
-  allowed <- c("primary", "accent", "band", "band_dark", "zebra",
-               "grid", "text", "muted")
+  allowed <- c(
+    "primary",
+    "accent",
+    "band",
+    "band_dark",
+    "zebra",
+    "grid",
+    "text",
+    "muted"
+  )
   unknown <- setdiff(names(colors), allowed)
   if (length(unknown) > 0L) {
     lssdoc_abort(
@@ -215,8 +262,7 @@ lss_validate_colors <- function(colors) {
   bad_hex <- vapply(
     colors,
     function(v) {
-      !is.character(v) || length(v) != 1L || is.na(v) ||
-        !grepl(hex_re, v)
+      !is.character(v) || length(v) != 1L || is.na(v) || !grepl(hex_re, v)
     },
     logical(1L)
   )
@@ -229,6 +275,13 @@ lss_validate_colors <- function(colors) {
       class = "lssdoc_bad_colors"
     )
   }
+  colors <- lapply(colors, function(v) {
+    if (nchar(v) == 4L) {
+      digits <- strsplit(substr(v, 2L, 4L), "", fixed = TRUE)[[1L]]
+      v <- paste0("#", paste(rep(digits, each = 2L), collapse = ""))
+    }
+    v
+  })
   stats::setNames(colors, paste0("color_", names(colors)))
 }
 
@@ -239,8 +292,13 @@ lss_validate_colors <- function(colors) {
 #' @keywords internal
 #' @noRd
 lss_validate_base_size <- function(base_size, call = rlang::caller_env()) {
-  if (!is.numeric(base_size) || length(base_size) != 1L || is.na(base_size) ||
-      base_size < 7L || base_size > 16L) {
+  if (
+    !is.numeric(base_size) ||
+      length(base_size) != 1L ||
+      is.na(base_size) ||
+      base_size < 7L ||
+      base_size > 16L
+  ) {
     lssdoc_abort(
       "{.arg base_size} must be a single number between 7 and 16 (points).",
       class = "lssdoc_bad_base_size",
@@ -278,6 +336,52 @@ lss_validate_logo <- function(logo) {
       ),
       class = "lssdoc_bad_logo_format"
     )
+  }
+  # The extension is only a name: the first bytes say what the file is.
+  if (is.na(doc_image_type(logo))) {
+    lssdoc_abort(
+      c(
+        "{.arg logo} must be a PNG or JPEG image: the content of {.path {logo}} is neither.",
+        "i" = "Convert your image to PNG or JPEG and retry."
+      ),
+      class = "lssdoc_bad_logo_format"
+    )
+  }
+  invisible()
+}
+
+#' Validate the size of the logo: two numbers of inches that fit the page
+#'
+#' @param page The `doc_page()` of the document: the logo stays between
+#'   its margins.
+#' @keywords internal
+#' @noRd
+lss_validate_logo_size <- function(logo_width, logo_height, page) {
+  margin <- page[["margin"]]
+  room <- list(
+    logo_width = (page[["width"]] - margin[[2L]] - margin[[4L]]) / 72,
+    logo_height = (page[["height"]] - margin[[1L]] - margin[[3L]]) / 72
+  )
+  sizes <- list(logo_width = logo_width, logo_height = logo_height)
+  for (arg in names(sizes)) {
+    value <- sizes[[arg]]
+    most <- room[[arg]]
+    if (
+      !is.numeric(value) ||
+        length(value) != 1L ||
+        !is.finite(value) ||
+        value <= 0 ||
+        value > most + 1e-8
+    ) {
+      side <- if (arg == "logo_width") "width" else "height"
+      lssdoc_abort(
+        c(
+          "{.arg {arg}} must be a single number of inches above 0.",
+          "i" = "At most {format(round(most, 2))}, the {side} of the text on the page."
+        ),
+        class = "lssdoc_bad_logo_size"
+      )
+    }
   }
   invisible()
 }

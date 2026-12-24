@@ -11,19 +11,26 @@ LL <- c("en", "fr")
 
 # ---- single-line inner branches -----------------------------------------
 
-test_that("lss_render_question_meta_table shows the 'All' filter for a trivial relevance", {
-  skip_if_not_installed("flextable"); skip_if_not_installed("officer")
+test_that("lss_meta_band shows the 'All' filter for a trivial relevance", {
   th <- mk_theme2()
-  doc <- officer::read_docx()
-  expect_no_error(lss_render_question_meta_table(
-    doc, th, item_no = 1L, variable = "q1", type = "L",
-    type_label = "Single choice", mandatory = "N",
-    relevance = NULL, show_raw_filter = FALSE))
+  band <- lss_meta_band(
+    th,
+    item_no = 1L,
+    variable = "q1",
+    type_label = "Single choice",
+    mandatory = "N",
+    relevance = NULL,
+    show_raw_filter = FALSE
+  )
+  txt <- read_docx_summary(blocks_docx(list(band)))$text
+  expect_true(lss_filter_chrome(th)$all %in% txt)
 })
 
 test_that("lss_normalize_authors rejects a character vector containing NA", {
-  expect_error(lss_normalize_authors(c("Amal", NA_character_)),
-               class = "lssdoc_bad_authors")
+  expect_error(
+    lss_normalize_authors(c("Amal", NA_character_)),
+    class = "lssdoc_bad_authors"
+  )
 })
 
 test_that("lss_header_titles yields '' for a language absent from the settings", {
@@ -35,8 +42,10 @@ test_that("lss_header_titles yields '' for a language absent from the settings",
 })
 
 test_that("lss_html_to_text handles multi-run content with surrounding space", {
-  expect_identical(lss_html_to_text("  first <sup>2</sup> last  "),
-                   "first 2 last")
+  expect_identical(
+    lss_html_to_text("  first <sup>2</sup> last  "),
+    "first 2 last"
+  )
 })
 
 test_that("lss_filter_chrome reads a glyph supplied by the chrome", {
@@ -46,8 +55,12 @@ test_that("lss_filter_chrome reads a glyph supplied by the chrome", {
 })
 
 test_that("lss_localized (no index) resolves a present row", {
-  l10n <- data.frame(qid = "1", language = "en", question = "Q",
-                     stringsAsFactors = FALSE)
+  l10n <- data.frame(
+    qid = "1",
+    language = "en",
+    question = "Q",
+    stringsAsFactors = FALSE
+  )
   out <- lssdoc:::lss_localized(l10n, "qid", "1", LL, "question")
   expect_identical(out$en$question, "Q")
   expect_true(is.na(out$fr$question))
@@ -57,7 +70,7 @@ test_that("whitespace audit ignores an empty code without error", {
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
-  lss$answers$code[1] <- ""            # empty code -> flag() early-returns
+  lss$answers$code[1] <- "" # empty code -> flag() early-returns
   expect_s3_class(audit_lss(lss), "lss_audit")
 })
 
@@ -65,7 +78,6 @@ test_that("whitespace audit ignores an empty code without error", {
 
 test_that("a multiple-choice question with a real exclude_all_others renders its exclusive row", {
   skip_on_cran()
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -74,14 +86,30 @@ test_that("a multiple-choice question with a real exclude_all_others renders its
   qa <- lss$question_attributes
   # point exclude_all_others at a real subquestion code (non-empty value)
   hit <- qa$attribute == "exclude_all_others" & qa$qid == mc
-  if (any(hit)) qa$value[hit] <- sq1 else qa <- rbind(qa, data.frame(
-    qid = mc, attribute = "exclude_all_others", value = sq1,
-    language = "", stringsAsFactors = FALSE))
+  if (any(hit)) {
+    qa$value[hit] <- sq1
+  } else {
+    qa <- rbind(
+      qa,
+      data.frame(
+        qid = mc,
+        attribute = "exclude_all_others",
+        value = sq1,
+        language = "",
+        stringsAsFactors = FALSE
+      )
+    )
+  }
   lss$question_attributes <- qa
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
-  render_documentation(lss, out, template = "cards", languages = LL,
-                       chrome_lang = "en")
+  render_documentation(
+    lss,
+    out,
+    template = "cards",
+    languages = LL,
+    chrome_lang = "en"
+  )
   expect_true(file.exists(out))
 })
 
@@ -89,7 +117,6 @@ test_that("a multiple-choice question with a real exclude_all_others renders its
 
 test_that("the cover renders optional survey metadata and privacy settings", {
   skip_on_cran()
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- small_lss(LL)
@@ -98,9 +125,14 @@ test_that("the cover renders optional survey metadata and privacy settings", {
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
   render_documentation(
-    lss, out, template = "cards", languages = LL, chrome_lang = "en",
+    lss,
+    out,
+    template = "cards",
+    languages = LL,
+    chrome_lang = "en",
     show_privacy_settings = TRUE,
-    description = "Protocol at https://example.org/study and more text.")
+    description = "Protocol at https://example.org/study and more text."
+  )
   expect_true(file.exists(out))
 })
 
@@ -108,7 +140,6 @@ test_that("the cover renders optional survey metadata and privacy settings", {
 
 test_that("a quota with a localized name and message renders its rows", {
   skip_on_cran()
-  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   path <- system.file("extdata", "demo_survey.lss", package = "lssdoc")
   skip_if_not(file.exists(path))
   lss <- lss_cached(path)
@@ -119,7 +150,13 @@ test_that("a quota with a localized name and message renders its rows", {
   lss$quota_languagesettings <- qls
   out <- tempfile(fileext = ".docx")
   on.exit(unlink(out), add = TRUE)
-  render_documentation(lss, out, template = "cards", languages = LL,
-                       chrome_lang = "en", show_quotas = TRUE)
+  render_documentation(
+    lss,
+    out,
+    template = "cards",
+    languages = LL,
+    chrome_lang = "en",
+    show_quotas = TRUE
+  )
   expect_true(file.exists(out))
 })

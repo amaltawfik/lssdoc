@@ -146,6 +146,20 @@ test_that("an XLIFF unit without a name is found by its id", {
   expect_identical(tr_read_file(path)$table$key, "survey:title")
 })
 
+test_that("an XLIFF unit without a target has no translation", {
+  path <- tempfile(fileext = ".xlf")
+  writeLines(
+    c(
+      '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">',
+      '<file original="s.lss" source-language="en" target-language="it" datatype="html">',
+      '<body><trans-unit id="1" resname="survey:title"><source>Title</source>',
+      "</trans-unit></body></file></xliff>"
+    ),
+    path
+  )
+  expect_identical(tr_read_file(path)$table$translation, "")
+})
+
 test_that("tr_is_translated() tells a translation from a copy of the source", {
   expect_true(tr_is_translated("Title", "Titel"))
   expect_false(tr_is_translated("Title", "Title"))
@@ -285,6 +299,19 @@ test_that("a file that is not a translation file is refused", {
     path
   )
   expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
+  writeLines(
+    c(
+      '<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0">',
+      '<file id="f"/></xliff>'
+    ),
+    path
+  )
+  expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
+  writeLines(
+    '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2"/>',
+    path
+  )
+  expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
   expect_error(
     tr_read_file(tempfile(fileext = ".xlf")),
     class = "lssdoc_file_not_found"
@@ -297,6 +324,18 @@ test_that("a newer format version is refused", {
   path <- tempfile(fileext = ".xlf")
   tr_write_file(tr_tricky_table(), meta, path, "xliff", original = "s.lss")
   expect_error(tr_read_file(path), class = "lssdoc_translation_version")
+})
+
+test_that("another format, or a version that is no number, is refused", {
+  meta <- tr_meta_fixture()
+  expect_error(
+    tr_check_meta(utils::modifyList(meta, list(format = "other")), "a.xlf"),
+    class = "lssdoc_bad_translation_file"
+  )
+  expect_error(
+    tr_check_meta(utils::modifyList(meta, list(format_version = "x")), "a.xlf"),
+    class = "lssdoc_bad_translation_file"
+  )
 })
 
 # Write the texts of the translator into the cells of an Excel file.
@@ -327,6 +366,24 @@ test_that("the Excel file reads back as it was written", {
   expect_identical(got$table$translation, filled$translation)
   expect_identical(got$table$comment, filled$comment)
   expect_identical(got$table$initial, tr_hash(tab$translation))
+})
+
+test_that("a missing value of the metadata is written as a blank cell", {
+  tr_skip_without_openxlsx2()
+  meta <- tr_meta_fixture()
+  meta$title <- NA_character_
+  path <- tempfile(fileext = ".xlsx")
+  tr_write_file(tr_tricky_table(), meta, path, "xlsx")
+  expect_true(is.na(tr_read_file(path)$meta$title))
+})
+
+test_that("a sheet name too long for Excel is the language code", {
+  chrome <- list(tr_translation = strrep("x", 30))
+  expect_identical(tr_xlsx_sheet_name(chrome, "de", TRUE), "de")
+  expect_identical(
+    tr_xlsx_sheet_name(list(tr_translation = "Translation"), "de", TRUE),
+    "Translation (de)"
+  )
 })
 
 test_that("the Excel file finds its columns by their header", {
@@ -426,6 +483,41 @@ test_that("an Excel file without the sheet Info is refused", {
   expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
   writeLines("not a zip", path)
   expect_error(tr_read_file(path), class = "lssdoc_bad_translation_file")
+})
+
+test_that("an Excel file whose sheets lack what lssdoc wrote is refused", {
+  skip_on_cran()
+  tr_skip_without_openxlsx2()
+  workbook <- function(sheets) {
+    path <- tempfile(fileext = ".xlsx")
+    wb <- openxlsx2::wb_workbook()
+    for (name in names(sheets)) {
+      wb$add_worksheet(name)
+      if (!is.null(sheets[[name]])) {
+        wb$add_data(sheet = name, x = sheets[[name]])
+      }
+    }
+    wb$save(path)
+    path
+  }
+  info <- function(...) {
+    x <- c(...)
+    data.frame(name = names(x), value = unname(x))
+  }
+  head <- c(format = TR_FORMAT, from = "en", to = "de")
+  lines <- data.frame(key = "a", translation = "b")
+  refused <- function(sheets) {
+    expect_error(
+      suppressMessages(tr_read_units(workbook(sheets))),
+      class = "lssdoc_bad_translation_file"
+    )
+  }
+  refused(list(Info = NULL, Translation = lines))
+  refused(list(Info = data.frame(a = 1), Translation = lines))
+  refused(list(Info = info(to = "de"), Translation = lines))
+  refused(list(Info = info(head)))
+  refused(list(Info = info(head), Translation = NULL))
+  refused(list(Info = info(head, to = "fr"), Translation = lines))
 })
 
 test_that("the translation cells of the Excel file are unlocked text cells", {

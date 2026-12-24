@@ -110,16 +110,12 @@ test_that("cards: the Value row of a type P gives the pattern of the names", {
 
 test_that("cards: the index lists the comment variables at the question's number", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   card_index <- function(q, style = NULL) {
     state <- lss_render_state(NULL)
     state$numbers <- data.frame(qid = q$qid, no = 7L, label = "7",
                                 stringsAsFactors = FALSE)
-    lss_render_multiple_choice(officer::read_docx(), q, TA_LANGS,
-                               cv_theme(style = style), show_help = TRUE,
-                               show_attrs = character(0),
-                               state = state)
+    lss_card_multiple(q, TA_LANGS, cv_theme(style = style), show_help = TRUE,
+                      show_attrs = character(0), state = state)
     cv_index(state$index_entries)
   }
   expect_identical(card_index(cv_q()), c(
@@ -210,7 +206,6 @@ test_that("table rows: the names of the comment variables in the underscore styl
 })
 
 test_that("table rows: a comment row is never mandatory", {
-  skip_if_not_installed("officer")
   # A mandatory list with comment: the list row says Yes, its comment No.
   o <- ta_q("O", "q2", answers = list(ta_answer("A1")))
   o$mandatory <- "Y"
@@ -221,15 +216,14 @@ test_that("table rows: a comment row is never mandatory", {
   # The meta band of the card of the comment says the same.
   seen <- NULL
   testthat::local_mocked_bindings(
-    lss_render_question_meta_table = function(doc, theme, ..., mandatory) {
+    lss_meta_band = function(theme, ..., mandatory) {
       seen <<- mandatory
-      doc
+      NULL
     },
-    lss_render_item_table = function(doc, ...) doc
+    lss_item_table = function(...) NULL
   )
   state <- lss_render_state(NULL)
-  lss_render_comment_item(officer::read_docx(), o, TA_LANGS, cv_theme(),
-                          state = state)
+  lss_card_comment(o, TA_LANGS, cv_theme(), state = state)
   expect_identical(lss_yes_no(seen, cv_theme()), rows[[3]]$mandatory_label)
   # A mandatory multiple choice with comments and "Other": every comment
   # row says No, the question row Yes.
@@ -255,8 +249,6 @@ cv_doc_index <- function(doc) {
 
 test_that("table: the comment rows of socialmedia, cell by cell", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- parity_lss()
   m <- lss_model(lss, TA_LANGS)
   qs <- unlist(lapply(m$groups, function(g) g$questions), recursive = FALSE)
@@ -285,8 +277,6 @@ test_that("table: the comment rows of socialmedia, cell by cell", {
 
 test_that("cards: the card and the index of socialmedia", {
   skip_on_cran()
-  skip_if_not_installed("officer")
-  skip_if_not_installed("flextable")
   lss <- parity_lss()
   m <- lss_model(lss, TA_LANGS)
   qs <- unlist(lapply(m$groups, function(g) g$questions), recursive = FALSE)
