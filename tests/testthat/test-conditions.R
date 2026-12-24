@@ -760,6 +760,17 @@ test_that("an error names the outermost function of lssdoc among the callers", {
   expect_identical(cnd_fn(keeps(fails())), "fails")
 })
 
+test_that("the walk ends where R names no caller", {
+  fails <- pkg_fn(function() lssdoc_abort("No.", class = "lssdoc_test"))
+  calls <- pkg_fn(function(f) f())
+  # A promise forced after the function that made it has returned.
+  later <- function() {
+    delayed <- function(x) function() x
+    delayed(fails())
+  }
+  expect_identical(cnd_fn(calls(later())), "fails")
+})
+
 test_that("the functions of the package name themselves in their errors", {
   out <- tempfile(fileext = ".docx")
   none <- tempfile(fileext = ".lss")
