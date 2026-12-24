@@ -591,10 +591,7 @@ tr_check_outputs <- function(output, to, call = rlang::caller_env()) {
       .envir = environment()
     )
   }
-  norm <- normalizePath(output, winslash = "/", mustWork = FALSE)
-  if (.Platform$OS.type == "windows") {
-    norm <- tolower(norm)
-  }
+  norm <- tr_path_key(output)
   if (anyDuplicated(norm)) {
     twice <- output[duplicated(norm)][1]
     lssdoc_abort(
