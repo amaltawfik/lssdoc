@@ -209,6 +209,11 @@
   named no function, and other errors named an internal function of
   lssdoc, such as `lss_validate_font()`.
 
+- The demo survey `demo_survey.lss` now describes one of its groups,
+  “Resources, constraints and daily life”, in its four languages. No
+  group had a description, so the documents of the demo did not show the
+  row of a description.
+
 ## lssdoc 0.4.0
 
 CRAN release: 2026-12-16

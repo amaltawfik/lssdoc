@@ -74,6 +74,7 @@
 <li><p><code><a href="../reference/as_lss_spec.html">as_lss_spec()</a></code> no longer reads the start of an unfinished display condition as the whole condition. <code>Q1 == "A" or (Q1 == "B"</code>, whose parenthesis stays open, was read as <code>Q1 == "A"</code>. Such a condition is now reported with the conditions the specification cannot express.</p></li>
 <li><p><code><a href="../reference/write_lss.html">write_lss()</a></code> stops with an error of class <code>lssdoc_bad_spec</code> when an option, a row or a column of the specification is no longer a list because the specification was changed after <code><a href="../reference/lss_spec.html">lss_spec()</a></code>. The call stopped on an R error that named neither the question nor the field.</p></li>
 <li><p>An error names the function that was called, such as <code><a href="../reference/render_documentation.html">render_documentation()</a></code>. An error about an argument of <code><a href="../reference/render_documentation.html">render_documentation()</a></code> named no function, and other errors named an internal function of lssdoc, such as <code>lss_validate_font()</code>.</p></li>
+<li><p>The demo survey <code>demo_survey.lss</code> now describes one of its groups, “Resources, constraints and daily life”, in its four languages. No group had a description, so the documents of the demo did not show the row of a description.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

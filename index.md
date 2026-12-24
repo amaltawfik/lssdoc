@@ -26,9 +26,10 @@ automated integrity audit. It comes in two templates:
   ![Cards layout: one card per question, stacked, with English and
   French side by side. The page shows the last card of a group, then the
   heading of the next group, the condition set on that group and a table
-  with its name in both languages. Two single-choice questions follow
-  with their answer codes, each with a Filter cell that repeats the
-  condition](reference/figures/template_cards.png)
+  with its name and its description in both languages. Two single-choice
+  questions follow with their answer codes, each with a Filter cell that
+  repeats the condition. The second one runs on to the next
+  page](reference/figures/template_cards.png)
 
 - **`"table"`** – one dense table covering the whole document: every
   variable is one tinted *Question* row carrying its metadata, followed
