@@ -41,7 +41,7 @@ automated integrity audit. It comes in two templates:
 - **`"cards"`** – one detached block per item (meta table + question
   table), stacked vertically.
 
-  <img src="man/figures/template_cards.png" alt="Cards layout: one card per question, stacked, with English and French side by side. The page opens on the heading of a group, with the condition set on the group and its name in both languages. Two single-choice questions follow with their answer codes, each with a Filter cell that repeats that condition, then the start of a row of an array" width="100%" />
+  <img src="man/figures/template_cards.png" alt="Cards layout: one card per question, stacked, with English and French side by side. The page shows the last card of a group, then the heading of the next group, the condition set on that group and a table with its name in both languages. Two single-choice questions follow with their answer codes, each with a Filter cell that repeats the condition" width="100%" />
 
 - **`"table"`** – one dense table covering the whole document: every
   variable is one tinted *Question* row carrying its metadata, followed
@@ -52,7 +52,7 @@ automated integrity audit. It comes in two templates:
   labelled rows of the same table so the document reads as a single
   artifact.
 
-  <img src="man/figures/template_table.png" alt="Table layout: one variable per row, with English and French columns. The page shows two single-choice questions, a date, two numbers with their suffix and their validation rule, a computed variable hidden from respondents with its formula, a display item and a multiple choice with one numbered row per option. The column header repeats at the top of each page" width="100%" />
+  <img src="man/figures/template_table.png" alt="Table layout: one variable per row, with English and French columns. The page shows a single-choice question, two numbers with their suffix and their validation rule, a computed variable hidden from respondents with its formula, a display item, a multiple choice with one numbered row per option, and a single choice with comment with its default value. Under two of the questions the help is in italic between quotation marks. The column header repeats at the top of each page" width="100%" />
 
 lssdoc also works the other way around. Write a questionnaire in a Word
 form, or describe it in R, and lssdoc writes the `.lss` file you import

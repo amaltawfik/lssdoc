@@ -341,7 +341,14 @@ for the port.
   than it needs to be (275 KB of XML for 270 paragraphs, 15 KB once
   zipped). Named styles a user can restyle are an open decision.
 - The page keeps the rounded A4 of the documents so far (8.27 by 11.69
-  inches), so that the two engines can be compared.
+  inches, 11909 by 16834 twips), so that the two engines can be compared.
+  Word names that page A4 (`PaperSize` 7). Read it with the document
+  opened in a window: opened without one, Word reports a custom size (41)
+  for any page, one it saved itself included. The exact size of ISO 216
+  (11906 by 16838 twips) was tried on 2026-12-24 and set aside. In ten
+  documents no page moved, in Word or in the PDF. The text, 0.15 pt
+  narrower, broke two lines of the questionnaire at another point, and one
+  paragraph then ended on half a word.
 - What a user types is checked before it reaches the model, since a
   breach of the model is reported as a bug in lssdoc. The logo must be a
   PNG or a JPEG by its content and fit between the margins
