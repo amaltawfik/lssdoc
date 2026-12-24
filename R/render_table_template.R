@@ -761,8 +761,8 @@ lss_table_keep_rows <- function(rows) {
 #' label breaks inside a word. The labels are measured as the body prints
 #' them (body font, bold, `size`) by `lss_filter_label_width()`, with the
 #' left and right padding of their row: 4 pt on each side for the rows of a
-#' group, the description, the welcome and the end text, 3 pt for the
-#' others.
+#' group and of its description, the description, the welcome and the end
+#' text, 3 pt for the others.
 #'
 #' @param labels The texts of the Field column, one per body row.
 #' @param kinds The kinds of the rows, in the same order.
@@ -771,7 +771,8 @@ lss_table_keep_rows <- function(rows) {
 #' @keywords internal
 #' @noRd
 lss_table_field_width <- function(labels, kinds, theme, size, measure = NULL) {
-  wide <- kinds %in% c("group", "description", "welcome", "endtext")
+  wide <- kinds %in%
+    c("group", "group_description", "description", "welcome", "endtext")
   need <- function(x, padding) {
     lss_filter_label_width(x, theme$font_body, size, padding,
                            measure = measure, bold = TRUE)

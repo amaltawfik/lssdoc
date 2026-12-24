@@ -36,6 +36,18 @@ ck_blocks <- function(doc) {
   )
 }
 
+# The item tables of a document: the tables opened by the row of language
+# names (`head` starts their first row) but for the table that opens a group,
+# whose second row is labeled "Group" or "Description".
+ck_item_tables <- function(doc, head) {
+  kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
+  kids[vapply(kids, function(k) {
+    rows <- parity_table_rows(k)
+    startsWith(paste(rows[[1]], collapse = " | "), head) &&
+      !(length(rows) > 1L && rows[[2]][[1]] %in% c("Group", "Description"))
+  }, NA)]
+}
+
 # The blocks from the heading of each group down to the bar of its first
 # card, one data frame per group.
 ck_group_runs <- function(b) {
@@ -70,11 +82,7 @@ test_that("cards: a section row of an item table is kept with the next row", {
   skip_on_cran()
   doc <- parity_render(demo_lss(), "cards", key = "demo")
   band <- toupper(sub("^#", "", lss_render_theme()$color_band))
-  kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
-  items <- kids[vapply(kids, function(k) {
-    startsWith(paste(parity_table_rows(k)[[1]], collapse = " | "),
-               "Language | English")
-  }, NA)]
+  items <- ck_item_tables(doc, "Language | English")
   expect_gt(length(items), 40L)
   n_kept <- 0L
   for (tbl in items) {
@@ -171,11 +179,7 @@ test_that("cards: a short row is kept on one page, a long one is not", {
                               collapse = " ")
   lss$question_l10ns <- ql
   doc <- parity_render(lss, "cards", languages = c("fr", "de"))
-  kids <- xml2::xml_find_all(doc$xml, "/w:document/w:body/w:tbl", parity_w)
-  items <- kids[vapply(kids, function(k) {
-    startsWith(paste(parity_table_rows(k)[[1]], collapse = " | "),
-               "Language | ")
-  }, NA)]
+  items <- ck_item_tables(doc, "Language | ")
   expect_gt(length(items), 1L)
   trs <- unlist(lapply(items, function(k) {
     as.list(xml2::xml_find_all(k, "w:tr", parity_w))

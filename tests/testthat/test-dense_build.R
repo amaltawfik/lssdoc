@@ -39,7 +39,7 @@ dense_demo <- function(n = 1L, width = 9.72) {
     rows,
     list(lss_table_text_row(d, langs, "surveyls_endtext", "endtext"))
   )
-  table <- lss_dense_blocks(rows, langs, theme, TRUE, state)[[1]]
+  table <- lss_dense_blocks(rows, langs, theme, TRUE, state)[[2]]
   out <- list(
     rows = rows,
     langs = langs,
@@ -66,6 +66,25 @@ test_that("no row gives no block", {
   expect_identical(
     lss_dense_blocks(list(), "en", dense_theme(), TRUE, list()),
     list()
+  )
+})
+
+test_that("a legend opens the table, its text following show_help", {
+  th <- dense_theme()
+  rows <- list(list(kind = "group_random", text = "Shuffled."))
+  blocks <- lss_dense_blocks(rows, c("en", "fr"), th, TRUE, list())
+  expect_length(blocks, 2L)
+  expect_identical(blocks[[1]]$kind, "par")
+  expect_true(blocks[[1]]$keep_next)
+  expect_identical(blocks[[2]]$kind, "table")
+  run <- blocks[[1]]$runs[[1]]
+  expect_identical(run$text, th$chrome$table_legend)
+  expect_identical(run$color, th$color_muted)
+  expect_identical(run$size, th$size_meta)
+  no_help <- lss_dense_blocks(rows, c("en", "fr"), th, FALSE, list())
+  expect_identical(
+    no_help[[1]]$runs[[1]]$text,
+    th$chrome$table_legend_no_help
   )
 })
 
@@ -132,8 +151,12 @@ test_that("the kinds the demo lacks are built too", {
       chrome_note = TRUE
     )
   )
-  tbl <- lss_dense_blocks(rows, c("en", "fr"), th, TRUE, list())[[1]]
+  tbl <- lss_dense_blocks(rows, c("en", "fr"), th, TRUE, list())[[2]]
   body <- tbl$rows[-1]
+  expect_identical(
+    dense_runs(body[[1]]$cells[[1]])[[1]]$text,
+    th$chrome$description_title
+  )
   expect_identical(body[[1]]$cells[[8]]$fill, th$color_band)
   expect_identical(body[[1]]$padding, c(4, 4, 6, 4))
   expect_identical(dense_runs(body[[1]]$cells[[9]])[[1]]$text, th$empty_marker)

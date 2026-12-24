@@ -140,10 +140,10 @@ lss_answer_rows <- function(q, langs, theme) {
 #' columns have, the content width less 1.0 in). The words are those of:
 #'
 #' * the row labels of the chrome pack in use (the `item_*` strings but
-#'   for those printed elsewhere, the label of the formula, of the two
-#'   families of rules and of the text attributes, the label of the filter
-#'   of an option), and the headers of the sections that carry a count
-#'   ("Options (12)"), in bold;
+#'   for those printed elsewhere, the label of the description of a group,
+#'   the label of the formula, of the two families of rules and of the text
+#'   attributes, the label of the filter of an option), and the headers of
+#'   the sections that carry a count ("Options (12)"), in bold;
 #' * the labels the attribute rows of this document print (the name as
 #'   stored for an attribute without a label in the chrome), in bold;
 #' * the codes the cards print in the column: the answer codes, the codes
@@ -171,11 +171,12 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
   }, logical(1L))]
   # The item_* strings are the row labels of the column, but for those the
   # documents print elsewhere: under the meta band, in a language cell, in
-  # the Filter cell or in the table layout.
-  elsewhere <- c("item_hidden", "item_encrypted", "item_field", "item_group",
+  # the Filter cell or in the table layout. item_group and
+  # description_title label the table that opens a group.
+  elsewhere <- c("item_hidden", "item_encrypted", "item_field",
                  "item_rank_fmt", "item_scale")
   keys <- c(setdiff(grep("^item_", names(chrome), value = TRUE), elsewhere),
-            "attr_equation", "attr_family_validation",
+            "description_title", "attr_equation", "attr_family_validation",
             "attr_family_time_limit", paste0("attr_", text_attrs),
             "meta_filter")
   labels <- unlist(chrome[intersect(keys, names(chrome))])
@@ -224,9 +225,9 @@ lss_cards_label_width <- function(model, theme, langs, show_attrs,
 
 #' Whether a table opens with the row of language names
 #'
-#' The item tables of the `"cards"` template, the text blocks and the
-#' consent block open with a row that names the language of each column.
-#' `theme$show_language_header` holds the choice of
+#' The item tables of the `"cards"` template, the table that opens a group,
+#' the text blocks and the consent block open with a row that names the
+#' language of each column. `theme$show_language_header` holds the choice of
 #' `render_documentation()`. `TRUE` or `FALSE` forces the row. Without a
 #' choice (`NULL`), the row is shown when the document has more than one
 #' language.

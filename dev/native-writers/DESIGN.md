@@ -490,7 +490,13 @@ Differences from the old document, on purpose:
 - The consent box and the notice are one table of two rows. The old
   document set two tables that touched, each with its row of language
   names.
-- The table of the group names has a line on its top edge.
+- The table that opens a group has the shape of an item table: the column of
+  labels ("Group", "Description"), the row of language names when the cards
+  have theirs (`show_language_header`), the widths of the cards. The old
+  document set a table of language columns alone, without labels. Without its
+  row of names, the table has a line on its top edge.
+- A line above the table of the table layout says how a language column
+  reads, and the row of a group's description is labeled in the Field column.
 - The title of a description, a welcome or an end text stays with its
   table.
 - Without the banners (`show_groups = FALSE`), the description of a

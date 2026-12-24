@@ -42,7 +42,9 @@
 #'     description, when the author wrote one) become section rows;
 #'     the column header repeats on every page. The body font
 #'     steps down for three or four languages so the columns stay
-#'     within the portrait content width.
+#'     within the portrait content width. A line above the table says
+#'     how a language column reads: the question, the subquestion in
+#'     italic, the help between quotation marks.
 #' @param layout Deprecated. The argument was reserved for a later use and
 #'   never had an effect. A call that passes it gets a warning of class
 #'   `lssdoc_deprecated`, and the document is the same. The argument will
@@ -125,10 +127,10 @@
 #'   for scroll-time navigation. An unnumbered item shows its variable
 #'   alone.
 #' @param show_language_header Logical or `NULL`. Whether each card of the
-#'   `"cards"` template, each text block and the data protection and
-#'   consent block open with a row that names the language of each
-#'   column. `NULL`, the default, shows it when the document has more
-#'   than one language.
+#'   `"cards"` template, the table that opens a group, each text block and
+#'   the data protection and consent block open with a row that names the
+#'   language of each column. `NULL`, the default, shows it when the
+#'   document has more than one language.
 #' @param show_raw_filter Logical. If `FALSE` (the default), the
 #'   Filter cell shows only the human-readable form (e.g.
 #'   `Q1 = 1`) -- editorial style, matching ESS / MOSAiCH /

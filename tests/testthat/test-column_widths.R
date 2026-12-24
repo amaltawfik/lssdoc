@@ -160,10 +160,11 @@ test_that("table: the Variable column stops at the cap", {
   room <- lang + grown
   expect_lt(abs(grown - 0.15 * room), 2 / 1440)
   expect_equal(lang, 0.85 * room, tolerance = 1e-3)
-  # With Calibri the meta columns are at their minimum (4.47 in): on A4
-  # landscape the budget is 0.7875 in.
+  # With Calibri the meta columns are at their minimum (4.47 in) but for the
+  # Field column, 0.66 in for the label of the description of a group:
+  # 4.51 in, and on A4 landscape the budget is 0.7815 in.
   if (cw_has_calibri()) {
-    room_a4 <- lss_content_width_in("A4-landscape") - 4.47
+    room_a4 <- lss_content_width_in("A4-landscape") - 4.51
     expect_equal(g[[3]], 1.30 + 0.15 * room_a4, tolerance = 1e-3)
   }
   # In portrait the budget is smaller.
