@@ -859,6 +859,23 @@ audit demo in both layouts. Word exported each `.docx` to PDF.
   middle of the line. Two lines of the seven documents hold one more
   word, and a row moves to the page before in two of them.
 
+The five documents of the documentation were compared again later that
+day, with the table that opens a group in the shape of an item table and
+the legend above the table of the table layout. The cards have 30, 34 and
+40 pages, the tables 21 in English and 25 in four languages, in Word and
+in the PDF, and every page starts with the same text in both. The legend
+takes one line. In four languages that line moves a row to the next page
+at the foot of several pages in turn, and the document has one page more
+than without it (24). The counts of the tables differ from the record
+above. Rendered again, the code of that record gives 21 pages in English,
+22 in French, the base language of the demo, and 24 in four languages:
+the 22 was the document in French, and the 25 was not found again.
+
+No group of the demo has a description. A copy of the demo with a
+description on each of its six groups was compared the same way: 42 pages
+in the cards layout and 26 in the table layout, in Word and in the PDF,
+with the same page starts.
+
 Comparing pixels with Word's PDF makes no sense. Word exports through a
 grid of 600 dpi: its positions are multiples of 0.12 pt, a text of 10 pt
 is drawn at 9.96 pt and one of 8 pt at 8.04 pt, and lines 12.2 pt apart
