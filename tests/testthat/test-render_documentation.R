@@ -441,27 +441,35 @@ rd_texts <- function(...) {
   )
 }
 
-test_that("show_technical_attrs warns that it is deprecated and changes nothing", {
+rd_deprecated <- list(
+  show_technical_attrs = list(TRUE, FALSE),
+  layout = list("auto", "stacked")
+)
+
+test_that("show_technical_attrs and layout warn that they are deprecated and change nothing", {
   skip_on_cran()
-  expect_null(formals(render_documentation)$show_technical_attrs)
   ref <- rd_texts()
   expect_length(ref$warnings, 0L)
-  expect_length(rd_texts(show_technical_attrs = NULL)$warnings, 0L)
-  for (v in c(TRUE, FALSE)) {
-    got <- rd_texts(show_technical_attrs = v)
-    expect_length(got$warnings, 1L)
-    w <- got$warnings[[1]]
-    expect_s3_class(w, "lssdoc_deprecated")
-    expect_s3_class(w, "lssdoc_warning")
-    expect_match(conditionMessage(w), "show_technical_attrs", fixed = TRUE)
-    expect_match(conditionMessage(w), "deprecated", fixed = TRUE)
-    expect_match(conditionMessage(w), "never had an effect", fixed = TRUE)
-    expect_match(conditionMessage(w), "Remove it", fixed = TRUE)
-    expect_identical(got$texts, ref$texts)
+  for (arg in names(rd_deprecated)) {
+    expect_null(formals(render_documentation)[[arg]])
+    none <- do.call(rd_texts, stats::setNames(list(NULL), arg))
+    expect_length(none$warnings, 0L)
+    for (v in rd_deprecated[[arg]]) {
+      got <- do.call(rd_texts, stats::setNames(list(v), arg))
+      expect_length(got$warnings, 1L)
+      w <- got$warnings[[1]]
+      expect_s3_class(w, "lssdoc_deprecated")
+      expect_s3_class(w, "lssdoc_warning")
+      expect_match(conditionMessage(w), arg, fixed = TRUE)
+      expect_match(conditionMessage(w), "deprecated", fixed = TRUE)
+      expect_match(conditionMessage(w), "never had an effect", fixed = TRUE)
+      expect_match(conditionMessage(w), "Remove it", fixed = TRUE)
+      expect_identical(got$texts, ref$texts)
+    }
   }
 })
 
-test_that("the internal renderers no longer take show_technical_attrs", {
+test_that("the internal renderers no longer take show_technical_attrs or layout", {
   for (f in list(
     .render_documentation_file,
     lss_documentation_document,
@@ -470,7 +478,7 @@ test_that("the internal renderers no longer take show_technical_attrs", {
     lss_card_compound,
     lss_card_leaf
   )) {
-    expect_false("show_technical_attrs" %in% names(formals(f)))
+    expect_false(any(names(rd_deprecated) %in% names(formals(f))))
   }
 })
 

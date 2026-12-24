@@ -9,6 +9,11 @@
   error of class `lssdoc_missing_typst`. A `.docx` needs nothing more than
   lssdoc.
 
+* The argument `layout` of `render_documentation()` is deprecated. It was
+  reserved for a later use and never had an effect. A call that passes it
+  now gets a warning of class `lssdoc_deprecated`, and the document is the
+  same.
+
 ## New features
 
 * A survey can be translated outside LimeSurvey, by someone who has no

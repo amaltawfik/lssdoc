@@ -968,5 +968,3 @@ in that direction: the renderers set no `dir` yet.
   and two renders would no longer give the same bytes.
 - Kerning and ligatures in the PDF: off as in Word today, which keeps the
   lines of the Word file, or on as Typst sets them.
-- The unused `layout` argument of `render_documentation()`: remove it or
-  make it work.

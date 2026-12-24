@@ -9,7 +9,7 @@ render_documentation(
   output,
   languages = NULL,
   template = c("cards", "table"),
-  layout = c("auto", "side-by-side", "stacked"),
+  layout = NULL,
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "validation", "equation", "time_limit"),
@@ -86,7 +86,10 @@ steps down for three or four languages so the columns stay
 within the portrait content width.
 }}
 
-\item{layout}{Reserved for future use. Currently \code{"auto"} only.}
+\item{layout}{Deprecated. The argument was reserved for a later use and
+never had an effect. A call that passes it gets a warning of class
+\code{lssdoc_deprecated}, and the document is the same. The argument will
+be removed in a later version.}
 
 \item{show_audit}{Logical. If \code{TRUE} (default), the document has an
 audit section near the top: the findings of \code{\link[=audit_lss]{audit_lss()}} in a table.

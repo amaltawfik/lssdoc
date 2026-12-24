@@ -43,7 +43,10 @@
 #'     the column header repeats on every page. The body font
 #'     steps down for three or four languages so the columns stay
 #'     within the portrait content width.
-#' @param layout Reserved for future use. Currently `"auto"` only.
+#' @param layout Deprecated. The argument was reserved for a later use and
+#'   never had an effect. A call that passes it gets a warning of class
+#'   `lssdoc_deprecated`, and the document is the same. The argument will
+#'   be removed in a later version.
 #' @param show_audit Logical. If `TRUE` (default), the document has an
 #'   audit section near the top: the findings of [audit_lss()] in a table.
 #'   The section is left out when the audit finds nothing. `FALSE` skips
@@ -589,7 +592,7 @@ render_documentation <- function(
   output,
   languages = NULL,
   template = c("cards", "table"),
-  layout = c("auto", "side-by-side", "stacked"),
+  layout = NULL,
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "validation", "equation",
@@ -635,18 +638,21 @@ render_documentation <- function(
       class = "lssdoc_bad_output"
     )
   }
-  # The argument never had an effect: an explicit value warns, and the
-  # renderers no longer take it.
-  if (!is.null(show_technical_attrs)) {
-    lssdoc_warn(
-      c(
-        "{.arg show_technical_attrs} is deprecated: it never had an effect.",
-        "i" = "Remove it from the call."
-      ),
-      class = "lssdoc_deprecated"
-    )
+  # The arguments never had an effect: an explicit value warns, and the
+  # renderers no longer take them.
+  deprecated <- c("layout", "show_technical_attrs")
+  for (name in deprecated) {
+    if (!is.null(get(name))) {
+      lssdoc_warn(
+        c(
+          "{.arg {name}} is deprecated: it never had an effect.",
+          "i" = "Remove it from the call."
+        ),
+        class = "lssdoc_deprecated"
+      )
+    }
   }
-  args <- mget(setdiff(names(formals()), c("input", "show_technical_attrs")))
+  args <- mget(setdiff(names(formals()), c("input", deprecated)))
   args$lss <- lss
   args$format <- lss_detect_output_format(output)
   args$call <- rlang::current_env()

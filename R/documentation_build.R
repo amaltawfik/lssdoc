@@ -20,7 +20,6 @@
   format = "docx",
   languages = NULL,
   template = c("cards", "table"),
-  layout = c("auto", "side-by-side", "stacked"),
   show_audit = TRUE,
   show_help = TRUE,
   show_attrs = c("prefix", "suffix", "validation", "equation", "time_limit"),
@@ -71,7 +70,6 @@
     )
   }
   template <- rlang::arg_match(template)
-  layout <- rlang::arg_match(layout)
   page_format <- rlang::arg_match(page_format)
   variable_names <- rlang::arg_match(variable_names)
   base_size <- lss_validate_base_size(base_size)
