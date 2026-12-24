@@ -94,6 +94,13 @@
 #'   contents ends with its page number, after a dot leader. A PDF file
 #'   has the numbers. In a Word document, Word fills them in when it
 #'   updates the fields, which it offers to do on opening. Default `FALSE`.
+#' @param pdf_standard The standard a `.pdf` declares. `NULL`, the default:
+#'   none. The PDF is tagged for screen readers all the same. `"ua-1"`:
+#'   PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+#'   document against the standard. A document that breaks one of its
+#'   rules, such as a character that no installed font can draw, stops the
+#'   call with an error of class `lssdoc_pdf_standard` that lists them.
+#'   Ignored for a `.docx`.
 #' @param ... Not used. It catches the arguments of the function that
 #'   carried this name before lssdoc 0.4.0, now [render_documentation()],
 #'   so that the error can name that function.
@@ -221,6 +228,7 @@ render_questionnaire <- function(
   proofing_lang = NULL,
   base_size = 10L,
   toc_page_numbers = FALSE,
+  pdf_standard = NULL,
   ...
 ) {
   # `...` only catches the arguments of the function that carried this name
@@ -376,6 +384,7 @@ render_questionnaire <- function(
   }
   proofing_lang <- lss_q_proofing_lang(language, proofing_lang)
   base_size <- lss_validate_base_size(base_size)
+  lss_validate_pdf_standard(pdf_standard)
 
   # The name changed meaning in 0.4.0: say so once per session, during the
   # 0.4.x releases.
@@ -417,6 +426,7 @@ render_questionnaire <- function(
     proofing_lang = proofing_lang,
     base_size = base_size,
     toc_page_numbers = toc_page_numbers,
+    pdf_standard = pdf_standard,
     call = rlang::current_env()
   )
   do.call(.render_questionnaire_file, args)

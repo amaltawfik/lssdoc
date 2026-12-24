@@ -55,6 +55,7 @@
   base_size = 10L,
   toc_page_numbers = FALSE,
   show_assessments = TRUE,
+  pdf_standard = NULL,
   call = rlang::caller_env()
 ) {
   if (!inherits(lss, "lss")) {
@@ -73,6 +74,7 @@
   page_format <- rlang::arg_match(page_format)
   variable_names <- rlang::arg_match(variable_names)
   base_size <- lss_validate_base_size(base_size)
+  lss_validate_pdf_standard(pdf_standard)
   if (
     !is.null(show_language_header) &&
       (!is.logical(show_language_header) ||
@@ -188,7 +190,7 @@
     status = sprintf("Writing %s", basename(output))
   )
   if (identical(format, "pdf")) {
-    typst_write(doc, output, call = call)
+    typst_write(doc, output, standard = pdf_standard, call = call)
   } else {
     docx_write(doc, output, call = call)
   }

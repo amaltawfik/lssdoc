@@ -44,6 +44,7 @@
   proofing_lang = NULL,
   base_size = 10L,
   toc_page_numbers = FALSE,
+  pdf_standard = NULL,
   call = rlang::caller_env()
 ) {
   ctx <- lss_q_context(
@@ -103,7 +104,7 @@
     update_fields = isTRUE(toc_page_numbers)
   )
   if (identical(format, "pdf")) {
-    typst_write(doc, output, call = call)
+    typst_write(doc, output, standard = pdf_standard, call = call)
   } else {
     docx_write(doc, output, call = call)
   }

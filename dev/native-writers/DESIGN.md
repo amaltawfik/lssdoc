@@ -784,11 +784,33 @@ not known. The renderers keep short rows whole.
 
 ### The file
 
-- Two renders give the same bytes: the document states no date.
-- The PDF is tagged. Typst's check for PDF/UA-1 passes on the
-  questionnaire of the demo with every option, on the documentation in
-  both layouts and on the audit document. PDF/A needs a date and is
-  refused without one.
+- Two renders give the same bytes: the document states no date. This
+  holds under a declared standard too.
+- The PDF is tagged. With `pdf_standard = "ua-1"` it declares PDF/UA-1
+  too: Typst gets `--pdf-standard ua-1` and checks the document against
+  the standard. The check passes on the questionnaire of the demo with
+  every option, on the documentation in both layouts and on the audit
+  document.
+- The default declares no standard. Part of PDF/UA-1 is for a person to
+  judge, such as whether an alternative text says what its image shows,
+  and a stricter check in a later Typst would stop a call that worked.
+- A survey can break the standard by its content. Seen with Typst
+  0.15.1: a character that no installed font can draw is refused under
+  PDF/UA-1 (`the text "\u{378}" could not be displayed with font
+  "Calibri"`), and accepted without a standard.
+- When Typst refuses a document under a standard, `typst_compile()` runs
+  it once more without the standard, since the status of Typst does not
+  tell a broken rule from a fault. A PDF on the second run means a broken
+  rule: the error is `lssdoc_pdf_standard`, and the PDF of the second run
+  is not kept. No PDF means a fault of the document or of Typst
+  (`lssdoc_typst_failed`).
+- Both errors show the first five lines Typst printed and carry all of
+  them in their field `diagnostics`. The folder of the render is cut from
+  the lines: it is a temporary one, and its path names the user of the
+  machine.
+- The standards accepted are the names of `typst_pdf_standards`. PDF/A is
+  left out: it needs a date, and two renders would no longer give the
+  same bytes.
 - The title and the language are in the metadata, and the fonts are
   embedded as subsets.
 
@@ -964,7 +986,5 @@ in that direction: the renderers set no `dir` yet.
 
 - The set of named styles (which roles become Word styles a user can
   restyle).
-- PDF/UA-1 or PDF/A, as an option or as the default. PDF/A needs a date,
-  and two renders would no longer give the same bytes.
 - Kerning and ligatures in the PDF: off as in Word today, which keeps the
   lines of the Word file, or on as Typst sets them.

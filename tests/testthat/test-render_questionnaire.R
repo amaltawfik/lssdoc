@@ -671,6 +671,7 @@ test_that("old arguments name render_documentation(), others are refused", {
       NULL,
       10L,
       FALSE,
+      NULL,
       "extra"
     ),
     class = "lssdoc_unknown_argument"
@@ -2081,7 +2082,12 @@ test_that("a .pdf output hands the document of the .docx to the PDF writer", {
   lss <- q_fixture_lss()
   out <- tempfile(fileext = ".pdf")
   got <- NULL
-  local_mocked_bindings(typst_write = function(doc, path, call) {
+  local_mocked_bindings(typst_write = function(
+    doc,
+    path,
+    standard = NULL,
+    call
+  ) {
     got <<- list(doc = doc, path = path)
     invisible(path)
   })
@@ -2145,4 +2151,42 @@ test_that("the Other option without a replacement text takes the content languag
   ctx <- lss_q_context(lss, "fr", chrome_lang = "fr", measure = FALSE)
   runs <- lss_q_item_runs(ctx, lss_q_other_item(ctx, q, "other"), 0)
   expect_identical(paste(value(runs), collapse = ""), "Autre (texte libre)")
+})
+
+# ---- pdf_standard ------------------------------------------------------------
+
+test_that("render_questionnaire() hands pdf_standard to the PDF writer", {
+  skip_on_cran()
+  got <- NULL
+  local_mocked_bindings(
+    typst_write = function(doc, path, standard = NULL, ...) {
+      got <<- standard
+      invisible(path)
+    }
+  )
+  suppressMessages(render_questionnaire(
+    demo_lss(),
+    tempfile(fileext = ".pdf"),
+    pdf_standard = "ua-1"
+  ))
+  expect_identical(got, "ua-1")
+})
+
+test_that("render_questionnaire() refuses a wrong pdf_standard, for a .docx too", {
+  out <- tempfile(fileext = ".docx")
+  expect_error(
+    render_questionnaire(demo_lss(), out, pdf_standard = "a-2b"),
+    class = "lssdoc_bad_pdf_standard"
+  )
+  expect_false(file.exists(out))
+})
+
+test_that("the questionnaire meets PDF/UA-1", {
+  skip_if_no_typst()
+  out <- tempfile(fileext = ".pdf")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(quiet_fonts(
+    render_questionnaire(q_fixture_lss(), out, pdf_standard = "ua-1")
+  ))
+  expect_identical(readBin(out, "raw", 4L), charToRaw("%PDF"))
 })

@@ -320,6 +320,13 @@
 #'   at least one assessment rule gets a section after the quotas, with
 #'   the rules and the scores of the answer options. `FALSE` leaves the
 #'   section out.
+#' @param pdf_standard The standard a `.pdf` declares. `NULL`, the default:
+#'   none. The PDF is tagged for screen readers all the same. `"ua-1"`:
+#'   PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+#'   document against the standard. A document that breaks one of its
+#'   rules, such as a character that no installed font can draw, stops the
+#'   call with an error of class `lssdoc_pdf_standard` that lists them.
+#'   Ignored for a `.docx`.
 #'
 #' @section Question numbers:
 #' LimeSurvey stores no question numbers, only the order of the groups and
@@ -629,7 +636,8 @@ render_documentation <- function(
   variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
-  show_assessments = TRUE
+  show_assessments = TRUE,
+  pdf_standard = NULL
 ) {
   lss <- lss_resolve_input(input)
   if (!is.character(output) || length(output) != 1L || is.na(output)) {

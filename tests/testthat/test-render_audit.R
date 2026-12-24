@@ -228,3 +228,40 @@ test_that("the audit declares the chrome language and proofing_lang", {
   )
   expect_identical(default(parts), "fr-CH")
 })
+
+# ---- pdf_standard ------------------------------------------------------------
+
+test_that("render_audit() hands pdf_standard to the PDF writer", {
+  got <- NULL
+  local_mocked_bindings(
+    typst_write = function(doc, path, standard = NULL, ...) {
+      got <<- standard
+      invisible(path)
+    }
+  )
+  suppressMessages(render_audit(
+    demo_lss(),
+    tempfile(fileext = ".pdf"),
+    pdf_standard = "ua-1"
+  ))
+  expect_identical(got, "ua-1")
+})
+
+test_that("render_audit() refuses a wrong pdf_standard, for a .docx too", {
+  out <- tempfile(fileext = ".docx")
+  expect_error(
+    render_audit(demo_lss(), out, pdf_standard = "a-2b"),
+    class = "lssdoc_bad_pdf_standard"
+  )
+  expect_false(file.exists(out))
+})
+
+test_that("the audit document meets PDF/UA-1", {
+  skip_if_no_typst()
+  out <- tempfile(fileext = ".pdf")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(quiet_fonts(
+    render_audit(flawed_lss(), out, pdf_standard = "ua-1")
+  ))
+  expect_identical(readBin(out, "raw", 4L), charToRaw("%PDF"))
+})

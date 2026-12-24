@@ -24,14 +24,49 @@
 #   the two lay out the same page, and a line that fits one by a hair
 #   fits the other.
 
+# The standards a PDF can declare, as Typst names them, with their labels.
+typst_pdf_standards <- c("ua-1" = "PDF/UA-1")
+
+#' Validate the `pdf_standard` argument: NULL or a standard Typst declares
+#' @keywords internal
+#' @noRd
+lss_validate_pdf_standard <- function(
+  pdf_standard,
+  call = rlang::caller_env()
+) {
+  if (is.null(pdf_standard)) {
+    return(invisible())
+  }
+  if (
+    !is.character(pdf_standard) ||
+      length(pdf_standard) != 1L ||
+      is.na(pdf_standard) ||
+      !pdf_standard %in% names(typst_pdf_standards)
+  ) {
+    lssdoc_abort(
+      "{.arg pdf_standard} must be {.code NULL} or {.val ua-1}.",
+      class = "lssdoc_bad_pdf_standard",
+      call = call
+    )
+  }
+  invisible()
+}
+
 #' Write a document of the model as a PDF file
 #'
 #' @param doc A `doc_document()`.
 #' @param path Output path.
+#' @param standard `NULL`, or a name of `typst_pdf_standards`: the standard
+#'   the PDF declares.
 #' @return `path`, invisibly.
 #' @keywords internal
 #' @noRd
-typst_write <- function(doc, path, call = rlang::caller_env()) {
+typst_write <- function(
+  doc,
+  path,
+  standard = NULL,
+  call = rlang::caller_env()
+) {
   doc_check(doc)
   tr_check_writable(path, call = call)
   typst <- typst_find(call = call)
@@ -43,7 +78,7 @@ typst_write <- function(doc, path, call = rlang::caller_env()) {
   json <- typst_json(data)
   writeBin(charToRaw(enc2utf8(json)), file.path(dir, "data.json"))
   file.copy(typst_template(), file.path(dir, "lssdoc.typ"))
-  pdf <- typst_compile(typst, dir, call = call)
+  pdf <- typst_compile(typst, dir, standard = standard, call = call)
   tr_save(
     path,
     function(path) {
@@ -64,40 +99,89 @@ typst_template <- function() {
 
 #' Run Typst on the folder that holds the template and the data
 #'
+#' When a standard is asked and Typst fails, Typst runs once more without
+#' it: a PDF then means that the document breaks a rule of the standard.
+#'
 #' @param dir The folder: `lssdoc.typ`, `data.json` and the images.
+#' @param standard `NULL`, or a name of `typst_pdf_standards`.
 #' @return The path of the PDF.
 #' @keywords internal
 #' @noRd
-typst_compile <- function(typst, dir, call = rlang::caller_env()) {
+typst_compile <- function(
+  typst,
+  dir,
+  standard = NULL,
+  call = rlang::caller_env()
+) {
   pdf <- file.path(dir, "lssdoc.pdf")
-  res <- typst_run(
-    typst,
-    c(
-      "compile",
-      "--root",
-      shQuote(dir),
-      "--diagnostic-format",
-      "short",
-      shQuote(file.path(dir, "lssdoc.typ")),
-      shQuote(pdf)
-    )
-  )
-  status <- res[["status"]]
-  if (status != 0L || !file.exists(pdf)) {
-    said <- utils::head(res[["output"]][nzchar(res[["output"]])], 5L)
-    names(said) <- rep("x", length(said))
-    lssdoc_abort(
+  run <- function(standard) {
+    typst_run(
+      typst,
       c(
-        "Typst could not lay out the document (exit status {status}).",
-        said,
-        "i" = "This is a bug in lssdoc: please report it with the lines above."
-      ),
-      class = "lssdoc_typst_failed",
-      call = call,
-      .envir = environment()
+        "compile",
+        "--root",
+        shQuote(dir),
+        "--diagnostic-format",
+        "short",
+        if (!is.null(standard)) c("--pdf-standard", standard),
+        shQuote(file.path(dir, "lssdoc.typ")),
+        shQuote(pdf)
+      )
     )
   }
-  pdf
+  res <- run(standard)
+  status <- res[["status"]]
+  if (status == 0L && file.exists(pdf)) {
+    return(pdf)
+  }
+  said <- typst_said(res[["output"]])
+  # The lines of Typst reach cli as text: a brace in them is no field.
+  shown <- utils::head(said, 5L)
+  shown <- stats::setNames(esc(shown), rep("x", length(shown)))
+  if (!is.null(standard)) {
+    unlink(pdf)
+    again <- run(NULL)
+    if (again[["status"]] == 0L && file.exists(pdf)) {
+      unlink(pdf)
+      label <- typst_pdf_standards[[standard]]
+      lssdoc_abort(
+        c(
+          "The document does not meet {label}: the PDF is not written.",
+          shown,
+          "i" = "Leave {.arg pdf_standard} out to write the PDF without that claim."
+        ),
+        class = "lssdoc_pdf_standard",
+        diagnostics = said,
+        call = call,
+        .envir = environment()
+      )
+    }
+  }
+  lssdoc_abort(
+    c(
+      "Typst could not lay out the document (exit status {status}).",
+      shown,
+      "i" = "This is a bug in lssdoc: please report it with the lines above."
+    ),
+    class = "lssdoc_typst_failed",
+    diagnostics = said,
+    call = call,
+    .envir = environment()
+  )
+}
+
+#' The lines Typst printed, without the folder of the render
+#'
+#' The folder is a temporary one and its path names the user of the
+#' machine: it has no place in a message that a bug report quotes.
+#'
+#' @param output The lines, as `typst_run()` returns them.
+#' @return The lines that are not empty.
+#' @keywords internal
+#' @noRd
+typst_said <- function(output) {
+  said <- output[nzchar(output)]
+  sub("^.*[/\\\\](?=lssdoc\\.typ:)", "", said, perl = TRUE)
 }
 
 # ---- the document as data ---------------------------------------------------

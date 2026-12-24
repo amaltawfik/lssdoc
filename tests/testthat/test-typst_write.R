@@ -739,6 +739,134 @@ test_that("typst_write() says when there is no Typst", {
   )
 })
 
+test_that("pdf_standard is NULL or ua-1", {
+  expect_null(lss_validate_pdf_standard(NULL))
+  expect_null(lss_validate_pdf_standard("ua-1"))
+  for (bad in list("a-2b", c("ua-1", "ua-1"), NA_character_, 1, TRUE)) {
+    expect_error(
+      lss_validate_pdf_standard(bad),
+      class = "lssdoc_bad_pdf_standard"
+    )
+  }
+})
+
+# A Typst that records its arguments, and fails when `fails(args)` holds.
+fake_typst_run <- function(env, fails = function(args) FALSE, said = "") {
+  function(typst, args, ...) {
+    env$args <- c(env$args, list(args))
+    if (fails(args)) {
+      return(list(status = 1L, output = said))
+    }
+    file.create(file.path(env$dir, "lssdoc.pdf"))
+    list(status = 0L, output = character())
+  }
+}
+
+typst_fake <- list(command = "typst", prefix = character(), version = "0.15.1")
+
+test_that("typst_compile() gives Typst the standard asked", {
+  env <- new.env()
+  env$dir <- tempfile("lssdoc-typst-")
+  dir.create(env$dir)
+  on.exit(unlink(env$dir, recursive = TRUE), add = TRUE)
+  local_mocked_bindings(typst_run = fake_typst_run(env))
+  typst_compile(typst_fake, env$dir, standard = "ua-1")
+  args <- env$args[[1]]
+  expect_identical(args[match("--pdf-standard", args) + 1L], "ua-1")
+  env$args <- NULL
+  typst_compile(typst_fake, env$dir)
+  expect_false("--pdf-standard" %in% env$args[[1]])
+})
+
+test_that("typst_compile() tells a breach of the standard from a failure", {
+  env <- new.env()
+  env$dir <- tempfile("lssdoc-typst-")
+  dir.create(env$dir)
+  on.exit(unlink(env$dir, recursive = TRUE), add = TRUE)
+  for (said in c("error: no", "error: {x}")) {
+    local_mocked_bindings(
+      typst_run = fake_typst_run(
+        env,
+        fails = \(args) "--pdf-standard" %in% args,
+        said = said
+      )
+    )
+    expect_error(
+      typst_compile(typst_fake, env$dir, standard = "ua-1"),
+      class = "lssdoc_pdf_standard"
+    )
+    expect_false(file.exists(file.path(env$dir, "lssdoc.pdf")))
+    local_mocked_bindings(
+      typst_run = fake_typst_run(env, fails = \(args) TRUE, said = said)
+    )
+    expect_error(
+      typst_compile(typst_fake, env$dir, standard = "ua-1"),
+      class = "lssdoc_typst_failed"
+    )
+  }
+})
+
+test_that("the lines of Typst travel without the folder of the render", {
+  env <- new.env()
+  env$dir <- tempfile("lssdoc-typst-")
+  dir.create(env$dir)
+  on.exit(unlink(env$dir, recursive = TRUE), add = TRUE)
+  said <- "\\\\?\\C:\\Users\\someone\\lssdoc-typst-1\\lssdoc.typ:67:10: error: {x}"
+  local_mocked_bindings(
+    typst_run = fake_typst_run(
+      env,
+      fails = \(args) "--pdf-standard" %in% args,
+      said = said
+    )
+  )
+  cnd <- expect_error(
+    typst_compile(typst_fake, env$dir, standard = "ua-1"),
+    class = "lssdoc_pdf_standard"
+  )
+  expect_identical(cnd$diagnostics, "lssdoc.typ:67:10: error: {x}")
+  seven <- paste("error: line", 1:7)
+  local_mocked_bindings(
+    typst_run = fake_typst_run(env, fails = \(args) TRUE, said = c(said, seven))
+  )
+  cnd <- expect_error(
+    typst_compile(typst_fake, env$dir),
+    class = "lssdoc_typst_failed"
+  )
+  expect_identical(cnd$diagnostics, c("lssdoc.typ:67:10: error: {x}", seven))
+  local_mocked_bindings(
+    typst_run = fake_typst_run(env, fails = \(args) TRUE, said = seven)
+  )
+  cnd <- expect_error(
+    typst_compile(typst_fake, env$dir),
+    class = "lssdoc_typst_failed"
+  )
+  expect_identical(cnd$diagnostics, seven)
+})
+
+test_that("typst_said() drops the folder and the empty lines", {
+  expect_identical(
+    typst_said(c(
+      "/tmp/Rtmp1/lssdoc-typst-1/lssdoc.typ:3:1: error: no",
+      "",
+      "error: no path"
+    )),
+    c("lssdoc.typ:3:1: error: no", "error: no path")
+  )
+})
+
+test_that("typst_write() writes a PDF that declares PDF/UA-1", {
+  skip_if_no_typst()
+  path <- tempfile(fileext = ".pdf")
+  plain <- tempfile(fileext = ".pdf")
+  on.exit(unlink(c(path, plain)), add = TRUE)
+  quiet_fonts(typst_write(doc_fixture(), path, standard = "ua-1"))
+  quiet_fonts(typst_write(doc_fixture(), plain))
+  bytes <- readBin(path, "raw", file.size(path))
+  expect_gt(length(grepRaw("pdfuaid:part", bytes, fixed = TRUE)), 0L)
+  bytes <- readBin(plain, "raw", file.size(plain))
+  expect_length(grepRaw("pdfuaid:part", bytes, fixed = TRUE), 0L)
+})
+
 test_that("typst_write() writes the same PDF twice", {
   skip_if_no_typst()
   path <- tempfile(fileext = ".pdf")

@@ -150,7 +150,12 @@ test_that("the messages of the audit are declared in English", {
 test_that("the PDF path of the audit passes proofing_lang on", {
   # The Typst writer is replaced by a record of the document it receives.
   seen <- NULL
-  local_mocked_bindings(typst_write = function(doc, path, call) {
+  local_mocked_bindings(typst_write = function(
+    doc,
+    path,
+    standard = NULL,
+    call
+  ) {
     seen <<- doc
     file.create(path)
     invisible(path)

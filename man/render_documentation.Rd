@@ -45,7 +45,8 @@ render_documentation(
   variable_names = c("brackets", "underscore", "expression"),
   base_size = 10L,
   toc_page_numbers = FALSE,
-  show_assessments = TRUE
+  show_assessments = TRUE,
+  pdf_standard = NULL
 )
 }
 \arguments{
@@ -402,6 +403,14 @@ updates the fields, which it offers to do on opening. Default
 at least one assessment rule gets a section after the quotas, with
 the rules and the scores of the answer options. \code{FALSE} leaves the
 section out.}
+
+\item{pdf_standard}{The standard a \code{.pdf} declares. \code{NULL}, the default:
+none. The PDF is tagged for screen readers all the same. \code{"ua-1"}:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class \code{lssdoc_pdf_standard} that lists them.
+Ignored for a \code{.docx}.}
 }
 \value{
 The \code{output} path, invisibly.

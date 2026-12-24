@@ -17,7 +17,8 @@ render_audit(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
-  proofing_lang = NULL
+  proofing_lang = NULL,
+  pdf_standard = NULL
 )
 }
 \arguments{
@@ -75,6 +76,14 @@ to the whole report, the labels to the language of \code{chrome_lang}. A
 language without a tag of its own derives it from its code (\code{"fr"}
 gives \code{"fr-FR"}, \code{"de-CH"} stays as it is). Word does not check the
 codes and the expressions.}
+
+\item{pdf_standard}{The standard a \code{.pdf} declares. \code{NULL}, the default:
+none. The PDF is tagged for screen readers all the same. \code{"ua-1"}:
+PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+document against the standard. A document that breaks one of its
+rules, such as a character that no installed font can draw, stops the
+call with an error of class \code{lssdoc_pdf_standard} that lists them.
+Ignored for a \code{.docx}.}
 }
 \value{
 The \code{output} path, invisibly.

@@ -26,6 +26,7 @@
   description = NULL,
   chrome_lang = NULL,
   proofing_lang = NULL,
+  pdf_standard = NULL,
   call = rlang::caller_env()
 ) {
   model <- lss_model(lss, languages = languages)
@@ -63,7 +64,7 @@
     description = description
   )
   if (identical(format, "pdf")) {
-    typst_write(doc, output, call = call)
+    typst_write(doc, output, standard = pdf_standard, call = call)
   } else {
     docx_write(doc, output, call = call)
   }

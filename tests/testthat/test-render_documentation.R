@@ -264,7 +264,7 @@ test_that("the .pdf route writes the document with Typst", {
   # document handed to typst_write() with the caller's own output path.
   seen <- NULL
   testthat::local_mocked_bindings(
-    typst_write = function(doc, path, call) {
+    typst_write = function(doc, path, standard = NULL, call) {
       seen <<- list(doc = doc, path = path)
       file.create(path)
       invisible(path)
@@ -755,5 +755,50 @@ test_that("show_language_header takes NULL, TRUE or FALSE", {
       ),
       class = "lssdoc_bad_flag"
     )
+  }
+})
+
+# ---- pdf_standard ------------------------------------------------------------
+
+test_that("render_documentation() hands pdf_standard to the PDF writer", {
+  skip_on_cran()
+  got <- NULL
+  local_mocked_bindings(
+    typst_write = function(doc, path, standard = NULL, ...) {
+      got <<- standard
+      invisible(path)
+    }
+  )
+  suppressMessages(render_documentation(
+    demo_lss(),
+    tempfile(fileext = ".pdf"),
+    pdf_standard = "ua-1"
+  ))
+  expect_identical(got, "ua-1")
+})
+
+test_that("render_documentation() refuses a wrong pdf_standard, for a .docx too", {
+  out <- tempfile(fileext = ".docx")
+  expect_error(
+    render_documentation(demo_lss(), out, pdf_standard = "a-2b"),
+    class = "lssdoc_bad_pdf_standard"
+  )
+  expect_false(file.exists(out))
+})
+
+test_that("the documentation meets PDF/UA-1 in both layouts", {
+  skip_if_no_typst()
+  out <- tempfile(fileext = ".pdf")
+  on.exit(unlink(out), add = TRUE)
+  for (template in c("cards", "table")) {
+    suppressMessages(quiet_fonts(render_documentation(
+      demo_lss(),
+      out,
+      languages = "en",
+      template = template,
+      pdf_standard = "ua-1"
+    )))
+    expect_identical(readBin(out, "raw", 4L), charToRaw("%PDF"))
+    unlink(out)
   }
 })

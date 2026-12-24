@@ -51,6 +51,13 @@
 #'   language without a tag of its own derives it from its code (`"fr"`
 #'   gives `"fr-FR"`, `"de-CH"` stays as it is). Word does not check the
 #'   codes and the expressions.
+#' @param pdf_standard The standard a `.pdf` declares. `NULL`, the default:
+#'   none. The PDF is tagged for screen readers all the same. `"ua-1"`:
+#'   PDF/UA-1, the standard of accessible PDF files. Typst then checks the
+#'   document against the standard. A document that breaks one of its
+#'   rules, such as a character that no installed font can draw, stops the
+#'   call with an error of class `lssdoc_pdf_standard` that lists them.
+#'   Ignored for a `.docx`.
 #'
 #' @return The `output` path, invisibly.
 #'
@@ -85,7 +92,8 @@ render_audit <- function(
   authors = NULL,
   description = NULL,
   chrome_lang = NULL,
-  proofing_lang = NULL
+  proofing_lang = NULL,
+  pdf_standard = NULL
 ) {
   lss <- lss_resolve_input(input)
   if (!is.character(output) || length(output) != 1L || is.na(output)) {
@@ -99,6 +107,7 @@ render_audit <- function(
   lss_validate_logo_size(logo_width, logo_height, page = lss_q_page())
   lss_validate_font(font, "font")
   lss_validate_font(font_code, "font_code")
+  lss_validate_pdf_standard(pdf_standard)
   .render_audit_file(
     lss,
     output,
@@ -113,6 +122,7 @@ render_audit <- function(
     authors = lss_normalize_authors(authors),
     description = lss_normalize_description(description),
     chrome_lang = chrome_lang,
-    proofing_lang = proofing_lang
+    proofing_lang = proofing_lang,
+    pdf_standard = pdf_standard
   )
 }

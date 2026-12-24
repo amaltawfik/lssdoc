@@ -74,6 +74,15 @@
   takes its place: a sans-serif font for Calibri. The files state no user
   name, and two renders of a questionnaire give the same file.
 
+* `render_documentation()`, `render_questionnaire()` and `render_audit()`
+  gain `pdf_standard`. With `pdf_standard = "ua-1"` the PDF declares
+  PDF/UA-1, the standard of accessible PDF files, and Typst checks the
+  document against it. A document that breaks a rule of the standard, such
+  as a character that no installed font can draw, stops the call with an
+  error of class `lssdoc_pdf_standard`, which lists what Typst found, and
+  no PDF is written. By default the PDF declares no standard. It is tagged
+  for screen readers in both cases.
+
 ## Minor improvements and bug fixes
 
 * `render_documentation()`, `render_questionnaire()` and `render_audit()`
