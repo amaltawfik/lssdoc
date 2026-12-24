@@ -1157,7 +1157,9 @@ validate_flag <- function(value, code, field, where = "") {
 #' Check the flags of one question and of its options
 #'
 #' Options are named as their neighbouring errors name them: the item
-#' number in its list (`item 2 in options`).
+#' number in its list (`item 2 in options`). An item that is not a list is
+#' refused here, before any rule reads it: `lss_spec()` builds none, but a
+#' specification changed afterwards may hold one.
 #' @keywords internal
 #' @noRd
 validate_flags <- function(q) {
@@ -1166,7 +1168,12 @@ validate_flags <- function(q) {
   for (field in c("options", "rows", "columns")) {
     items <- q[[field]]
     for (k in seq_along(items)) {
-      if (!is.list(items[[k]])) next
+      if (!is.list(items[[k]])) {
+        spec_abort(q$code,
+                   "x" = paste0("Item ", k, " in {.field ", field, "} must be ",
+                                "a list, as {.fn lss_spec} builds it."),
+                   field = field)
+      }
       for (flag in c("other", "exclusive")) {
         validate_flag(items[[k]][[flag]], q$code, flag,
                       where = paste0(" of item ", k, " in {.field ", field,

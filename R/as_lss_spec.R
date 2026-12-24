@@ -480,7 +480,8 @@ conv_relevance_designer <- function(eq) {
     kids <- list(parse(below))
     while (!is.null(kids[[length(kids)]]) && next_is(level)) {
       pos <<- pos + 1L
-      kids[[length(kids) + 1L]] <- parse(below)
+      # c(), not `[[<-`, which would drop the NULL of a part that fails
+      kids <- c(kids, list(parse(below)))
     }
     if (any(vapply(kids, is.null, logical(1)))) return(NULL)
     if (length(kids) == 1L) kids[[1L]] else list(type = level, kids = kids)

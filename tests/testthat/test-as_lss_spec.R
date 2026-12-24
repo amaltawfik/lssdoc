@@ -1047,6 +1047,18 @@ test_that("a foreign equation is never guessed at", {
   expect_true(is.na(conv_relevance("intval(Q1.NAOK) > 18")))
 })
 
+test_that("an empty or unfinished designer equation reads as foreign", {
+  expect_true(is.na(conv_relevance_designer(NULL)))
+  expect_true(is.na(conv_relevance_designer("  ")))
+  expect_true(is.na(conv_relevance_designer("(")))
+  expect_true(is.na(conv_relevance_designer('and Q1 == "A"')))
+  # the part that is there is not read as the whole
+  expect_true(is.na(conv_relevance_designer('Q1 == "A" and')))
+  expect_true(is.na(conv_relevance_designer('Q1 == "A" or (Q1 == "B"')))
+  expect_true(is.na(conv_relevance_designer('Q1 == "A" or )')))
+  expect_true(is.na(conv_relevance('Q1.NAOK == "A" or (Q1.NAOK == "B"')))
+})
+
 test_that("a filter on a question that was dropped is dropped too", {
   questions <- data.frame(
     qid = c("1", "2"),

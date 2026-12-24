@@ -119,6 +119,16 @@
   with `\r\n`: a carriage return used to reach LimeSurvey as a character
   of the text.
 
+* `as_lss_spec()` no longer reads the start of an unfinished display
+  condition as the whole condition. `Q1 == "A" or (Q1 == "B"`, whose
+  parenthesis stays open, was read as `Q1 == "A"`. Such a condition is now
+  reported with the conditions the specification cannot express.
+
+* `write_lss()` stops with an error of class `lssdoc_bad_spec` when an
+  option, a row or a column of the specification is no longer a list
+  because the specification was changed after `lss_spec()`. The call
+  stopped on an R error that named neither the question nor the field.
+
 # lssdoc 0.4.0
 
 ## Breaking changes
