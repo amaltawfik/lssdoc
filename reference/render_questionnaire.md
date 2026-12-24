@@ -320,12 +320,12 @@ out <- tempfile(fileext = ".docx")
 render_questionnaire(lss, out)
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/RtmpTPhTOx/file18a73e8cc048.docx (15 KB)
+#> ✔ Saved /tmp/RtmpeHSL1C/file19694db02bda.docx (15 KB)
 
 # The German version without codes: the copy a respondent reads
 out_de <- tempfile(fileext = ".docx")
 render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
-#> ✔ Saved /tmp/RtmpTPhTOx/file18a713719bb6.docx (12 KB)
+#> ✔ Saved /tmp/RtmpeHSL1C/file1969646c9bfb.docx (12 KB)
 
 unlink(c(out, out_de))
 # }

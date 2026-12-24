@@ -21,7 +21,8 @@ write_lss(spec, file, sid = 100001L, settings = list())
 
 - file:
 
-  Character. Path of the `.lss` file to write.
+  Character. Path of the `.lss` file to write. Any other extension is
+  rejected with `lssdoc_bad_output_ext`.
 
 - sid:
 
@@ -187,11 +188,11 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".lss")
 write_lss(spec, out)
-#> ✔ Wrote /tmp/RtmpTPhTOx/file18a77c3de065.lss (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpeHSL1C/file19691ced17a3.lss (1 question, 1 group, 0 quotas).
 audit_lss(out)
 #> 
 #> ── lssdoc audit ────────────────────────────────────────────────────────────────
-#> File: /tmp/RtmpTPhTOx/file18a77c3de065.lss
+#> File: /tmp/RtmpeHSL1C/file19691ced17a3.lss
 #> Languages: "fr"
 #> ✔ No anomalies detected.
 ```

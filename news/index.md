@@ -18,6 +18,18 @@
   effect. A call that passes it now gets a warning of class
   `lssdoc_deprecated`, and the document is the same.
 
+- [`write_lss()`](https://amaltawfik.github.io/lssdoc/reference/write_lss.md)
+  now refuses a path that does not end in `.lss`, and
+  [`write_form_docx()`](https://amaltawfik.github.io/lssdoc/reference/write_form_docx.md)
+  and
+  [`lss_template_docx()`](https://amaltawfik.github.io/lssdoc/reference/lss_template_docx.md)
+  a path that does not end in `.docx`, with an error of class
+  `lssdoc_bad_output_ext`. They wrote the file under any name:
+  `write_form_docx(spec, "form.pdf")` gave a Word file named `form.pdf`.
+  A call that passes
+  [`tempfile()`](https://rdrr.io/r/base/tempfile.html) needs
+  `tempfile(fileext = ".lss")`.
+
 ### New features
 
 - A survey can be translated outside LimeSurvey, by someone who has no

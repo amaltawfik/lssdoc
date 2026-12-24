@@ -18,7 +18,8 @@ lss_template_docx(
 
 - path:
 
-  Character. Path of the `.docx` file to write.
+  Character. Path of the `.docx` file to write. Any other extension is
+  rejected with `lssdoc_bad_output_ext`.
 
 - lang:
 
@@ -92,7 +93,7 @@ to render an existing specification,
 ``` r
 out <- tempfile(fileext = ".docx")
 lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
-#> ✔ Wrote /tmp/RtmpTPhTOx/file18a73ef6dfce.docx (2 questions, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpeHSL1C/file19697e8f6705.docx (2 questions, 1 group, 1 quota).
 file.exists(out)
 #> [1] TRUE
 # \donttest{
@@ -100,7 +101,7 @@ file.exists(out)
 both <- tempfile(fileext = ".docx")
 lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
                   kinds = "single")
-#> ✔ Wrote /tmp/RtmpTPhTOx/file18a745efd799.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/RtmpeHSL1C/file196975cb9d1a.docx (1 question, 1 group, 1 quota).
 file.exists(both)
 #> [1] TRUE
 # }

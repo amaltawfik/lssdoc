@@ -28,7 +28,8 @@ write_form_docx(
 
 - path:
 
-  Character. Path of the `.docx` file to write.
+  Character. Path of the `.docx` file to write. Any other extension is
+  rejected with `lssdoc_bad_output_ext`.
 
 - lang:
 
@@ -149,7 +150,7 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".docx")
 write_form_docx(spec, out, lang = "fr")
-#> ✔ Wrote /tmp/RtmpTPhTOx/file18a740710528.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/RtmpeHSL1C/file196938b06d46.docx (1 question, 1 group, 0 quotas).
 file.exists(out)
 #> [1] TRUE
 ```
