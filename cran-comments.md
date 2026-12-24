@@ -43,7 +43,8 @@ minutes. The exhaustive render and round-trip tests still call
 `skip_on_cran()` and run on GitHub Actions, and so do the tests of the
 translation functions that take 1.5 s or more. The tests that CRAN runs
 take about a fifth less time than they did with \pkg{officer} and
-\pkg{flextable}, timed one after the other on the same machine.
+\pkg{flextable}, timed one after the other on the same machine. On
+win-builder they take 196 s under R-release and 230 s under R-devel.
 
 ## R CMD check results
 
@@ -63,6 +64,7 @@ take about a fifth less time than they did with \pkg{officer} and
 
 * Local: Windows 11, R 4.6.2, `R CMD check --as-cran` on the built
   tarball, `NOT_CRAN` unset.
+* win-builder: R-devel and R-release, with the note above.
 * GitHub Actions (r-lib/actions, R CMD check, `error-on = "warning"`),
   with Typst installed:
   * macOS-latest (R release)
