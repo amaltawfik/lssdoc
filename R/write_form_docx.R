@@ -1417,7 +1417,8 @@ form_document <- function(blocks, theme, title, custom = NULL) {
 #'
 #' @param spec An [lss_spec()] object, or a plain list with the same structure
 #'   (it is then validated through `lss_spec()` first).
-#' @param path Character. Path of the `.docx` file to write.
+#' @param path Character. Path of the `.docx` file to write. Any other
+#'   extension is rejected with `lssdoc_bad_output_ext`.
 #' @param lang Language of the form's own labels (its "chrome"), one of
 #'   `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`. `NULL` (default) follows the
 #'   survey's primary language when it is one of them, English otherwise. It
@@ -1542,6 +1543,15 @@ write_form_docx <- function(
       class = "lssdoc_bad_path"
     )
   }
+  if (tolower(tools::file_ext(path)) != "docx") {
+    lssdoc_abort(
+      c(
+        "{.arg path} must end in {.file .docx}.",
+        "x" = "Got {.path {path}}."
+      ),
+      class = "lssdoc_bad_output_ext"
+    )
+  }
   languages <- spec$languages %||% spec$language
   lang <- lss_resolve_chrome_lang(lang, languages)
   chrome <- lss_chrome_strings(lang)
@@ -1624,7 +1634,8 @@ write_form_docx <- function(
 #' the file to the reader (0.3.0) to obtain an [lss_spec()] and, through
 #' [write_lss()], a `.lss` file LimeSurvey imports.
 #'
-#' @param path Character. Path of the `.docx` file to write.
+#' @param path Character. Path of the `.docx` file to write. Any other
+#'   extension is rejected with `lssdoc_bad_output_ext`.
 #' @param lang Language of the template's labels and example wording, one of
 #'   `"en"`, `"fr"` (default), `"de"`, `"es"`, `"it"`.
 #' @param kinds Character vector of kinds to illustrate, `lss_kinds$kind`

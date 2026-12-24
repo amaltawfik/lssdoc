@@ -13,7 +13,8 @@ lss_template_docx(
 )
 }
 \arguments{
-\item{path}{Character. Path of the \code{.docx} file to write.}
+\item{path}{Character. Path of the \code{.docx} file to write. Any other
+extension is rejected with \code{lssdoc_bad_output_ext}.}
 
 \item{lang}{Language of the template's labels and example wording, one of
 \code{"en"}, \code{"fr"} (default), \code{"de"}, \code{"es"}, \code{"it"}.}

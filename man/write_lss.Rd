@@ -10,7 +10,8 @@ write_lss(spec, file, sid = 100001L, settings = list())
 \item{spec}{An \code{\link[=lss_spec]{lss_spec()}} object, or a plain list with the same
 structure (it is then validated through \code{lss_spec()} first).}
 
-\item{file}{Character. Path of the \code{.lss} file to write.}
+\item{file}{Character. Path of the \code{.lss} file to write. Any other
+extension is rejected with \code{lssdoc_bad_output_ext}.}
 
 \item{sid}{Integer. Survey id embedded in the file. LimeSurvey assigns
 a fresh id on import when this one is taken, so the value rarely

@@ -805,16 +805,21 @@ test_that("the title row of a Question block carries the code hint", {
 test_that("write_form_docx() validates its arguments", {
   spec <- lss_example_spec(kinds = "yesno")
   expect_error(
-    write_form_docx(spec, tempfile(), lang = "ja"),
+    write_form_docx(spec, tempfile(fileext = ".docx"), lang = "ja"),
     class = "lssdoc_bad_chrome_lang"
   )
   expect_error(write_form_docx(spec, 1L), class = "lssdoc_bad_path")
   expect_error(
-    write_form_docx("not a spec", tempfile()),
+    write_form_docx(spec, tempfile(fileext = ".pdf")),
+    class = "lssdoc_bad_output_ext"
+  )
+  expect_error(lss_template_docx(tempfile()), class = "lssdoc_bad_output_ext")
+  expect_error(
+    write_form_docx("not a spec", tempfile(fileext = ".docx")),
     class = "lssdoc_bad_spec"
   )
   expect_error(
-    lss_template_docx(tempfile(), kinds = "nosuchkind"),
+    lss_template_docx(tempfile(fileext = ".docx"), kinds = "nosuchkind"),
     class = "lssdoc_bad_spec"
   )
 })

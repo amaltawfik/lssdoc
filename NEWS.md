@@ -14,6 +14,13 @@
   now gets a warning of class `lssdoc_deprecated`, and the document is the
   same.
 
+* `write_lss()` now refuses a path that does not end in `.lss`, and
+  `write_form_docx()` and `lss_template_docx()` a path that does not end
+  in `.docx`, with an error of class `lssdoc_bad_output_ext`. They wrote
+  the file under any name: `write_form_docx(spec, "form.pdf")` gave a Word
+  file named `form.pdf`. A call that passes `tempfile()` needs
+  `tempfile(fileext = ".lss")`.
+
 ## New features
 
 * A survey can be translated outside LimeSurvey, by someone who has no
