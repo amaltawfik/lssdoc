@@ -738,7 +738,7 @@ lss <- read_lss(file)
 # The documentation in one language, as a Word file
 out <- tempfile(fileext = ".docx")
 render_documentation(lss, out, languages = "en")
-#> ✔ Saved /tmp/Rtmpo18hrF/file198b6b5387c5.docx (25 KB, 6 groups)
+#> ✔ Saved /tmp/Rtmp4iio7X/file194d1208befa.docx (25 KB, 6 groups)
 
 # Two languages side by side, in the table layout
 out_table <- tempfile(fileext = ".docx")
@@ -748,7 +748,7 @@ render_documentation(
   template = "table",
   languages = c("en", "fr")
 )
-#> ✔ Saved /tmp/Rtmpo18hrF/file198b2858bc29.docx (30 KB, 6 groups)
+#> ✔ Saved /tmp/Rtmp4iio7X/file194d497a0d4b.docx (30 KB, 6 groups)
 
 # A cover with the authors, and other colors
 out_cover <- tempfile(fileext = ".docx")
@@ -764,7 +764,7 @@ render_documentation(
          orcid = "0009-0002-3456-7890")
   )
 )
-#> ✔ Saved /tmp/Rtmpo18hrF/file198b1b629d00.docx (26 KB, 6 groups)
+#> ✔ Saved /tmp/Rtmp4iio7X/file194d714ffb04.docx (26 KB, 6 groups)
 
 unlink(c(out, out_table, out_cover))
 # }

@@ -118,7 +118,7 @@ for a dry run,
 ``` r
 form <- tempfile(fileext = ".docx")
 lss_template_docx(form, lang = "fr", kinds = c("single", "text"))
-#> ✔ Wrote /tmp/Rtmpo18hrF/file198b73a77eda.docx (2 questions, 2 groups, 1 quota).
+#> ✔ Wrote /tmp/Rtmp4iio7X/file194d4afe5735.docx (2 questions, 2 groups, 1 quota).
 spec <- read_form_docx(form)
 spec
 #> <lss_spec> "Questionnaire d’exemple lssdoc" (fr)

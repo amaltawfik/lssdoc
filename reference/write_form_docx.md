@@ -149,7 +149,7 @@ spec <- lss_spec(
 )
 out <- tempfile(fileext = ".docx")
 write_form_docx(spec, out, lang = "fr")
-#> ✔ Wrote /tmp/Rtmpo18hrF/file198b4fdbb81d.docx (1 question, 1 group, 0 quotas).
+#> ✔ Wrote /tmp/Rtmp4iio7X/file194d22559dda.docx (1 question, 1 group, 0 quotas).
 file.exists(out)
 #> [1] TRUE
 ```

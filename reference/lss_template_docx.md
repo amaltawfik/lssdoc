@@ -92,7 +92,7 @@ to render an existing specification,
 ``` r
 out <- tempfile(fileext = ".docx")
 lss_template_docx(out, lang = "fr", kinds = c("single", "multiple"))
-#> ✔ Wrote /tmp/Rtmpo18hrF/file198b10bbc511.docx (2 questions, 1 group, 1 quota).
+#> ✔ Wrote /tmp/Rtmp4iio7X/file194d48e53abf.docx (2 questions, 1 group, 1 quota).
 file.exists(out)
 #> [1] TRUE
 # \donttest{
@@ -100,7 +100,7 @@ file.exists(out)
 both <- tempfile(fileext = ".docx")
 lss_template_docx(both, lang = "fr", languages = c("fr", "en"),
                   kinds = "single")
-#> ✔ Wrote /tmp/Rtmpo18hrF/file198b5f10f2df.docx (1 question, 1 group, 1 quota).
+#> ✔ Wrote /tmp/Rtmp4iio7X/file194d4bd80ac5.docx (1 question, 1 group, 1 quota).
 file.exists(both)
 #> [1] TRUE
 # }
