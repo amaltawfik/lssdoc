@@ -424,7 +424,11 @@ render_documentation(
   language. The first language goes to the whole document, the others to
   their columns. A language without a tag of its own derives it from its
   code (`"fr"` gives `"fr-FR"`, `"de-CH"` stays as it is). Word does not
-  check the codes and the expressions.
+  check the codes and the expressions. A Swiss German tag (`"de-CH"`,
+  `"de-LI"`) also sets the Swiss spelling of what lssdoc writes in
+  German: guillemets for the low and high quotation marks around a help
+  text of the table layout and in the labels, and `ss` for the sharp s
+  in the labels.
 
 - variable_names:
 
@@ -741,7 +745,7 @@ lss <- read_lss(file)
 # The documentation in one language, as a Word file
 out <- tempfile(fileext = ".docx")
 render_documentation(lss, out, languages = "en")
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a55a89f5e7.docx (25 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad94f09005.docx (25 KB, 6 groups)
 
 # Two languages side by side, in the table layout
 out_table <- tempfile(fileext = ".docx")
@@ -751,7 +755,7 @@ render_documentation(
   template = "table",
   languages = c("en", "fr")
 )
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a538df989e.docx (30 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad9d7b11c7.docx (30 KB, 6 groups)
 
 # A cover with the authors, and other colors
 out_cover <- tempfile(fileext = ".docx")
@@ -767,7 +771,7 @@ render_documentation(
          orcid = "0009-0002-3456-7890")
   )
 )
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a527414833.docx (26 KB, 6 groups)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad92140dbf7.docx (26 KB, 6 groups)
 
 unlink(c(out, out_table, out_cover))
 # }

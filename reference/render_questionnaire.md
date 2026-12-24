@@ -181,7 +181,9 @@ render_questionnaire(
   Language declared in the document, as a tag such as `"fr-CH"` or
   `"de-CH"`. Word takes it for its spelling checker and its hyphenation,
   and a PDF file is hyphenated in it. `NULL` (default) derives it from
-  `language`: `fr` gives `fr-FR`.
+  `language`: `fr` gives `fr-FR`. With a Swiss German tag (`"de-CH"`,
+  `"de-LI"`), German labels take the Swiss spelling: guillemets for the
+  low and high quotation marks and `ss` for the sharp s.
 
 - base_size:
 
@@ -318,12 +320,12 @@ out <- tempfile(fileext = ".docx")
 render_questionnaire(lss, out)
 #> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().
 #> This message is displayed once per session.
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a539cb9a67.docx (15 KB)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad93f143b45.docx (15 KB)
 
 # The German version without codes: the copy a respondent reads
 out_de <- tempfile(fileext = ".docx")
 render_questionnaire(lss, out_de, language = "de", show_codes = FALSE)
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a579e461b2.docx (12 KB)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad910ddbdf9.docx (12 KB)
 
 unlink(c(out, out_de))
 # }

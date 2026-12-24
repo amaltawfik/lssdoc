@@ -498,7 +498,11 @@ text of each column: a vector named by language code,
 language. The first language goes to the whole document, the others
 to their columns. A language without a tag of its own derives it from
 its code (<code>"fr"</code> gives <code>"fr-FR"</code>, <code>"de-CH"</code> stays as it is). Word does
-not check the codes and the expressions.</p></dd>
+not check the codes and the expressions. A Swiss German tag (<code>"de-CH"</code>,
+<code>"de-LI"</code>) also sets the Swiss spelling of what lssdoc writes in
+German: guillemets for the low and high quotation marks around a help
+text of the table layout and in the labels, and <code>ss</code> for the sharp s in
+the labels.</p></dd>
 
 
 <dt id="arg-variable-names">variable_names<a class="anchor" aria-label="anchor" href="#arg-variable-names"></a></dt>
@@ -823,7 +827,7 @@ render multiple variants.</p></div>
 <span class="r-in"><span><span class="co"># The documentation in one language, as a Word file</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_documentation</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out</span>, languages <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a55a89f5e7.docx</span> (25 KB, 6 groups)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad94f09005.docx</span> (25 KB, 6 groups)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Two languages side by side, in the table layout</span></span></span>
 <span class="r-in"><span><span class="va">out_table</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
@@ -833,7 +837,7 @@ render multiple variants.</p></div>
 <span class="r-in"><span>  template <span class="op">=</span> <span class="st">"table"</span>,</span></span>
 <span class="r-in"><span>  languages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"en"</span>, <span class="st">"fr"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a538df989e.docx</span> (30 KB, 6 groups)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad9d7b11c7.docx</span> (30 KB, 6 groups)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A cover with the authors, and other colors</span></span></span>
 <span class="r-in"><span><span class="va">out_cover</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
@@ -849,7 +853,7 @@ render multiple variants.</p></div>
 <span class="r-in"><span>         orcid <span class="op">=</span> <span class="st">"0009-0002-3456-7890"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a527414833.docx</span> (26 KB, 6 groups)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad92140dbf7.docx</span> (26 KB, 6 groups)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">out_table</span>, <span class="va">out_cover</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

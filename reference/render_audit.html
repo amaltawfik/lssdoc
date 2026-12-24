@@ -164,7 +164,9 @@ or a single tag for a survey in one language. The first language goes
 to the whole report, the labels to the language of <code>chrome_lang</code>. A
 language without a tag of its own derives it from its code (<code>"fr"</code>
 gives <code>"fr-FR"</code>, <code>"de-CH"</code> stays as it is). Word does not check the
-codes and the expressions.</p></dd>
+codes and the expressions. With a Swiss German tag (<code>"de-CH"</code>,
+<code>"de-LI"</code>), German labels take the Swiss spelling: guillemets for the
+low and high quotation marks and <code>ss</code> for the sharp s.</p></dd>
 
 
 <dt id="arg-pdf-standard">pdf_standard<a class="anchor" aria-label="anchor" href="#arg-pdf-standard"></a></dt>
@@ -195,7 +197,7 @@ Ignored for a <code>.docx</code>.</p></dd>
 <span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"audit_demo.lss"</span>, package <span class="op">=</span> <span class="st">"lssdoc"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_audit</span><span class="op">(</span><span class="va">file</span>, <span class="va">out</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a52ebbec5a.docx</span> (5 KB, 12 findings)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad95af09ada.docx</span> (5 KB, 12 findings)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

@@ -103,7 +103,9 @@ render_audit(
   report, the labels to the language of `chrome_lang`. A language
   without a tag of its own derives it from its code (`"fr"` gives
   `"fr-FR"`, `"de-CH"` stays as it is). Word does not check the codes
-  and the expressions.
+  and the expressions. With a Swiss German tag (`"de-CH"`, `"de-LI"`),
+  German labels take the Swiss spelling: guillemets for the low and high
+  quotation marks and `ss` for the sharp s.
 
 - pdf_standard:
 
@@ -136,7 +138,7 @@ for the questionnaire as it reads.
 file <- system.file("extdata", "audit_demo.lss", package = "lssdoc")
 out <- tempfile(fileext = ".docx")
 render_audit(file, out)
-#> ✔ Saved /tmp/Rtmp7xGFIB/file18a52ebbec5a.docx (5 KB, 12 findings)
+#> ✔ Saved /tmp/RtmpmbRjCx/file1ad95af09ada.docx (5 KB, 12 findings)
 unlink(out)
 # }
 

@@ -251,7 +251,10 @@ French.</p></dd>
 <dd><p>Language declared in the document, as a tag such
 as <code>"fr-CH"</code> or <code>"de-CH"</code>. Word takes it for its spelling checker and
 its hyphenation, and a PDF file is hyphenated in it. <code>NULL</code> (default)
-derives it from <code>language</code>: <code>fr</code> gives <code>fr-FR</code>.</p></dd>
+derives it from <code>language</code>: <code>fr</code> gives <code>fr-FR</code>. With a Swiss German tag
+(<code>"de-CH"</code>, <code>"de-LI"</code>), German labels take the Swiss spelling:
+guillemets for the low and high quotation marks and <code>ss</code> for the sharp
+s.</p></dd>
 
 
 <dt id="arg-base-size">base_size<a class="anchor" aria-label="anchor" href="#arg-base-size"></a></dt>
@@ -380,12 +383,12 @@ a survey once and render it several times.</p></div>
 <span class="r-in"><span><span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Since lssdoc 0.4.0, render_questionnaire() renders the questionnaire as it reads, in one language. The full documentation now comes from render_documentation().</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a539cb9a67.docx</span> (15 KB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad93f143b45.docx</span> (15 KB)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The German version without codes: the copy a respondent reads</span></span></span>
 <span class="r-in"><span><span class="va">out_de</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".docx"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_questionnaire</span><span class="op">(</span><span class="va">lss</span>, <span class="va">out_de</span>, language <span class="op">=</span> <span class="st">"de"</span>, show_codes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/Rtmp7xGFIB/file18a579e461b2.docx</span> (12 KB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Saved <span style="color: #0000BB;">/tmp/RtmpmbRjCx/file1ad910ddbdf9.docx</span> (12 KB)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">out_de</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
